@@ -241,6 +241,12 @@ public:
     // LLGLSLShader::sFSLazyTextureEnable is set, and the bind that follows activates the unit
     // only if it really binds something.
     bool isEnabledAs(eTextureType type) const;
+
+    // setTextureAddressModeFast() and setTextureFilteringOptionFast() (fsrender.cpp): FSPerfGPUDrivenPBRBindless,
+    // true when the texture took the parameters here; then the filter state cache records what was applied
+    bool fsAddressModeWritable(eTextureAddressMode mode, eTextureType tex_type);
+    bool fsFilteringOptionWritable(eTextureFilterOptions option, eTextureType tex_type);
+    void fsRecordFilteringOption(eTextureFilterOptions option, eTextureType tex_type);
     // </FS:Trish>
 
     static U32 getInternalType(eTextureType type);
@@ -505,6 +511,7 @@ public:
     // (one, one minus source alpha), so a UI drawn into a cleared buffer comes out premultiplied
     // and composites over the scene exactly as drawing it there directly would
     void fsSetPremultipliedAlpha(bool on);
+    bool fsBlendFuncPremultiplied(eBlendFactor sfactor, eBlendFactor dfactor); // blendFunc(): true when blended here
     bool mFSPremultipliedAlpha = false;
     // </FS:Trish>
     // applies separate blend functions to color and alpha

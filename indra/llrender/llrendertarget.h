@@ -239,6 +239,11 @@ protected:
     std::shared_ptr<std::atomic<bool>> mFSAllocFailed;
     const std::shared_ptr<std::atomic<bool>>& fsAllocFlag();
     bool fsAllocFailed() const { return mFSAllocFailed && mFSAllocFailed->load(std::memory_order_acquire); }
+    // FSRenderReverseZ, GCP (fsrendertarget.cpp): the depth texture's format and Hi-Z mip chain, for resize(),
+    // allocateDepth() and release()
+    void fsResizeDepth(U32 internal_type, S32 pix_diff);
+    void fsAllocateDepthStorage(U32 internal_type);
+    void fsReleaseDepthBytes();
     // </FS:Trish>
     bool mUseDepth;
     LLTexUnit::eTextureMipGeneration mGenerateMipMaps;

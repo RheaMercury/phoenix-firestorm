@@ -28,6 +28,7 @@
 #include "llviewerprecompiledheaders.h"
 
 #include "fsrender/textures/fstexturecompress.h"
+#include "fsrender/core/fsgpu.h"
 
 #include "fsrender/core/fsframehooks.h"
 #include "fsrender/core/fsrenderlifecycle.h"
@@ -339,34 +340,34 @@ namespace
         }
         unit0->unbind(LLTexUnit::TT_TEXTURE);
 
-        LLTexUnit* src = gGL.getTexUnit(SOURCE_UNIT);
-        src->bindManual(LLTexUnit::TT_TEXTURE, img->getTexName());
-        glUseProgram(prog.mProgram);
-        glUniform1i(prog.mSRGB, srgb ? 1 : 0);
-        glBindImageTexture(0, scratch.mTexture, 0, GL_FALSE, 0, GL_WRITE_ONLY, wide ? GL_RGBA32UI : GL_RG32UI);
-        S32 y = 0;
-        for (S32 l = 0; l < levels; ++l)
         {
-            const S32 lw = llmax(w >> l, 1);
-            const S32 lh = llmax(h >> l, 1);
-            const S32 bw = blocks(lw);
-            const S32 bh = blocks(lh);
-            const S32 x0 = l == 0 ? 0 : bw0;
-            const S32 y0 = l == 0 ? 0 : y;
-            glUniform1i(prog.mLevel, l);
-            glUniform2i(prog.mSize, lw, lh);
-            glUniform2i(prog.mOffset, x0, y0);
-            glDispatchCompute((GLuint)((bw + 7) / 8), (GLuint)((bh + 7) / 8), 1);
-            glMemoryBarrier(GL_TEXTURE_UPDATE_BARRIER_BIT | GL_SHADER_IMAGE_ACCESS_BARRIER_BIT);
-            glCopyImageSubData(scratch.mTexture, GL_TEXTURE_2D, 0, x0, y0, 0, fresh, GL_TEXTURE_2D, l, 0, 0, 0, bw, bh, 1);
-            if (l > 0)
+            FSComputePass pass(prog.mProgram);
+            pass.texture(SOURCE_UNIT, img->getTexName());
+            glUniform1i(prog.mSRGB, srgb ? 1 : 0);
+            pass.image(0, scratch.mTexture, GL_WRITE_ONLY, wide ? GL_RGBA32UI : GL_RG32UI);
+            S32 y = 0;
+            for (S32 l = 0; l < levels; ++l)
             {
-                y += bh;
+                const S32 lw = llmax(w >> l, 1);
+                const S32 lh = llmax(h >> l, 1);
+                const S32 bw = blocks(lw);
+                const S32 bh = blocks(lh);
+                const S32 x0 = l == 0 ? 0 : bw0;
+                const S32 y0 = l == 0 ? 0 : y;
+                glUniform1i(prog.mLevel, l);
+                glUniform2i(prog.mSize, lw, lh);
+                glUniform2i(prog.mOffset, x0, y0);
+                pass.dispatch((GLuint)((bw + 7) / 8), (GLuint)((bh + 7) / 8), 1);
+                // the copy reads the scratch, the next level's dispatch stores into it again
+                FSGPU::barrier(FSGPU::IMAGE_WRITE, FSGPU::TEXTURE_TRANSFER | FSGPU::IMAGE_WRITE);
+                glCopyImageSubData(scratch.mTexture, GL_TEXTURE_2D, 0, x0, y0, 0, fresh, GL_TEXTURE_2D, l, 0, 0, 0, bw, bh, 1);
+                if (l > 0)
+                {
+                    y += bh;
+                }
             }
+            // no end(): each level's barrier is above, before its copy; the pass unbinds and restores as it goes out of scope
         }
-        glBindImageTexture(0, 0, 0, GL_FALSE, 0, GL_WRITE_ONLY, wide ? GL_RGBA32UI : GL_RG32UI);
-        src->unbind(LLTexUnit::TT_TEXTURE);
-        glUseProgram(LLGLSLShader::sCurBoundShader);
         unit0->activate();
 
         img->fsAdoptCompressed(fresh, format, levels);
@@ -468,7 +469,9 @@ namespace
 
     LLTrace::BlockTimerStatHandle FTM_FS_TEXTURE_COMPRESS("FS Texture Compress");
     FSFrameHooks::Registration sProcess(FSFramePoint::AfterPresent, 500, "FS Texture Compress", FTM_FS_TEXTURE_COMPRESS,
-                                        &process, &process_active);
+                                        &process, &process_active,
+                                        { FSFrameHooks::readsWrites(FSFrameResource::TEXTURES, FSGPU::SAMPLED_READ,
+                                                                    FSGPU::TEXTURE_TRANSFER) });
     FSRenderLifecycle::Registration sLifecycle("FSTextureCompress", &shaders_loaded, &release_gl);
 }
 

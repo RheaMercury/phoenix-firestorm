@@ -30,6 +30,7 @@
 #include "fsrender/post/fsfsr.h"
 
 #include "fsrender/budget/fsdynamicresolution.h"
+#include "fsrender/core/fsgpu.h"
 #include "fsrender/core/fsframedata.h"
 #include "fsrender/core/fsframehooks.h"
 #include "fsrender/core/fsrenderlifecycle.h"
@@ -736,18 +737,18 @@ namespace
         static LLCachedControl<F32> media_reactive(gSavedSettings, "FSRenderFSRMediaReactive", 0.8f);
         const bool use_media = sMediaMask && sMediaMaskFrame == LLFrameTimer::getFrameCount() && sMediaMask->getWidth() == w &&
                                sMediaMask->getHeight() == h && media_reactive > 0.f;
-        gGL.getTexUnit(unit_media)->bindManual(LLTexUnit::TT_TEXTURE, use_media ? sMediaMask->getTexture() : prev->getTexture());
         LLRenderTarget* motion = FSMotionVectors::current();
         const bool use_motion = motion && motion->getWidth() == w && motion->getHeight() == h;
         LLRenderTarget* hair = FSMotionVectors::riggedAlphaMask();
         const bool use_hair = hair && hair->getWidth() == w && hair->getHeight() == h;
-        gGL.getTexUnit(unit_hair)->bindManual(LLTexUnit::TT_TEXTURE, use_hair ? hair->getTexture() : prev->getTexture());
-        gGL.getTexUnit(unit_pre)->bindManual(LLTexUnit::TT_TEXTURE, pre->getTexture());
-        gGL.getTexUnit(unit_post)->bindManual(LLTexUnit::TT_TEXTURE, post->getTexture());
-        gGL.getTexUnit(unit_prev)->bindManual(LLTexUnit::TT_TEXTURE, prev->getTexture());
-        gGL.getTexUnit(unit_motion)->bindManual(LLTexUnit::TT_TEXTURE, use_motion ? motion->getTexture() : prev->getTexture());
-        gGL.getTexUnit(0)->activate();
-        glUseProgram(sReactiveProgram);
+        gGL.getTexUnit(0)->activate(); // the unit the pass puts back at its end, as before
+        FSComputePass pass(sReactiveProgram);
+        pass.texture(unit_media, use_media ? sMediaMask->getTexture() : prev->getTexture());
+        pass.texture(unit_hair, use_hair ? hair->getTexture() : prev->getTexture());
+        pass.texture(unit_pre, pre->getTexture());
+        pass.texture(unit_post, post->getTexture());
+        pass.texture(unit_prev, prev->getTexture());
+        pass.texture(unit_motion, use_motion ? motion->getTexture() : prev->getTexture());
         glUniform1i(sRxLocPre, unit_pre);
         glUniform1i(sRxLocPost, unit_post);
         glUniform1i(sRxLocPrev, unit_prev);
@@ -761,20 +762,11 @@ namespace
         glUniform1f(sRxLocUseHair, use_hair ? 1.f : 0.f);
         glUniform1i(sRxLocMedia, unit_media);
         glUniform1f(sRxLocMediaReactive, use_media ? llclamp((F32)media_reactive, 0.f, 0.9f) : 0.f);
-        glBindImageTexture(0, sReactive->getTexture(), 0, GL_FALSE, 0, GL_WRITE_ONLY, GL_R8);
-        glBindImageTexture(1, next->getTexture(), 0, GL_FALSE, 0, GL_WRITE_ONLY, GL_R16F);
-        glDispatchCompute((w + 7) / 8, (h + 7) / 8, 1);
-        glMemoryBarrier(GL_TEXTURE_FETCH_BARRIER_BIT | GL_SHADER_IMAGE_ACCESS_BARRIER_BIT);
-        glBindImageTexture(0, 0, 0, GL_FALSE, 0, GL_WRITE_ONLY, GL_R8);
-        glBindImageTexture(1, 0, 0, GL_FALSE, 0, GL_WRITE_ONLY, GL_R16F);
-        gGL.getTexUnit(unit_pre)->unbind(LLTexUnit::TT_TEXTURE);
-        gGL.getTexUnit(unit_post)->unbind(LLTexUnit::TT_TEXTURE);
-        gGL.getTexUnit(unit_prev)->unbind(LLTexUnit::TT_TEXTURE);
-        gGL.getTexUnit(unit_motion)->unbind(LLTexUnit::TT_TEXTURE);
-        gGL.getTexUnit(unit_hair)->unbind(LLTexUnit::TT_TEXTURE);
-        gGL.getTexUnit(unit_media)->unbind(LLTexUnit::TT_TEXTURE);
-        gGL.getTexUnit(0)->activate();
-        glUseProgram(LLGLSLShader::sCurBoundShader);
+        pass.image(0, sReactive->getTexture(), GL_WRITE_ONLY, GL_R8);
+        pass.image(1, next->getTexture(), GL_WRITE_ONLY, GL_R16F);
+        pass.dispatch2D(w, h, 8, 8);
+        // fsr3gl samples the mask, and the next frame's pass samples the contribution (and writes the other one)
+        pass.end(FSGPU::IMAGE_WRITE, FSGPU::SAMPLED_READ | FSGPU::IMAGE_WRITE);
         sContribIndex = 1 - sContribIndex;
         sContribFrame = frame.mFrame;
         sReactiveFrame = LLFrameTimer::getFrameCount();
@@ -899,13 +891,28 @@ namespace
 
     LLTrace::BlockTimerStatHandle FTM_FS_FSR_MEDIA_MASK("FS FSR Media Mask");
     FSFrameHooks::Registration sMediaMaskHook(FSFramePoint::PostHDRScene, -100, "FS FSR Media Mask", FTM_FS_FSR_MEDIA_MASK,
-                                              &build_media_mask, &media_mask_active);
+                                              &build_media_mask, &media_mask_active,
+                                              { FSFrameHooks::reads(FSFrameResource::DEPTH, FSGPU::ATTACHMENT),
+                                                FSFrameHooks::writes(FSFrameResource::MEDIA_MASK, FSGPU::ATTACHMENT) });
 
     LLTrace::BlockTimerStatHandle FTM_FS_FSR_REACTIVE("FS FSR Reactive Mask");
     FSFrameHooks::Registration sReactiveMask(FSFramePoint::PostHDRScene, 0, "FS FSR Reactive Mask", FTM_FS_FSR_REACTIVE,
-                                             &build_reactive, &reactive_active);
+                                             &build_reactive, &reactive_active,
+                                             { FSFrameHooks::reads(FSFrameResource::SCENE, FSGPU::SAMPLED_READ),
+                                               FSFrameHooks::reads(FSFrameResource::PRE_ALPHA, FSGPU::SAMPLED_READ),
+                                               FSFrameHooks::reads(FSFrameResource::MOTION, FSGPU::SAMPLED_READ),
+                                               FSFrameHooks::reads(FSFrameResource::HAIR_MASK, FSGPU::SAMPLED_READ),
+                                               FSFrameHooks::reads(FSFrameResource::MEDIA_MASK, FSGPU::SAMPLED_READ),
+                                               FSFrameHooks::readsWrites(FSFrameResource::REACTIVE_HISTORY, FSGPU::SAMPLED_READ, FSGPU::IMAGE_WRITE),
+                                               FSFrameHooks::writes(FSFrameResource::REACTIVE, FSGPU::IMAGE_WRITE) });
     // after FXAA/SMAA/TAA's place, before the lens effects, grain and vignette
-    FSFrameHooks::Registration sUpscale(FSFramePoint::PostAfterAntiAlias, 2000, "FS FSR Upscale", FTM_FS_FSR, &upscale, &upscale_active);
+    FSFrameHooks::Registration sUpscale(FSFramePoint::PostAfterAntiAlias, 2000, "FS FSR Upscale", FTM_FS_FSR, &upscale, &upscale_active,
+                                        { FSFrameHooks::reads(FSFrameResource::SCENE, FSGPU::SAMPLED_READ),
+                                          FSFrameHooks::reads(FSFrameResource::DEPTH, FSGPU::SAMPLED_READ),
+                                          FSFrameHooks::reads(FSFrameResource::MOTION, FSGPU::SAMPLED_READ),
+                                          FSFrameHooks::reads(FSFrameResource::REACTIVE, FSGPU::SAMPLED_READ),
+                                          FSFrameHooks::reads(FSFrameResource::MEDIA_MASK, FSGPU::SAMPLED_READ),
+                                          FSFrameHooks::writes(FSFrameResource::POST_TARGET, FSGPU::IMAGE_WRITE) });
     // PostAfterFinishing, last: a real frame's present still held on the render thread (overlapped frame generation)
     // runs before this frame's present writes the back buffer; as late as possible, so it overlaps this frame's replay
     void flush_held_present(FSFrameHookContext&)
@@ -918,7 +925,8 @@ namespace
     }
     LLTrace::BlockTimerStatHandle FTM_FS_FSR_FLUSH("FS FSR Held Present");
     FSFrameHooks::Registration sFlush(FSFramePoint::PostAfterFinishing, 9000, "FS FSR Held Present", FTM_FS_FSR_FLUSH,
-                                      &flush_held_present, &flush_active);
+                                      &flush_held_present, &flush_active,
+                                      { FSFrameHooks::writes(FSFrameResource::BACK_BUFFER, FSGPU::ATTACHMENT) });
 
     LLTrace::BlockTimerStatHandle FTM_FS_FSR_NO_UI("FS FSR Frame Capture");
     FSRenderLifecycle::Registration sLifecycle("FSFSR", &unload_programs, &release_gl);

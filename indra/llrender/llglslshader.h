@@ -438,6 +438,8 @@ private:
     bool fsSubmitShader();
     bool fsCreateShaderSync();
     bool fsFinishCreateShader(bool success);
+    bool fsSubmitIfBatching(bool& result); // createShader(): true when submitted to a batch
+    bool fsSkipPendingBind();   // bind(): true when a batched program can't be used yet
     bool mFSPending = false;    // linked inside a batch, not resolved yet
     bool mFSLinked = false;     // link already submitted and checked; mapAttributes must not relink
     // </FS:Trish>

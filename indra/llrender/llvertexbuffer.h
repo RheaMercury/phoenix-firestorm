@@ -450,6 +450,9 @@ protected:
     void    fsStoreFlush(U32 target, U32 start, U32 end, const void* data, U8* dst);
     void    fsSetupStoreAttributes(U32 data_mask);
     void    fsStoreCheckDraw(U32 start, U32 end, U32 count, U32 indices_offset, bool elements) const;
+    bool    fsAllocateBufferStore(U32 nverts, U32 nindices, bool& result); // allocateBuffer(): true when handled, result says how
+    bool    fsFlushVBO(GLenum target, U32 start, U32 end, void* data, U8* dst); // flush_vbo(): true when nothing below applies
+    bool    fsDrawRange(U32 mode, U32 start, U32 end, U32 count, U32 indices_offset) const; // drawRange(): true when drawn here
     // </FS:Trish>
     U32     mFSContentSerial;   // <FS:Trish/> see getFSContentSerial()
     mutable void* mFSArenaEntry[FS_ARENA_SLOTS] = {};   // <FS:Trish/> see getFSArenaEntry()
@@ -472,6 +475,9 @@ protected:
     void    fsReleaseVAOs();
     void    fsNoteArenaDeath(); // FSGDDArenaReleaseFreed, from the destructor
     static void fsBindDefaultVAO();
+    static void fsDeleteDeadVAOs();     // setBuffer(): the objects of buffers destroyed off the main thread
+    void    fsBindForUpload(GLenum target); // flush_vbo() without DSA: never upload into a buffer's own object
+    bool    fsSetBufferVAO(U32 data_mask); // setBuffer(): true when the buffer's own object is bound
     static bool sFSVAOEnabled;
     static U32  sFSDefaultVAO;
     static U32  sFSBoundVAO;

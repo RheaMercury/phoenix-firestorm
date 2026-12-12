@@ -42,6 +42,7 @@
 #include "llviewerprecompiledheaders.h"
 
 #include "fsrender/lighting/fstiledsoften.h"
+#include "fsrender/core/fsgpu.h"
 #include "fsrender/core/fsshaderutil.h" // render-architecture: shared compute program build
 
 #include "fsrender/lighting/fsclusteredlights.h"
@@ -669,11 +670,9 @@ namespace FSTiledSoften
         glBufferSubData(GL_SHADER_STORAGE_BUFFER, 0, sizeof(commands), commands);
         glBindBuffer(GL_SHADER_STORAGE_BUFFER, 0);
 
-        glUseProgram(sCompute);
-        glActiveTexture(GL_TEXTURE0 + FS_TILE_UNIT);
-        glBindTexture(GL_TEXTURE_2D, flags);
+        FSComputePass pass(sCompute);
+        pass.texture(FS_TILE_UNIT, flags);
         glBindSampler(FS_TILE_UNIT, gGL.getDepthFetchSampler());   // point sampling, whatever the texture's own
-        glActiveTexture(GL_TEXTURE0 + gGL.getCurrentTexUnitIndex());
         glUniform1i(sLocFlags, (GLint)FS_TILE_UNIT);
         glUniform2i(sLocScreen, (GLint)width, (GLint)height);
         // Skin tiles go to the full class when the sun light pass lights skin: the sun light program itself, or the
@@ -684,19 +683,14 @@ namespace FSTiledSoften
                                     FSClusteredLights::mergeWanted(gDeferredSoftenProgram));
         glUniform1i(sLocSkin, skin ? 1 : 0);
         glUniform1ui(sLocStride, (GLuint)sStride);
-        glBindBufferBase(GL_SHADER_STORAGE_BUFFER, FS_TILE_COMMAND_BINDING, sCommands);
-        glBindBufferBase(GL_SHADER_STORAGE_BUFFER, FS_TILE_LIST_BINDING, sLists);
-        glDispatchCompute(sTilesX, sTilesY, 1);
-        // the draws read the commands, and the lists through the buffer texture
-        glMemoryBarrier(GL_COMMAND_BARRIER_BIT | GL_TEXTURE_FETCH_BARRIER_BIT | GL_SHADER_STORAGE_BARRIER_BIT |
-                        GL_BUFFER_UPDATE_BARRIER_BIT);
-        glBindBufferBase(GL_SHADER_STORAGE_BUFFER, FS_TILE_LIST_BINDING, 0);
-        glBindBufferBase(GL_SHADER_STORAGE_BUFFER, FS_TILE_COMMAND_BINDING, 0);    // also unbinds the generic binding
-        glActiveTexture(GL_TEXTURE0 + FS_TILE_UNIT);
+        pass.storage(FS_TILE_COMMAND_BINDING, sCommands);
+        pass.storage(FS_TILE_LIST_BINDING, sLists);
+        pass.dispatch(sTilesX, sTilesY, 1);
+        // the draws read the commands, and the lists through the buffer texture (the storage unbinds also unbind
+        // the generic binding)
+        pass.end(FSGPU::STORAGE_WRITE,
+                 FSGPU::INDIRECT_READ | FSGPU::SAMPLED_READ | FSGPU::STORAGE_READ | FSGPU::BUFFER_TRANSFER);
         glBindSampler(FS_TILE_UNIT, 0);
-        glBindTexture(GL_TEXTURE_2D, 0);
-        glActiveTexture(GL_TEXTURE0 + gGL.getCurrentTexUnitIndex());
-        glUseProgram(LLGLSLShader::sCurBoundShader);
 
         // a sample of the counts for the statistics line: copied now, read back a few frames later
         if (!sSamplePending && sStatTimer.getElapsedTimeF32() >= 10.f && glGetNamedBufferSubData && glCopyBufferSubData)

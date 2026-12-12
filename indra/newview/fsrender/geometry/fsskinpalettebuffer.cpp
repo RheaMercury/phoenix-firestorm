@@ -322,7 +322,7 @@ bool FSSkinPaletteBuffer::place(const std::vector<LLDrawInfo*>& drawn, const std
         for (size_t i = 0; i < palettes.size(); ++i)
         {
             const LLVOAvatar::MatrixPaletteCache& mpc = *palettes[i];
-            // the count the stock upload passes (fs_upload_palette); a batch reading its copy, the copy's header
+            // the count the stock upload passes (fs_upload_palette, fsdrawpool.cpp); a batch reading its copy, the copy's header
             const U32 offset = i < drawn_count && copied[i]
                                    ? copyOffsetOf(copies[i], mpc.mFSBuildSerial, mpc.mSkinOrigin)
                                    : offsetOf(mpc.mFSBuildSerial, mpc.mGLMp.data(), (U32)mpc.mMatrixPalette.size(), mpc.mSkinOrigin);

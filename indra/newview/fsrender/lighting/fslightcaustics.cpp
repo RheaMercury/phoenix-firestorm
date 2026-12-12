@@ -28,6 +28,7 @@
 #include "llviewerprecompiledheaders.h"
 
 #include "fsrender/lighting/fslightcaustics.h"
+#include "fsrender/core/fsgpu.h"
 
 #include "fsrender/core/fsdrawutil.h"
 #include "fsrender/core/fsframedata.h"
@@ -255,7 +256,8 @@ namespace FSLightCaustics
             glBindImageTexture(i, 0, 0, GL_FALSE, 0, GL_READ_WRITE, GL_R32UI);
         }
         gGL.setColorMask(true, true);
-        glMemoryBarrier(GL_TEXTURE_FETCH_BARRIER_BIT | GL_SHADER_IMAGE_ACCESS_BARRIER_BIT);
+        // the resolve samples the splats; the next frame's splat adds into them again
+        FSGPU::barrier(FSGPU::IMAGE_WRITE, FSGPU::SAMPLED_READ | FSGPU::IMAGE_WRITE);
 
         // the filter into the colour target
         pipe.bindDeferredShader(sResolve);

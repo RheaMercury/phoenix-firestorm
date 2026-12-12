@@ -52,6 +52,7 @@
 #include "llviewerprecompiledheaders.h"
 
 #include "fsrender/transparency/fsvboit.h"
+#include "fsrender/core/fsgpu.h"
 #include "fsrender/core/fsshaderutil.h" // render-architecture: shared compute program build
 
 #include "fsglstream.h"
@@ -208,17 +209,14 @@ namespace
 
     void dispatch_integration()
     {
-        glUseProgram(sProgram);
+        FSComputePass pass(sProgram);
         glUniform3i(sSizeLocation, (GLint)sWidth, (GLint)sHeight, (GLint)sSlices);
-        glBindImageTexture(0, sExtinction, 0, GL_TRUE, 0, GL_READ_WRITE, GL_R32UI);
-        glBindImageTexture(1, sOverflow, 0, GL_FALSE, 0, GL_READ_WRITE, GL_R32UI);
-        glBindImageTexture(2, sTransmittance, 0, GL_TRUE, 0, GL_WRITE_ONLY, GL_R16F);
-        glDispatchCompute((sWidth + 7) / 8, (sHeight + 7) / 8, 1);
-        glMemoryBarrier(GL_TEXTURE_FETCH_BARRIER_BIT | GL_SHADER_IMAGE_ACCESS_BARRIER_BIT);
-        glBindImageTexture(0, 0, 0, GL_FALSE, 0, GL_READ_WRITE, GL_R32UI);
-        glBindImageTexture(1, 0, 0, GL_FALSE, 0, GL_READ_WRITE, GL_R32UI);
-        glBindImageTexture(2, 0, 0, GL_FALSE, 0, GL_WRITE_ONLY, GL_R16F);
-        glUseProgram(LLGLSLShader::sCurBoundShader);
+        pass.image(0, sExtinction, GL_READ_WRITE, GL_R32UI, 0, true);
+        pass.image(1, sOverflow, GL_READ_WRITE, GL_R32UI);
+        pass.image(2, sTransmittance, GL_WRITE_ONLY, GL_R16F, 0, true);
+        pass.dispatch2D(sWidth, sHeight, 8, 8);
+        // the alpha samples the transmittance; the next splat adds into the cleared images
+        pass.end(FSGPU::IMAGE_WRITE, FSGPU::SAMPLED_READ | FSGPU::IMAGE_WRITE);
     }
 
     // the grid whose storage failed: not tried again (each try waits for the render thread) until the size changes
@@ -523,7 +521,7 @@ namespace FSVBOIT
         sSplatTarget.flush();   // back to the screen
         glBindImageTexture(FS_VBOIT_IMAGE_EXTINCTION, 0, 0, GL_FALSE, 0, GL_READ_WRITE, GL_R32UI);
         glBindImageTexture(FS_VBOIT_IMAGE_OVERFLOW, 0, 0, GL_FALSE, 0, GL_READ_WRITE, GL_R32UI);
-        glMemoryBarrier(GL_SHADER_IMAGE_ACCESS_BARRIER_BIT);
+        FSGPU::barrier(FSGPU::IMAGE_WRITE, FSGPU::IMAGE_READ | FSGPU::IMAGE_WRITE);
         dispatch_integration();
         bind_untracked(FS_VBOIT_UNIT_TRANSMITTANCE, GL_TEXTURE_3D, sTransmittance);
     }

@@ -30,6 +30,7 @@
 #include "lldrawpool.h"
 #include "llrender.h"
 #include "llframetimer.h"
+#include "fsrender/gpudriven/fsgpudrivenalpha.h" // <FS:Trish/> EFSGDDAlphaPass
 
 class LLFace;
 class LLColor4;
@@ -160,6 +161,12 @@ private:
     // (0) but in the main view's post-water pool. renderLowResParticles draws the particles its passes skipped.
     S32 mFSLowRes = 0;
     void renderLowResParticles();
+    // Parts of renderPostDeferred, forwardRender and renderAlpha (fsdrawpoolalpha.cpp)
+    void fsBeginLowResParticles();
+    void fsPassDepthWrites(bool& write_depth, EWBOITPhase wboit_phase);
+    void fsRenderDebugAlpha();
+    EFSGDDAlphaPass fsGDDAlphaPassKind(bool depth_only, EWBOITPhase wboit_phase);
+    void fsDrawBlendFunc(LLDrawInfo& params, EWBOITPhase wboit_phase);
     // </FS:Trish>
 
     // our 'normal' alpha blend function for this pass

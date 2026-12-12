@@ -72,6 +72,7 @@
 #include "llviewerprecompiledheaders.h"
 
 #include "fsrender/environment/fsvolumetricfog.h"
+#include "fsrender/core/fsgpu.h"
 #include "fsrender/core/fsdrawutil.h" // render-architecture: fsDrawScreenTriangle
 #include "fsrender/core/fsframedata.h" // render-architecture: FSFrameData::isScenePass
 #include "fsrender/core/fsrenderlifecycle.h"
@@ -737,17 +738,18 @@ namespace FSVolumetricFog
                 const glm::mat4 inv_depth_proj = glm::inverse(FSReverseZ::depthProjection(proj));
 
                 const ComputeProgram& reduce = sCompute[STAGE_DEPTH];
-                bind_untracked(FS_VFOG_UNIT_COMPUTE, GL_TEXTURE_2D, depth_texture);
-                glUseProgram(reduce.mProgram);
-                glUniform4i(reduce.mSize, (GLint)width, (GLint)height, (GLint)gbuffer.getWidth(), (GLint)gbuffer.getHeight());
-                glUniform4f(reduce.mDecode, inv_depth_proj[2][2], inv_depth_proj[3][2], inv_depth_proj[2][3], inv_depth_proj[3][3]);
-                glBindImageTexture(0, sFar, 0, GL_FALSE, 0, GL_WRITE_ONLY, GL_R32F);
-                glDispatchCompute(width, height, 1);     // a work group per column
-                glMemoryBarrier(GL_SHADER_IMAGE_ACCESS_BARRIER_BIT);
-                bind_untracked(FS_VFOG_UNIT_COMPUTE, GL_TEXTURE_2D, 0);
+                {
+                    FSComputePass pass(reduce.mProgram);
+                    pass.texture(FS_VFOG_UNIT_COMPUTE, depth_texture);
+                    glUniform4i(reduce.mSize, (GLint)width, (GLint)height, (GLint)gbuffer.getWidth(), (GLint)gbuffer.getHeight());
+                    glUniform4f(reduce.mDecode, inv_depth_proj[2][2], inv_depth_proj[3][2], inv_depth_proj[2][3], inv_depth_proj[3][3]);
+                    pass.image(0, sFar, GL_WRITE_ONLY, GL_R32F);
+                    pass.dispatch(width, height, 1);     // a work group per column
+                    pass.end(FSGPU::IMAGE_WRITE, FSGPU::IMAGE_READ);
+                }
 
                 const ComputeProgram& columns = sCompute[STAGE_COLUMNS];
-                glUseProgram(columns.mProgram);
+                FSComputePass pass(columns.mProgram);
                 glUniform4f(columns.mGrid, (F32)width, (F32)height, (F32)slices, 1.f / (F32)slices);
                 glUniform4f(columns.mProj, sProj[0], sProj[1], sProj[2], sProj[3]);
                 glUniform4fv(columns.mDepth, 1, depth_params);
@@ -756,13 +758,11 @@ namespace FSVolumetricFog
                 {
                     glUniform4fv(columns.mLights, (GLsizei)(light_count * 3), sLightData.data());
                 }
-                glBindImageTexture(0, sFar, 0, GL_FALSE, 0, GL_READ_ONLY, GL_R32F);
-                glBindImageTexture(1, sColumns, 0, GL_TRUE, 0, GL_WRITE_ONLY, GL_RGBA32F);
-                glDispatchCompute((width + 7) / 8, (height + 7) / 8, 1);
-                glMemoryBarrier(GL_TEXTURE_FETCH_BARRIER_BIT | GL_SHADER_IMAGE_ACCESS_BARRIER_BIT);
-                glBindImageTexture(0, 0, 0, GL_FALSE, 0, GL_READ_ONLY, GL_R32F);
-                glBindImageTexture(1, 0, 0, GL_FALSE, 0, GL_WRITE_ONLY, GL_RGBA32F);
-                glUseProgram(LLGLSLShader::sCurBoundShader);
+                pass.image(0, sFar, GL_READ_ONLY, GL_R32F);
+                pass.image(1, sColumns, GL_WRITE_ONLY, GL_RGBA32F, 0, true);
+                pass.dispatch2D(width, height, 8, 8);
+                // the inject samples the columns, the integration loads them
+                pass.end(FSGPU::IMAGE_WRITE, FSGPU::SAMPLED_READ | FSGPU::IMAGE_READ);
             }
 
             // FSRenderAlphaFroxelLighting: the surface light comes out of the same inject, on the same froxels
@@ -802,7 +802,7 @@ namespace FSVolumetricFog
                 {
                     glBindImageTexture(FS_VFOG_IMAGE_SURFACE, 0, 0, GL_FALSE, 0, GL_WRITE_ONLY, GL_RGBA16F);
                     // the inject's image stores, for the integration's fill below
-                    glMemoryBarrier(GL_SHADER_IMAGE_ACCESS_BARRIER_BIT);
+                    FSGPU::barrier(FSGPU::IMAGE_WRITE, FSGPU::IMAGE_READ | FSGPU::IMAGE_WRITE);
                 }
             }
 
@@ -811,27 +811,19 @@ namespace FSVolumetricFog
             {
                 LL_PROFILE_GPU_ZONE("fog integrate");
                 const ComputeProgram& integrate = sCompute[STAGE_INTEGRATE];
-                bind_untracked(FS_VFOG_UNIT_COMPUTE, GL_TEXTURE_2D, sAtlas.getTexture());
-                glUseProgram(integrate.mProgram);
+                FSComputePass pass(integrate.mProgram);
+                pass.texture(FS_VFOG_UNIT_COMPUTE, sAtlas.getTexture());
                 // w: fill the surface light's slices past the last, as the fog's
                 glUniform4i(integrate.mSize, (GLint)width, (GLint)height, (GLint)slices, surface ? 1 : 0);
                 glUniform2i(integrate.mBlock, (GLint)sBlockAcross, (GLint)sBlockDown);
-                glBindImageTexture(0, sVolume, 0, GL_TRUE, 0, GL_WRITE_ONLY, GL_RGBA16F);
-                glBindImageTexture(1, sColumns, 0, GL_TRUE, 0, GL_READ_ONLY, GL_RGBA32F);
+                pass.image(0, sVolume, GL_WRITE_ONLY, GL_RGBA16F, 0, true);
+                pass.image(1, sColumns, GL_READ_ONLY, GL_RGBA32F, 0, true);
                 if (surface)
                 {
-                    glBindImageTexture(2, sSurface, 0, GL_TRUE, 0, GL_READ_WRITE, GL_RGBA16F);
+                    pass.image(2, sSurface, GL_READ_WRITE, GL_RGBA16F, 0, true);
                 }
-                glDispatchCompute((width + 7) / 8, (height + 7) / 8, 1);
-                glMemoryBarrier(GL_TEXTURE_FETCH_BARRIER_BIT);
-                glBindImageTexture(0, 0, 0, GL_FALSE, 0, GL_WRITE_ONLY, GL_RGBA16F);
-                glBindImageTexture(1, 0, 0, GL_FALSE, 0, GL_READ_ONLY, GL_RGBA32F);
-                if (surface)
-                {
-                    glBindImageTexture(2, 0, 0, GL_FALSE, 0, GL_READ_WRITE, GL_RGBA16F);
-                }
-                bind_untracked(FS_VFOG_UNIT_COMPUTE, GL_TEXTURE_2D, 0);
-                glUseProgram(LLGLSLShader::sCurBoundShader);
+                pass.dispatch2D(width, height, 8, 8);
+                pass.end(FSGPU::IMAGE_WRITE, FSGPU::SAMPLED_READ);
             }
             bind_untracked(FS_VFOG_UNIT_VOLUME, GL_TEXTURE_3D, sVolume);
 
@@ -867,7 +859,7 @@ namespace FSVolumetricFog
         }
         sTarget.flush();    // back to the screen
         glBindImageTexture(FS_VFOG_IMAGE_OUT, 0, 0, GL_FALSE, 0, GL_WRITE_ONLY, GL_RGBA16F);
-        glMemoryBarrier(GL_TEXTURE_FETCH_BARRIER_BIT);
+        FSGPU::barrier(FSGPU::IMAGE_WRITE, FSGPU::SAMPLED_READ);
         bind_untracked(FS_VFOG_UNIT_VOLUME, GL_TEXTURE_3D, sVolume);
 
         sBuiltFrame = LLFrameTimer::getFrameCount();

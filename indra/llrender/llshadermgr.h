@@ -449,6 +449,7 @@ public:
     bool fsResolvePendingProgram(LLGLSLShader* shader);
     void fsNoteProgramCreated(LLGLSLShader* shader, bool from_cache);
     bool fsCheckLinkStatus(GLuint program);
+    bool fsBatchShaderObject(GLenum error, GLuint ret); // loadShaderFile(): true when the object joins the open batch
     // Load timing: call fsBeginLoadStats() at the start of a full shader load and
     // fsEndLoadStats() at the end; the end call writes one log line.
     void fsBeginLoadStats(bool parallel_requested);

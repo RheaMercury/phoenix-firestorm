@@ -81,6 +81,7 @@
 #include "llviewerprecompiledheaders.h"
 
 #include "fsrender/geometry/fsgpuocclusion.h"
+#include "fsrender/core/fsgpu.h"
 #include "fsrender/core/fsshaderutil.h" // render-architecture: shared compute program build
 
 #include "fsglstream.h"
@@ -311,12 +312,6 @@ namespace
         return true;
     }
 
-    // glUseProgram went around LLGLSLShader: put its program back
-    void restore_program()
-    {
-        glUseProgram(LLGLSLShader::sCurBoundShader);
-    }
-
     //-------------------------------------------------------------------------
     // GPU buffers
 
@@ -540,36 +535,38 @@ namespace
         const U32 sampler = unit->getCurrSampler();
 
         // level 0 from the depth buffer: point sampling, no comparison, whatever the unit had
-        glUseProgram(sHiZ[0].mProgram);
-        unit->bind(&rt, true);
-        unit->bindSampler(gGL.getDepthFetchSampler());
-        glUniform2i(sHiZ[0].mSrcSize, (GLint)width, (GLint)height);
-        glUniform2i(sHiZ[0].mDstSize, (GLint)sPyramidWidth, (GLint)sPyramidHeight);
-        glBindImageTexture(0, sPyramid, 0, GL_FALSE, 0, GL_WRITE_ONLY, GL_R32F);
-        glDispatchCompute((sPyramidWidth + 7) / 8, (sPyramidHeight + 7) / 8, 1);
+        unit->activate(); // the unit the passes put back at their end, as before
+        {
+            FSComputePass pass(sHiZ[0].mProgram);
+            pass.texture(TEX_UNIT, rt.getDepth());
+            unit->bindSampler(gGL.getDepthFetchSampler());
+            glUniform2i(sHiZ[0].mSrcSize, (GLint)width, (GLint)height);
+            glUniform2i(sHiZ[0].mDstSize, (GLint)sPyramidWidth, (GLint)sPyramidHeight);
+            pass.image(0, sPyramid, GL_WRITE_ONLY, GL_R32F);
+            pass.dispatch2D(sPyramidWidth, sPyramidHeight, 8, 8);
+            // no end(): the barrier before the next level (or the last one below) orders this level's stores
+        }
+        unit->bindSampler(sampler);
 
         // each further level from the one before, through image units: the pyramid is never sampled meanwhile
-        glUseProgram(sHiZ[1].mProgram);
+        FSComputePass pass(sHiZ[1].mProgram);
         U32 src_w = sPyramidWidth;
         U32 src_h = sPyramidHeight;
         for (U32 level = 1; level < sPyramidLevels; ++level)
         {
             const U32 dst_w = llmax(src_w >> 1, 1u);
             const U32 dst_h = llmax(src_h >> 1, 1u);
-            glMemoryBarrier(GL_SHADER_IMAGE_ACCESS_BARRIER_BIT);
-            glBindImageTexture(1, sPyramid, (GLint)(level - 1), GL_FALSE, 0, GL_READ_ONLY, GL_R32F);
-            glBindImageTexture(0, sPyramid, (GLint)level, GL_FALSE, 0, GL_WRITE_ONLY, GL_R32F);
+            FSGPU::barrier(FSGPU::IMAGE_WRITE, FSGPU::IMAGE_READ);
+            pass.image(1, sPyramid, GL_READ_ONLY, GL_R32F, (S32)(level - 1));
+            pass.image(0, sPyramid, GL_WRITE_ONLY, GL_R32F, (S32)level);
             glUniform2i(sHiZ[1].mSrcSize, (GLint)src_w, (GLint)src_h);
             glUniform2i(sHiZ[1].mDstSize, (GLint)dst_w, (GLint)dst_h);
-            glDispatchCompute((dst_w + 7) / 8, (dst_h + 7) / 8, 1);
+            pass.dispatch2D(dst_w, dst_h, 8, 8);
             src_w = dst_w;
             src_h = dst_h;
         }
-        glMemoryBarrier(GL_TEXTURE_FETCH_BARRIER_BIT | GL_SHADER_IMAGE_ACCESS_BARRIER_BIT);
-        glBindImageTexture(0, 0, 0, GL_FALSE, 0, GL_WRITE_ONLY, GL_R32F);
-        glBindImageTexture(1, 0, 0, GL_FALSE, 0, GL_READ_ONLY, GL_R32F);
-        unit->unbind(LLTexUnit::TT_TEXTURE);
-        unit->bindSampler(sampler);
+        // the cull samples the pyramid; the next build stores into it again
+        pass.end(FSGPU::IMAGE_WRITE, FSGPU::SAMPLED_READ | FSGPU::IMAGE_WRITE);
         return true;
     }
 
@@ -602,23 +599,15 @@ namespace
         sVisibilitySlots = slots;
     }
 
-    void bind_cull_buffers(const PassSlot& pass)
+    void bind_cull_buffers(FSComputePass& compute, const PassSlot& pass)
     {
-        glBindBufferBase(GL_SHADER_STORAGE_BUFFER, 0, pass.mCommands1.mName);
-        glBindBufferBase(GL_SHADER_STORAGE_BUFFER, 1, pass.mCommands2.mName);
-        glBindBufferBase(GL_SHADER_STORAGE_BUFFER, 2, pass.mEntries.mName);
-        glBindBufferBase(GL_SHADER_STORAGE_BUFFER, 3, pass.mRecords.mName);
-        glBindBufferBase(GL_SHADER_STORAGE_BUFFER, 4, pass.mMatrices.mName);
-        glBindBufferBase(GL_SHADER_STORAGE_BUFFER, 5, sVisibility.mName);
-        glBindBufferBase(GL_SHADER_STORAGE_BUFFER, 6, sStats.mName);
-    }
-
-    void unbind_cull_buffers()
-    {
-        for (GLuint i = 0; i < 7; ++i)
-        {
-            glBindBufferBase(GL_SHADER_STORAGE_BUFFER, i, 0);
-        }
+        compute.storage(0, pass.mCommands1.mName);
+        compute.storage(1, pass.mCommands2.mName);
+        compute.storage(2, pass.mEntries.mName);
+        compute.storage(3, pass.mRecords.mName);
+        compute.storage(4, pass.mMatrices.mName);
+        compute.storage(5, sVisibility.mName);
+        compute.storage(6, sStats.mName);
     }
 
     void set_cull_uniforms(const CullProgram& program, const PassSlot& pass, bool collect)
@@ -638,14 +627,14 @@ namespace
     }
 
     // Packs the commands of src that draw into dst (the pass's ranges); counts at the range's place from base
-    void pack(const PassSlot& pass, const GPUBuffer& src, const GPUBuffer& dst, U32 base)
+    void pack(FSComputePass& compute, const PassSlot& pass, const GPUBuffer& src, const GPUBuffer& dst, U32 base)
     {
         glUniform1ui(sCompactBase, base);
-        glBindBufferBase(GL_SHADER_STORAGE_BUFFER, 0, src.mName);
-        glBindBufferBase(GL_SHADER_STORAGE_BUFFER, 1, dst.mName);
-        glBindBufferBase(GL_SHADER_STORAGE_BUFFER, 2, pass.mRanges.mName);
-        glBindBufferBase(GL_SHADER_STORAGE_BUFFER, 3, pass.mCounts.mName);
-        glDispatchCompute(pass.mRangeCount, 1, 1);
+        compute.storage(0, src.mName);
+        compute.storage(1, dst.mName);
+        compute.storage(2, pass.mRanges.mName);
+        compute.storage(3, pass.mCounts.mName);
+        compute.dispatch(pass.mRangeCount, 1, 1);
     }
 
     // Whether ranges can be packed: within the commands, none empty, none overlapping
@@ -1505,20 +1494,19 @@ S32 FSGPUOcclusion::cullPhaseOne(const PassInputs& inputs, const std::vector<Cul
         sStatsReadback.respecify(sizeof(zeros), zeros);
     }
 
-    glUseProgram(sCull[0].mProgram);
-    set_cull_uniforms(sCull[0], pass, false);
-    bind_cull_buffers(pass);
-    glDispatchCompute((pass.mCount + 63) / 64, 1, 1);
-    glMemoryBarrier(GL_COMMAND_BARRIER_BIT | GL_SHADER_STORAGE_BARRIER_BIT);
-    unbind_cull_buffers();
+    {
+        FSComputePass cull(sCull[0].mProgram);
+        set_cull_uniforms(sCull[0], pass, false);
+        bind_cull_buffers(cull, pass);
+        cull.dispatch((pass.mCount + 63) / 64, 1, 1);
+        cull.end(FSGPU::STORAGE_WRITE, FSGPU::INDIRECT_READ | FSGPU::STORAGE_READ);
+    }
     if (pass.mRangeCount)
     {   // the phase 1 commands that draw, packed
-        glUseProgram(sCompact);
-        pack(pass, pass.mCommands1, pass.mPacked1, 0);
-        glMemoryBarrier(GL_COMMAND_BARRIER_BIT | GL_SHADER_STORAGE_BARRIER_BIT);
-        unbind_cull_buffers();
+        FSComputePass compact(sCompact);
+        pack(compact, pass, pass.mCommands1, pass.mPacked1, 0);
+        compact.end(FSGPU::STORAGE_WRITE, FSGPU::INDIRECT_READ | FSGPU::STORAGE_READ);
     }
-    restore_program();
 
     const U32 kind = pass.mKind;
     ++sStatPasses[kind];
@@ -1672,53 +1660,54 @@ void FSGPUOcclusion::flushPhaseTwo()
             LLTexUnit* unit = gGL.getTexUnit(TEX_UNIT);
             const U32 sampler = unit->getCurrSampler();
             const CullProgram& program = sCull[1];
-            glUseProgram(program.mProgram);
-            if (pyramid)
             {
-                unit->bindManual(LLTexUnit::TT_TEXTURE, sPyramid, true);
-                unit->bindSampler(0);   // the texture's own (mipmapped, point) filtering
-            }
-            glUniform2i(program.mScreen, rt ? (GLint)rt->getWidth() : 1, rt ? (GLint)rt->getHeight() : 1);
-            glUniform1i(program.mLevels, pyramid ? (GLint)sPyramidLevels : 0);
-            for (U32 i = 0; i < sPassCount; ++i)
-            {
-                const PassSlot& pass = sPasses[i];
-                if (!pass.mReplay)
+                FSComputePass cull(program.mProgram);
+                if (pyramid)
                 {
-                    continue;
+                    // bound by hand, not with cull.texture(): LLTexUnit keeps the mipmapped flag after the unbind
+                    unit->bindManual(LLTexUnit::TT_TEXTURE, sPyramid, true);
+                    unit->bindSampler(0);   // the texture's own (mipmapped, point) filtering
                 }
-                set_cull_uniforms(program, pass, collect);
-                bind_cull_buffers(pass);
-                glDispatchCompute((pass.mCount + 63) / 64, 1, 1);
+                glUniform2i(program.mScreen, rt ? (GLint)rt->getWidth() : 1, rt ? (GLint)rt->getHeight() : 1);
+                glUniform1i(program.mLevels, pyramid ? (GLint)sPyramidLevels : 0);
+                for (U32 i = 0; i < sPassCount; ++i)
+                {
+                    const PassSlot& pass = sPasses[i];
+                    if (!pass.mReplay)
+                    {
+                        continue;
+                    }
+                    set_cull_uniforms(program, pass, collect);
+                    bind_cull_buffers(cull, pass);
+                    cull.dispatch((pass.mCount + 63) / 64, 1, 1);
+                }
+                // the draws and the packing read the results, the statistics copy reads the counts
+                cull.end(FSGPU::STORAGE_WRITE, FSGPU::INDIRECT_READ | FSGPU::STORAGE_READ | FSGPU::BUFFER_TRANSFER);
             }
-            glMemoryBarrier(GL_COMMAND_BARRIER_BIT | GL_SHADER_STORAGE_BARRIER_BIT | GL_BUFFER_UPDATE_BARRIER_BIT);
-            unbind_cull_buffers();
             // the phase 2 commands that draw, packed
             bool packed = false;
-            for (U32 i = 0; i < sPassCount; ++i)
+            for (U32 i = 0; i < sPassCount && !packed; ++i)
             {
-                const PassSlot& pass = sPasses[i];
-                if (pass.mReplay && pass.mRangeCount)
-                {
-                    if (!packed)
-                    {
-                        glUseProgram(sCompact);
-                        packed = true;
-                    }
-                    pack(pass, pass.mCommands2, pass.mPacked2, pass.mRangeCount);
-                }
+                packed = sPasses[i].mReplay && sPasses[i].mRangeCount;
             }
             if (packed)
             {
-                glMemoryBarrier(GL_COMMAND_BARRIER_BIT | GL_SHADER_STORAGE_BARRIER_BIT);
-                unbind_cull_buffers();
+                FSComputePass compact(sCompact);
+                for (U32 i = 0; i < sPassCount; ++i)
+                {
+                    const PassSlot& pass = sPasses[i];
+                    if (pass.mReplay && pass.mRangeCount)
+                    {
+                        pack(compact, pass, pass.mCommands2, pass.mPacked2, pass.mRangeCount);
+                    }
+                }
+                compact.end(FSGPU::STORAGE_WRITE, FSGPU::INDIRECT_READ | FSGPU::STORAGE_READ);
             }
             if (pyramid)
             {
                 unit->unbind(LLTexUnit::TT_TEXTURE);
                 unit->bindSampler(sampler);
             }
-            restore_program();
         }
 
         if (collect)

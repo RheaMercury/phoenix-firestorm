@@ -36,6 +36,7 @@
 #include "llviewerprecompiledheaders.h"
 
 #include "fsrender/environment/fswaterppr.h"
+#include "fsrender/core/fsgpu.h"
 #include "fsrender/core/fsshaderutil.h" // render-architecture: shared compute program build
 
 #include "fsglstream.h"
@@ -244,8 +245,8 @@ namespace FSWaterPPR
             sPlane[i] = plane[i];
         }
 
-        glUseProgram(sProgram);
-        bind_untracked(FS_PPR_UNIT_DEPTH, depth_tex);
+        FSComputePass pass(sProgram);
+        pass.texture(FS_PPR_UNIT_DEPTH, depth_tex);
         // Point sampling with compare mode off, whatever the depth texture's own state: on AMD a texelFetch through
         // a depth texture whose state isn't complete for it returns 0, and every pixel would read as sky
         glBindSampler(FS_PPR_UNIT_DEPTH, gGL.getDepthFetchSampler());
@@ -254,8 +255,8 @@ namespace FSWaterPPR
         glUniform4fv(sPlaneLoc, 1, plane);
         glUniformMatrix4fv(sProjLoc, 1, GL_FALSE, proj);
         glUniformMatrix4fv(sInvProjLoc, 1, GL_FALSE, inv_proj);
-        glBindImageTexture(0, sKey, 0, GL_FALSE, 0, GL_READ_WRITE, GL_R32UI);
-        glBindImageTexture(1, sSource, 0, GL_FALSE, 0, GL_READ_WRITE, GL_R32UI);
+        pass.image(0, sKey, GL_READ_WRITE, GL_R32UI);
+        pass.image(1, sSource, GL_READ_WRITE, GL_R32UI);
 
         const GLuint groups_x = (width + 7) / 8;
         const GLuint groups_y = (height + 7) / 8;
@@ -273,18 +274,14 @@ namespace FSWaterPPR
         {
             if (phase > first_phase)
             {
-                glMemoryBarrier(GL_SHADER_IMAGE_ACCESS_BARRIER_BIT);
+                FSGPU::barrier(FSGPU::IMAGE_WRITE, FSGPU::IMAGE_READ | FSGPU::IMAGE_WRITE);
             }
             glUniform1i(sPhaseLoc, phase);
-            glDispatchCompute(groups_x, groups_y, 1);
+            pass.dispatch(groups_x, groups_y, 1);
         }
-        glMemoryBarrier(GL_TEXTURE_FETCH_BARRIER_BIT | GL_SHADER_IMAGE_ACCESS_BARRIER_BIT);
-
-        glBindImageTexture(0, 0, 0, GL_FALSE, 0, GL_READ_WRITE, GL_R32UI);
-        glBindImageTexture(1, 0, 0, GL_FALSE, 0, GL_READ_WRITE, GL_R32UI);
+        // the SSR samples the source; the next frame's passes store into both again
+        pass.end(FSGPU::IMAGE_WRITE, FSGPU::SAMPLED_READ | FSGPU::IMAGE_WRITE);
         glBindSampler(FS_PPR_UNIT_DEPTH, 0);
-        bind_untracked(FS_PPR_UNIT_DEPTH, 0);
-        glUseProgram(LLGLSLShader::sCurBoundShader);
         sBuilt = true;
         return true;
     }

@@ -53,6 +53,7 @@
 #include "llviewerprecompiledheaders.h"
 
 #include "fsrender/geometry/fsskinonce.h"
+#include "fsrender/core/fsgpu.h"
 #include "fsrender/core/fsshaderutil.h" // render-architecture: shared compute program build
 
 #include "fsglstream.h"
@@ -954,9 +955,9 @@ void FSSkinOnce::beginFrame()
                  GL_STREAM_DRAW);
     glBindBuffer(GL_SHADER_STORAGE_BUFFER, 0);
 
-    glUseProgram(sProgram);
-    glBindBufferBase(GL_SHADER_STORAGE_BUFFER, 1, out.mName);
-    glBindBufferBase(GL_SHADER_STORAGE_BUFFER, 2, sPalettes);
+    FSComputePass pass(sProgram);
+    pass.storage(1, out.mName);
+    pass.storage(2, sPalettes);
     for (const Job& job : sJobs)
     {
         Entry& e = *job.mEntry;
@@ -967,7 +968,7 @@ void FSSkinOnce::beginFrame()
         // it: the buffer's own, or a store chunk's (FSPerfGeometryStore). An absent one binds the positions' buffer
         // so no block is left without one; the shader never reads it.
         GLuint position_buffer = 0;
-        auto source = [vb, lo, &position_buffer](LLVertexBuffer::AttributeType type, GLuint binding) -> U32
+        auto source = [vb, lo, &position_buffer, &pass](LLVertexBuffer::AttributeType type, GLuint binding) -> U32
         {
             U32 gl_buffer = 0;
             U32 offset = 0;
@@ -979,7 +980,7 @@ void FSSkinOnce::beginFrame()
             {
                 position_buffer = gl_buffer;
             }
-            glBindBufferBase(GL_SHADER_STORAGE_BUFFER, binding, gl_buffer ? gl_buffer : position_buffer);
+            pass.storage(binding, gl_buffer ? gl_buffer : position_buffer);
             return gl_buffer ? offset / VEC4_BYTES + lo : FS_NONE;
         };
         const U32 src_position = source(LLVertexBuffer::TYPE_VERTEX, SRC_BINDING[0]);
@@ -988,7 +989,7 @@ void FSSkinOnce::beginFrame()
         const U32 src_weight = source(LLVertexBuffer::TYPE_WEIGHT4, SRC_BINDING[3]);
         glUniform4ui(sSrcRegions, src_position, src_normal, src_tangent, src_weight);
         glUniform4ui(sJob, job.mFirst, verts, job.mPalette, out.mCapacity);
-        glDispatchCompute((verts + GROUP_SIZE - 1) / GROUP_SIZE, 1, 1);
+        pass.dispatch((verts + GROUP_SIZE - 1) / GROUP_SIZE, 1, 1);
 
         e.mFrame = frame;
         e.mFirst = job.mFirst - lo;     // where vertex 0 would be: a draw's vertex i is read at mFirst + i
@@ -1002,12 +1003,8 @@ void FSSkinOnce::beginFrame()
         sStats.mSkinned += verts;
     }
     // the passes read the copies as vertex attributes, and (FSRenderSkinOnceGPUDriven) the multi-draws as storage
-    glMemoryBarrier(GL_VERTEX_ATTRIB_ARRAY_BARRIER_BIT | (sGDDBuilt ? GL_SHADER_STORAGE_BARRIER_BIT : 0));
-    for (GLuint binding = 0; binding < 6; ++binding)    // the sources, the output and the palettes
-    {
-        glBindBufferBase(GL_SHADER_STORAGE_BUFFER, binding, 0);
-    }
-    glUseProgram(LLGLSLShader::sCurBoundShader);
+    // (end() unbinds the sources, the output and the palettes: bindings 0 to 5)
+    pass.end(FSGPU::STORAGE_WRITE, FSGPU::VERTEX_READ | (sGDDBuilt ? FSGPU::STORAGE_READ : 0));
     // the next frame writes the other output, never the one this frame's passes read
     sPing ^= 1;
 }

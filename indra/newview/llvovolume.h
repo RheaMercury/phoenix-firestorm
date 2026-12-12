@@ -194,11 +194,13 @@ public:
 
     // update mReflectionProbe based on isReflectionProbe()
     void updateReflectionProbePtr();
+    void fsUpdateReflectionProbePtr(); // <FS:Trish/> LL #1173: updateReflectionProbePtr's registration (fsvovolume.cpp)
 
     /*virtual*/ U32     processUpdateMessage(LLMessageSystem *mesgsys,
                                             void **user_data,
                                             U32 block_num, const EObjectUpdateType update_type,
                                             LLDataPacker *dp) override;
+    S32 fsUnpackTerseTE(LLMessageSystem* mesgsys, U32 block_num, S32 texture_length, EObjectUpdateType update_type); // <FS:Trish/> a terse update's TE data (fsvovolume.cpp)
 
     /*virtual*/ void    setSelected(bool sel) override;
     /*virtual*/ bool    setDrawableParent(LLDrawable* parentp) override;

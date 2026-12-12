@@ -999,11 +999,14 @@ set(viewer_FSRENDER_SOURCE_FILES
     fsrender/budget/fsvrampaging.cpp
     fsrender/core/fsframedata.cpp
     fsrender/core/fsframehooks.cpp
+    fsrender/core/fsgpu.cpp
     fsrender/core/fsblockpoolcontrol.cpp
     fsrender/core/fsrenderlifecycle.cpp
     fsrender/core/fstemporalfilter.cpp
     fsrender/core/fsrenderthread.cpp
     fsrender/core/fsshaderutil.cpp
+    fsrender/core/fsviewerdisplay.cpp
+    fsrender/core/fsviewershaders.cpp
     fsrender/core/fstargetutil.cpp
     fsrender/core/pipeline_rendertypes.cpp
     fsrender/debug/fsgpuworkdiag.cpp
@@ -1013,6 +1016,7 @@ set(viewer_FSRENDER_SOURCE_FILES
     fsrender/debug/pipeline_debug.cpp
     fsrender/debug/pipeline_pick.cpp
     fsrender/environment/fsaerialperspective.cpp
+    fsrender/environment/fsdrawpoolwater.cpp
     fsrender/environment/fsfoginterior.cpp
     fsrender/environment/fsshoreswells.cpp
     fsrender/environment/fsvolumetricfog.cpp
@@ -1025,6 +1029,7 @@ set(viewer_FSRENDER_SOURCE_FILES
     fsrender/gbuffer/fsvrs.cpp
     fsrender/gbuffer/pipeline_drawobjects.cpp
     fsrender/gbuffer/pipeline_gbuffer.cpp
+    fsrender/geometry/fsdrawpool.cpp
     fsrender/geometry/fsgpuocclusion.cpp
     fsrender/geometry/fslodfade.cpp
     fsrender/geometry/fsmeshlodrebuild.cpp
@@ -1032,8 +1037,10 @@ set(viewer_FSRENDER_SOURCE_FILES
     fsrender/geometry/fsparallelgeometry.cpp
     fsrender/geometry/fssceneimpostors.cpp
     fsrender/geometry/fsskinonce.cpp
+    fsrender/geometry/fsspatialpartition.cpp
     fsrender/geometry/fsskinpalettebuffer.cpp
     fsrender/geometry/fsvolumeprebuild.cpp
+    fsrender/geometry/fsvovolume.cpp
     fsrender/geometry/pipeline_cull.cpp
     fsrender/geometry/pipeline_objects.cpp
     fsrender/geometry/pipeline_pools.cpp
@@ -1048,10 +1055,12 @@ set(viewer_FSRENDER_SOURCE_FILES
     fsrender/gpudriven/fsgpudrivenpbr.cpp
     fsrender/gpudriven/fsgpudrivenshadowalpha.cpp
     fsrender/lighting/fsclusteredlights.cpp
+    fsrender/lighting/fsheroprobemanager.cpp
     fsrender/lighting/fslightcaustics.cpp
     fsrender/lighting/fsmirrorplanar.cpp
     fsrender/lighting/fspointlightbatch.cpp
     fsrender/lighting/fsprobeblend.cpp
+    fsrender/lighting/fsreflectionmapmanager.cpp
     fsrender/lighting/fsproberelight.cpp
     fsrender/lighting/fsspd.cpp
     fsrender/lighting/fsspotlightbatch.cpp
@@ -1065,6 +1074,7 @@ set(viewer_FSRENDER_SOURCE_FILES
     fsrender/post/fsfsr.cpp
     fsrender/post/fspostchain.cpp
     fsrender/post/fstaa.cpp
+    fsrender/post/fsuicap.cpp
     fsrender/post/pipeline_effects.cpp
     fsrender/post/pipeline_exposure.cpp
     fsrender/post/pipeline_postchain.cpp
@@ -1090,6 +1100,7 @@ set(viewer_FSRENDER_SOURCE_FILES
     fsrender/transparency/fsparticlerender.cpp
     fsrender/transparency/fssoftparticles.cpp
     fsrender/transparency/fsvboit.cpp
+    fsrender/transparency/fsdrawpoolalpha.cpp
     fsrender/transparency/pipeline_postdeferred.cpp
     )
 
@@ -2030,17 +2041,22 @@ set(viewer_FSRENDER_HEADER_FILES
     fsrender/core/fsdrawutil.h
     fsrender/core/fsframedata.h
     fsrender/core/fsframehooks.h
+    fsrender/core/fsgpu.h
     fsrender/core/fsrenderlifecycle.h
     fsrender/core/fstemporalfilter.h
     fsrender/core/fsrendermath.h
     fsrender/core/fsrenderthread.h
     fsrender/core/fsshaderutil.h
+    fsrender/core/fsshaderprograms.h
+    fsrender/core/fsviewerdisplay.h
+    fsrender/core/fsviewershaders.h
     fsrender/core/fstargetutil.h
     fsrender/core/pipeline_internal.h
     fsrender/debug/fsgpuworkdiag.h
     fsrender/debug/fssettingstuner.h
     fsrender/debug/fsstallwatch.h
     fsrender/environment/fsaerialperspective.h
+    fsrender/environment/fsdrawpoolwater.h
     fsrender/environment/fsfoginterior.h
     fsrender/environment/fsshoreswells.h
     fsrender/environment/fsvolumetricfog.h
@@ -2051,6 +2067,7 @@ set(viewer_FSRENDER_HEADER_FILES
     fsrender/gbuffer/fsmotionvectors.h
     fsrender/gbuffer/fstagdepth.h
     fsrender/gbuffer/fsvrs.h
+    fsrender/geometry/fsdrawpool.h
     fsrender/geometry/fsgpuocclusion.h
     fsrender/geometry/fslodfade.h
     fsrender/geometry/fsmeshlodrebuild.h
@@ -2058,8 +2075,10 @@ set(viewer_FSRENDER_HEADER_FILES
     fsrender/geometry/fsparallelgeometry.h
     fsrender/geometry/fssceneimpostors.h
     fsrender/geometry/fsskinonce.h
+    fsrender/geometry/fsspatialpartition.h
     fsrender/geometry/fsskinpalettebuffer.h
     fsrender/geometry/fsvolumeprebuild.h
+    fsrender/geometry/fsvovolume.h
     fsrender/geometry/pipeline_postsort.h
     fsrender/gpudriven/fsgddarena.h
     fsrender/gpudriven/fsgddcommon.h
@@ -2070,10 +2089,12 @@ set(viewer_FSRENDER_HEADER_FILES
     fsrender/gpudriven/fsgpudrivenpbr.h
     fsrender/gpudriven/fsgpudrivenshadowalpha.h
     fsrender/lighting/fsclusteredlights.h
+    fsrender/lighting/fsheroprobemanager.h
     fsrender/lighting/fslightcaustics.h
     fsrender/lighting/fsmirrorplanar.h
     fsrender/lighting/fspointlightbatch.h
     fsrender/lighting/fsprobeblend.h
+    fsrender/lighting/fsreflectionmapmanager.h
     fsrender/lighting/fsproberelight.h
     fsrender/lighting/fsspd.h
     fsrender/lighting/fsspotlightbatch.h
@@ -2082,6 +2103,7 @@ set(viewer_FSRENDER_HEADER_FILES
     fsrender/post/fsfsr.h
     fsrender/post/fspostchain.h
     fsrender/post/fstaa.h
+    fsrender/post/fsuicap.h
     fsrender/shadows/fsphotoshadows.h
     fsrender/shadows/fspointlightshadows.h
     fsrender/shadows/fsscreenspaceshadows.h
@@ -2100,6 +2122,7 @@ set(viewer_FSRENDER_HEADER_FILES
     fsrender/transparency/fsparticlerender.h
     fsrender/transparency/fssoftparticles.h
     fsrender/transparency/fsvboit.h
+    fsrender/transparency/fsdrawpoolalpha.h
     )
 
 source_group(TREE ${CMAKE_CURRENT_SOURCE_DIR}/fsrender PREFIX "Header Files\\Render" FILES ${viewer_FSRENDER_HEADER_FILES})

@@ -57,6 +57,7 @@
 #include "fsrender/gbuffer/fsmotionvectors.h"
 
 #include "fsrender/core/fsframedata.h"
+#include "fsrender/core/fsgpu.h"
 #include "fsrender/core/fsframehooks.h"
 #include "fsrender/core/fsrenderlifecycle.h"
 #include "fsrender/core/fstargetutil.h"
@@ -1177,7 +1178,9 @@ namespace
         // also while motion vectors are off: the classic body records until the pass closes the frame
         return enabled() || !sAvDraws.empty() || !sImpDraws.empty() || sHeld;
     }
-    FSFrameHooks::Registration sMake(FSFramePoint::AfterGBuffer, 10, "FS Motion Vectors Objects", FTM_FS_MOTION_OBJECTS, &make, &make_active);
+    FSFrameHooks::Registration sMake(FSFramePoint::AfterGBuffer, 10, "FS Motion Vectors Objects", FTM_FS_MOTION_OBJECTS, &make, &make_active,
+                                     { FSFrameHooks::reads(FSFrameResource::DEPTH, FSGPU::SAMPLED_READ),
+                                       FSFrameHooks::writes(FSFrameResource::MOTION, FSGPU::ATTACHMENT) });
     FSRenderLifecycle::Registration sLifecycle("FSMotionObjects", &unload_programs, &release_gl);
 }
 

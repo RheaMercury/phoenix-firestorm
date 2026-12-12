@@ -53,6 +53,7 @@
 #include "llviewerprecompiledheaders.h"
 
 #include "fsrender/environment/fsaerialperspective.h"
+#include "fsrender/core/fsgpu.h"
 #include "fsrender/core/fsdrawutil.h" // render-architecture: fsDrawScreenTriangle
 #include "fsrender/core/fsframedata.h" // render-architecture: FSFrameData::isScenePass
 #include "fsrender/core/fsrenderlifecycle.h"
@@ -293,7 +294,7 @@ namespace FSAerialPerspective
         }
         sTarget.flush();    // back to the screen
         glBindImageTexture(FS_AP_IMAGE_OUT, 0, 0, GL_FALSE, 0, GL_WRITE_ONLY, GL_RGBA16F);
-        glMemoryBarrier(GL_TEXTURE_FETCH_BARRIER_BIT);
+        FSGPU::barrier(FSGPU::IMAGE_WRITE, FSGPU::SAMPLED_READ);
         bind_untracked(FS_AP_UNIT_VOLUME, GL_TEXTURE_3D, sVolume);
 
         sBuiltFrame = LLFrameTimer::getFrameCount();

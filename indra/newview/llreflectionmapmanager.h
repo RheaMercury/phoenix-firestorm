@@ -226,8 +226,27 @@ private:
     void clearSlotOwners();
 
     std::vector<LLReflectionMap*> mSlotOwner;
-    
+
     bool mInvalidate = false;
+
+    // Parts of update() and updateProbeFace(), defined in fsrender/lighting/fsreflectionmapmanager.cpp
+    void updateInvalidationAndCullLog();
+    void updateProbeVisibility(const LLVector4a& camera_pos);
+    void projectIrradianceSH(LLReflectionMap* probe, S32 sourceIdx);
+    void fsRunProbeFaces();
+    void fsContinueProbeUpdate();
+    void fsUpdateMissingInView();
+    void fsRefreshStaleNeighbors(LLReflectionMap* probe);
+    void fsPickSkyProbe(LLReflectionMap*& oldestProbe, bool fs_slow_sky, bool fs_probe_hold);
+    void fsFinalizeOldestProbe(LLReflectionMap*& oldestProbe, bool did_update, bool fs_probe_hold);
+    void fsBeginProbeCapture(LLReflectionMap* probe, bool fs_reuse_irradiance);
+    void fsForgetSlotOwner(LLReflectionMap* probe);
+    void fsForgetRealtimeProbe(LLReflectionMap* probe);
+    void fsRecordIrradianceCapture();
+    void fsUpdateLocalProbeFace(LLReflectionMap* probe, U32 face);
+    void fsSyncProbesToViewerObjects();
+    void fsOnHardReset();
+    void fsCleanup();
 
     // Realtime probe faces spread over frames (FSPerfProbeRealtimeFacesPerFrame)
     void updateRealtimeProbeSpread(LLReflectionMap* probe, U32 faces_per_frame);

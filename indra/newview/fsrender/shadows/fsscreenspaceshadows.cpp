@@ -49,6 +49,7 @@
 #include "llviewerprecompiledheaders.h"
 
 #include "fsrender/shadows/fsscreenspaceshadows.h"
+#include "fsrender/core/fsgpu.h"
 #include "fsrender/core/fsdrawutil.h" // render-architecture: fsDrawScreenTriangle
 #include "fsrender/core/fsshaderutil.h" // render-architecture: shared compute program build
 #include "fsrender/core/fsframedata.h"      // FSRenderTemporalFilter, the jitter
@@ -479,30 +480,23 @@ namespace
         // a pixel's size one metre away on the trace's grid, from the vertical field of view
         const F32 pixel_angle = 2.f / (llmax(fabsf(proj[1][1]), 1e-4f) * (F32)screen_h);
 
-        glActiveTexture(GL_TEXTURE0 + FS_SSS_UNIT_DEPTH);
-        glBindTexture(GL_TEXTURE_2D, gbuffer.getDepth());
-        glActiveTexture(GL_TEXTURE0 + gGL.getCurrentTexUnitIndex());
-
         if (half)
         {
             // The nearest view distance of each 2x2 block
-            glUseProgram(sDown.mProgram);
+            FSComputePass pass(sDown.mProgram);
+            pass.texture(FS_SSS_UNIT_DEPTH, gbuffer.getDepth());
             glUniform1i(sDown.mLocDepth, (GLint)FS_SSS_UNIT_DEPTH);
             glUniform2i(sDown.mLocSize, (GLint)width, (GLint)height);
             glUniform2i(sDown.mLocHalfSize, (GLint)grid_w, (GLint)grid_h);
             glUniformMatrix4fv(sDown.mLocInvProj, 1, GL_FALSE, glm::value_ptr(inv_depth_proj));
-            glBindImageTexture(0, sDist, 0, GL_FALSE, 0, GL_WRITE_ONLY, GL_R32F);
-            glDispatchCompute((grid_w + FS_SSS_DOWN_GROUP - 1) / FS_SSS_DOWN_GROUP,
-                              (grid_h + FS_SSS_DOWN_GROUP - 1) / FS_SSS_DOWN_GROUP, 1);
-            glMemoryBarrier(GL_TEXTURE_FETCH_BARRIER_BIT);
-
-            // the trace reads it in place of the depth buffer
-            glActiveTexture(GL_TEXTURE0 + FS_SSS_UNIT_DEPTH);
-            glBindTexture(GL_TEXTURE_2D, sDist);
-            glActiveTexture(GL_TEXTURE0 + gGL.getCurrentTexUnitIndex());
+            pass.image(0, sDist, GL_WRITE_ONLY, GL_R32F);
+            pass.dispatch2D(grid_w, grid_h, FS_SSS_DOWN_GROUP, FS_SSS_DOWN_GROUP);
+            pass.end(FSGPU::IMAGE_WRITE, FSGPU::SAMPLED_READ);
         }
 
-        glUseProgram(trace.mProgram);
+        FSComputePass pass(trace.mProgram);
+        // the trace reads the nearest distances in place of the depth buffer at half resolution
+        pass.texture(FS_SSS_UNIT_DEPTH, half ? sDist : gbuffer.getDepth());
         glUniform1i(trace.mLocDepth, (GLint)FS_SSS_UNIT_DEPTH);
         glUniform2i(trace.mLocSize, (GLint)grid_w, (GLint)grid_h);
         glUniform2f(trace.mLocScreen, (GLfloat)screen_w, (GLfloat)screen_h);
@@ -513,7 +507,7 @@ namespace
         glUniform1f(trace.mLocPixelAngle, pixel_angle);
         glUniform3f(trace.mLocLight, (GLfloat)lx, (GLfloat)ly, toward ? 1.f : -1.f);
 
-        glBindImageTexture(0, sImage, 0, GL_FALSE, 0, GL_WRITE_ONLY, GL_R8);
+        pass.image(0, sImage, GL_WRITE_ONLY, GL_R8);
         for (S32 i = 0; i < sector_count; ++i)
         {
             const Sector& sector = sectors[i];
@@ -524,15 +518,10 @@ namespace
             // the groups as rows of at most FS_SSS_MAX_GROUPS_X, evened out so the last row is nearly full
             const U32 rows = (sector.mGroups + FS_SSS_MAX_GROUPS_X - 1) / FS_SSS_MAX_GROUPS_X;
             const U32 cols = (sector.mGroups + rows - 1) / rows;
-            glDispatchCompute(cols, rows, 1);
+            pass.dispatch(cols, rows, 1);
         }
-        glMemoryBarrier(GL_TEXTURE_FETCH_BARRIER_BIT | GL_SHADER_IMAGE_ACCESS_BARRIER_BIT);
-
-        glBindImageTexture(0, 0, 0, GL_FALSE, 0, GL_WRITE_ONLY, GL_R8);
-        glActiveTexture(GL_TEXTURE0 + FS_SSS_UNIT_DEPTH);
-        glBindTexture(GL_TEXTURE_2D, 0);
-        glActiveTexture(GL_TEXTURE0 + gGL.getCurrentTexUnitIndex());
-        glUseProgram(LLGLSLShader::sCurBoundShader);
+        // the filter samples it; the next frame's trace stores into it again
+        pass.end(FSGPU::IMAGE_WRITE, FSGPU::SAMPLED_READ | FSGPU::IMAGE_WRITE);
         return true;
     }
 }
