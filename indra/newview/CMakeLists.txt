@@ -3025,10 +3025,10 @@ endif (WINDOWS)
 # modern version.
 
 # <FS:Trish> FSRenderFSR: FSR 3.1 for OpenGL (indra/fsr3gl)
-if (WINDOWS)
+if (WINDOWS OR LINUX)
   target_link_libraries(${VIEWER_BINARY_NAME} fsr3gl)
   target_compile_definitions(${VIEWER_BINARY_NAME} PRIVATE FS_HAVE_FSR3GL=1)
-endif (WINDOWS)
+endif ()
 # </FS:Trish>
 
 target_link_libraries(${VIEWER_BINARY_NAME}
