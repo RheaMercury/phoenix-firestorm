@@ -202,6 +202,9 @@ public:
     // <FS:Trish> FSPerfDiskThread: don't read a cached animation on the main thread in onInitialize,
     // go through the asset storage (whose cache lookup runs on the disk thread) as for a download
     static bool sFSDeferCacheRead;
+    // onLoadComplete reads the downloaded or cached file on the disk thread too; this parses what it read,
+    // on the main thread, if the character and the motion are still there
+    static void fsOnCacheRead(const LLUUID& char_id, const LLUUID& asset_uuid, std::vector<U8>& data);
     // </FS:Trish>
 
 protected:

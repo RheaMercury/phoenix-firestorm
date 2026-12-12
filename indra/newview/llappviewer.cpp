@@ -31,6 +31,7 @@
 #include "fsrender/post/fsfsr.h" // <FS:Trish/> FSRenderFSRFrameGenHalveLimit
 #include "fsrender/budget/fsvrampaging.h" // <FS:Trish/> FSVRAMPagingRecovery
 #include "fsdiskthread.h" // <FS:Trish/> FSPerfDiskThread
+#include <mutex> // <FS:Trish/> FSPerfDiskThread: writeDebugInfo
 #include "llkeyframemotion.h" // <FS:Trish/> FSPerfDiskThread
 #include "llvolume.h" // <FS:Trish/> FSPerfBackgroundVolumeFree
 #include "fsgputimers.h" // <FS:Trish/> FSRenderGPUTimings
@@ -2651,6 +2652,7 @@ bool LLAppViewer::cleanup()
     // <FS:Trish> FSPerfDiskThread: finish its lookups before the asset storage goes; their follow ups are
     // dropped with the storage
     LLKeyframeMotion::sFSDeferCacheRead = false;
+    LLError::setFSAsyncFileLog(false); // shutdown's log lines go straight to disk, in case it crashes
     FSDiskThread::shutdown();
     // </FS:Trish>
     delete gAssetStorage;
@@ -3243,6 +3245,7 @@ bool LLAppViewer::initThreads()
     {
         FSDiskThread::setEnabled(enabled);
         LLKeyframeMotion::sFSDeferCacheRead = enabled;
+        LLError::setFSAsyncFileLog(enabled); // and log file lines below warnings from a writer thread
     };
     apply_disk_thread(gSavedSettings.getBOOL("FSPerfDiskThread"));
     // FSPerfBackgroundVolumeFree: free object geometry on a worker
@@ -4788,7 +4791,17 @@ bool LLAppViewer::initWindow()
     return true;
 }
 
-void LLAppViewer::writeDebugInfo(bool isStatic)
+// <FS:Trish> FSPerfDiskThread: writeDebugInfo's queued writes. Each write takes a generation; a queued
+// write that's been overtaken by a later one (a crash or error path writing in place) is dropped, so
+// an older snapshot never replaces a newer one.
+static std::atomic<U32> sFSDebugInfoGen{ 0 };
+static std::timed_mutex sFSDebugInfoMutex;
+// </FS:Trish>
+
+// <FS:Trish> FSPerfDiskThread
+//void LLAppViewer::writeDebugInfo(bool isStatic)
+void LLAppViewer::writeDebugInfo(bool isStatic, bool fs_async)
+// </FS:Trish>
 {
     LL_PROFILE_ZONE_SCOPED_CATEGORY_LOGGING; // <FS:Beq/> improve instrumentation 
     // <FS:Beq> Linux snapshots report context outside the crash handler.
@@ -4816,6 +4829,32 @@ void LLAppViewer::writeDebugInfo(bool isStatic)
         : getDynamicDebugFile() );
 
     LL_INFOS() << "Writing debug file " << *debug_filename << LL_ENDL;
+
+    // <FS:Trish> FSPerfDiskThread: opening and rewriting the file goes through every file system filter
+    // and could hold the main thread for seconds on a busy disk; serialize here, write there
+    U32 gen = ++sFSDebugInfoGen;
+    if (fs_async && FSDiskThread::isEnabled())
+    {
+        std::ostringstream str;
+        isStatic ?  LLSDSerialize::toPrettyXML(gDebugInfo, str)
+                 :  LLSDSerialize::toPrettyXML(gDebugInfo["Dynamic"], str);
+        if (FSDiskThread::post([gen, filename = *debug_filename, text = str.str()]()
+            {
+                std::lock_guard<std::timed_mutex> lock(sFSDebugInfoMutex);
+                if (gen == sFSDebugInfoGen.load())
+                {
+                    llofstream out(filename.c_str());
+                    out << text;
+                }
+            }))
+        {
+            return;
+        }
+    }
+    // Waits for a queued write in progress, but not forever: this runs on crash paths too
+    std::unique_lock<std::timed_mutex> fs_lock(sFSDebugInfoMutex, std::chrono::milliseconds(500));
+    // </FS:Trish>
+
     llofstream out_file(debug_filename->c_str());
 
     isStatic ?  LLSDSerialize::toPrettyXML(gDebugInfo, out_file)
