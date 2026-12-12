@@ -30,32 +30,29 @@
 // Included inside class LLRender (llrender.h), once, at the end of the class body: no include guard.
 
 public:
-    // <FS:Trish> Vulkanstorm 0df59c8a39: sampler object (GL 3.3) that reads a depth texture as plain depth: compare
+    // Vulkanstorm 0df59c8a39: sampler object (GL 3.3) that reads a depth texture as plain depth: compare
     // mode off, nearest filtering, clamp to edge, whatever the texture's own state. Created on
     // first use; 0 below GL 3.3.
     U32 getDepthFetchSampler();
-    // </FS:Trish>
 
-    // <FS:Trish> FSRenderUICap: while on, the two factor blendFunc blends alpha as coverage
+    // FSRenderUICap: while on, the two factor blendFunc blends alpha as coverage
     // (one, one minus source alpha), so a UI drawn into a cleared buffer comes out premultiplied
     // and composites over the scene exactly as drawing it there directly would
     void fsSetPremultipliedAlpha(bool on);
     bool fsBlendFuncPremultiplied(eBlendFactor sfactor, eBlendFactor dfactor); // blendFunc(): true when blended here
     bool mFSPremultipliedAlpha = false;
-    // </FS:Trish>
 
-    U32 getLightHash() const { return mLightHash; } // <FS:Trish/> changes whenever a light's state does
+    U32 getLightHash() const { return mLightHash; } // changes whenever a light's state does
 
-    void invalidateFastBinds(); // <FS:Trish/> see LLTexUnit::invalidateFastBind
+    void invalidateFastBinds(); // see LLTexUnit::invalidateFastBind
 
-    // <FS:Trish> Alchemy PBR port (af229ee18e3)
+    // Alchemy PBR port (af229ee18e3)
     // The GBuffer normal attachment is GL_RGBA16 when the deferred targets are HDR and
     // GL_RGB10_A2 when they are not, which changes how many bits its blue channel has to spend
     // on the packed geometric normal -- 16 versus 10. Latched by addDeferredAttachments from the
     // same decision that picks the format, because llrender cannot read settings and a shader
     // compiled against the wrong assumption unpacks noise.
     static bool sGBufferNormHDR;
-    // </FS:Trish>
 
 private:
-    U32             mDepthFetchSampler = 0; // <FS:Trish/> Vulkanstorm 0df59c8a39: see getDepthFetchSampler()
+    U32             mDepthFetchSampler = 0; // Vulkanstorm 0df59c8a39: see getDepthFetchSampler()

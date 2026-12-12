@@ -84,13 +84,11 @@ bool LLGLSLShader::fsSubmitShader()
     // (loadBasicShaders) stay on the manager's list to be checked one by one
     const size_t first_object = mgr->mFSPendingObjects.size();
     bool submitted = true;
-    bool fs_lookup_done = false; // <FS:Trish/> diffuseLookup into the first fragment file only
+    bool fs_lookup_done = false; // diffuseLookup into the first fragment file only
     for (const auto& file : mShaderFiles)
     {
-        // <FS:Trish>
         //GLuint handle = mgr->loadShaderFile(file.first, mShaderLevel, file.second, &mDefines, mFeatures.mIndexedTextureChannels);
         GLuint handle = mgr->loadShaderFile(file.first, mShaderLevel, file.second, &mDefines, fsIndexedChannelsFor(file.second, mFeatures.mIndexedTextureChannels, fs_lookup_done));
-        // </FS:Trish>
         if (handle)
         {
             attachObject(handle);
@@ -230,26 +228,24 @@ bool LLGLSLShader::fsMatrixUnchanged(GLint location, U32 count, GLboolean transp
 // createShader(): inside a batch, true with the program submitted (result: fsSubmitShader()'s).
 bool LLGLSLShader::fsSubmitIfBatching(bool& result)
 {
-    // <FS:Trish> Parallel shader compile: inside a batch, submit and finish later
+    // Parallel shader compile: inside a batch, submit and finish later
     LLShaderMgr::instance()->fsNoteProgramCreated(this, mUsingBinaryProgram);
     if (!mUsingBinaryProgram && LLShaderMgr::instance()->fsIsBatching())
     {
         result = fsSubmitShader();
         return true;
     }
-    // </FS:Trish>
     return false;
 }
 
 // bind(): true when a batched program can't be used yet (it failed, and is loaded again the classic way).
 bool LLGLSLShader::fsSkipPendingBind()
 {
-    // <FS:Trish> Parallel shader compile: finish a batched program before its first use. If it
+    // Parallel shader compile: finish a batched program before its first use. If it
     // failed, its batch is loaded again the classic way, so skip this use rather than assert.
     if (mFSPending && !LLShaderMgr::instance()->fsResolvePendingProgram(this) && mProgramObject == 0)
     {
         return true;
     }
-    // </FS:Trish>
     return false;
 }

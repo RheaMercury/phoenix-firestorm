@@ -67,7 +67,7 @@
 #include "fsrender/budget/fsframebudget.h" // FSRenderFrameBudget
 #include "llframetimer.h"
 
-// <FS:Trish> ProbeCull logging state
+// ProbeCull logging state
 namespace
 {
     std::map<std::string, U32> sCullCounts;
@@ -86,7 +86,6 @@ namespace
         return probe->mGroup ? "auto" : "terrain";
     }
 }
-// </FS:Trish>
 
 // Importance-weighted update order (FSPerfProbeUpdatePriority), used by update_score in llreflectionmapmanager.cpp
 // How much a refresh of this probe is worth per second of age: probes the camera can see and
@@ -103,7 +102,7 @@ F32 update_importance(LLReflectionMap* p)
 // Sky change and the ProbeCull summary, once per update() (called from LLReflectionMapManager::update)
 void LLReflectionMapManager::updateInvalidationAndCullLog()
 {
-    // <FS:Trish> Sky change (see invalidate())
+    // Sky change (see invalidate())
     if (mInvalidate)
     {
         mInvalidate = false;
@@ -149,14 +148,13 @@ void LLReflectionMapManager::updateInvalidationAndCullLog()
             sCullCounts.clear();
         }
     }
-    // </FS:Trish>
 }
 
 // Occlusion reset, manual probe eclipses, and each probe's distance and in-view state, once per update()
 // before the probes are sorted (called from LLReflectionMapManager::update)
 void LLReflectionMapManager::updateProbeVisibility(const LLVector4a& camera_pos)
 {
-    // <FS:Trish> Reflections: Guard probe sampling and SSR tracing against NaN and index overflow
+    // Reflections: Guard probe sampling and SSR tracing against NaN and index overflow
     // Occlusion state only means anything for as long as the queries that produce it keep
     // running, and they stop whenever LLPipeline::sUseOcclusion drops out of its "query"
     // level -- the UseOcclusion setting, a feature-table veto, or simply turning on wireframe.
@@ -191,9 +189,8 @@ void LLReflectionMapManager::updateProbeVisibility(const LLVector4a& camera_pos)
         const F32 ECLIPSE_HYSTERESIS = 0.5f;
 
         std::vector<LLReflectionMap*> manual_probes;
-    // </FS:Trish>
 
-        // <FS:Trish> Every automatic probe against every manual one each frame showed up in idle profiles.
+        // Every automatic probe against every manual one each frame showed up in idle profiles.
         // Probes move slowly and the hysteresis absorbs a short delay, so classify a few times a second,
         // or right away when probes come or go. Following the viewer objects stays per frame.
         constexpr F32 ECLIPSE_CHECK_INTERVAL = 0.25f;
@@ -206,16 +203,14 @@ void LLReflectionMapManager::updateProbeVisibility(const LLVector4a& camera_pos)
             last_eclipse_check = gFrameTimeSeconds;
             last_probe_count = mProbes.size();
         }
-        // </FS:Trish>
 
-        // <FS:Trish> Reflections: Guard probe sampling and SSR tracing against NaN and index overflow
+        // Reflections: Guard probe sampling and SSR tracing against NaN and index overflow
         for (auto& probe : mProbes)
         {
             probe->syncToViewerObject();
-        // </FS:Trish>
 
-            if (check_eclipses && // <FS:Trish/>
-                // <FS:Trish> Reflections: Guard probe sampling and SSR tracing against NaN and index overflow
+            if (check_eclipses &&
+                // Reflections: Guard probe sampling and SSR tracing against NaN and index overflow
                 probe != mDefaultProbe && probe->mViewerObject && probe->mComplete &&
                 probe->mCubeIndex != -1 && probe->mFadeIn >= 1.f && probe->isRelevant())
             {
@@ -224,15 +219,12 @@ void LLReflectionMapManager::updateProbeVisibility(const LLVector4a& camera_pos)
         }
 
         for (auto& probe : mProbes)
-                // </FS:Trish>
         {
-            // <FS:Trish>
             if (!check_eclipses)
             {
                 break;
             }
-            // </FS:Trish>
-            // <FS:Trish> Reflections: Guard probe sampling and SSR tracing against NaN and index overflow
+            // Reflections: Guard probe sampling and SSR tracing against NaN and index overflow
             if (probe == mDefaultProbe || probe->mViewerObject)
             { // only automatic probes are ever displaced
                 continue;
@@ -249,15 +241,12 @@ void LLReflectionMapManager::updateProbeVisibility(const LLVector4a& camera_pos)
                     break;
                 }
             }
-            // </FS:Trish>
 
-            // <FS:Trish>
             if (eclipsed != probe->mInsideManualProbe)
             {
                 logCull(eclipsed ? "eclipsed by manual probe" : "+un-eclipsed (manual probe gone)", probe);
             }
-            // </FS:Trish>
-            // <FS:Trish> Reflections: Guard probe sampling and SSR tracing against NaN and index overflow
+            // Reflections: Guard probe sampling and SSR tracing against NaN and index overflow
             probe->mInsideManualProbe = eclipsed;
         }
     }
@@ -270,13 +259,11 @@ void LLReflectionMapManager::updateProbeVisibility(const LLVector4a& camera_pos)
     // for probes that loop did not skip: an irrelevant probe, or any probe at all while paused,
     // kept whatever value it last held and sorted on that. A newly created probe holds -1, which
     // is nearer than anything real.
-            // </FS:Trish>
-    LLViewerCamera* camera = LLViewerCamera::getInstance(); // <FS:Trish/>
-    // <FS:Trish> Reflections: Guard probe sampling and SSR tracing against NaN and index overflow
+    LLViewerCamera* camera = LLViewerCamera::getInstance();
+    // Reflections: Guard probe sampling and SSR tracing against NaN and index overflow
     for (auto& probe : mProbes)
-    // </FS:Trish>
     {
-        // <FS:Trish> On screen! Spare the poor probe. A few meters of margin, so a probe at the edge of the view
+        // On screen! Spare the poor probe. A few meters of margin, so a probe at the edge of the view
         // doesn't jump between the front and the back of the slot order as the camera turns a little.
         constexpr F32 IN_VIEW_MARGIN = 8.f;
         probe->mInView = probe == mDefaultProbe ||
@@ -288,9 +275,8 @@ void LLReflectionMapManager::updateProbeVisibility(const LLVector4a& camera_pos)
             probe->mFSLastInViewTime = gFrameTimeSeconds;
         }
         probe->mFSRecentlyInView = probe->mInView || (gFrameTimeSeconds - probe->mFSLastInViewTime) < FS_PROBE_IN_VIEW_HOLD;
-        // </FS:Trish>
 
-        // <FS:Trish> Reflections: Guard probe sampling and SSR tracing against NaN and index overflow
+        // Reflections: Guard probe sampling and SSR tracing against NaN and index overflow
         if (probe == mDefaultProbe)
         {
             // 64m for the purposes of prioritization once it has been generated once, and a
@@ -304,21 +290,19 @@ void LLReflectionMapManager::updateProbeVisibility(const LLVector4a& camera_pos)
           // pass only ever looks past mReflectionProbeCount, so a probe that stopped mattering
           // while close to the camera used to hold its slot indefinitely
             probe->mDistance = FLT_MAX;
-        // </FS:Trish>
-            probe->mInView = false; // <FS:Trish/> or the in-view ordering would sort it ahead of relevant ones
-            probe->mFSRecentlyInView = false; // <FS:Trish/>
-            // <FS:Trish> Reflections: Guard probe sampling and SSR tracing against NaN and index overflow
+            probe->mInView = false; // or the in-view ordering would sort it ahead of relevant ones
+            probe->mFSRecentlyInView = false;
+            // Reflections: Guard probe sampling and SSR tracing against NaN and index overflow
             continue;
         }
 
         LLVector4a d;
         d.setSub(camera_pos, probe->mOrigin);
         probe->mDistance = d.getLength3().getF32() - probe->mRadius;
-            // </FS:Trish>
     }
 }
 
-// <FS:Trish> Probe culling stability
+// Probe culling stability
 //static
 bool LLReflectionMapManager::cullLogEnabled()
 {
@@ -473,7 +457,6 @@ bool LLReflectionMapManager::evictCubeIndex(U32 budget)
     releaseCubeIndex(victim, "slot evicted (over budget)");
     return true;
 }
-// </FS:Trish>
 
 // The irradiance pass of a probe update, projected onto SH coefficients (called from
 // LLReflectionMapManager::updateProbeFace on face 5)
@@ -496,7 +479,7 @@ void LLReflectionMapManager::projectIrradianceSH(LLReflectionMap* probe, S32 sou
         ++sh_mip;
     }
 
-    const bool fs_blend = FSProbeBlend::beginIrradiance(*this, probe); // <FS:Trish/> FSRenderProbeRefreshBlend
+    const bool fs_blend = FSProbeBlend::beginIrradiance(*this, probe); // FSRenderProbeRefreshBlend
 
     gSHProjectionProgram.bind();
     static LLStaticHashedString sSourceIdx("sourceIdx");
@@ -508,7 +491,7 @@ void LLReflectionMapManager::projectIrradianceSH(LLReflectionMap* probe, S32 sou
     gSHProjectionProgram.uniform1i(sSourceIdx, sourceIdx);
     gSHProjectionProgram.uniform1f(sMipLevel, (GLfloat)sh_mip);
     gSHProjectionProgram.uniform1i(sWidth, (S32)sh_res);
-    // <FS:Trish> FSRenderProbeSHBoost and FSRenderProbeSHAdaptiveDering, applied as the probe is projected
+    // FSRenderProbeSHBoost and FSRenderProbeSHAdaptiveDering, applied as the probe is projected
     {
         static LLCachedControl<bool> sh_boost(gSavedSettings, "FSRenderProbeSHBoost", false);
         static LLCachedControl<F32> sh_boost_strength(gSavedSettings, "FSRenderProbeSHBoostStrength", 0.25f);
@@ -517,7 +500,6 @@ void LLReflectionMapManager::projectIrradianceSH(LLReflectionMap* probe, S32 sou
         gSHProjectionProgram.uniform2f(sSHRefine, sh_boost ? llclamp((F32)sh_boost_strength, 0.f, 1.f) : 0.f,
                                        sh_adaptive ? 1.f : 0.f);
     }
-    // </FS:Trish>
 
     mSHCoeffs.bindTarget();
     // This probe owns one row and must not disturb any other, so the viewport is the
@@ -531,15 +513,14 @@ void LLReflectionMapManager::projectIrradianceSH(LLReflectionMap* probe, S32 sou
 
     gSHProjectionProgram.unbind();
 
-    // <FS:Trish> FSRenderProbeRefreshBlend: the new coefficients fade in over the next frames
+    // FSRenderProbeRefreshBlend: the new coefficients fade in over the next frames
     if (fs_blend)
     {
         FSProbeBlend::endIrradiance(*this, probe);
     }
-    // </FS:Trish>
 }
 
-// <FS:Trish> Reflections: Guard probe sampling and SSR tracing against NaN and index overflow
+// Reflections: Guard probe sampling and SSR tracing against NaN and index overflow
 void renderReflectionProbe(LLReflectionMap* probe,
                            std::map<LLSpatialGroup*, int> group_count,
                            std::map<LLViewerObject*, int> object_count,
@@ -563,9 +544,8 @@ void renderReflectionProbe(LLReflectionMap* probe,
     gGL.end();
     gGL.flush();
 }
-// </FS:Trish>
 
-// <FS:Trish> Realtime probe faces spread over frames (FSPerfProbeRealtimeFacesPerFrame)
+// Realtime probe faces spread over frames (FSPerfProbeRealtimeFacesPerFrame)
 // Render the realtime probe a few faces per frame instead of all six. The faces collect in
 // the realtime scratch cube, and only a finished cube is filtered into the probe's own slot
 // (face 5 does that in updateProbeFace), so what the shaders sample is always a whole cube
@@ -628,9 +608,8 @@ void LLReflectionMapManager::updateRealtimeProbeSpread(LLReflectionMap* probe, U
     mRadiancePass = radiance_pass;
     probe->mOrigin = live_origin;
 }
-// </FS:Trish>
 
-// <FS:Trish> Unchanged-probe skipping (FSPerfProbeSkipUnchanged)
+// Unchanged-probe skipping (FSPerfProbeSkipUnchanged)
 namespace
 {
     // Does any geometry inside an axis-aligned box rebuild after a given time? Prunes on each
@@ -839,14 +818,13 @@ void LLReflectionMapManager::updateEnvironmentVersion(F32 angle_threshold_deg)
 bool LLReflectionMapManager::reuseIrradiance(LLReflectionMap* probe)
 {
     static LLCachedControl<F32> max_age(gSavedSettings, "FSPerfProbeIrradianceMaxAge", 60.f);
-    // <FS:Trish> Light changes need not rebuild geometry, so recapture when the lights near the probe changed since
+    // Light changes need not rebuild geometry, so recapture when the lights near the probe changed since
     // its irradiance was captured (not whenever any local light exists anywhere, which was always)
     //if (probe != mDefaultProbe && gPipeline.getLightCount() > 0)
     if (probe != mDefaultProbe && probe->mFSLightSig != probe->mFSIrradianceLightSig)
     {
         return false;
     }
-    // </FS:Trish>
     if (!probe->mComplete || probe->mFSIrradianceTime < 0.f || probe->mFSIrradianceIndex != probe->mCubeIndex ||
         probe->mFSIrradianceEnv != mEnvVersion)
     {
@@ -887,13 +865,12 @@ void LLReflectionMapManager::logIrradianceReuse()
 // changes the picture without rebuilding anything).
 bool LLReflectionMapManager::isProbeUnchanged(LLReflectionMap* probe, F32 max_stale)
 {
-    // <FS:Trish> Geometry checks alone cannot detect every local light change: the lights near the probe are
+    // Geometry checks alone cannot detect every local light change: the lights near the probe are
     // checked with them below, rather than giving up whenever any local light exists anywhere (always)
     //if (gPipeline.getLightCount() > 0)
     //{
     //    return false;
     //}
-    // </FS:Trish>
     if (!probe->mComplete || probe == mDefaultProbe || probe->getIsDynamic() || probe->mFSUpdateStart < 0.f)
     {
         return false;
@@ -921,14 +898,13 @@ bool LLReflectionMapManager::isProbeUnchanged(LLReflectionMap* probe, F32 max_st
         ++mSceneChecksThisFrame;
         probe->mFSSceneCheckTime = gFrameTimeSeconds;
         probe->mFSSceneDirty = scene_changed_near(probe, probe->mFSUpdateStart) ||
-                               fs_probe_light_signature(probe) != probe->mFSLightSig; // <FS:Trish/> the lights near it
+                               fs_probe_light_signature(probe) != probe->mFSLightSig; // the lights near it
     }
 
     return !probe->mFSSceneDirty;
 }
-// </FS:Trish>
 
-// <FS:Trish> Probe sampling uniforms (FSRenderProbeBlendSmooth and FSRenderProbeSHDering).
+// Probe sampling uniforms (FSRenderProbeBlendSmooth and FSRenderProbeSHDering).
 // These do not live in the UBO and are applied to the bound shader from setUniforms
 // (LLPipeline::bindReflectionProbes). The blend-curve uniform retains its lazy update.
 void LLReflectionMapManager::applyProbeShaderUniforms()
@@ -970,9 +946,8 @@ void LLReflectionMapManager::applyProbeShaderUniforms()
         shader->uniform1f(sBlendSmooth, smooth);
     }
 }
-// </FS:Trish>
 
-// <FS:Trish> Render: Port Alchemy PBR BRDF and occlusion corrections
+// Render: Port Alchemy PBR BRDF and occlusion corrections
 #if !LL_RELEASE_FOR_DOWNLOAD
 namespace
 {
@@ -993,18 +968,16 @@ namespace
     }();
 }
 #endif // !LL_RELEASE_FOR_DOWNLOAD
-// </FS:Trish>
 
-// <FS:Trish> Importance-weighted update order (FSPerfProbeUpdatePriority), set once per update()
+// Importance-weighted update order (FSPerfProbeUpdatePriority), set once per update()
 bool sImportancePriority = false;
 // A probe in view has a slot but no map yet: refreshes of complete probes wait (set once per update())
 bool sMissingInView = false;
-// </FS:Trish>
 
 // The rest of this file holds parts of LLReflectionMapManager::update() and the other members of
 // llreflectionmapmanager.cpp, moved here unchanged (2026-12-11) and called from where they stood.
 
-// <FS:Trish> FSRenderProbeNewFacesPerFrame: a probe in view that has no map yet renders several cube faces a
+// FSRenderProbeNewFacesPerFrame: a probe in view that has no map yet renders several cube faces a
 // frame instead of one, so it shows after 2 frames (6 faces) rather than 12. Refreshes of complete probes
 // stay at one face a frame.
 // (was the run_probe_faces lambda in update())
@@ -1021,12 +994,11 @@ void LLReflectionMapManager::fsRunProbeFaces()
         }
     }
 }
-// </FS:Trish>
 
 // Continue the probe update under way (update(), in place of doProbeUpdate())
 void LLReflectionMapManager::fsContinueProbeUpdate()
 {
-        // <FS:Trish> With many probes the scheduler never runs out of "old" ones, so a face was rendered
+        // With many probes the scheduler never runs out of "old" ones, so a face was rendered
         // every frame forever. Refreshing a probe that already has a good map can go slower; new and
         // incomplete probes, the default probe and dynamic ones keep one face per frame.
         //doProbeUpdate();
@@ -1035,22 +1007,20 @@ void LLReflectionMapManager::fsContinueProbeUpdate()
         // map is complete: the sky changes slowly, and a moving probe's cube still turns over every
         // 6 x interval frames. A probe still filling its first map keeps one face a frame.
         const bool refreshing = mUpdatingProbe->mComplete;
-        // <FS:Trish> FSRenderFrameBudget: the refresh of complete probes may wait longer
+        // FSRenderFrameBudget: the refresh of complete probes may wait longer
         //if (!refreshing || mFSUrgentProbeUpdate || refresh_interval <= 1 || (LLFrameTimer::getFrameCount() % refresh_interval) == 0)
         const U32 fs_refresh_interval = (U32)FSFrameBudget::applyInterval(FSBudgetKnob::ProbeRefreshInterval, (S32)refresh_interval, 6);
         if (!refreshing || mFSUrgentProbeUpdate || fs_refresh_interval <= 1 || (LLFrameTimer::getFrameCount() % fs_refresh_interval) == 0)
-        // </FS:Trish>
         {
             //doProbeUpdate();
             fsRunProbeFaces(); // FSRenderProbeNewFacesPerFrame
         }
-        // </FS:Trish>
 }
 
 // Is a probe on screen waiting for its first map? Set once per update(), after the slots are handed out
 void LLReflectionMapManager::fsUpdateMissingInView()
 {
-    // <FS:Trish> Is a probe on screen waiting for its first map? Then refreshes of complete probes wait.
+    // Is a probe on screen waiting for its first map? Then refreshes of complete probes wait.
     sMissingInView = false;
     for (U32 i = 1; i < mProbes.size() && i < mReflectionProbeCount; ++i)
     {
@@ -1061,13 +1031,12 @@ void LLReflectionMapManager::fsUpdateMissingInView()
             break;
         }
     }
-    // </FS:Trish>
 }
 
 // For each complete probe in update()
 void LLReflectionMapManager::fsRefreshStaleNeighbors(LLReflectionMap* probe)
 {
-            // <FS:Trish> Reflections: Guard probe sampling and SSR tracing against NaN and index overflow
+            // Reflections: Guard probe sampling and SSR tracing against NaN and index overflow
             // Rebuild the neighbour graph once the influence volume has drifted away from the
             // one it was built against.
             //
@@ -1083,13 +1052,12 @@ void LLReflectionMapManager::fsRefreshStaleNeighbors(LLReflectionMap* probe)
             {
                 updateNeighbors(probe);
             }
-            // </FS:Trish>
 }
 
 // Whether the sky probe takes this update's turn (update(), in place of "oldestProbe = mDefaultProbe;")
 void LLReflectionMapManager::fsPickSkyProbe(LLReflectionMap*& oldestProbe, bool fs_slow_sky, bool fs_probe_hold)
 {
-      // <FS:Trish> FSPerfProbeSlowSky: while the sun, moon and sky light haven't moved on since the sky probe's
+      // FSPerfProbeSlowSky: while the sun, moon and sky light haven't moved on since the sky probe's
       // last capture, it is retaken every FSPerfProbeSkyUnchangedPeriod seconds instead (the clouds still drift)
       //oldestProbe = mDefaultProbe;
       static LLCachedControl<F32> fs_sky_period(gSavedSettings, "FSPerfProbeSkyUnchangedPeriod", 10.f);
@@ -1104,20 +1072,18 @@ void LLReflectionMapManager::fsPickSkyProbe(LLReflectionMap*& oldestProbe, bool 
       {
           oldestProbe = mDefaultProbe;
       }
-      // </FS:Trish>
 }
 
 // The last say on which probe update() starts next
 void LLReflectionMapManager::fsFinalizeOldestProbe(LLReflectionMap*& oldestProbe, bool did_update, bool fs_probe_hold)
 {
-    // <FS:Trish> The default probe must be ready before local probes can be sampled.
+    // The default probe must be ready before local probes can be sampled.
     if (!mDefaultProbe->mComplete)
     {
         oldestProbe = mDefaultProbe;
     }
-    // </FS:Trish>
 
-    // <FS:Trish> FSRenderMovingProbeHold: while the camera walks, runs or turns (FSRenderLighterWhileMoving), probes
+    // FSRenderMovingProbeHold: while the camera walks, runs or turns (FSRenderLighterWhileMoving), probes
     // that already have a map aren't refreshed; they are once the camera is still. New probes, and probes a sky
     // change invalidated (their update time reset), are still captured, and a refresh already under way finishes.
     // The loop above already passed over complete probes, so only the sky probe (picked after it) can be held here.
@@ -1127,13 +1093,12 @@ void LLReflectionMapManager::fsFinalizeOldestProbe(LLReflectionMap*& oldestProbe
         ++FSMoving::stats().mProbeSkipped;
         oldestProbe = nullptr;
     }
-    // </FS:Trish>
 }
 
 // A probe update starts (update())
 void LLReflectionMapManager::fsBeginProbeCapture(LLReflectionMap* probe, bool fs_reuse_irradiance)
 {
-        // <FS:Trish> Remember what the world looked like when this capture started
+        // Remember what the world looked like when this capture started
         probe->mFSUpdateStart = gFrameTimeSeconds;
         probe->mFSEnvVersion = mEnvVersion;
         probe->mFSSceneCheckTime = gFrameTimeSeconds;
@@ -1147,13 +1112,11 @@ void LLReflectionMapManager::fsBeginProbeCapture(LLReflectionMap* probe, bool fs
             mRadiancePass = true;
             ++mFSIrradianceReused;
         }
-        // </FS:Trish>
 }
 
 // A probe is deleted (deleteProbe())
 void LLReflectionMapManager::fsForgetSlotOwner(LLReflectionMap* probe)
 {
-    // <FS:Trish> 
     for (auto& owner : mSlotOwner)
     {
         if (owner == probe)
@@ -1161,37 +1124,34 @@ void LLReflectionMapManager::fsForgetSlotOwner(LLReflectionMap* probe)
             owner = nullptr;
         }
     }
-    // </FS:Trish>
 }
 
 void LLReflectionMapManager::fsForgetRealtimeProbe(LLReflectionMap* probe)
 {
-    // <FS:Trish> Its partial realtime faces belong to nobody now
+    // Its partial realtime faces belong to nobody now
     if (mRealtimeProbe == probe)
     {
         mRealtimeProbe = nullptr;
         mRealtimeFace = 0;
     }
     FSProbeRelight::forget(probe); // FSPerfProbeRelight: and its stored G-buffers
-    // </FS:Trish>
 }
 
 // The irradiance pass of mUpdatingProbe is done (doProbeUpdate())
 void LLReflectionMapManager::fsRecordIrradianceCapture()
 {
-            // <FS:Trish> FSPerfProbeReuseIrradiance: what this irradiance was captured under
+            // FSPerfProbeReuseIrradiance: what this irradiance was captured under
             mUpdatingProbe->mFSIrradianceTime = mUpdatingProbe->mFSUpdateStart;
             mUpdatingProbe->mFSIrradianceEnv = mUpdatingProbe->mFSEnvVersion;
             mUpdatingProbe->mFSIrradianceLightSig = mUpdatingProbe->mFSLightSig;
             mUpdatingProbe->mFSIrradianceIndex = mUpdatingProbe->mCubeIndex;
             ++mFSIrradianceMade;
-            // </FS:Trish>
 }
 
 // One face of a local probe (updateProbeFace(), in place of probe->update(mRenderTarget.getWidth(), face))
 void LLReflectionMapManager::fsUpdateLocalProbeFace(LLReflectionMap* probe, U32 face)
 {
-        // <FS:Trish> FSRenderProbeAvatars off: probe captures leave out avatars and animesh, with their
+        // FSRenderProbeAvatars off: probe captures leave out avatars and animesh, with their
         // attachments. Every face redrew the whole crowd, and as a probe refreshes every few
         // seconds the avatars in it were wherever they stood then.
         //probe->update(mRenderTarget.getWidth(), face);
@@ -1207,23 +1167,21 @@ void LLReflectionMapManager::fsUpdateLocalProbeFace(LLReflectionMap* probe, U32 
         {
             probe->update(mRenderTarget.getWidth(), face);
         }
-        // </FS:Trish>
 }
 
 // The radiance prefilter program is bound (updateProbeFace())
 void fs_apply_probe_filter_quality()
 {
-            // <FS:Trish> Prefilter sample count multiplier; log2 so an unset uniform (0) means x1
+            // Prefilter sample count multiplier; log2 so an unset uniform (0) means x1
             static LLCachedControl<F32> fs_filter_quality(gSavedSettings, "FSRenderProbeFilterQuality", 1.f);
             static LLStaticHashedString sSampleScaleLog2("sample_scale_log2");
             gRadianceGenProgram.uniform1f(sSampleScaleLog2, log2f(llclamp((F32)fs_filter_quality, 0.25f, 4.f)));
-            // </FS:Trish>
 }
 
 // Start of updateUniforms()
 void LLReflectionMapManager::fsSyncProbesToViewerObjects()
 {
-    // <FS:Trish> Reflections: Guard probe sampling and SSR tracing against NaN and index overflow
+    // Reflections: Guard probe sampling and SSR tracing against NaN and index overflow
     // Have active manual probes live-track the object they're associated with, BEFORE anything
     // derives from their origin or radius.
     //
@@ -1237,36 +1195,32 @@ void LLReflectionMapManager::fsSyncProbesToViewerObjects()
     {
         probe->syncToViewerObject();
     }
-    // </FS:Trish>
 }
 
 // initReflectionMaps() has dropped every probe's slot
 void LLReflectionMapManager::fsOnHardReset()
 {
-        // <FS:Trish> The cube array may have just been reallocated
+        // The cube array may have just been reallocated
         clearSlotOwners();
         if (cullLogEnabled())
         {
             LL_INFOS("ProbeCull") << "hard reset: all " << mProbes.size() << " probes dropped (" << mReflectionProbeCount << " slots)" << LL_ENDL;
         }
-        // </FS:Trish>
 }
 
 // cleanup()
 void LLReflectionMapManager::fsCleanup()
 {
-    // <FS:Trish>
     mRealtimeProbe = nullptr;
     mRealtimeFace = 0;
     FSProbeBlend::release(); // FSRenderProbeRefreshBlend: its programs, target and the probes it holds
     FSProbeRelight::release(); // FSPerfProbeRelight: its stored G-buffers and program
-    // </FS:Trish>
 }
 
 // Each probe in LLReflectionMapManager::shift()
 void fs_shift_probe(LLReflectionMap* probe, const LLVector4a& offset)
 {
-        // <FS:Trish> Reflections: Guard probe sampling and SSR tracing against NaN and index overflow
+        // Reflections: Guard probe sampling and SSR tracing against NaN and index overflow
         // Carried along, because a rigid translation of every probe at once leaves the neighbour
         // graph describing exactly the same geometry. Without this a region crossing would mark
         // all of them stale on the same frame and rebuild the whole graph against itself.
@@ -1274,26 +1228,24 @@ void fs_shift_probe(LLReflectionMap* probe, const LLVector4a& offset)
         {
             probe->mNeighborOrigin.add(offset);
         }
-        // </FS:Trish>
 
-        probe->mGroupCenter.add(offset); // <FS:Trish/> octree nodes shift with it
+        probe->mGroupCenter.add(offset); // octree nodes shift with it
 }
 
 // Start of LLReflectionMapManager::updateNeighbors()
 void fs_stamp_neighbor_volume(LLReflectionMap* probe)
 {
-    // <FS:Trish> Reflections: Guard probe sampling and SSR tracing against NaN and index overflow
+    // Reflections: Guard probe sampling and SSR tracing against NaN and index overflow
     // Recorded whether or not there is a list to build. The default probe never has neighbours,
     // and without this it would report itself stale on every frame forever.
     probe->mNeighborOrigin = probe->mOrigin;
     probe->mNeighborRadius = probe->mRadius;
-    // </FS:Trish>
 }
 
 // update(), before the walk over the probes
 LLReflectionMapManager::FSProbeScheduling LLReflectionMapManager::fsSchedulingOptions()
 {
-    // <FS:Trish> Scheduling options
+    // Scheduling options
     static LLCachedControl<bool> fs_update_priority(gSavedSettings, "FSPerfProbeUpdatePriority", false);
     sImportancePriority = fs_update_priority;
     static LLCachedControl<bool> fs_skip_unchanged(gSavedSettings, "FSPerfProbeSkipUnchanged", false);
@@ -1313,14 +1265,13 @@ LLReflectionMapManager::FSProbeScheduling LLReflectionMapManager::fsSchedulingOp
         mSceneChecksThisFrame = 0;
     }
     logIrradianceReuse();
-    // </FS:Trish>
     return { skip_unchanged, fs_max_stale, fs_reuse_irradiance, fs_slow_sky };
 }
 
 // update(), for a probe nothing outside the manager references, before it is deleted
 bool LLReflectionMapManager::fsOrphanGrace(LLReflectionMap* probe)
 {
-            // <FS:Trish> ...unless it is an automatic probe whose octree group was just torn
+            // ...unless it is an automatic probe whose octree group was just torn
             constexpr F32 ORPHAN_GRACE_SECONDS = 10.f;
             if (probe->mOrphaned &&
                 (probe->mComplete || probe->mRetainedCubeIndex != -1) &&
@@ -1329,26 +1280,24 @@ bool LLReflectionMapManager::fsOrphanGrace(LLReflectionMap* probe)
                 return true;
             }
             logCull(probe->mOrphaned ? "deleted (octree group gone, not rebuilt)" : "deleted (no longer referenced)", probe);
-            // </FS:Trish>
             return false;
 }
 
 // update(), for a probe that is a candidate for the next refresh
 bool fs_recently_refreshed(LLReflectionMap* probe)
 {
-            // <FS:Trish> Once every probe is complete the oldest one was re-rendered forever, one cube face every frame.
+            // Once every probe is complete the oldest one was re-rendered forever, one cube face every frame.
             // Leave complete static probes alone until they reach a minimum age, sky changes reset their update time.
             static LLCachedControl<F32> sMinRefresh(gSavedSettings, "RenderReflectionProbeMinRefresh", 0.f);
             const bool recently_refreshed = probe->mComplete && probe->mLastUpdateTime > 0.f && !probe->getIsDynamic() &&
                 (gFrameTimeSeconds - probe->mLastUpdateTime) < sMinRefresh;
-            // </FS:Trish>
             return recently_refreshed;
 }
 
 // getReflectionMaps(), before its walk over the probes
 bool LLReflectionMapManager::fsDefaultProbePending(std::vector<LLReflectionMap*>& maps)
 {
-    // <FS:Trish> Index zero belongs to the default probe. Wait for its new maps.
+    // Index zero belongs to the default probe. Wait for its new maps.
     if (mDefaultProbe.isNull() || !mDefaultProbe->mComplete)
     {
         for (auto& probe : mProbes)
@@ -1361,14 +1310,13 @@ bool LLReflectionMapManager::fsDefaultProbePending(std::vector<LLReflectionMap*>
         }
         return true;
     }
-    // </FS:Trish>
     return false;
 }
 
 // registerSpatialGroup(), before a new probe is added for the group
 LLReflectionMap* LLReflectionMapManager::fsAdoptOrphan(LLSpatialGroup* group, const LLVector4a& center)
 {
-    // <FS:Trish> A group rebuilt over the same octree node
+    // A group rebuilt over the same octree node
     for (auto& probe : mProbes)
     {
         if (probe->mOrphaned && probe->getNumRefs() == 1)
@@ -1384,14 +1332,13 @@ LLReflectionMap* LLReflectionMapManager::fsAdoptOrphan(LLSpatialGroup* group, co
             }
         }
     }
-    // </FS:Trish>
     return nullptr;
 }
 
 // doOcclusion(), for each probe but the default one
 bool fs_probe_not_occludable(LLReflectionMap* probe)
 {
-        // <FS:Trish> Reflections: Guard probe sampling and SSR tracing against NaN and index overflow
+        // Reflections: Guard probe sampling and SSR tracing against NaN and index overflow
         // A probe holding no cube data, or one relevance has switched off, cannot reach the
         // frame whatever a query says about it -- and each query costs a box draw, so this was
         // up to a couple of hundred of them per frame spent on probes with nothing to show.
@@ -1402,6 +1349,5 @@ bool fs_probe_not_occludable(LLReflectionMap* probe)
             probe->mOccluded = false;
             return true;
         }
-        // </FS:Trish>
         return false;
 }

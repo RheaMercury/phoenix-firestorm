@@ -77,11 +77,9 @@ public:
 private:
     using listitem_vec_t = std::vector<LLScrollListItem*>;
 
-    //<FS:Trish>
     S32 compareFriendItems(S32 col_idx, const LLScrollListItem* a, const LLScrollListItem* b);
     void onFavoriteContactsChanged();
     void updatePinnedSeparator();
-    //</FS:Trish>
 
     std::string             getActiveTabName() const;
     LLUUID                  getCurrentItemID() const;

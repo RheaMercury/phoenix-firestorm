@@ -40,12 +40,12 @@ uniform sampler2D fs_rx_prev;   // last frame's alpha contribution (fs_rx_contri
 uniform ivec2 fs_rx_size;
 uniform float fs_rx_scale;
 uniform float fs_rx_still;      // 1: the camera didn't move since last frame and fs_rx_prev is valid
-uniform float fs_rx_history;    // <FS:Trish/> 1: fs_rx_prev is last frame's (the camera may have moved): reprojected by the motion vectors
+uniform float fs_rx_history;    // 1: fs_rx_prev is last frame's (the camera may have moved): reprojected by the motion vectors
 uniform sampler2D fs_rx_motion; // the motion vectors (RG16F, UV), when fs_rx_use_motion
 uniform float fs_rx_use_motion;
 uniform sampler2D fs_rx_hair;   // FSMotionVectors::riggedAlphaMask, when fs_rx_use_hair
 uniform float fs_rx_use_hair;
-uniform sampler2D fs_rx_media;  // <FS:Trish/> where media plays (fsfsr.cpp build_media_mask), when fs_rx_media_reactive > 0
+uniform sampler2D fs_rx_media;  // where media plays (fsfsr.cpp build_media_mask), when fs_rx_media_reactive > 0
 uniform float fs_rx_media_reactive;
 
 vec3 tonemap(vec3 c)
@@ -70,7 +70,7 @@ void main()
         contrib = 0.0;
     }
     imageStore(fs_rx_contrib_out, p, vec4(contrib));
-    // <FS:Trish> Only as far as the contribution changed since last frame, where last frame's is found: a pane of glass
+    // Only as far as the contribution changed since last frame, where last frame's is found: a pane of glass
     // or still water that stays put is part of the picture FSR can accumulate, and marking it let the raw jittered
     // scene behind it through every frame. Particles, moving alpha and animated water still change it.
     // Not only while the camera stands still: every blended draw writes its own motion now (fsmotionobjects.cpp), so
@@ -159,11 +159,10 @@ void main()
         float cover = texelFetch(fs_rx_hair, p, 0).r;
         r = min(r, mix(1.0, 0.15, smoothstep(0.5, 0.9, cover)));
     }
-    // <FS:Trish> Media playing on a prim: its picture changes without moving, which the history can't follow
+    // Media playing on a prim: its picture changes without moving, which the history can't follow
     if (fs_rx_media_reactive > 0.0)
     {
         r = max(r, texelFetch(fs_rx_media, p, 0).r * fs_rx_media_reactive);
     }
-    // </FS:Trish>
     imageStore(fs_rx_out, p, vec4(clamp(r, 0.0, 0.9)));
 }

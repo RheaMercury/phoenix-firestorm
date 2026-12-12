@@ -30,26 +30,23 @@
 // Included inside class LLGLSLShader (llglslshader.h), once, at the end of the class body: no include guard.
 
 public:
-    // <FS:Trish> While set, enableTexture leaves the active texture unit alone when the unit
+    // While set, enableTexture leaves the active texture unit alone when the unit
     // already has the requested texture type: the LLTexUnit bind that follows makes the unit
     // active itself if it binds anything. Only for code whose follow-up GL work all goes through
     // LLTexUnit (bindDeferredShaderFast), never for raw GL calls on "the active unit".
     static bool sFSLazyTextureEnable;
-    // </FS:Trish>
 
-    // <FS:Trish> Parallel shader compile (LLShaderMgr::fsRunBatched): createShader() inside a
+    // Parallel shader compile (LLShaderMgr::fsRunBatched): createShader() inside a
     // batch submits the compile and link and returns; fsResolveShader() finishes the program
     // once the driver is done.
     bool fsResolveShader();
-    // </FS:Trish>
 
-    // <FS:Trish> Build serial (LLVOAvatar::MatrixPaletteCache::mFSBuildSerial) of the skinning palette
+    // Build serial (LLVOAvatar::MatrixPaletteCache::mFSBuildSerial) of the skinning palette
     // last uploaded to this program by LLRenderPass::uploadMatrixPalette, 0 = unknown. Shadow passes
     // and cascades used to upload the same palette again for every pass.
     U32 mFSPaletteSerial = 0;
-    // </FS:Trish>
 
-    // <FS:Trish> Last value of each single 3x3 or 4x4 matrix uniform (uniformMatrix3fv/4fv): model and texture
+    // Last value of each single 3x3 or 4x4 matrix uniform (uniformMatrix3fv/4fv): model and texture
     // matrices are set for every draw, mostly to what the program already holds
     struct FSMatrixValue
     {
@@ -67,9 +64,8 @@ public:
     };
     std::vector<FSArrayValue> mFSArrayValue;
     bool fsArrayUnchanged(GLint location, U32 count, U8 type, U8 words, const void* v);
-    // </FS:Trish>
 
-    // <FS:Trish> LLDrawPoolAlpha prepares its programs at their first bind in a pass: the pass number
+    // LLDrawPoolAlpha prepares its programs at their first bind in a pass: the pass number
     // this program waits for that in (0: none). Defines checked on hot paths, set from mDefines by
     // createShader. sFSHeightFog: sGlobalDefines has FS_HEIGHT_FOG (set where they are).
     U32 mFSAlphaPrepPass = 0;
@@ -77,10 +73,9 @@ public:
     bool mFSSkinLighting = false;
     U32 mFSSkinSerial = 0;      // the set of skin lighting values it holds (fs_bind_skin_lighting), 0: none
     static bool sFSHeightFog;
-    // </FS:Trish>
 
 private:
-    // <FS:Trish> Parallel shader compile
+    // Parallel shader compile
     bool fsSubmitShader();
     bool fsCreateShaderSync();
     bool fsFinishCreateShader(bool success);
@@ -88,4 +83,3 @@ private:
     bool fsSkipPendingBind();   // bind(): true when a batched program can't be used yet
     bool mFSPending = false;    // linked inside a batch, not resolved yet
     bool mFSLinked = false;     // link already submitted and checked; mapAttributes must not relink
-    // </FS:Trish>

@@ -887,12 +887,11 @@ void FSSkinOnce::beginFrame()
         LLVOAvatar* avatar = entry_avatar(e);
         // The compute pass reads each attribute from the GL buffer holding it (fsAttributeLocation): the buffer's own,
         // or with FSPerfGeometryStore its slice's chunk buffer for that attribute
-        // <FS:Trish> store buffers too (they were skinned in the shader, which with the store on was every buffer)
+        // store buffers too (they were skinned in the shader, which with the store on was every buffer)
         //if (!avatar || e.mSkin.isNull() || !vb->getFSGLBuffer() || vb->fsInStore() || vb->isFSMapped() ||
         //    !vb->hasDataType(LLVertexBuffer::TYPE_VERTEX) || !vb->hasDataType(LLVertexBuffer::TYPE_WEIGHT4))
         if (!avatar || e.mSkin.isNull() || vb->isFSMapped() || !vb->hasDataType(LLVertexBuffer::TYPE_VERTEX) ||
             !vb->hasDataType(LLVertexBuffer::TYPE_WEIGHT4) || !source_readable(vb))
-        // </FS:Trish>
         {
             ++sStats.mUnusable;
             continue;

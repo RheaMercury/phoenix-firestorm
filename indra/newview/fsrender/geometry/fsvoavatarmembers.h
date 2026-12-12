@@ -40,17 +40,16 @@
 // the MatrixPaletteCache entry fields (members of the nested struct, not of LLVOAvatar).
 
 public:
-    friend class FSParallelAvatar; // <FS:Trish/> FSPerfParallelAvatarUpdate
+    friend class FSParallelAvatar; // FSPerfParallelAvatarUpdate
 
 private:
-    // <FS:Trish> Cloud recovery, see FSAvatarCloudFastRetry and FSAvatarRetryEmptyAppearance
+    // Cloud recovery, see FSAvatarCloudFastRetry and FSAvatarRetryEmptyAppearance
     U32             mCloudRetryCount{ 0 };
     F64             mLastEmptyAppearanceRetry{ -1000.0 };
-    // </FS:Trish>
 
 public:
-    bool                mNameTagPosSkipped = false; // <FS:Trish/> idleUpdate() skipped idleCalcNameTagPosition()
-    // <FS:Trish> FSPerfParallelAvatarUpdate: pose queued for evaluation on a worker, see fsparallelavatar.cpp
+    bool                mNameTagPosSkipped = false; // idleUpdate() skipped idleCalcNameTagPosition()
+    // FSPerfParallelAvatarUpdate: pose queued for evaluation on a worker, see fsparallelavatar.cpp
     bool                mFSPosePending = false;
     bool                mFSPoseWasSitGround = false;
     // idleUpdateMisc() left the attachment moves to FSParallelAvatar::endIdle(), after the pose
@@ -59,8 +58,7 @@ public:
     bool                mFSAttachMovesOnly = false;
     bool                fsDeferAttachmentMoves(bool& visible);
     void                fsMoveDeferredAttachments();
-    // </FS:Trish>
-    // <FS:Trish> FSPerfAnimationLOD: animation detail by on-screen size, see fsanimationlod.cpp
+    // FSPerfAnimationLOD: animation detail by on-screen size, see fsanimationlod.cpp
     U8                  mFSAnimLODPeriod = 1;       // frames between pose evaluations, 1 to 4
     U8                  mFSAnimLODWarmup = 0;       // poses evaluated since the avatar appeared or its sitting changed
     bool                mFSAnimLODSitting = false;  // isSitting() when last asked
@@ -69,20 +67,18 @@ public:
     F64                 mFSAnimLODLastPose = 0.0;   // LLFrameTimer::getElapsedSeconds() of the last evaluated pose
     void                fsAnimLODSkippedFrame();
     friend class FSAnimationLOD;
-    // </FS:Trish>
 
 private:
-    S32         mHiddenUpdatePeriod = 1; // <FS:Trish/> character update period while out of view, separate because mUpdatePeriod > 1 means impostor
+    S32         mHiddenUpdatePeriod = 1; // character update period while out of view, separate because mUpdatePeriod > 1 means impostor
 
 private:
-    // <FS:Trish> Rank side of the full/impostor decision, with hysteresis (see shouldImpostor)
+    // Rank side of the full/impostor decision, with hysteresis (see shouldImpostor)
     bool        mFSRankImpostor = false;
     F64         mFSRankImpostorChanged = 0.0;
     bool        mFSRankOutOfView = true; // the last rank sort found it out of view (its rank is only a placeholder)
-    // </FS:Trish>
 
 public:
-    // <FS:Trish> Culling runs these checks once per attachment and render pass; the results only
+    // Culling runs these checks once per attachment and render pass; the results only
     // change in idle updates, so cache them per drawable frame (LLDrawable::getCurrentFrame())
     bool        isImpostorThisFrame();
     AvatarOverallAppearance getOverallAppearanceThisFrame() const;
@@ -94,17 +90,15 @@ private:
     bool        mImpostorCache = false;
     mutable S32 mAppearanceCacheFrame = S32_MIN;
     mutable AvatarOverallAppearance mAppearanceCache = AOA_NORMAL;
-    // </FS:Trish>
 
 public:
-    // <FS:Trish> The 4 second impostor refresh only redraws an impostor whose pose changed since it was drawn
+    // The 4 second impostor refresh only redraws an impostor whose pose changed since it was drawn
     U64         fsPoseSignature();
     U64         mFSImpostorPoseSig = 0;         // fsPoseSignature() when the impostor was last drawn
     F32         mFSImpostorAgeCheckTime = 0.f;  // gFrameTimeSeconds of the next unchanged pose check
-    // </FS:Trish>
 
 public:
-    // <FS:Trish> FSRenderImpostorDepth: how the impostor's depth buffer maps back to eye space (the depth row of the
+    // FSRenderImpostorDepth: how the impostor's depth buffer maps back to eye space (the depth row of the
     // projection it was drawn with: z = -B / (ndc + A)) and the distance of its centre then; 0: no capture yet
     LLVector2   mFSImpostorDepthAB;
     F32         mFSImpostorDistance = 0.f;
@@ -114,47 +108,40 @@ public:
     // FSRenderMotionVectorsObjects: the impostor card renderImpostor() draws this frame, in agent space: its centre and
     // half its width and height along the camera-facing axes (texcoord (u, v) is at centre + left (1 - 2u) + up (2v - 1))
     void        fsImpostorCard(LLVector3& centre, LLVector3& left, LLVector3& up) const;
-    // </FS:Trish>
 
 public:
-    // <FS:Trish> FSRenderKeepSelfLoaded: objp is your own avatar, or a prim of one of its world (not HUD)
+    // FSRenderKeepSelfLoaded: objp is your own avatar, or a prim of one of its world (not HUD)
     // attachments, animesh included
     static bool fsIsSelfPart(const LLViewerObject* objp);
-    // </FS:Trish>
 
 protected:
-    LLFrameTimer mLoadedTextureCountTimer; // <FS:Trish/> throttles the recount in checkTextureLoading()
+    LLFrameTimer mLoadedTextureCountTimer; // throttles the recount in checkTextureLoading()
 
 public:
-    // <FS:Trish> FSPerfParallelSkinPalettes: on this avatar's pose worker, after its joints are posed,
+    // FSPerfParallelSkinPalettes: on this avatar's pose worker, after its joints are posed,
     // build the palettes it used last frame. Touches only this avatar and reads the skins.
     void fsPrebuildMatrixPalettes();
-    // </FS:Trish>
 
 public:
-    // <FS:Trish> Frame of the last sweep for entries unused for a while: each holds its skin, which the mesh
+    // Frame of the last sweep for entries unused for a while: each holds its skin, which the mesh
     // repository only frees once nothing else does, and the pose workers walk every entry
     U32 mFSPaletteCacheSweepFrame = 0;
-    // </FS:Trish>
 
 private:
-    // <FS:Trish> FSExperimentalRepairAnimations
+    // FSExperimentalRepairAnimations
     void            repairAnimations();
     LLFrameTimer    mAnimRepairTimer;
     std::map<LLUUID, U32> mAnimRepairAttempts;
-    // </FS:Trish>
 
 private:
-    // <FS:Trish>
     // Follow-cam sources belonging to the current seat, retained for missing-parent recovery.
     std::vector<LLUUID> mSitFollowCamSources;
-    // </FS:Trish>
 
 private:
-    LLFrameTimer    mNameTagStateTimer; // <FS:Trish/> Throttles name tag state/color evaluation
+    LLFrameTimer    mNameTagStateTimer; // Throttles name tag state/color evaluation
 
 private:
-    // <FS:Trish> Fork code split out of LLVOAvatar's Linden functions, defined in fsvoavatar.cpp. Each is
+    // Fork code split out of LLVOAvatar's Linden functions, defined in fsvoavatar.cpp. Each is
     // called from the function named in its definition's comment.
     void        fsDeleteGPUTimerQuery();
     void        fsReRankAfterMarkDead();
@@ -179,4 +166,3 @@ private:
     void        fsRecordPaletteJointSerials(MatrixPaletteCache& entry, const LLMeshSkinInfo* skin, U32 count, const bool reuse_palette);
     static void fsUpdateImpostors();
     bool        fsShouldImpostorByRank(const F32 rank_factor);
-    // </FS:Trish>

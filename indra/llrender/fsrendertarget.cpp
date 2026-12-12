@@ -41,7 +41,7 @@
 
 void check_framebuffer_status(); // llrendertarget.cpp
 
-// <FS:Trish> FSRenderThread: glGetError makes the main thread wait for the render thread to work
+// FSRenderThread: glGetError makes the main thread wait for the render thread to work
 // through everything queued, once per attachment (impostors as avatars switch, resizes, dynamic
 // resolution). While it records, the check runs on the render thread in stream order and only logs.
 // Once one such check has found a failure, video memory is short and more are likely: for the next 30 s
@@ -117,9 +117,8 @@ const std::shared_ptr<std::atomic<bool>>& LLRenderTarget::fsAllocFlag()
     }
     return mFSAllocFailed;
 }
-// </FS:Trish>
 
-// <FS:Trish> GCP: screen-space reflections
+// GCP: screen-space reflections
 void LLRenderTarget::bindDepthMipLevel(S32 level)
 {
     llassert(mFBO);
@@ -176,9 +175,8 @@ void LLRenderTarget::resetColorMipLevel(U32 attachment)
         LLTexUnit::getInternalType(mUsage), mTex[attachment], 0);
     glViewport(0, 0, mResX, mResY);
 }
-// </FS:Trish>
 
-// <FS:Trish> GCP: screen-space reflections
+// GCP: screen-space reflections
 void LLRenderTarget::blitDepthFrom(LLRenderTarget& source)
 {
     llassert(mFBO);
@@ -193,16 +191,14 @@ void LLRenderTarget::blitDepthFrom(LLRenderTarget& source)
                       GL_DEPTH_BUFFER_BIT, GL_NEAREST);
     glBindFramebuffer(GL_FRAMEBUFFER, sCurFBO);
 }
-// </FS:Trish>
 
-// <FS:Trish> copyContents and copyContentsToFramebuffer (fe85b9f7a70)
+// copyContents and copyContentsToFramebuffer (fe85b9f7a70)
 void LLRenderTarget::copyContents(LLRenderTarget& source, S32 srcX0, S32 srcY0, S32 srcX1, S32 srcY1, S32 dstX0, S32 dstY0, S32 dstX1,
                                   S32 dstY1, U32 mask, U32 filter)
 {
-    // <FS:Trish> Tracy only, too frequent for FSRenderGPUTimings
+    // Tracy only, too frequent for FSRenderGPUTimings
     //LL_PROFILE_GPU_ZONE("LLRenderTarget::copyContents");
     LL_PROFILE_GPU_ZONE_FINE("LLRenderTarget::copyContents");
-    // </FS:Trish>
 
     GLboolean write_depth = mask & GL_DEPTH_BUFFER_BIT ? GL_TRUE : GL_FALSE;
 
@@ -218,9 +214,8 @@ void LLRenderTarget::copyContents(LLRenderTarget& source, S32 srcX0, S32 srcY0, 
     // Firestorm's render targets all allocate depth as
     // GL_DEPTH_COMPONENT24, so the newer Alchemy depth/stencil mismatch
     // fallback is unnecessary here.
-    // <FS:Trish> FSRenderReverseZ: or all as GL_DEPTH_COMPONENT32F, but the shadow maps and their
+    // FSRenderReverseZ: or all as GL_DEPTH_COMPONENT32F, but the shadow maps and their
     // caches, which only copy among themselves. A depth blit needs both formats alike.
-    // </FS:Trish>
     glBindFramebuffer(GL_READ_FRAMEBUFFER, source.mFBO);
     stop_glerror();
     glBindFramebuffer(GL_DRAW_FRAMEBUFFER, mFBO);
@@ -249,10 +244,9 @@ void LLRenderTarget::copyContentsToFramebuffer(LLRenderTarget& source, S32 srcX0
     }
 
     {
-        // <FS:Trish> Tracy only, too frequent for FSRenderGPUTimings
+        // Tracy only, too frequent for FSRenderGPUTimings
         //LL_PROFILE_GPU_ZONE("copyContentsToFramebuffer");
         LL_PROFILE_GPU_ZONE_FINE("copyContentsToFramebuffer");
-        // </FS:Trish>
         GLboolean write_depth = mask & GL_DEPTH_BUFFER_BIT ? GL_TRUE : GL_FALSE;
 
         LLGLDepthTest depth(write_depth, write_depth);
@@ -269,9 +263,8 @@ void LLRenderTarget::copyContentsToFramebuffer(LLRenderTarget& source, S32 srcX0
         stop_glerror();
     }
 }
-// </FS:Trish>
 
-// <FS:Trish> swapFBORefs for targets with a depth texture: the depth is attached to the framebuffer, so it moves
+// swapFBORefs for targets with a depth texture: the depth is attached to the framebuffer, so it moves
 // with it. Checked rather than asserted, so a caller can fall back to copying when the two don't match.
 bool LLRenderTarget::fsSwapWithDepth(LLRenderTarget& other)
 {
@@ -289,17 +282,15 @@ bool LLRenderTarget::fsSwapWithDepth(LLRenderTarget& other)
     std::swap(mFSAllocFailed, other.mFSAllocFailed);
     return true;
 }
-// </FS:Trish>
 
 // LLRenderTarget::resize(): the depth texture again at the new size
 void LLRenderTarget::fsResizeDepth(U32 internal_type, S32 pix_diff)
 {
-    // <FS:Trish> FSRenderReverseZ: the format it was made with
+    // FSRenderReverseZ: the format it was made with
     const U32 depth_format = mFSDepthFormat ? mFSDepthFormat : (U32)GL_DEPTH_COMPONENT24;
     const U32 depth_type = depth_format == GL_DEPTH_COMPONENT32F ? GL_FLOAT : GL_UNSIGNED_INT;
-    // </FS:Trish>
 
-    // <FS:Trish> GCP: a depth mip chain for the screen-space reflections' Hi-Z pyramid
+    // GCP: a depth mip chain for the screen-space reflections' Hi-Z pyramid
     //LLImageGL::setManualImage(internal_type, 0, depth_format, mResX, mResY, GL_DEPTH_COMPONENT, depth_type, NULL, false);
     if (mGenerateMipMaps != LLTexUnit::TMG_NONE && mMipLevels > 1)
     {
@@ -322,19 +313,17 @@ void LLRenderTarget::fsResizeDepth(U32 internal_type, S32 pix_diff)
         LLImageGL::setManualImage(internal_type, 0, depth_format, mResX, mResY, GL_DEPTH_COMPONENT, depth_type, NULL, false);
         sBytesAllocated += pix_diff * 4;
     }
-    // </FS:Trish>
 }
 
 // LLRenderTarget::allocateDepth(): the depth texture's storage, after the name is made and bound
 void LLRenderTarget::fsAllocateDepthStorage(U32 internal_type)
 {
-    // <FS:Trish> FSRenderReverseZ: float depth under reverse-Z (where its precision is spread evenly
+    // FSRenderReverseZ: float depth under reverse-Z (where its precision is spread evenly
     // in distance), 24 bit fixed point otherwise and for the shadow maps
     mFSDepthFormat = (U32)FSReverseZ::depthFormat();
     const U32 depth_type = mFSDepthFormat == GL_DEPTH_COMPONENT32F ? GL_FLOAT : GL_UNSIGNED_INT;
     //LLImageGL::setManualImage(internal_type, 0, mFSDepthFormat, mResX, mResY, GL_DEPTH_COMPONENT, depth_type, NULL, false);
-    // </FS:Trish>
-    // <FS:Trish> GCP: a depth mip chain for the screen-space reflections' Hi-Z pyramid
+    // GCP: a depth mip chain for the screen-space reflections' Hi-Z pyramid
     if (mGenerateMipMaps != LLTexUnit::TMG_NONE && mMipLevels > 1)
     {
         // Allocate depth mip chain for Hi-Z pyramid generation.
@@ -357,13 +346,12 @@ void LLRenderTarget::fsAllocateDepthStorage(U32 internal_type)
     }
 
     gGL.getTexUnit(0)->setTextureFilteringOption(LLTexUnit::TFO_POINT);
-    // </FS:Trish>
 }
 
 // LLRenderTarget::release(): the depth texture's bytes, as allocateDepth() and resize() counted them
 void LLRenderTarget::fsReleaseDepthBytes()
 {
-    // <FS:Trish> GCP: a depth mip chain was counted at 1.33x (allocateDepth, resize)
+    // GCP: a depth mip chain was counted at 1.33x (allocateDepth, resize)
     if (mGenerateMipMaps != LLTexUnit::TMG_NONE && mMipLevels > 1)
     {
         sBytesAllocated -= (U32)(mResX * mResY * 4 * 1.33f);
@@ -372,5 +360,4 @@ void LLRenderTarget::fsReleaseDepthBytes()
     {
         sBytesAllocated -= mResX * mResY * 4;
     }
-    // </FS:Trish>
 }

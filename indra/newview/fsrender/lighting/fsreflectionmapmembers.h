@@ -30,7 +30,7 @@
 // Included inside class LLReflectionMap (llreflectionmap.h), once, at the end of the class body: no include guard.
 
 public:
-    // <FS:Trish> Guard probe sampling against NaN and index overflow
+    // Guard probe sampling against NaN and index overflow
     // True if this probe's influence volume completely swallows other's, to the point where
     // other cannot change any pixel this one already covers. Stricter than plain containment
     // for sphere volumes -- see the implementation.
@@ -41,9 +41,8 @@ public:
 
     // True if this probe has moved or resized enough that its neighbor list may be stale.
     bool neighborsAreStale() const;
-    // </FS:Trish>
 
-    // <FS:Trish> Parts of doOcclusion, defined in fsreflectionmap.cpp
+    // Parts of doOcclusion, defined in fsreflectionmap.cpp
     // out of the frustum: not occluded, no query (true: doOcclusion returns)
     bool fsSkipOcclusionOutOfFrustum(bool in_frustum);
     // FSRenderThread: whether the previous query's result is available, without a read that waits for it
@@ -52,20 +51,17 @@ public:
     void fsApplyOcclusionResult(GLuint result);
     // a result pending too many frames is from an old view: discard it
     void fsDiscardStaleOcclusion();
-    // </FS:Trish>
 
-    // <FS:Trish> Guard probe sampling against NaN and index overflow
+    // Guard probe sampling against NaN and index overflow
     // automatic probe completely covered by a manual probe
     bool mInsideManualProbe = false;
-    // </FS:Trish>
 
-    // <FS:Trish> Guard probe sampling against NaN and index overflow
+    // Guard probe sampling against NaN and index overflow
     // influence volume the neighbor list was built against
     LLVector4a mNeighborOrigin;
     F32 mNeighborRadius = -1.f;
-    // </FS:Trish>
 
-    // <FS:Trish> Probe culling stability
+    // Probe culling stability
     U8 mOccludedResults = 0;
     F32 mOccludedSince = 0.f;   // frame time of the first of the mOccludedResults occluded results in a row
     bool mDiscardOcclusionResult = false;
@@ -79,21 +75,18 @@ public:
     bool mOrphaned = false;
     F32 mOrphanTime = 0.f;
     LLVector4a mGroupCenter;
-    // </FS:Trish>
 
-    // <FS:Trish> Unchanged-probe skipping (FSPerfProbeSkipUnchanged)
+    // Unchanged-probe skipping (FSPerfProbeSkipUnchanged)
     F32 mFSUpdateStart = -1.f;     // frame time the last full update started
     U32 mFSEnvVersion = 0;         // manager environment version when it started
     F32 mFSSceneCheckTime = -1.f;  // when the surroundings were last checked
     bool mFSSceneDirty = true;     // geometry near the probe rebuilt since mFSUpdateStart
     U64 mFSLightSig = 0;           // the local lights within its reach when the last full update started
     U64 mFSIrradianceLightSig = 0; // the same, for the update its irradiance comes from (FSPerfProbeReuseIrradiance)
-    // </FS:Trish>
 
-    // <FS:Trish> Irradiance kept across refreshes (FSPerfProbeReuseIrradiance): when its last irradiance
+    // Irradiance kept across refreshes (FSPerfProbeReuseIrradiance): when its last irradiance
     // pass was captured (frame time of that update's start, -1 none), under which environment version, and
     // into which cube slot's spherical harmonics row
     F32 mFSIrradianceTime = -1.f;
     U32 mFSIrradianceEnv = 0;
     S32 mFSIrradianceIndex = -1;
-    // </FS:Trish>

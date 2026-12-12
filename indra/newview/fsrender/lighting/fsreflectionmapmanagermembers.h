@@ -30,17 +30,14 @@
 // Included inside class LLReflectionMapManager (llreflectionmapmanager.h), once, at the end of the class body: no include guard.
 
 public:
-    // <FS:Trish> 
     void invalidate();
 
     static bool cullLogEnabled();
     static void logCull(const char* reason, const LLReflectionMap* probe);
-    // </FS:Trish>
 
 private:
-    friend class FSProbeBlend; // <FS:Trish/> FSRenderProbeRefreshBlend
+    friend class FSProbeBlend; // FSRenderProbeRefreshBlend
 
-    // <FS:Trish> 
     void assignCubeIndex(LLReflectionMap* probe);
     void releaseCubeIndex(LLReflectionMap* probe, const char* reason);
     bool evictCubeIndex(U32 budget);
@@ -112,18 +109,15 @@ private:
     // Probe-sampling uniforms that are not in the UBO (FSRenderProbeBlendSmooth)
     void applyProbeShaderUniforms();
     bool mBlendUniformTouched = false;
-    // </FS:Trish>
 
-    bool mFSUrgentProbeUpdate = false; // <FS:Trish/> refresh invalidated lighting without the normal throttle
+    bool mFSUrgentProbeUpdate = false; // refresh invalidated lighting without the normal throttle
 
-    // <FS:Trish> Port Alchemy PBR BRDF and occlusion corrections
+    // Port Alchemy PBR BRDF and occlusion corrections
     // resolution of irradiance maps
     // Face edge length the SH projection integrates over. Irradiance is band-limited to nine
     // coefficients, so this only has to be fine enough not to alias the source before the
     // integral -- it is not an output resolution and does not bound reconstruction quality.
-    // </FS:Trish>
-    // <FS:Trish> 16: the mip the projection reads is already a box-filtered average of the finer ones, and
+    // 16: the mip the projection reads is already a box-filtered average of the finer ones, and
     // nine coefficients hold nothing a 16x16 face cannot; a quarter of the texels for the same integral
     //U32 mSHProjectionRes = 32;
     U32 mSHProjectionRes = 16;
-    // </FS:Trish>

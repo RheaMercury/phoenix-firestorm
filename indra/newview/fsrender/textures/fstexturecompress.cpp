@@ -534,7 +534,7 @@ namespace FSTextureCompress
 // LLViewerTexture::addFace: what the texture is used as, moved from llviewertexture.cpp
 void LLViewerTexture::fsNoteTextureRole(U32 ch)
 {
-    // <FS:Trish> FSRenderTextureCompress: what it is used as
+    // FSRenderTextureCompress: what it is used as
     if (mGLTexturep.notNull())
     {
         // PBR faces bind their material's maps here too: base colour and emissive are colour, the GLTF normal a normal map,
@@ -556,5 +556,4 @@ void LLViewerTexture::fsNoteTextureRole(U32 ch)
         }
         mGLTexturep->fsAddRole(role);
     }
-    // </FS:Trish>
 }

@@ -58,7 +58,7 @@
 #define ll_aligned_malloc_16(size) FSBlockPool::allocate(size)
 #define ll_aligned_free_16(ptr) FSBlockPool::release(ptr)
 
-// <FS:Trish> CPU copies the pool lets go of are freed on a worker thread. A pool entry's copy can be megabytes:
+// CPU copies the pool lets go of are freed on a worker thread. A pool entry's copy can be megabytes:
 // its free goes back to the OS through the process heap, whose lock the decode and mesh threads share, and
 // with the viewer's memory paged out the free touched cold pages (a 390 ms stall in LLDefaultVBOPool::clean).
 // Collected while the pool walks its lists, posted at the end of the walk; freed here when no worker can.
@@ -83,10 +83,9 @@ FSFreeLater::~FSFreeLater()
         ll_aligned_free_16(block);
     }
 }
-// </FS:Trish>
 
 //static
-// <FS:Trish> fsAddExternalBytes
+// fsAddExternalBytes
 std::atomic<S64> sFSExternalBytes{ 0 };
 
 //static
@@ -158,9 +157,8 @@ void LLVertexBuffer::fsTakeArenaDeaths(U64& read, std::vector<FSDeadBuffer>& out
         out.push_back(sFSDeadArenaRing[(size_t)(read % FS_DEAD_RING)]);
     }
 }
-// </FS:Trish>
 
-// <FS:Trish> FSPerfVertexArrayObjects
+// FSPerfVertexArrayObjects
 bool LLVertexBuffer::sFSVAOEnabled = false;
 U32 LLVertexBuffer::sFSDefaultVAO = 0;
 U32 LLVertexBuffer::sFSBoundVAO = 0;
@@ -287,22 +285,19 @@ void LLVertexBuffer::fsDeleteDeadVAOs()
         }
     }
 }
-// </FS:Trish>
-// <FS:Trish> see getFSContentSerial(). Atomic: buffers are made and filled on worker threads too
+// see getFSContentSerial(). Atomic: buffers are made and filled on worker threads too
 // (FSPerfThreadedGeometry, FSPerfParallelGeometry), and a plain ++ there could hand two buffers one serial.
 std::atomic<U32> sFSNextContentSerial{ 0 };
-// </FS:Trish>
-U32 LLVertexBuffer::sFSInstanceCount = 0; // <FS:Trish/> FSPerfShadowSinglePass
-// <FS:Trish> FSRenderSkinOnce
+U32 LLVertexBuffer::sFSInstanceCount = 0; // FSPerfShadowSinglePass
+// FSRenderSkinOnce
 LLVertexBuffer::fs_skin_once_hook_t LLVertexBuffer::sFSSkinOnceHook = nullptr;
 LLVertexBuffer::fs_skin_once_serves_t LLVertexBuffer::sFSSkinOnceServes = nullptr;
 U64 LLVertexBuffer::sFSPreskinLayout = 0;
 U32 LLVertexBuffer::sFSPreskinBuffer = 0;
 U32 LLVertexBuffer::sFSPreskinFirst = 0;
 U32 LLVertexBuffer::sFSPreskinCapacity = 0;
-// </FS:Trish>
 
-// <FS:Trish> FSPerfGeometryStore (fsgeometrystore.h)
+// FSPerfGeometryStore (fsgeometrystore.h)
 //
 // Which buffers go in the store. LLVertexBuffer has no usage hint any more (LL dropped it), so this goes by
 // what the buffer is:
@@ -569,7 +564,7 @@ void LLVertexBuffer::fsStoreFlush(U32 target, U32 start, U32 end, const void* da
     };
     if (target == GL_ELEMENT_ARRAY_BUFFER)
     {
-        // <FS:Trish> Clamped to the slice: past it is the next buffer's indices in the shared chunk (a stock
+        // Clamped to the slice: past it is the next buffer's indices in the shared chunk (a stock
         // buffer's overrun stayed in its own GL buffer)
         if (start >= mIndicesSize)
         {
@@ -582,7 +577,6 @@ void LLVertexBuffer::fsStoreFlush(U32 target, U32 start, U32 end, const void* da
         }
         //upload(chunk->mIB, mFSIndexByteBase + start, bytes, src);
         upload(chunk->mIB, mFSIndexByteBase + start, index_bytes, src);
-        // </FS:Trish>
     }
     else
     {
@@ -675,9 +669,8 @@ void LLVertexBuffer::fsStoreFrame(bool enabled, U32 chunk_mb, bool verify)
     FSGeometryStore::configure(enabled, chunk_mb, verify);
     FSGeometryStore::frame();
 }
-// </FS:Trish>
 
-// <FS:Trish> Parallel geometry: see FSMapRecorder in llvertexbuffer.h
+// Parallel geometry: see FSMapRecorder in llvertexbuffer.h
 std::atomic<bool> sFSMapRecordingActive{ false };
 static thread_local LLVertexBuffer::FSMapRecorder* tFSMapRecorder = nullptr;
 
@@ -728,9 +721,8 @@ U8* LLVertexBuffer::fsRecordMap(S32 type, U32 index, S32 count)
     }
     return mMappedData + mOffsets[type] + sTypeSize[type] * index;
 }
-// </FS:Trish>
 
-// <FS:Trish> Never upload into a buffer's own object. Without DSA the upload targets the
+// Never upload into a buffer's own object. Without DSA the upload targets the
 // bound buffer, which setBuffer() no longer binds for a buffer drawn through its own object:
 // bind it here, and leave the array tracker unset so setBuffer sets the pointers up again.
 // With DSA nothing is bound, so whichever object is bound stays.
@@ -752,9 +744,8 @@ void LLVertexBuffer::fsBindForUpload(GLenum target)
         }
     }
 }
-// </FS:Trish>
 
-// <FS:Trish> FSPerfGeometryStore: setupVertexBuffer for a buffer in the store. The same formats, but each attribute
+// FSPerfGeometryStore: setupVertexBuffer for a buffer in the store. The same formats, but each attribute
 // reads its chunk buffer from the slice's first vertex on, so the draws' vertex numbers stay the buffer's own. Done
 // with glVertexAttribPointer and a bind per buffer, not ARB_vertex_attrib_binding: everything else that points
 // attributes (setupVertexBuffer, the skin-once hook, the arenas, the buffers' own vertex array objects capturing
@@ -854,9 +845,8 @@ void LLVertexBuffer::fsSetupStoreAttributes(U32 data_mask)
     sFSPreskinLayout = 0; // FSRenderSkinOnce: every pointer is this buffer's own again
     STOP_GLERROR;
 }
-// </FS:Trish>
 
-// <FS:Trish> FSRenderSkinOnce (see the header). Main thread, with a skinning program bound and this buffer set.
+// FSRenderSkinOnce (see the header). Main thread, with a skinning program bound and this buffer set.
 bool LLVertexBuffer::fsBindPreskinned(U32 gl_buffer, U32 first, U32 capacity) const
 {
     LLGLSLShader* shader = LLGLSLShader::sCurBoundShaderPtr;
@@ -937,13 +927,12 @@ void LLVertexBuffer::fsEndPreskinned() const
     const_cast<LLVertexBuffer*>(this)->setupVertexBuffer();
     STOP_GLERROR;
 }
-// </FS:Trish>
 
 // LLVertexBuffer::setBuffer(): the buffer's own vertex array object for this attribute mask. True: bound, setBuffer()
 // is done.
 bool LLVertexBuffer::fsSetBufferVAO(U32 data_mask)
 {
-    // <FS:Trish> FSPerfVertexArrayObjects: the buffer's own object for this attribute mask
+    // FSPerfVertexArrayObjects: the buffer's own object for this attribute mask
     fsDeleteDeadVAOs();
     // FSRenderSkinOnce: while the global object's pointers read this buffer's pre-skinned vertices, stay in it
     // (the checks below find its layout set up), so the draws of a run don't each rebuild it; the skinning hook
@@ -1037,14 +1026,13 @@ bool LLVertexBuffer::fsSetBufferVAO(U32 data_mask)
         }
     }
     fsUseDefaultVAO();
-    // </FS:Trish>
     return false;
 }
 
 // gen_buffer() in llvertexbuffer.cpp: true when the name is made here, in ret.
 bool fsGenBufferRecording(U32& ret)
 {
-    // <FS:Trish> FSRenderThread: the stream serves names from its own pools, refilled ahead without waiting, in
+    // FSRenderThread: the stream serves names from its own pools, refilled ahead without waiting, in
     // batches of up to 256. A batch of 4096 here could never come from them: every refill of this pool waited
     // for the render thread to replay everything queued (and the AMD path below drained its pool about 8 times).
     if (FSGLStream::isRecording())
@@ -1059,14 +1047,13 @@ bool fsGenBufferRecording(U32& ret)
         }
         return true;
     }
-    // </FS:Trish>
     return false;
 }
 
 // LLVertexBuffer::allocateBuffer(): true when the store took the buffer, or failed it; result says which.
 bool LLVertexBuffer::fsAllocateBufferStore(U32 nverts, U32 nindices, bool& result)
 {
-    // <FS:Trish> FSPerfGeometryStore: static buffers live in the store (fsStoreAllocate says which)
+    // FSPerfGeometryStore: static buffers live in the store (fsStoreAllocate says which)
     if (mFSStore.mChunk || FSGeometryStore::accepting())
     {
         const S32 stored = fsStoreAllocate(nverts, nindices);
@@ -1076,49 +1063,44 @@ bool LLVertexBuffer::fsAllocateBufferStore(U32 nverts, U32 nindices, bool& resul
             return true;
         }
     }
-    // </FS:Trish>
     return false;
 }
 
 // LLVertexBuffer::flush_vbo(): true when nothing below applies (an empty range, or a buffer in the store).
 bool LLVertexBuffer::fsFlushVBO(GLenum target, U32 start, U32 end, void* data, U8* dst)
 {
-    // <FS:Trish> Vulkanstorm 9cceecd222: an empty range (end == start - 1, which wraps to 0xFFFFFFFF for start 0) made the block loop
+    // Vulkanstorm 9cceecd222: an empty range (end == start - 1, which wraps to 0xFFFFFFFF for start 0) made the block loop
     // below never end; the geometry store path is guarded too
     if (end == start - 1)
     {
         return true;
     }
-    // </FS:Trish>
-    // <FS:Trish> FSPerfGeometryStore: into the slice, attribute by attribute; nothing below applies to it
+    // FSPerfGeometryStore: into the slice, attribute by attribute; nothing below applies to it
     if (mFSStore.mChunk)
     {
         fsStoreFlush(target, start, end, data, dst);
         return true;
     }
-    // </FS:Trish>
-    fsBindForUpload(target); // <FS:Trish/> never upload into a buffer's own object (fsvertexbuffer.cpp)
+    fsBindForUpload(target); // never upload into a buffer's own object (fsvertexbuffer.cpp)
     return false;
 }
 
 // LLVertexBuffer::drawRange(): true when the draw is made here (FSPerfShadowSinglePass).
 bool LLVertexBuffer::fsDrawRange(U32 mode, U32 start, U32 end, U32 count, U32 indices_offset) const
 {
-    // <FS:Trish> FSRenderSkinOnce: vertices skinned once this frame, or the shader skins them as before
+    // FSRenderSkinOnce: vertices skinned once this frame, or the shader skins them as before
     if (sFSSkinOnceHook && LLGLSLShader::sCurBoundShaderPtr && LLGLSLShader::sCurBoundShaderPtr->mFeatures.hasObjectSkinning)
     {
         sFSSkinOnceHook(this, start, end);
         STOP_GLERROR;
     }
-    // </FS:Trish>
-    // <FS:Trish> FSPerfShadowSinglePass: one instance per sun cascade
+    // FSPerfShadowSinglePass: one instance per sun cascade
     if (sFSInstanceCount)
     {
         glDrawElementsInstanced(sGLMode[mode], count, mIndicesType,
-            (GLvoid*) (indices_offset * (size_t) mIndicesStride + mFSIndexByteBase), sFSInstanceCount); // <FS:Trish/> FSPerfGeometryStore: the slice's first index
+            (GLvoid*) (indices_offset * (size_t) mIndicesStride + mFSIndexByteBase), sFSInstanceCount); // FSPerfGeometryStore: the slice's first index
         STOP_GLERROR;
         return true;
     }
-    // </FS:Trish>
     return false;
 }

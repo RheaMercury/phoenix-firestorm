@@ -30,7 +30,7 @@
 // Included inside class LLDrawPoolAlpha (lldrawpoolalpha.h), once, at the end of the class body: no include guard.
 
 private:
-    // <FS:Trish> Switch the non-rigged alpha shaders between stock and WBOIT output (FSVBOIT::EOutput)
+    // Switch the non-rigged alpha shaders between stock and WBOIT output (FSVBOIT::EOutput)
     //void setWBOITOutput(bool enable);
     void setWBOITOutput(S32 output);
     // One order-independent accumulation of the source-over draws: WBOIT, with FSRenderAlphaVBOIT the extinction
@@ -49,9 +49,8 @@ private:
     // superset: textures and specular AA can only make fewer fragments glass-like). False: no scene copy, mips,
     // glass attachment or glass composite for this pool this frame. False too while the setting is off.
     bool fsPoolHasGlass();
-    // </FS:Trish>
 
-    // <FS:Trish> Two-pass rigged alpha (FSRenderHairTwoPass). The values are the shaders' fs_hair_pass.
+    // Two-pass rigged alpha (FSRenderHairTwoPass). The values are the shaders' fs_hair_pass.
     enum EHairPass
     {
         HAIR_OFF = 0,   // stock: one sorted, blended, depth writing pass
@@ -63,7 +62,7 @@ private:
     // FSRenderAlphaCorePrepass: the core's fully opaque fragments as depth first, so the layers they hide are
     // rejected before the core pass lights them
     void renderCorePrepass(bool vboit_only = false);
-    void renderGLTFAlpha();             // <FS:Trish/> FSRenderAlphaVBOIT on its own: the GLTF alpha the core pass drew
+    void renderGLTFAlpha();             // FSRenderAlphaVBOIT on its own: the GLTF alpha the core pass drew
     bool renderRiggedAlphaTwoPass();
     void setHairUniforms(F32 threshold, bool reset);
     EHairPass mHairPass = HAIR_OFF;
@@ -75,13 +74,11 @@ private:
     enum EFSDistanceSplit : U8 { FS_SPLIT_ALL, FS_SPLIT_NEAR, FS_SPLIT_FAR };
     EFSDistanceSplit mFSDistanceSplit = FS_SPLIT_ALL;
     F32 mFSSplitDistance = 0.f;         // metres from the camera to the group's box
-    // </FS:Trish>
 
-    // <FS:Trish> Whether the current forwardRender pass writes depth (FSPerfAlphaGlowSkip)
+    // Whether the current forwardRender pass writes depth (FSPerfAlphaGlowSkip)
     bool mFSWriteDepth = false;
-    // </FS:Trish>
 
-    // <FS:Trish> FSRenderLowResParticles (fslowresparticles.h): the FSLowResParticles::EMode of the passes, OFF
+    // FSRenderLowResParticles (fslowresparticles.h): the FSLowResParticles::EMode of the passes, OFF
     // (0) but in the main view's post-water pool. renderLowResParticles draws the particles its passes skipped.
     S32 mFSLowRes = 0;
     void renderLowResParticles();
@@ -112,4 +109,3 @@ private:
     bool fsNoSplatProgram(EWBOITPhase wboit_phase, LLGLSLShader*& target_shader);
     // renderAlpha, two-pass rigged alpha: whether the draw is split (hair_split). True: the pass skips the draw
     bool fsHairSplit(LLDrawInfo& params, bool& hair_split);
-    // </FS:Trish>

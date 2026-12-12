@@ -731,7 +731,7 @@ namespace
         glGenSamplers(1, &sampler);
         glSamplerParameteri(sampler, GL_TEXTURE_MIN_FILTER, GL_LINEAR);
         const GLuint64 handle = fsGetHandle(tex, sampler);
-        // <FS:Trish> Which step failed, with its GL error, logged below where it isn't filtered out.
+        // Which step failed, with its GL error, logged below where it isn't filtered out.
         // Textures stay immutable once they had a handle (LLImageGL moves to a copy before changing one),
         // so only making, using and releasing handles is tested.
         const char* failed_step = nullptr;
@@ -766,7 +766,6 @@ namespace
             LL_INFOS("Rendering") << "Bindless texture self test passed" << LL_ENDL;
             FSGLRetire::setNonResidentFunc(&fsMakeNonResidentNow); // retired handles go non resident through it
         }
-        // </FS:Trish>
         if (sampler)
         {
             glDeleteSamplers(1, &sampler);
@@ -933,7 +932,7 @@ namespace
                 }
                 if (!made)
                 {
-                    LLImageGL::fsLockTexture(request.mName, gl); // <FS:Trish/> immutable once the render thread makes the handle
+                    LLImageGL::fsLockTexture(request.mName, gl); // immutable once the render thread makes the handle
                     request.mSampler = make_sampler(request.mState);
                     sHandlesInFlight[request.mName].push_back(request.mState);
                     batch->mRequests.push_back(request);
@@ -1014,12 +1013,11 @@ namespace
             return 0;
         }
         const U32 name = gl ? gl->getTexName() : 0;
-        // <FS:Trish> nor for a texture that moved off a locked one (it keeps changing), nor a compressed one; one
+        // nor for a texture that moved off a locked one (it keeps changing), nor a compressed one; one
         // and two channel textures do get handles (their swizzle is texture state, which the handle keeps)
         //if (!name || gl->getTarget() != LLTexUnit::TT_TEXTURE || gl->getComponents() < 3 || gl->getFSTexOptionsDirty())
         if (!name || gl->getTarget() != LLTexUnit::TT_TEXTURE || gl->getFSTexOptionsDirty() ||
             gl->getFSNoBindless() || gl->fsIsCompressed())
-        // </FS:Trish>
         {   // a texture with pending options gets them at its next bind, which would drop its handle mid pass
             const ENoHandle reason = !name ? NH_NOT_LOADED
                                    : gl->getTarget() != LLTexUnit::TT_TEXTURE ? NH_NOT_2D
@@ -1087,7 +1085,7 @@ namespace
 
         if (!FSGLStream::isRecording())
         {   // GL is on this thread: made right away, nothing to wait for
-            LLImageGL::fsLockTexture(name, gl); // <FS:Trish/> immutable from the handle on
+            LLImageGL::fsLockTexture(name, gl); // immutable from the handle on
             const GLuint sampler = make_sampler(state);
             // 0 (and GL_INVALID_OPERATION) for a texture that isn't complete with this sampler
             const GLuint64 handle = sGetTextureSamplerHandle(name, sampler);
@@ -1815,7 +1813,7 @@ namespace
             {   // no material, rigged or empty
             }
             else if (w.mMaybeFading && LLRenderPass::fsFadeInHidden(params) != 0.f)
-            {   // <FS:Trish/> fade-in, or out (FSRenderFadeLOD): its fs_fade_hide uniform is set per batch, the stock way
+            {   // fade-in, or out (FSRenderFadeLOD): its fs_fade_hide uniform is set per batch, the stock way
                 reason = R_FADING;
             }
             else

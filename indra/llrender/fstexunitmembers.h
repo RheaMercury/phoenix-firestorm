@@ -30,12 +30,11 @@
 // Included inside class LLTexUnit (llrender.h), once, at the end of the class body: no include guard.
 
 public:
-    // <FS:Trish> FSPerfDSATextureBinds (GL 4.5 only): bindFast binds with glBindTextureUnit, which needs no
+    // FSPerfDSATextureBinds (GL 4.5 only): bindFast binds with glBindTextureUnit, which needs no
     // glActiveTexture first
     static bool sFSDSABinds;
-    // </FS:Trish>
 
-    // <FS:Trish> Filter state cache for render target textures (per GL thread).
+    // Filter state cache for render target textures (per GL thread).
     // Registered texture names get their filtering state recorded whenever it is set through
     // LLTexUnit, so LLRenderTarget::bindTexture can skip redundant glTexParameter calls.
     static void registerFilterCacheTexture(U32 tex);
@@ -59,18 +58,15 @@ public:
     bool fsAddressModeWritable(eTextureAddressMode mode, eTextureType tex_type);
     bool fsFilteringOptionWritable(eTextureFilterOptions option, eTextureType tex_type);
     void fsRecordFilteringOption(eTextureFilterOptions option, eTextureType tex_type);
-    // </FS:Trish>
 
-    // <FS:Trish> Vulkanstorm 0df59c8a39: GL 3.3 sampler objects: bind a sampler object to this unit, where it
+    // Vulkanstorm 0df59c8a39: GL 3.3 sampler objects: bind a sampler object to this unit, where it
     // overrides the bound texture's own filtering, wrap and compare state; 0 restores the
     // texture's state. Whoever binds a sampler must bind 0 again after its pass.
     void bindSampler(U32 sampler);
     U32 getCurrSampler() const { return mCurrSampler; }
-    // </FS:Trish>
 
 protected:
-    U32                 mCurrSampler = 0; // <FS:Trish/> Vulkanstorm 0df59c8a39: sampler object bound to this unit
-    // <FS:Trish> texture name and target bindFast last bound on this unit (0 = unknown)
+    U32                 mCurrSampler = 0; // Vulkanstorm 0df59c8a39: sampler object bound to this unit
+    // texture name and target bindFast last bound on this unit (0 = unknown)
     U32                 mFastBoundTex = 0;
     eTextureType        mFastBoundType = TT_NONE;
-    // </FS:Trish>

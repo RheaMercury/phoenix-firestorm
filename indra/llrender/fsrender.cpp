@@ -159,7 +159,7 @@ void LLRender::invalidateFastBinds()
 // LLTexUnit::setTextureAddressModeFast(): true when the texture took the mode here.
 bool LLTexUnit::fsAddressModeWritable(eTextureAddressMode mode, eTextureType tex_type)
 {
-    // <FS:Trish> FSPerfGPUDrivenPBRBindless: a texture that had a bindless handle can't take new parameters,
+    // FSPerfGPUDrivenPBRBindless: a texture that had a bindless handle can't take new parameters,
     // its image moves to a copy (bound here) first
     // Only 2D textures get handles; one that is locked and already has this mode keeps it
     if (tex_type == TT_TEXTURE)
@@ -170,14 +170,13 @@ bool LLTexUnit::fsAddressModeWritable(eTextureAddressMode mode, eTextureType tex
             return true;
         }
     }
-    // </FS:Trish>
     return false;
 }
 
 // LLTexUnit::setTextureFilteringOptionFast(): true when the texture took the filtering here.
 bool LLTexUnit::fsFilteringOptionWritable(eTextureFilterOptions option, eTextureType tex_type)
 {
-    // <FS:Trish> FSPerfGPUDrivenPBRBindless: a texture that had a bindless handle can't take new parameters,
+    // FSPerfGPUDrivenPBRBindless: a texture that had a bindless handle can't take new parameters,
     // its image moves to a copy (bound here) first
     // Only 2D textures get handles; one that is locked and already has this filtering keeps it
     if (tex_type == TT_TEXTURE)
@@ -188,14 +187,13 @@ bool LLTexUnit::fsFilteringOptionWritable(eTextureFilterOptions option, eTexture
             return true;
         }
     }
-    // </FS:Trish>
     return false;
 }
 
 // LLTexUnit::setTextureFilteringOptionFast(), last
 void LLTexUnit::fsRecordFilteringOption(eTextureFilterOptions option, eTextureType tex_type)
 {
-    // <FS:Trish> Record what was just applied for the texture bound to the active unit
+    // Record what was just applied for the texture bound to the active unit
     if (!filter_cache_state().empty())
     {
         // glTexParameter acts on the active unit, which is not necessarily this one
@@ -217,13 +215,12 @@ void LLTexUnit::fsRecordFilteringOption(eTextureFilterOptions option, eTextureTy
             }
         }
     }
-    // </FS:Trish>
 }
 
 // LLRender::blendFunc(eBlendFactor, eBlendFactor): true when it blended here (premultiplied).
 bool LLRender::fsBlendFuncPremultiplied(eBlendFactor sfactor, eBlendFactor dfactor)
 {
-    // <FS:Trish> FSRenderUICap: the UI buffer keeps coverage in alpha, so it stays premultiplied
+    // FSRenderUICap: the UI buffer keeps coverage in alpha, so it stays premultiplied
     // over the frame. Additive types (BT_ADD, BT_ADD_WITH_ALPHA) leave alpha alone: covering it
     // would darken the scene behind the added light. BT_MULT* can't be expressed premultiplied
     // (the result depends on the scene under the buffer) and composites approximately.
@@ -239,6 +236,5 @@ bool LLRender::fsBlendFuncPremultiplied(eBlendFactor sfactor, eBlendFactor dfact
         }
         return true;
     }
-    // </FS:Trish>
     return false;
 }

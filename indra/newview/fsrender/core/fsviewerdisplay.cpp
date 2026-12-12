@@ -174,14 +174,13 @@ void FSViewerDisplay::updateCull(LLCullResult& result)
 
 void FSViewerDisplay::beginFrame(bool for_snapshot)
 {
-    // <FS:Trish> FSRenderReverseZ: the clip convention, depth clear value and depth function, set again
+    // FSRenderReverseZ: the clip convention, depth clear value and depth function, set again
     // each frame (a restored context starts from GL's defaults)
     FSReverseZ::applyState();
-    // </FS:Trish>
-    FSFrameData::beginFrame(gPipeline.mRT->screen, for_snapshot); // <FS:Trish/> render-architecture: the main view's camera history, resolutions
-    FSTAA::beginFrame(gPipeline.mRT->screen); // <FS:Trish/> FSRenderTAA: whether it runs this frame, and its jitter
-    FSPhotoShadows::beginFrame(gPipeline.mRT->screen); // <FS:Trish/> FSRenderPhotoShadows: whether this frame blends, its sun disc point
-    FSFrameHooks::run(FSFramePoint::BeforeShadows, gPipeline, FSFrameData::get().mActive); // <FS:Trish/> render-architecture
+    FSFrameData::beginFrame(gPipeline.mRT->screen, for_snapshot); // render-architecture: the main view's camera history, resolutions
+    FSTAA::beginFrame(gPipeline.mRT->screen); // FSRenderTAA: whether it runs this frame, and its jitter
+    FSPhotoShadows::beginFrame(gPipeline.mRT->screen); // FSRenderPhotoShadows: whether this frame blends, its sun disc point
+    FSFrameHooks::run(FSFramePoint::BeforeShadows, gPipeline, FSFrameData::get().mActive); // render-architecture
 }
 
 void FSViewerDisplay::updateImpostors()
@@ -194,15 +193,15 @@ void FSViewerDisplay::updateImpostors()
 
 void FSViewerDisplay::beginGBuffer(bool for_snapshot)
 {
-    FSVRS::beginGBuffer(for_snapshot); // <FS:Trish/> Variable rate shading: main camera G-buffer only
-    FSGPUOcclusion::beginFrame(for_snapshot); // <FS:Trish/> FSRenderGPUOcclusionCulling: main camera G-buffer only
+    FSVRS::beginGBuffer(for_snapshot); // Variable rate shading: main camera G-buffer only
+    FSGPUOcclusion::beginFrame(for_snapshot); // FSRenderGPUOcclusionCulling: main camera G-buffer only
 }
 
 void FSViewerDisplay::endGBuffer()
 {
-    FSGPUOcclusion::endFrame(); // <FS:Trish/> FSRenderGPUOcclusionCulling
-    FSVRS::endGBuffer(); // <FS:Trish/> Variable rate shading
-    FSFrameHooks::run(FSFramePoint::AfterGBuffer, gPipeline, FSFrameData::get().mActive); // <FS:Trish/> render-architecture
+    FSGPUOcclusion::endFrame(); // FSRenderGPUOcclusionCulling
+    FSVRS::endGBuffer(); // Variable rate shading
+    FSFrameHooks::run(FSFramePoint::AfterGBuffer, gPipeline, FSFrameData::get().mActive); // render-architecture
 }
 
 void FSViewerDisplay::renderUIAndSwap()
@@ -225,7 +224,7 @@ void FSViewerDisplay::renderFinalize()
         FS_RECORD_BLOCK_TIME(FTM_FS_RENDER_FINALIZE);
         gPipeline.renderFinalize();
     }
-    FSDynamicResolution::endScene(); // <FS:Trish/> Dynamic resolution: ends the GPU timing
+    FSDynamicResolution::endScene(); // Dynamic resolution: ends the GPU timing
 }
 
 void FSViewerDisplay::renderHUDElements()

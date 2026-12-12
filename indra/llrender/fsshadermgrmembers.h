@@ -30,7 +30,7 @@
 // Included inside class LLShaderMgr (llshadermgr.h), once, at the end of the class body: no include guard.
 
 public:
-    // <FS:Trish> Parallel shader compile (FSPerfParallelShaderCompile).
+    // Parallel shader compile (FSPerfParallelShaderCompile).
     // fsRunBatched() runs one load phase with every compile and link submitted to the driver
     // up front (GL_KHR_parallel_shader_compile), and reads the results once at the end.
     // If anything in the batch fails, the phase's programs are unloaded and the phase runs
@@ -48,14 +48,12 @@ public:
     // fsEndLoadStats() at the end; the end call writes one log line.
     void fsBeginLoadStats(bool parallel_requested);
     void fsEndLoadStats();
-    // </FS:Trish>
 
-    // <FS:Trish> FSPerfGPUDrivenRigged: the key in mVertexShaderObjects of avatar/objectSkinV.glsl compiled with
+    // FSPerfGPUDrivenRigged: the key in mVertexShaderObjects of avatar/objectSkinV.glsl compiled with
     // FS_GDD_RIGGED (LLViewerShaderMgr::loadBasicShaders), attached instead of it for LLShaderFeatures::mFSGDDSkinning
     static constexpr const char* FS_GDD_SKIN_OBJECT = "avatar/objectSkinV.glsl#FS_GDD_RIGGED";
-    // </FS:Trish>
 
-    // <FS:Trish> Parallel shader compile state
+    // Parallel shader compile state
     bool mFSParallelRequested = false;          // FSPerfParallelShaderCompile, set per load
     bool mFSBatching = false;                   // a batch is open: compiles are not checked yet
     bool mFSBatchFailed = false;
@@ -68,4 +66,3 @@ public:
     U32 mFSBatchRetries = 0;
     F64 mFSLoadStart = 0.0;
     std::map<std::string, std::string> mFSLastGlobalDefines;
-    // </FS:Trish>

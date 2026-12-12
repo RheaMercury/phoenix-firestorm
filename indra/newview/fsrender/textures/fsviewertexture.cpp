@@ -78,7 +78,7 @@
 #include <thread>
 #include <vector>
 
-// <FS:Trish> See the declaration
+// See the declaration
 namespace
 {
     constexpr F32 FS_DOWNSCALE_MIN_BIAS = 1.15f;     // below: VRAM is at most in the soft zone
@@ -120,9 +120,7 @@ bool LLViewerTexture::fsShouldDownscale(S32 current_discard, S32 desired_discard
     // One level too fine: only while memory is tight
     return fsMayDownscale(gl);
 }
-// </FS:Trish>
-S32 LLViewerTexture::sSnapshotDiscardBoost = 0; // <FS:Trish/>
-// <FS:Trish>
+S32 LLViewerTexture::sSnapshotDiscardBoost = 0;
 F32 LLViewerTexture::sVRAMUsedMegabytes = 0.f;
 F32 LLViewerTexture::sVRAMTargetMegabytes = 0.f;
 bool LLViewerTexture::sSystemMemoryLow = false;
@@ -147,18 +145,16 @@ const char* LLViewerTexture::vramSourceName()
     default:                 return "estimate";
     }
 }
-// </FS:Trish>
 
-// <FS:Trish> FSPerfTextureUploadFullRoomMB: how fast decoded textures may reach the GPU, set by
+// FSPerfTextureUploadFullRoomMB: how fast decoded textures may reach the GPU, set by
 // LLViewerTexture::updateClass from the room left above the reserve and read by the texture thread
 // (fs_pace_thread_upload) and the decode pool (LLImageDecodeThread::setMaxRunning)
 namespace FSTextureInflow
 {
     std::atomic<F32> sScale{ 1.f }; // 1 with plenty of room, down to 1/8 close to the reserve, 0 while paging
 }
-// </FS:Trish>
 
-// <FS:Trish> FSTextureVRAMPagingFloorMB, with FSTextureUseLiveVRAM
+// FSTextureVRAMPagingFloorMB, with FSTextureUseLiveVRAM
 bool fs_paging = false;             // free video memory is down at the driver's floor
 namespace
 {
@@ -258,26 +254,24 @@ namespace
     }
 
 }
-// </FS:Trish>
 
 // LLViewerTextureManager::init
 void fsInitNeutralORMImage()
 {
-    // <FS:Trish> LL #5701: PBR linear packed occlusion (R), roughness (G), metallic (B): unoccluded, fully
+    // LL #5701: PBR linear packed occlusion (R), roughness (G), metallic (B): unoccluded, fully
     // rough, not metallic. Neither shiny nor darkened, close to a Blinn-Phong surface without a specular map.
     {
         LLPointer<LLImageRaw> raw = new LLImageRaw(1,1,3);
         raw->clear(0xFF, 0xFF, 0x00, 0xFF);
         LLViewerTexture::sNeutralORMImagep = LLViewerTextureManager::getLocalTexture(raw.get(), true);
     }
-    // </FS:Trish>
 }
 
 // LLViewerTexture::updateClass
 //static
 void LLViewerTexture::fsUpdateLiveVRAM(F32& used, F32& target, bool max_vram_budget_enabled)
 {
-    // <FS:Trish> When the driver reports free video memory, use that instead of the estimate
+    // When the driver reports free video memory, use that instead of the estimate
     // above. The tracked bytes miss render targets, shadow and reflection maps, driver overhead
     // and other programs on the GPU, and how much they miss changes with the scene, window size
     // and settings, so no fixed bias or divisor fits. Here the target is what we hold plus what
@@ -292,10 +286,9 @@ void LLViewerTexture::fsUpdateLiveVRAM(F32& used, F32& target, bool max_vram_bud
     // doesn't grow with our textures, so it is kept as an amount rather than a ratio, which
     // would shrink the target by the same factor and leave too little room after a teleport.
     static LLCachedControl<bool> use_live_vram(gSavedSettings, "FSTextureUseLiveVRAM", true);
-    // <FS:Trish> FSAutoSizeResources: 0 (the default) sizes the reserve from the card, see below
+    // FSAutoSizeResources: 0 (the default) sizes the reserve from the card, see below
     static LLCachedControl<U32> live_vram_reserve(gSavedSettings, "FSTextureVRAMReserveMB", 0);
     static LLCachedControl<bool> fs_auto_size(gSavedSettings, "FSAutoSizeResources", true);
-    // </FS:Trish>
     //
     // The driver hands freed memory back late. Right after the bias drops textures, what we
     // track has already shrunk but the free figure hasn't grown yet, so for a moment it looks as
@@ -324,13 +317,12 @@ void LLViewerTexture::fsUpdateLiveVRAM(F32& used, F32& target, bool max_vram_bud
     {
         const F32 tracked = (F32)ll_round((LLImageGL::getTextureBytesAllocated() + LLVertexBuffer::getBytesAllocated()) / 1024.0 / 1024.0);
         // The query is cheap, but the answer only needs to keep up with the bias ramp
-        // <FS:Trish> FSTextureVRAMPagingFloorMB: near the reserve, read it four times as often, so a burst
+        // FSTextureVRAMPagingFloorMB: near the reserve, read it four times as often, so a burst
         // of loads (entering mouselook, a teleport) is seen before it reaches the driver's floor
         const bool live_near_reserve = live_vram_free >= 0 && fs_live_reserve > 0.f && (F32)live_vram_free < fs_live_reserve + 1024.f;
         if (live_vram_free < 0 || live_vram_timer.getElapsedTimeF32() > (live_near_reserve ? 0.25f : 1.f))
-        // </FS:Trish>
         {
-            // <FS:Trish> FSTextureUseDXGIVRAM: DXGI first (this process against its budget), the driver's
+            // FSTextureUseDXGIVRAM: DXGI first (this process against its budget), the driver's
             // free memory (NVX, ATI) when DXGI can't report. Logged once, and again if the source changes.
             U64 dx_used_bytes = 0;
             U64 dx_budget_bytes = 0;
@@ -360,12 +352,11 @@ void LLViewerTexture::fsUpdateLiveVRAM(F32& used, F32& target, bool max_vram_bud
                                           << (source == VRAM_SOURCE_DXGI ? llformat(" (%d MB used of %d MB budget)", live_vram_used, live_vram_budget) : "")
                                           << LL_ENDL;
             }
-            // </FS:Trish>
             live_vram_timer.reset();
             if (live_vram_free >= 0)
             {
                 const F64 now = LLTimer::getTotalSeconds();
-                // <FS:Trish> FSAutoSizeResources. A fixed 2 GB reserve was a quarter of an 8 GB card and a
+                // FSAutoSizeResources. A fixed 2 GB reserve was a quarter of an 8 GB card and a
                 // twelfth of a 24 GB one. Left at 0 the reserve is 12% of the card with the
                 // setting on, between 1.5 and 3 GB: 8 GB -> 1.5 GB, 12 GB -> 1.5 GB, 16 GB -> 1.9 GB,
                 // 24 GB -> 2.9 GB. Not below 1.5 GB: when the GPU fills up the driver moves memory out to
@@ -388,7 +379,6 @@ void LLViewerTexture::fsUpdateLiveVRAM(F32& used, F32& target, bool max_vram_bud
                                                   : fs_auto_size ? " (sized from the card, FSAutoSizeResources)" : " (the fixed default)")
                                               << LL_ENDL;
                 }
-                // </FS:Trish>
                 fs_live_reserve = reserve; // FSTextureVRAMPagingFloorMB, FSPerfTextureUploadFullRoomMB
                 // FSTextureVRAMPagingFloorMB: what is taken outside of our textures used to be measured
                 // only above twice the reserve (about 4 GB free on a 16 GB card). Once textures filled
@@ -514,9 +504,9 @@ void LLViewerTexture::fsUpdateLiveVRAM(F32& used, F32& target, bool max_vram_bud
         live_vram_target = -1.f;
         live_untracked_samples.clear();
         live_target_samples.clear();
-        fs_end_paging(); // <FS:Trish/> FSTextureVRAMPagingFloorMB
-        fs_live_reserve = -1.f; // <FS:Trish/>
-        live_target_smoothed = -1.f; // <FS:Trish/>
+        fs_end_paging(); // FSTextureVRAMPagingFloorMB
+        fs_live_reserve = -1.f;
+        live_target_smoothed = -1.f;
         if (sVRAMSource != VRAM_SOURCE_ESTIMATE)
         {
             sVRAMSource = VRAM_SOURCE_ESTIMATE;
@@ -526,13 +516,12 @@ void LLViewerTexture::fsUpdateLiveVRAM(F32& used, F32& target, bool max_vram_bud
     sVRAMLiveFreeMegabytes = live_vram_free;
     sVRAMLiveUsedMegabytes = live_vram_used;     // FSTextureUseDXGIVRAM
     sVRAMLiveBudgetMegabytes = live_vram_budget;
-    // </FS:Trish>
 }
 
 //static
 void LLViewerTexture::fsReleaseOffscreenOnPagingStart()
 {
-    // <FS:Trish> FSTextureVRAMPagingFloorMB: paging just began, let textures off screen go at once
+    // FSTextureVRAMPagingFloorMB: paging just began, let textures off screen go at once
     // instead of waiting for the bias to reach them
     if (fs_paging_started)
     {
@@ -542,13 +531,12 @@ void LLViewerTexture::fsReleaseOffscreenOnPagingStart()
             gTextureList.updateImageDecodePriority(image, false /*will modify gTextureList otherwise!*/);
         }
     }
-    // </FS:Trish>
 }
 
 //static
 void LLViewerTexture::fsSettleFloor(F32 fs_bias_in, bool recent_teleport, bool is_low, F32 over_pct)
 {
-    // <FS:Trish> Settle floor. A bias that has to rise again soon after coming down came down too far: the
+    // Settle floor. A bias that has to rise again soon after coming down came down too far: the
     // textures it let back in didn't fit. It used to head for 1 every time, so in a scene that needs a bias
     // above 1 it hunted (1.2 to 2.0 and back while sitting still), shrinking and reloading textures without
     // end. The level it came down to, plus a step, becomes a floor that lowering stops at. The floor is
@@ -626,13 +614,12 @@ void LLViewerTexture::fsSettleFloor(F32 fs_bias_in, bool recent_teleport, bool i
             s_floor_room_timer.reset();
         }
     }
-    // </FS:Trish>
 }
 
 //static
 void LLViewerTexture::fsUpdateTexturePressure(F32 over_pct)
 {
-    // <FS:Trish> FSObjectRetentionFollowsTextureBudget: the pressure before the backgrounded bias (5) is
+    // FSObjectRetentionFollowsTextureBudget: the pressure before the backgrounded bias (5) is
     // applied, so a minimized viewer doesn't drop its out-of-view objects too
     {
         static LLCachedControl<F32> pressure_max_bias(gSavedSettings, "FSTextureMaxDiscardBias", 4.f);
@@ -640,7 +627,6 @@ void LLViewerTexture::fsUpdateTexturePressure(F32 over_pct)
         const F32 by_bias = (llclamp(sDesiredDiscardBias, 1.f, cap) - 1.f) / (cap - 1.f);
         sFSTexturePressure = llclamp(llmax(over_pct, by_bias), 0.f, 1.f);
     }
-    // </FS:Trish>
 }
 
 //static
@@ -671,14 +657,14 @@ void LLViewerTexture::fsClampDiscardBias(F32& max_bias)
             }
         }
     }
-    fsVertexMemoryTick(); // <FS:Trish/> FSVertexMemory, FSVBOPoolTightKeepSeconds, FSGDDArenaReleaseFreed
-    FSVRAMPaging::tick(); // <FS:Trish/> FSVRAMPagingRecovery, FSVRAMSupersampleGuard
+    fsVertexMemoryTick(); // FSVertexMemory, FSVBOPoolTightKeepSeconds, FSGDDArenaReleaseFreed
+    FSVRAMPaging::tick(); // FSVRAMPagingRecovery, FSVRAMSupersampleGuard
 }
 
 //static
 void LLViewerTexture::fsApplyBiasStep(F32& s_bias_state, F32 max_bias, bool fs_hold_bias, bool was_backgrounded, bool fs_bias_held)
 {
-    // <FS:Trish> Textures see the bias in steps. Their thresholds (on and off screen resets, the
+    // Textures see the bias in steps. Their thresholds (on and off screen resets, the
     // vsize divisor, the downscale test) are hard cut-offs, so a bias drifting slowly across one
     // flipped thousands of textures at once, and drifting back flipped them back. Back at 1 it
     // follows at once, as that is where everything is allowed full resolution.
@@ -697,7 +683,7 @@ void LLViewerTexture::fsApplyBiasStep(F32& s_bias_state, F32 max_bias, bool fs_h
             s_settle_ref = s_bias_state;
             s_settle_timer.reset();
         }
-        if (s_bias_state <= 1.f || s_bias_state >= max_bias || fabsf(s_bias_state - s_applied_bias) >= BIAS_STEP // <FS:Trish/>
+        if (s_bias_state <= 1.f || s_bias_state >= max_bias || fabsf(s_bias_state - s_applied_bias) >= BIAS_STEP
             || s_settle_timer.getElapsedTimeF32() > SETTLE_TIME)
         {
             // FSRenderMovingTextureBiasHold: no step up while moving; it is applied once still
@@ -717,13 +703,12 @@ void LLViewerTexture::fsApplyBiasStep(F32& s_bias_state, F32 max_bias, bool fs_h
         }
         sDesiredDiscardBias = s_applied_bias;
     }
-    // </FS:Trish>
 }
 
 //static
 void LLViewerTexture::fsLogViewSwitches()
 {
-    // <FS:Trish> Camera mode changes and teleports are logged with the video memory state
+    // Camera mode changes and teleports are logged with the video memory state
     {
         static S32 s_last_camera_mode = -1;
         const F64 now = LLTimer::getTotalSeconds();
@@ -766,13 +751,12 @@ void LLViewerTexture::fsLogViewSwitches()
             fs_view_switch_time = now;
         }
     }
-    // </FS:Trish>
 }
 
 //static
 void LLViewerTexture::fsUpdateTextureInflow()
 {
-    // <FS:Trish> FSPerfTextureUploadFullRoomMB: decoded textures reach the GPU as fast as the texture thread
+    // FSPerfTextureUploadFullRoomMB: decoded textures reach the GPU as fast as the texture thread
     // uploads them and the decode pool decodes them, and 16 decoders filled 12 GB in the first minute after
     // login, faster than the free figure (read every 0.25-1 s) and the bias could follow. The inflow follows
     // the room left above the reserve: the full rate with FSPerfTextureUploadFullRoomMB or more free above
@@ -802,47 +786,43 @@ void LLViewerTexture::fsUpdateTextureInflow()
             LLImageDecodeThread::setMaxRunning(llmin(running, llmax(width, 1U)));
         }
     }
-    // </FS:Trish>
 }
 
 // LLViewerTexture::init
 void LLViewerTexture::fsInitSceneStats()
 {
-    // <FS:Trish> Scene (face) demand and explicit demand tracked apart, see updateSceneTextureStats
+    // Scene (face) demand and explicit demand tracked apart, see updateSceneTextureStats
     mAdditionalVirtualSize = 0.f;
     mAdditionalStatsTime = sCurrentTime;
     mSceneVirtualSize = 0.f;
     mSceneStatsTime = sCurrentTime;
     mHadSceneFaces = false;
-    // </FS:Trish>
 }
 
 // LLViewerTexture::addTextureStats
 void LLViewerTexture::fsAddExplicitTextureStats(F32 virtual_size) const
 {
-    // <FS:Trish> Explicit demand (UI, projectors, etc.), a 2 s peak kept apart from the faces' demand
+    // Explicit demand (UI, projectors, etc.), a 2 s peak kept apart from the faces' demand
     if (sCurrentTime - mAdditionalStatsTime > 2.f)
     {
         mAdditionalVirtualSize = 0.f;
         mAdditionalStatsTime = sCurrentTime;
     }
     mAdditionalVirtualSize = llmax(mAdditionalVirtualSize, virtual_size);
-    // </FS:Trish>
 }
 
 // LLViewerTexture::resetTextureStats
 void LLViewerTexture::fsResetSceneStats()
 {
-    // <FS:Trish> Scene and explicit demand
+    // Scene and explicit demand
     mAdditionalVirtualSize = 0.f;
     mSceneVirtualSize = 0.f;
-    // </FS:Trish>
 }
 
 // LLViewerFetchedTexture::loadFromFastCache: true when the read went to the disk thread (or is already there)
 bool LLViewerFetchedTexture::fsLoadFromFastCacheOnDiskThread()
 {
-    // <FS:Trish> FSPerfDiskThread: read on the disk thread, applied on the main thread
+    // FSPerfDiskThread: read on the disk thread, applied on the main thread
     if (FSDiskThread::isEnabled())
     {
         if (mFSFastCachePending)
@@ -884,17 +864,14 @@ bool LLViewerFetchedTexture::fsLoadFromFastCacheOnDiskThread()
         }
         mFSFastCachePending = false;
     }
-    // </FS:Trish>
     return false;
 }
 
-// <FS:Trish>
 S64 LLViewerFetchedTexture::sFSThreadUploadBytes = 0;
 U32 LLViewerFetchedTexture::sFSThreadUploads = 0;
 U32 LLViewerFetchedTexture::sFSThreadSkipped = 0;
-// </FS:Trish>
 
-// <FS:Trish> FSRenderThread: texture thread uploads whose main thread half waits for a texture object (main thread)
+// FSRenderThread: texture thread uploads whose main thread half waits for a texture object (main thread)
 namespace
 {
     struct FSDeferredCommit
@@ -912,9 +889,8 @@ void fs_defer_commit(std::function<bool()> ready, std::function<void()> finish)
 {
     sFSDeferredCommits.push_back({ std::move(ready), std::move(finish), 0 });
 }
-// </FS:Trish>
 
-// <FS:Trish> FSPerfTextureThreadUploadRate: at login the decoded texture cache hands thousands of
+// FSPerfTextureThreadUploadRate: at login the decoded texture cache hands thousands of
 // textures to the texture thread within seconds (2.8 GB in 10 s was measured), and uploading them
 // as fast as they come floods the driver and the GPU, which the desktop shares: the whole PC
 // stutters. The texture thread waits before an upload once it is ahead of the rate (bytes per
@@ -990,9 +966,8 @@ void fs_pace_thread_upload(S64 bytes)
         std::this_thread::sleep_for(std::chrono::microseconds((S64)llclamp(wait * 1.0e6, 500.0, 50000.0)));
     }
 }
-// </FS:Trish>
 
-// <FS:Trish> Keep in sync with the redundant_load / unwanted_load tests of
+// Keep in sync with the redundant_load / unwanted_load tests of
 // LLViewerTextureList::updateImagesCreateTextures
 bool LLViewerFetchedTexture::fsCreateNotNeeded()
 {
@@ -1009,7 +984,6 @@ bool LLViewerFetchedTexture::fsCreateNotNeeded()
            !needsToSaveRawImage() &&
            !forSculpt();
 }
-// </FS:Trish>
 
 // LLViewerFetchedTexture::scheduleCreateTexture
 void LLViewerFetchedTexture::fsNoteThreadUpload(const std::shared_ptr<LL::WorkQueue>& mainq)
@@ -1026,7 +1000,7 @@ void LLViewerFetchedTexture::fsNoteThreadUpload(const std::shared_ptr<LL::WorkQu
     }
 }
 
-// <FS:Trish> Uploads waiting for a texture object from the stream (see scheduleCreateTexture)
+// Uploads waiting for a texture object from the stream (see scheduleCreateTexture)
 void LLViewerFetchedTexture::fsRunDeferredCommits(bool force)
 {
     if (sFSDeferredCommits.empty())
@@ -1049,9 +1023,8 @@ void LLViewerFetchedTexture::fsRunDeferredCommits(bool force)
         }
     }
 }
-// </FS:Trish>
 
-// <FS:Trish> Nametag portraits can share an existing scene texture. A fresh
+// Nametag portraits can share an existing scene texture. A fresh
 // request must override its previous desired discard and wake a completed fetch.
 void LLViewerFetchedTexture::fsRequestNameTagFullResolution()
 {
@@ -1075,12 +1048,11 @@ bool LLViewerFetchedTexture::fsNameTagNeedsFullResolution() const
 {
     return mFSNameTagFullResolutionUntil > LLFrameTimer::getElapsedSeconds();
 }
-// </FS:Trish>
 
 // LLViewerFetchedTexture::processTextureStats: true when it is done
 bool LLViewerFetchedTexture::fsProcessNameTagTextureStats()
 {
-    // <FS:Trish> Ignore a shared texture's draw-size or residency bias while
+    // Ignore a shared texture's draw-size or residency bias while
     // a nametag requests it, including 4096-pixel profile images.
     if (fsNameTagNeedsFullResolution())
     {
@@ -1089,11 +1061,10 @@ bool LLViewerFetchedTexture::fsProcessNameTagTextureStats()
         if (getDiscardLevel() != 0) mFullyLoaded = false;
         return true;
     }
-    // </FS:Trish>
     return false;
 }
 
-// <FS:Trish> Scene demand measured from faces: a 2 s peak hold, so faces crossing mip boundaries don't
+// Scene demand measured from faces: a 2 s peak hold, so faces crossing mip boundaries don't
 // cause downscale and refetch cycles, with explicit demand (addTextureStats) kept separately
 void LLViewerFetchedTexture::updateSceneTextureStats(F32 virtual_size)
 {
@@ -1121,7 +1092,6 @@ void LLViewerFetchedTexture::updateSceneTextureStats(F32 virtual_size)
     const F32 additional = sCurrentTime - mAdditionalStatsTime <= 2.f ? mAdditionalVirtualSize : 0.f;
     mMaxVirtualSize = llmax(mSceneVirtualSize, additional);
 }
-// </FS:Trish>
 
 // LLViewerFetchedTexture::processFetchResults
 void LLViewerFetchedTexture::fsOnTransientFetchFailure()
@@ -1133,7 +1103,7 @@ void LLViewerFetchedTexture::fsOnTransientFetchFailure()
     // level it has now -- so leave the texture as it was. The next updateFetch() visit
     // makes a fresh request at the current desired discard.
     destroyRawImage();
-    // <FS:Trish> Map tiles stay referenced by the world map and minimap, so a tile whose
+    // Map tiles stay referenced by the world map and minimap, so a tile whose
     // HTTP request failed (e.g. no DNS) was re-requested forever. Back off 30 s, doubling
     // up to 10 min; a successful fetch resets it. Aborted workers (no HTTP status) don't count.
     if (getFTType() == FTT_MAP_TILE && !mLastHttpGetStatus)
@@ -1154,13 +1124,12 @@ void LLViewerFetchedTexture::fsOnTransientFetchFailure()
         mMapTileRetryDelay = mMapTileRetryDelay > 0.f ? llmin(mMapTileRetryDelay * 2.f, HTTP_RETRY_MAX) : HTTP_RETRY_MIN;
         mMapTileRetryTime = LLFrameTimer::getElapsedSeconds() + mMapTileRetryDelay;
     }
-    // </FS:Trish>
 }
 
 // LLViewerFetchedTexture::processFetchResults
 void LLViewerFetchedTexture::fsDecideFetchGiveUp(bool& fs_give_up)
 {
-    // <FS:Trish> Vulkanstorm 95c781b500, 507dfde3de: both branches below are for good (a texture with
+    // Vulkanstorm 95c781b500, 507dfde3de: both branches below are for good (a texture with
     // nothing yet is greyed out as missing until Refresh Textures; one with a level is held there),
     // and they used to run at the first failure: a 403, an empty or broken reply, an aborted request.
     // Ask again after 1, 2 and 4 s first (transient HTTP failures never get here, see above).
@@ -1196,10 +1165,9 @@ void LLViewerFetchedTexture::fsDecideFetchGiveUp(bool& fs_give_up)
                              << " at " << mFSFetchRetry.notBefore() << ", stats " << mLastHttpGetStatus.toHex()
                              << " worker state " << mFetchState << LL_ENDL;
     }
-    // </FS:Trish>
 }
 
-// <FS:Trish> FSDecodedTextureCacheSkipAvatars: a texture of an avatar type (bakes, what is worn), or one
+// FSDecodedTextureCacheSkipAvatars: a texture of an avatar type (bakes, what is worn), or one
 // whose faces are all on avatars and their attachments. One face anywhere else and it is a world texture.
 bool fs_is_avatar_only_texture(LLViewerFetchedTexture* tex)
 {
@@ -1238,12 +1206,11 @@ bool fs_is_avatar_only_texture(LLViewerFetchedTexture* tex)
     }
     return on_avatar;
 }
-// </FS:Trish>
 
 // LLViewerFetchedTexture::updateFetch
 void LLViewerFetchedTexture::fsUpdateRequestPriority(F32 decode_priority)
 {
-    // <FS:Trish> Every visit sent the priority, taking the queue lock and waiting on the worker's,
+    // Every visit sent the priority, taking the queue lock and waiting on the worker's,
     // for each texture in flight. Now only a change the fetch order cares about (a quarter, or to
     // or from zero, which lets the fetcher drop the request), and never waiting on a busy worker:
     // what isn't sent goes on the next visit.
@@ -1255,24 +1222,22 @@ void LLViewerFetchedTexture::fsUpdateRequestPriority(F32 decode_priority)
     {
         mFSSentPriority = decode_priority;
     }
-    // </FS:Trish>
 }
 
 // LLViewerFetchedTexture::updateFetch
 void LLViewerFetchedTexture::fsApplyDiscardLevelOverride(S32& desired_discard)
 {
-    // <FS:Trish> The TextureDiscardLevel override, moved here from the request below so the comparisons use it
+    // The TextureDiscardLevel override, moved here from the request below so the comparisons use it
     // Compare against the same target that will be sent to the worker.
     static LLCachedControl<U32> sTextureDiscardLevel(gSavedSettings, "TextureDiscardLevel");
     const U32 override_tex_discard_level = sTextureDiscardLevel();
-    if (!fsNameTagNeedsFullResolution() && override_tex_discard_level != 0 && override_tex_discard_level <= MAX_DISCARD_LEVEL) // <FS:Trish/> nametag portraits need full resolution
+    if (!fsNameTagNeedsFullResolution() && override_tex_discard_level != 0 && override_tex_discard_level <= MAX_DISCARD_LEVEL) // nametag portraits need full resolution
     {
         desired_discard = override_tex_discard_level;
     }
-    // </FS:Trish>
 }
 
-// <FS:Trish> Keep the texture list's fetching set current
+// Keep the texture list's fetching set current
 void LLViewerFetchedTexture::setIsFetching(bool fetching)
 {
     if (mIsFetching != fetching)
@@ -1281,9 +1246,8 @@ void LLViewerFetchedTexture::setIsFetching(bool fetching)
         gTextureList.onTextureFetchingChanged(this, fetching);
     }
 }
-// </FS:Trish>
 
-// <FS:Trish> Textures whose readback is in flight, polled once a frame (gIdleCallbacks) until it lands
+// Textures whose readback is in flight, polled once a frame (gIdleCallbacks) until it lands
 namespace
 {
     std::vector<LLPointer<LLViewerFetchedTexture>> sFSPendingReadbacks;
@@ -1329,7 +1293,6 @@ void LLViewerFetchedTexture::fsPollReadbacks(void*)
         }
     }
 }
-// </FS:Trish>
 
 // LLViewerFetchedTexture::readbackRawImage: wait for the readback in flight
 void LLViewerFetchedTexture::fsQueueReadback()
@@ -1348,7 +1311,7 @@ void LLViewerFetchedTexture::fsQueueReadback()
 // LLViewerLODTexture::processTextureStats
 void LLViewerLODTexture::fsShrinkOffscreenTexture(bool fs_release_faceless)
 {
-    // <FS:Trish> Faceless textures are not destroyed under memory pressure: in a busy scene that
+    // Faceless textures are not destroyed under memory pressure: in a busy scene that
     // ran on every pass and textures coming back into view paid a full refetch (grey flashes, hitching).
     // Shrunk instead, under the same memory pressure as visible textures and only when not drawn
     // lately: otherwise everything that loaded at full size and then went out of view (thousands
@@ -1377,13 +1340,12 @@ void LLViewerLODTexture::fsShrinkOffscreenTexture(bool fs_release_faceless)
             gTextureList.mDownScaleQueue.push(this);
         }
     }
-    // </FS:Trish>
 }
 
 // LLViewerLODTexture::processTextureStats
 void LLViewerLODTexture::fsRoundDiscardLevel(F32& discard_level)
 {
-    // <FS:Trish> A deadband on the drop side only: going down a level waits until it is a
+    // A deadband on the drop side only: going down a level waits until it is a
     // quarter of a level past the boundary, so a size hovering at a boundary doesn't keep
     // dropping and refetching the texture. Upgrades are never held back: holding them pinned
     // textures at a reduced level (e.g. half resolution, or mid progressive fetch) forever.
@@ -1404,5 +1366,4 @@ void LLViewerLODTexture::fsRoundDiscardLevel(F32& discard_level)
             }
         }
     }
-    // </FS:Trish>
 }

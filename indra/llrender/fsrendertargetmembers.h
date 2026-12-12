@@ -30,23 +30,20 @@
 // Included inside class LLRenderTarget (llrendertarget.h), once, at the end of the class body: no include guard.
 
 public:
-    // <FS:Trish> GCP: screen-space reflections
+    // GCP: screen-space reflections
     //blit depth from source render target into this target's depth buffer
     //supports different resolutions (nearest-filter downsample/upsample)
     //this target must have its own depth buffer allocated
     void blitDepthFrom(LLRenderTarget& source);
-    // </FS:Trish>
 
-    U32 getFSDepthFormat() const { return mFSDepthFormat; } // <FS:Trish/> mDepth's internal format, 0 without one
-    // <FS:Trish> Colour attachment index's internal format as allocated (unsized GL_RGBA as given), 0 without one
+    U32 getFSDepthFormat() const { return mFSDepthFormat; } // mDepth's internal format, 0 without one
+    // Colour attachment index's internal format as allocated (unsized GL_RGBA as given), 0 without one
     U32 getFSInternalFormat(U32 index) const { return index < mInternalFormat.size() ? mInternalFormat[index] : 0; }
-    // </FS:Trish>
-    // <FS:Trish> GCP: screen-space reflections
+    // GCP: screen-space reflections
     U32 getMipLevels() const { return mMipLevels; }
-    // <FS:Trish> Whether flush() regenerates the colour mips (TMG_AUTO), for a target whose mips are filled another way
+    // Whether flush() regenerates the colour mips (TMG_AUTO), for a target whose mips are filled another way
     // on some frames. The mip storage is only made by a generation, so it must have run once for this allocation.
     void setGenerateMipMaps(LLTexUnit::eTextureMipGeneration mode) { mGenerateMipMaps = mode; }
-    // </FS:Trish>
 
     // Rebind FBO depth attachment at a specific mip level and set viewport.
     // Used for Hi-Z pyramid generation. Caller must call resetDepthMipLevel() when done.
@@ -61,24 +58,21 @@ public:
 
     // Restore FBO color attachment to mip level 0 and full viewport.
     void resetColorMipLevel(U32 attachment = 0);
-    // </FS:Trish>
 
-    // <FS:Trish> copyContents and copyContentsToFramebuffer (fe85b9f7a70)
+    // copyContents and copyContentsToFramebuffer (fe85b9f7a70)
     void copyContents(LLRenderTarget& source, S32 srcX0, S32 srcY0, S32 srcX1, S32 srcY1, S32 dstX0, S32 dstY0, S32 dstX1, S32 dstY1,
                       U32 mask, U32 filter);
 
     static void copyContentsToFramebuffer(LLRenderTarget& source, S32 srcX0, S32 srcY0, S32 srcX1, S32 srcY1, S32 dstX0, S32 dstY0,
                                           S32 dstX1, S32 dstY1, U32 mask, U32 filter);
-    // </FS:Trish>
 
-    // <FS:Trish> The same with the depth texture too, for two unbound targets allocated alike (size, formats, mip
+    // The same with the depth texture too, for two unbound targets allocated alike (size, formats, mip
     // levels). False, and nothing swapped, when they differ or either is bound.
     bool fsSwapWithDepth(LLRenderTarget& other);
-    // </FS:Trish>
 
 protected:
-    U32 mFSDepthFormat = 0; // <FS:Trish/> FSRenderReverseZ: mDepth's internal format (float or 24 bit)
-    // <FS:Trish> FSRenderThread: set on the render thread when the check of this allocation, made
+    U32 mFSDepthFormat = 0; // FSRenderReverseZ: mDepth's internal format (float or 24 bit)
+    // FSRenderThread: set on the render thread when the check of this allocation, made
     // there after the fact, finds it failed; isComplete() is then false and allocate() makes it
     // again. Shared with the queued check, so the check may run after the target is gone. Replaced
     // with each allocation (release() drops it), so a late check can't mark a newer one.
@@ -90,4 +84,3 @@ protected:
     void fsResizeDepth(U32 internal_type, S32 pix_diff);
     void fsAllocateDepthStorage(U32 internal_type);
     void fsReleaseDepthBytes();
-    // </FS:Trish>

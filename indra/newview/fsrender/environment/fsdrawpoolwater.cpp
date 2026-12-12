@@ -51,7 +51,7 @@
 
 extern bool gCubeSnapshot;
 
-// <FS:Trish> Shoreline foam: uniforms for fsWaterFoamF.glsl, linked into the water shaders only
+// Shoreline foam: uniforms for fsWaterFoamF.glsl, linked into the water shaders only
 // when it is enabled
 //
 // The foam finds the shoreline from the depth behind the water surface. The water's own depth
@@ -83,7 +83,7 @@ static LLRenderTarget* fs_water_opaque_depth(LLRenderTarget& water_dis)
     return (sFSFoamDepthValid && sFSFoamDepth) ? sFSFoamDepth : &water_dis;
 }
 
-// <FS:Trish> The waves' scroll for waterV.glsl: direction times time, in double precision and
+// The waves' scroll for waterV.glsl: direction times time, in double precision and
 // wrapped to the normal maps' repeat. Done there in floats from the raw session time, it
 // stuttered and broke up into blocks after a few hours. For the water and its screen-space
 // reflections (renderSSR), which must see the same waves.
@@ -103,7 +103,6 @@ void fs_set_wave_scroll(LLGLSLShader& shader, const LLSettingsWater::ptr_t& pwat
                      scroll(dir2.mV[0], 0.13), scroll(dir2.mV[1], 0.13));
     shader.uniform2f(s_wave_scroll2, scroll(dir1.mV[0], 0.1), scroll(dir1.mV[1], 0.1));
 }
-// </FS:Trish>
 
 // Whether this view will draw any water: the water pass runs and has faces queued
 static bool fs_water_will_draw()
@@ -161,7 +160,7 @@ void LLDrawPoolWater::fsReleaseFoamDepth()
     }
 }
 
-// <FS:Trish> Agent space is re-based at every region crossing, which shifted the foam and glint
+// Agent space is re-based at every region crossing, which shifted the foam and glint
 // patterns (hashed from agent space positions) all at once. The global position of the agent space
 // origin, wrapped at 4096 m, is added to agent space xy so they keep to the world; they jump only
 // where the wrap falls, every 16 regions.
@@ -172,7 +171,6 @@ static void fs_bind_water_world_xy(LLGLSLShader* shader)
     auto wrap = [](F64 v) { const F64 w = fmod(v, 4096.0); return (F32)(w < 0.0 ? w + 4096.0 : w); };
     shader->uniform2f(s_world_xy, wrap(origin.mdV[VX]), wrap(origin.mdV[VY]));
 }
-// </FS:Trish>
 
 // Returns the texture unit fs_foam_depth was bound on, or -1
 S32 fs_bind_water_foam(LLGLSLShader* shader, LLRenderTarget& water_dis)
@@ -249,59 +247,53 @@ static void fs_bind_water_glints(LLGLSLShader* shader)
     }
     shader->uniform1f(s_glade, glade_strength);
 }
-// </FS:Trish>
 
 // Called from LLDrawPoolWater::renderPostDeferred before the water shader is bound
 void fs_update_water_simulations()
 {
-    // <FS:Trish> Interactive ripples: one simulation step a frame for the main view, before the
+    // Interactive ripples: one simulation step a frame for the main view, before the
     // water shader is bound (it binds its own program and targets). Only when water is in view:
     // with none queued, nothing would show the ripples, and after a pause of over a second the
     // simulation starts over flat anyway.
     if (fs_water_will_draw())
     {
         FSWaterRipples::update(gPipeline.mScreenTriangleVB.get());
-        FSShoreSwells::update(); // <FS:Trish/> shore swells' field, likewise only while water is in view
+        FSShoreSwells::update(); // shore swells' field, likewise only while water is in view
     }
-    // </FS:Trish>
 }
 
 // Called from LLDrawPoolWater::renderPostDeferred once the foam, ripple and swell units are bound
 void fs_bind_water_view_extras(LLGLSLShader* shader)
 {
-    sFSFoamDepthValid = false; // <FS:Trish/> one view per capture
-    fs_bind_water_glints(shader); // <FS:Trish/>
-    // <FS:Trish> Snell's window, seen from below the surface
+    sFSFoamDepthValid = false; // one view per capture
+    fs_bind_water_glints(shader);
+    // Snell's window, seen from below the surface
     static LLCachedControl<F32> fs_snell_window(gSavedSettings, "FSRenderSnellsWindow", 0.f);
     static LLStaticHashedString s_snell_window("fs_snell_window");
     shader->uniform1f(s_snell_window, llclamp((F32)fs_snell_window, 0.f, 1.f));
-    // </FS:Trish>
 }
 
 // Called from LLDrawPoolWater::renderPostDeferred after the water planes are drawn
 void fs_unbind_water_units(S32 fs_foam_unit, S32 fs_ripple_unit, S32 fs_swell_unit)
 {
-    // <FS:Trish> Shoreline foam's depth, on a unit unbindDeferredShader doesn't know about
+    // Shoreline foam's depth, on a unit unbindDeferredShader doesn't know about
     if (fs_foam_unit >= 0)
     {
         gGL.getTexUnit(fs_foam_unit)->unbind(LLTexUnit::TT_TEXTURE);
     }
-    // </FS:Trish>
-    // <FS:Trish> Interactive ripples' map, likewise
+    // Interactive ripples' map, likewise
     if (fs_ripple_unit >= 0)
     {
         gGL.getTexUnit(fs_ripple_unit)->unbind(LLTexUnit::TT_TEXTURE);
     }
-    // </FS:Trish>
-    // <FS:Trish> Shore swells' field, likewise
+    // Shore swells' field, likewise
     if (fs_swell_unit >= 0)
     {
         gGL.getTexUnit(fs_swell_unit)->unbind(LLTexUnit::TT_TEXTURE);
     }
-    // </FS:Trish>
 }
 
-// <FS:Trish> GCP: the water's screen-space reflection, traced into the SSR buffer before the
+// GCP: the water's screen-space reflection, traced into the SSR buffer before the
 // lighting pass (LLPipeline::renderSSRWater); the water shader reads it back from there
 void LLDrawPoolWater::renderSSR()
 {
@@ -315,7 +307,7 @@ void LLDrawPoolWater::renderSSR()
     if (!pwater) return;
 
     //bool has_normal_mips = gSavedSettings.getBOOL("RenderWaterMipNormal");
-    static LLCachedControl<bool> has_normal_mips(gSavedSettings, "RenderWaterMipNormal", true); // <FS:Trish/> every frame
+    static LLCachedControl<bool> has_normal_mips(gSavedSettings, "RenderWaterMipNormal", true); // every frame
     LLTexUnit::eTextureFilterOptions filter_mode = has_normal_mips ? LLTexUnit::TFO_ANISOTROPIC : LLTexUnit::TFO_POINT;
 
     F32 phase_time = (F32)LLFrameTimer::getElapsedSeconds() * 0.5f;
@@ -366,7 +358,7 @@ void LLDrawPoolWater::renderSSR()
     LLVector4 rotated_light_direction = LLEnvironment::instance().getClampedLightNorm();
     gSSRWaterProgram.uniform3fv(LLViewerShaderMgr::LIGHTNORM, 1, rotated_light_direction.mV);
     gSSRWaterProgram.uniform3fv(LLShaderMgr::WL_CAMPOSLOCAL, 1, LLViewerCamera::getInstance()->getOrigin().mV);
-    FSWaterPPR::bindForWater(gSSRWaterProgram); // <FS:Trish/> FSRenderWaterPPR: its table, or off
+    FSWaterPPR::bindForWater(gSSRWaterProgram); // FSRenderWaterPPR: its table, or off
 
     LLGLDisable cullface(GL_CULL_FACE);
 
@@ -374,4 +366,3 @@ void LLDrawPoolWater::renderSSR()
 
     gPipeline.unbindDeferredShader(gSSRWaterProgram);
 }
-// </FS:Trish>

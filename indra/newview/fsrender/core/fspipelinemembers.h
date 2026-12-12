@@ -35,8 +35,8 @@
 // Groups are in their original order, comments as they were.
 
 private:
-    friend class FSPostChain; // <FS:Trish/> render-architecture: renderFinalize's stages (fsrender/post/fspostchain.h)
-    // <FS:Trish> render-architecture 1c: renderDeferredLighting's stages (fsrender/lighting/pipeline_deferredlighting.cpp).
+    friend class FSPostChain; // render-architecture: renderFinalize's stages (fsrender/post/fspostchain.h)
+    // render-architecture 1c: renderDeferredLighting's stages (fsrender/lighting/pipeline_deferredlighting.cpp).
     // What they share, under the names the code had as locals.
     struct FSLightingFrame
     {
@@ -77,8 +77,7 @@ private:
     void fsLocalFlushBatchedSpots(FSLightingFrame& f, FSLocalLightsFrame& l);
     void fsLightRlvSphereDepth(FSLightingFrame& f);
     void fsLightForwardPass(FSLightingFrame& f);
-    // </FS:Trish>
-    // <FS:Trish> render-architecture 1c: generateSunShadow's stages (fsrender/shadows/pipeline_sunshadow.cpp).
+    // render-architecture 1c: generateSunShadow's stages (fsrender/shadows/pipeline_sunshadow.cpp).
     // What they share, under the names the code had as locals.
     struct FSSunShadowFrame
     {
@@ -103,39 +102,34 @@ private:
     void fsShadowSunCascades(FSSunShadowFrame& f);
     void fsShadowCascade(FSSunShadowFrame& f, S32 j);
     void fsShadowProjectors(FSSunShadowFrame& f);
-    // </FS:Trish>
 
 public:
-    // <FS:Trish> GCP: screen-space reflections
+    // GCP: screen-space reflections
     void buildHiZBuffer();
     void renderSSRTrace();
     void renderSSRAlpha();
     void renderSSRWater();
     void filterSSRBuffer();
-    // </FS:Trish>
 
-    void getExposureRange(F32& exp_min, F32& exp_max); // <FS:Trish/>
-    void setExposureAdaptation(LLGLSLShader* shader, F32& exp_min, F32& exp_max); // <FS:Trish/> Eye adaptation controls
+    void getExposureRange(F32& exp_min, F32& exp_max);
+    void setExposureAdaptation(LLGLSLShader* shader, F32& exp_min, F32& exp_max); // Eye adaptation controls
 
-    // <FS:Trish> FSPerfShadowPointCloudFromCull: shadow receiver bounds taken once per sun shadow update from the camera cull
+    // FSPerfShadowPointCloudFromCull: shadow receiver bounds taken once per sun shadow update from the camera cull
     void gatherShadowReceiverBounds();
     bool getCulledVisibleExtents(LLCamera& camera, LLVector3& min, LLVector3& max);
     std::vector<LLVector4a> mShadowReceiverBounds;  // per group: object bounds center, size, extents min, max
     bool mUseShadowReceiverBounds = false;
-    // </FS:Trish>
-    // <FS:Trish> FSPerfShadowMergedBatches: the untextured opaque shadow batches of every pass type in one
+    // FSPerfShadowMergedBatches: the untextured opaque shadow batches of every pass type in one
     // list, sorted by model matrix and vertex buffer, contiguous index ranges drawn with one call
     bool fsRenderShadowOpaqueBatches(const U32* types, U32 type_count);
     bool fsRenderShadowGLTFOpaque();    // opaque GLTF casters the same way, false when that path is off
     U32  fsDrawShadowOpaqueList(std::vector<LLDrawInfo*>& batches, bool merged, bool gpu_driven);
     void fsCountShadowDraws(U32 batches, U32 draws);
-    // </FS:Trish>
-    // <FS:Trish> FSPerfGPUDrivenShadowAlpha (fsgpudrivenshadowalpha.cpp): the non-rigged alpha tested casters of
+    // FSPerfGPUDrivenShadowAlpha (fsgpudrivenshadowalpha.cpp): the non-rigged alpha tested casters of
     // a shadow pass type that the multi-draw path can take wait for fsGDDShadowAlphaFlush, the rest are drawn here
     void fsRenderShadowAlphaBatches(U32 kind, U32 type, F32 fixed_cutoff);
     void fsRenderShadowGLTFAlphaMask();
-    // </FS:Trish>
-    // <FS:Trish> FSPerfShadowStaticCache: static casters of the far sun cascades kept in a depth target of
+    // FSPerfShadowStaticCache: static casters of the far sun cascades kept in a depth target of
     // their own, copied into the cascade each update, with only the dynamic casters drawn on top
     enum EFSShadowCasterFilter { FS_SHADOW_ALL = 0, FS_SHADOW_STATIC, FS_SHADOW_DYNAMIC };
     struct FSShadowCache
@@ -207,8 +201,7 @@ public:
     bool fsFarCascadeStillFits(S32 cascade, const LLCamera& camera, F32 near_dist, F32 far_dist, const LLVector3& light_dir,
                                const glm::mat4& main_view, const glm::mat4& main_proj, U32& why);
     void fsReleaseShadowCache();
-    // </FS:Trish>
-    // <FS:Trish> FSPerfShadowSinglePass (fsshadowsinglepass.cpp): the sun cascades record their opaque and
+    // FSPerfShadowSinglePass (fsshadowsinglepass.cpp): the sun cascades record their opaque and
     // alpha masked casters instead of drawing them. After the last cascade each recorded batch is drawn
     // once, instanced into the atlas viewports of the cascades that recorded it, and each cascade's atlas
     // cell is merged into its shadow map.
@@ -243,15 +236,13 @@ public:
     bool fsShadowSinglePassDeferColored();
     void fsShadowSinglePassFinish();
     void fsReleaseShadowSinglePass();
-    // </FS:Trish>
-    // <FS:Trish> FSPerfShadowSharedStateSort: with RenderShadowCullMode 1, the sun cascades' state sort runs
+    // FSPerfShadowSharedStateSort: with RenderShadowCullMode 1, the sun cascades' state sort runs
     // once over the union cull; each cascade then only takes its groups' draw infos and marks its drawables
     bool                    mFSShadowSharedSort = false;    // the sun cascade loop uses the shared sort
     void fsShadowSharedSortBegin(LLCamera& camera, LLCullResult& union_result);
     void fsShadowSharedSortCascade(LLCamera& camera, LLCullResult& result);
     void fsShadowSharedSortEnd();
-    // </FS:Trish>
-    // <FS:Trish> FSPerfParallelShadowCull (fsparallelcull.cpp): the sun cascade loop sets every cascade up and
+    // FSPerfParallelShadowCull (fsparallelcull.cpp): the sun cascade loop sets every cascade up and
     // defers its draw, then the cascades' octree culls run on worker threads and the deferred draws follow
     bool                    mFSParallelCullActive = false;
     void fsParallelShadowCullBegin(bool have_union_cull);
@@ -261,22 +252,20 @@ public:
     bool fsParallelSpotShadowCull(LLCamera& camera, LLCullResult& result, bool avatars_only);
     // FSPerfSpotShadowSplit: whether a shadow pass leaves partition i out of its cull (mFSShadowParts)
     bool fsShadowPassSkipsPartition(U32 i) const;
-    // </FS:Trish>
-    // <FS:Trish> FSPerfParallelMainCull (fsparallelcull.cpp): updateCull's region and partition walks on worker
+    // FSPerfParallelMainCull (fsparallelcull.cpp): updateCull's region and partition walks on worker
     // threads, their side effects committed afterwards in the serial order. False when the serial loop should run.
     bool fsParallelMainCull(LLCamera& camera, LLCullResult& result, bool hud_attachments, bool avatars_only);
-    // </FS:Trish>
 
-    bool postSortBuildRenderMapParallel(LLCamera& camera); // <FS:Trish/> FSPerfParallelPostSort
+    bool postSortBuildRenderMapParallel(LLCamera& camera); // FSPerfParallelPostSort
 
-    void bindShadowDepthFetch(LLGLSLShader& shader, bool bind); // <FS:Trish/> Vulkanstorm aeb07d7666a: PCSS raw depth units
+    void bindShadowDepthFetch(LLGLSLShader& shader, bool bind); // Vulkanstorm aeb07d7666a: PCSS raw depth units
 
     bool mFSPassUniformsSet = false;    // bindReflectionProbes: skip the uniforms, bind the textures
 
     void fsRankSpotShadowCandidate(LLDrawable* drawablep);     // setupSpotLight's shadow slot ranking
     bool fsHasSpotShadowSlot(const LLDrawable* drawablep) const; // in mShadowSpotLight[0, fsSpotShadowCount())
 
-    // <FS:Trish> Reflection probe faces share two sun cascades fitted around the probe instead of
+    // Reflection probe faces share two sun cascades fitted around the probe instead of
     // culling and rendering their own pair for each of the 12 faces. Returns false to use the normal path.
     bool generateProbeSunShadow(LLCamera& camera, const LLVector3& light_dir, const LLPlane& shadow_near_clip,
                                 const glm::mat4& inv_view, glm::mat4* view, glm::mat4* proj);
@@ -294,29 +283,25 @@ public:
         glm::mat4 mProj[2];
     };
     ProbeShadowCache mProbeShadowCache;
-    // </FS:Trish>
 
-    // <FS:Trish> FSRenderVolumetricFog: the drawables of the local lights near the camera (mNearbyLights), nearest first
+    // FSRenderVolumetricFog: the drawables of the local lights near the camera (mNearbyLights), nearest first
     void fsGetNearbyLights(std::vector<LLDrawable*>& out) const;
-    // </FS:Trish>
 
-    const LLDrawable::ordered_drawable_set_t& getLights() const { return mLights; } // <FS:Trish/> probe light signatures
+    const LLDrawable::ordered_drawable_set_t& getLights() const { return mLights; } // probe light signatures
 
-    // <FS:Trish> Smallest caster size, in meters, worth drawing into the shadow map being
+    // Smallest caster size, in meters, worth drawing into the shadow map being
     // culled (0 = no limit), see RenderShadowMinCasterTexels
     static F32              sShadowMinCasterSize;
     static bool             isShadowCasterTooSmall(LLSpatialGroup* group, F32 min_size);
-    // </FS:Trish>
 
-    // <FS:Trish> The scene before the post-water alpha pass, colour and depth together, for the
+    // The scene before the post-water alpha pass, colour and depth together, for the
     // screen-space reflections. copyScreenSpaceReflections swaps it with mSceneMap at the end of
     // the frame (copies it when they don't match), and only it: never the finished scene.
     LLRenderTarget          mFSSSRStage;
     U32                     mFSSSRStageFrame = 0;
     void fsStageScreenSpaceReflections();
-    // </FS:Trish>
 
-    // <FS:Trish> GCP: screen-space reflections, traced before the lighting pass. Opaque surfaces,
+    // GCP: screen-space reflections, traced before the lighting pass. Opaque surfaces,
     // then alpha and water over them, then blurred into its mips for rough surfaces; the lighting
     // pass and the water read it back by roughness.
     LLRenderTarget          mSSRBuffer;
@@ -324,28 +309,25 @@ public:
     // The post-deferred pass of renderDeferredLighting: alpha shaders bound there trace their own
     // screen-space reflections
     bool                    mInForwardAlphaPass = false;
-    // </FS:Trish>
 
-    // <FS:Trish> Sun rays, bloom, colour grading and lens effects
+    // Sun rays, bloom, colour grading and lens effects
     LLRenderTarget          mSunRayMap;
-    LLRenderTarget          mUnderwaterRayMap;  // <FS:Trish/> Underwater light rays, as mSunRayMap
+    LLRenderTarget          mUnderwaterRayMap;  // Underwater light rays, as mSunRayMap
     LLRenderTarget          mSpotVolumeMap;     // volumetric projector light: rgb light, a distance marched to
-    // <FS:Trish> FSRenderSpotVolumetricTemporal: this frame's resolved light and the last frame's, swapped each frame
+    // FSRenderSpotVolumetricTemporal: this frame's resolved light and the last frame's, swapped each frame
     LLRenderTarget          mFSSpotVolumeHistory[2];
     U32                     mFSSpotVolumeHistoryIndex = 0;
     U32                     mFSSpotVolumeHistoryFrame = 0; // frame the history was last written, 0 none
-    // </FS:Trish>
-    // <FS:Trish> FSRenderBentNormals, FSRenderSSGI: this frame's blended result and the last frame's, swapped each frame
+    // FSRenderBentNormals, FSRenderSSGI: this frame's blended result and the last frame's, swapped each frame
     LLRenderTarget          mFSIndirectHistory[2];
     U32                     mFSIndirectHistoryIndex = 0;
     U32                     mFSIndirectHistoryFrame = 0; // frame the history was last written, 0 none
-    // </FS:Trish>
     static constexpr U32    FS_BLOOM_MAX_LEVELS = 8;
     LLRenderTarget          mBloomLevels[FS_BLOOM_MAX_LEVELS];
     U32                     mBloomLevelCount = 0;       // levels drawn this frame, 0 when bloom is off
     LLRenderTarget          mBloomStreak[2];            // anamorphic streaks, ping-pong at the second bloom level's size
-    LLRenderTarget          mFSLensDirtMask;            // <FS:Trish/> FSRenderBloomLensDirt: the mask times its strength, at the first bloom level's size
-    F32                     mFSLensDirtMaskStrength = -1.f; // <FS:Trish/> the strength mFSLensDirtMask was drawn with, -1 none
+    LLRenderTarget          mFSLensDirtMask;            // FSRenderBloomLensDirt: the mask times its strength, at the first bloom level's size
+    F32                     mFSLensDirtMaskStrength = -1.f; // the strength mFSLensDirtMask was drawn with, -1 none
     bool                    mFSNoPost = false;          // tonemap runs the no-post programs this frame (set in renderFinalize)
     LLPointer<LLImageGL>    mColorGradeLUT;
     std::string             mColorGradeLUTName;
@@ -361,9 +343,9 @@ public:
     } mLensDoF;
 
     void renderSunRays();
-    void renderUnderwaterRays(); // <FS:Trish/> Underwater light rays
+    void renderUnderwaterRays(); // Underwater light rays
     void renderSpotVolumetrics();
-    // <FS:Trish> Dust motes in the sunbeams and projector cones (FSRenderDustMotes). The two
+    // Dust motes in the sunbeams and projector cones (FSRenderDustMotes). The two
     // volumetric passes leave what they lit this frame here, renderDustMotes reads and clears it.
     struct FSDustSpot
     {
@@ -380,7 +362,6 @@ public:
     bool                    mFSDustSunValid = false;    // mSunRayMap holds this frame's sun rays
     LLColor3                mFSDustSunColor;            // their light colour, before the rays' strength
     void renderDustMotes();
-    // </FS:Trish>
     void renderBloom();
     bool renderLensEffects(LLRenderTarget* src, LLRenderTarget* dst);
     void bindColorGrading(LLGLSLShader* shader);
@@ -408,7 +389,7 @@ public:
     void presentAvatarOnlyAlpha();
     void releaseAvatarOnlyTargets();
 
-    // <FS:Trish> What an avatars only snapshot includes besides avatars and attachments, read from
+    // What an avatars only snapshot includes besides avatars and attachments, read from
     // the settings by beginAvatarOnlySnapshot(). Options inspired by secondlife/viewer#6074 (shadoskill).
     static bool             sAvatarOnlyAnimesh;         // FSSnapshotAvatarsOnlyAnimesh: animesh that is not worn
     static bool             sAvatarOnlySitObjects;      // FSSnapshotAvatarsOnlySitObjects: the linksets avatars sit on
@@ -422,9 +403,8 @@ public:
     void endAvatarOnlySnapshot();
     void dirtyAvatarOnlyParticles();
     std::vector<LLPointer<LLDrawable> > mAvatarOnlyActivated; // static selected roots given a bridge for the snapshot
-    // </FS:Trish>
 
-    // <FS:Trish> Weighted blended order-independent transparency (FSRenderAlphaWBOIT). One target,
+    // Weighted blended order-independent transparency (FSRenderAlphaWBOIT). One target,
     // two colour attachments: RGBA16F rgb = sum(colour * alpha * weight), a = product(1 - alpha),
     // and R16F sum(alpha * weight). Shares the main camera's depth buffer, never written.
     LLRenderTarget          mWBOITTarget;
@@ -434,9 +414,8 @@ public:
     bool                    beginWBOIT(bool glass_draws = true);
     void                    endWBOIT();                 // unbind, composite over mRT->screen
     void                    releaseWBOITTarget();
-    // </FS:Trish>
 
-    // <FS:Trish> FSRenderAlphaGlassScattering (McGuire and Mara 2016): with it, mWBOITTarget's second attachment is
+    // FSRenderAlphaGlassScattering (McGuire and Mara 2016): with it, mWBOITTarget's second attachment is
     // RGBA16F (g, b: the sum of the glass layers' screen offsets) and a third RGBA16F one holds rgb = the sum of
     // -log of their per channel transmission, a = product(1 - blur). beginWBOIT copies the opaque screen, colour
     // with mips and depth, into mFSGlassScene before the accumulation; the glass composite reads it refracted,
@@ -449,9 +428,8 @@ public:
     F32                     mFSGlassParams[4] = { 0.f, 0.f, 0.f, 0.f }; // fs_glass_params: refraction, diffusion, proj [0][0] / 2, [1][1] / 2
     F32                     mFSGlassZProj[2] = { 0.f, 0.f };            // fs_glass_zproj: proj [2][2], [3][2] (window depth to distance)
     static constexpr U32    FS_GLASS_DEPTH_UNIT = 49;   // untracked texture unit, the alpha shaders' layout binding
-    // </FS:Trish>
 
-    // <FS:Trish> Coloured shadows (FSRenderColoredShadows). Sun cascades 0-1 each get an RGBA8
+    // Coloured shadows (FSRenderColoredShadows). Sun cascades 0-1 each get an RGBA8
     // colour map that shares the cascade's shadow depth: alpha-blended casters multiply their
     // transmittance into it, depth tested against the opaque casters, never writing depth.
     // Allocated only while the setting is on, main camera only.
@@ -465,11 +443,10 @@ public:
     void                    renderColoredShadowCasters();               // renderShadow: draw the translucent casters
     void                    bindColoredShadowMaps(LLGLSLShader& shader);
     void                    releaseColoredShadowTarget(U32 cascade);
-    // </FS:Trish>
 
     // Shadow performance
     static bool             isBeyondAvatarShadowDistance(const LLVOAvatar* avatar);
-    static bool             fsShadowSkipsAvatar(const LLVOAvatar* avatar); // <FS:Trish/> FSRenderAvatarShadowCascades
+    static bool             fsShadowSkipsAvatar(const LLVOAvatar* avatar); // FSRenderAvatarShadowCascades
     U32                     mShadowFrame = 0;               // main view shadow updates so far
     bool                    mFarCascadeValid[4] = {};       // the map holds a render the throttle can reuse
     U32                     mFarCascadeTex[4] = {};         // ...in this depth texture
@@ -495,7 +472,7 @@ public:
         // FSPerfSpotShadowCache: what the last render of this slot saw
         bool                mStaticOnly = false;            // only static casters (fsSpotShadowRecord)
         bool                mDirty = false;                 // static geometry in its frustum changed since
-        bool                mStaticDirty = false;           // <FS:Trish/> ...not counting moving objects (FSPerfSpotShadowSplit)
+        bool                mStaticDirty = false;           // ...not counting moving objects (FSPerfSpotShadowSplit)
         F32                 mRenderTime = 0.f;
         glm::mat4           mClip;                          // proj * view it was rendered with
         glm::vec3           mClipMin = glm::vec3(0.f);      // agent space box around that frustum
@@ -508,7 +485,7 @@ public:
         U32                 mStaticTex = 0;                 // the slot's depth texture it was copied from
         bool                mHasDynamic = false;            // the slot's map holds dynamic casters drawn over it
         F32                 mSplitRetryTime = 0.f;          // static part wasn't cacheable: render whole until then
-        U32                 mDynamicFrame = 0;              // <FS:Trish/> mShadowFrame its casters were last drawn (FSRenderProjectorShadowAvatarInterval)
+        U32                 mDynamicFrame = 0;              // mShadowFrame its casters were last drawn (FSRenderProjectorShadowAvatarInterval)
     } mSpotShadowState[FS_MAX_SPOT_SHADOWS];
     // FSPerfSpotShadowCache (pipeline.cpp): a projector's shadow is kept, not re-rendered, while nothing it
     // could show changed: the light, static geometry in its frustum, its alpha masks, and no avatar or
@@ -524,8 +501,8 @@ public:
     U32                     mFSDynamicBoundsFrame = 0;
     std::vector<LLVector4a> mFSMovedBounds;                 // agent space extents (min, max) moved since the last fsSpotCacheBeginFrame
     bool                    mFSMovedAll = false;            // ...too many to keep
-    std::vector<LLVector4a> mFSMovedStaticBounds;           // <FS:Trish/> of those, drawables outside spatial bridges
-    bool                    mFSMovedStaticAll = false;      // <FS:Trish/> ...too many of those to keep
+    std::vector<LLVector4a> mFSMovedStaticBounds;           // of those, drawables outside spatial bridges
+    bool                    mFSMovedStaticAll = false;      // ...too many of those to keep
     std::vector<LLViewerTexture*> mFSSpotRecordTextures;    // scratch of fsSpotShadowRecord
     void                    fsSpotCacheBeginFrame();
     void                    fsSpotCacheNoteMoved(LLDrawable* drawable); // updateMovedList, before and after its move
@@ -569,9 +546,8 @@ public:
     // FSRenderProjectorShadowAvatarInterval: a projector whose static part is kept redraws its moving casters only
     // every N frames, staggered between projectors, unless an avatar near the camera is large in its map
     bool                    fsSpotDynamicHeld(U32 slot, LLCamera& shadow_cam, const glm::mat4& proj);
-    // </FS:Trish>
 
-    // <FS:Trish> Projector shadow slots past the first two. Slots 0 and 1 keep the stock path
+    // Projector shadow slots past the first two. Slots 0 and 1 keep the stock path
     // (shadow maps 4 and 5, sampled in the sun light pass); the others live here and are sampled
     // by each projector's own draw (fsSpotShadowExtraF.glsl).
     glm::mat4               mFSSpotShadowMatrix[FS_MAX_SPOT_SHADOWS];       // camera view space to the map, slots 2+
@@ -587,9 +563,8 @@ public:
     void                    fsEndExtraSpotShadows();
     S32                     mFSSpotShadowUnit = -1;                         // texture unit of fs_spot_shadow_map, -1 when unused
     S32                     mFSSpotDepthUnit = -1;                          // ...of fs_spot_shadow_depth (PCSS), -1 when unused
-    // </FS:Trish>
 
-    // <FS:Trish> Coloured projector shadows (FSRenderColoredShadows and
+    // Coloured projector shadows (FSRenderColoredShadows and
     // FSRenderColoredShadowsProjectors). Every shadow slot gets an RGBA8 colour map sharing the
     // slot's shadow depth, drawn during its shadow pass like the sun cascades' maps, and sampled
     // by the projector's own draw through one extra texture unit. Allocated only while on.
@@ -605,27 +580,22 @@ public:
     void                    fsBindSpotColoredShadow(LLGLSLShader& shader, S32 slot);    // setupSpotLight, -1 for an unshadowed light
     void                    fsReleaseSpotColoredTargets();
     bool                    drawColoredShadowCasters(LLRenderTarget& target);          // shared by sun cascades and projectors
-    // </FS:Trish>
 
-    // <FS:Trish> Water scratch targets for the pack being rendered (see RenderTargetPack::waterDis)
+    // Water scratch targets for the pack being rendered (see RenderTargetPack::waterDis)
     LLRenderTarget& getWaterDisTarget() { return mRT == &mAuxillaryRT ? mRT->waterDis : mWaterDis; }
     LLRenderTarget& getWaterExclusionTarget() { return mRT == &mAuxillaryRT ? mRT->waterExclusion : mWaterExclusionMask; }
-    // </FS:Trish>
-    // <FS:Trish>
     // Optional pre-alpha depth snapshot for RLVa sphere post effect.
     LLRenderTarget              mRlvSphereDepth;
-    // </FS:Trish>
-    // <FS:Trish> FSNameTagIgnoreAlpha: the main view's depth before alpha, given to the window for the UI
+    // FSNameTagIgnoreAlpha: the main view's depth before alpha, given to the window for the UI
     // (name tags, floating text) so in-world alpha doesn't cut into them
     LLRenderTarget              mFSTagDepth;
     U32                         mFSTagDepthFrame = 0;
-    // </FS:Trish>
 
-    static bool RenderShadowPCSS;          // <FS:Trish/> Vulkanstorm ec84e25cfb9: PCSS soft shadows
-    static F32 RenderShadowPCSSLightSize;  // <FS:Trish/> Vulkanstorm ec84e25cfb9: PCSS light size multiplier
+    static bool RenderShadowPCSS;          // Vulkanstorm ec84e25cfb9: PCSS soft shadows
+    static F32 RenderShadowPCSSLightSize;  // Vulkanstorm ec84e25cfb9: PCSS light size multiplier
 
 private:
-    // <FS:Trish> pipeline.cpp's fork steps in allocating and releasing the screen and shadow targets
+    // pipeline.cpp's fork steps in allocating and releasing the screen and shadow targets
     // (fsrender/core/fspipeline.cpp). The allocations return false where the caller returns false.
     bool fsAllocateLightMap(U32 resX, U32 resY, S32 shadow_detail, bool ssao);   // allocateScreenBufferInternal
     void fsAllocateShadowBufferFullRes(U32 full_res_x, U32 full_res_y);          // allocateScreenBufferInternal
@@ -634,4 +604,3 @@ private:
     void fsReleaseGLStages();                                                   // releaseGLBuffers
     void fsReleaseScreenBuffers();                                              // releaseScreenBuffers
     void fsReleaseSpotShadowState();                                            // releaseSpotShadowTargets
-    // </FS:Trish>

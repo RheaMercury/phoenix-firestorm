@@ -52,7 +52,7 @@
 #include "fsrender/shadows/fsphotoshadows.h" // FSRenderPhotoShadows
 
 // ---- LLViewerWindow members ----
-// <FS:Trish> Drag and drop files to upload
+// Drag and drop files to upload
 LLWindowCallbacks::DragNDropResult LLViewerWindow::handleDropFiles(LLWindow *window, LLCoordGL pos, MASK mask, LLWindowCallbacks::DragNDropAction action, const std::vector<std::string>& files)
 {
     if (LLStartUp::getStartupState() < STATE_STARTED || !can_upload_dropped_files(files))
@@ -67,9 +67,7 @@ LLWindowCallbacks::DragNDropResult LLViewerWindow::handleDropFiles(LLWindow *win
     }
     return LLWindowCallbacks::DND_COPY;
 }
-// </FS:Trish>
 
-// <FS:Trish>
 F32 LLViewerWindow::getFSScreenEquivalentHeightRaw() const
 {
     if (mFSSnapshotScreenHeight > 0.f) // only set while rawSnapshot renders at the image size
@@ -78,10 +76,9 @@ F32 LLViewerWindow::getFSScreenEquivalentHeightRaw() const
     }
     return (F32)getWorldViewHeightRaw();
 }
-// </FS:Trish>
 
 // ---- FSViewerWindow ----
-// <FS:Trish> Avatars only snapshot: raw holds the avatar colour (already un-premultiplied, RGB)
+// Avatars only snapshot: raw holds the avatar colour (already un-premultiplied, RGB)
 // and alpha the coverage in its first channel. raw becomes RGBA.
 static bool fs_combine_avatar_matte(LLImageRaw* raw, const LLImageRaw* alpha)
 {
@@ -126,15 +123,12 @@ static bool fs_combine_avatar_matte(LLImageRaw* raw, const LLImageRaw* alpha)
                          << (100.f * solid / llmax(pixels, 1)) << "% opaque, the rest partly covered" << LL_ENDL;
     return true;
 }
-// </FS:Trish>
 
 void FSViewerWindow::initImageGL(LLWindow* window)
 {
-    // <FS:Trish>
     bool threaded_texture_uploads = gSavedSettings.getBOOL("RenderGLMultiThreadedTextures");
     bool threaded_media_uploads = gSavedSettings.getBOOL("RenderGLMultiThreadedMedia");
-    // </FS:Trish>
-    // <FS:Trish> Texture creation (upload + mip generation) on the GL thread by default on NVIDIA, it keeps
+    // Texture creation (upload + mip generation) on the GL thread by default on NVIDIA, it keeps
     // the main thread out of glTexImage2D/glGenerateMipmap while scenes load. NVIDIA syncs uploads with a
     // client side fence (see LLImageGL::syncToMainThread). RenderGLMultiThreadedTexturesNVIDIA off restores
     // RenderGLMultiThreadedTextures alone.
@@ -144,8 +138,6 @@ void FSViewerWindow::initImageGL(LLWindow* window)
         threaded_texture_uploads = true;
     }
 #endif
-    // </FS:Trish>
-    // <FS:Trish>
     // Force these settings off on Windows, they're buggy.
 #if LL_WINDOWS
     if (gGLManager.mIsAMD && gSavedSettings.getBOOL("RenderAMDDisableTextureThreading"))
@@ -163,7 +155,7 @@ void FSViewerWindow::initImageGL(LLWindow* window)
 
 void FSViewerWindow::avatarsOnlyRequest(bool& avatars_only, LLSnapshotModel::ESnapshotLayerType& type, bool& show_ui, bool& show_hud)
 {
-    // <FS:Trish> Avatars only snapshot. The UI and HUDs would land in the colour of every pass but
+    // Avatars only snapshot. The UI and HUDs would land in the colour of every pass but
     // not in the matte, so they stay out.
     if (type == LLSnapshotModel::SNAPSHOT_TYPE_AVATARS_ALPHA)
     {
@@ -176,12 +168,10 @@ void FSViewerWindow::avatarsOnlyRequest(bool& avatars_only, LLSnapshotModel::ESn
         show_ui = false;
         show_hud = false;
     }
-    // </FS:Trish>
 }
 
 void FSViewerWindow::warnTiledSnapshot(F32 scale_factor, S32 image_width, S32 image_height)
 {
-    // <FS:Trish>
     // Above 1 the capture is tiled, and display() -- with the whole post chain behind
     // it -- runs once per window-sized tile. Every screen-space effect is then computed
     // against a tile rather than the frame and restarts at the seams, which looks like a
@@ -196,12 +186,11 @@ void FSViewerWindow::warnTiledSnapshot(F32 scale_factor, S32 image_width, S32 im
         LL_WARNS("Snapshot") << "Single-pass snapshot at " << image_width << "x" << image_height
                              << " is unavailable; using tiled mode." << LL_ENDL;
     }
-    // </FS:Trish>
 }
 
 void FSViewerWindow::avatarsOnlyBegin(LLImageRaw* raw, LLPointer<LLImageRaw>& avatar_alpha, bool& avatars_only)
 {
-    // <FS:Trish> Avatars only snapshot: the coverage, read back like the colour
+    // Avatars only snapshot: the coverage, read back like the colour
     if (avatars_only)
     {
         avatar_alpha = new LLImageRaw(raw->getWidth(), raw->getHeight(), 3);
@@ -216,12 +205,11 @@ void FSViewerWindow::avatarsOnlyBegin(LLImageRaw* raw, LLPointer<LLImageRaw>& av
     {
         gPipeline.beginAvatarOnlySnapshot(); // the include options, read once for every tile
     }
-    // </FS:Trish>
 }
 
 void FSViewerWindow::avatarsOnlyTilePasses(bool avatars_only, S32 avatars_only_old_occlusion, bool do_rebuild, F32 scale_factor, U32 subfield)
 {
-    // <FS:Trish> Avatars only snapshot: the full scene first, for the exposure, the
+    // Avatars only snapshot: the full scene first, for the exposure, the
     // reflections, shadows and probes the avatar passes reuse, then the avatars over
     // black. The display() below is the pass over white, whose colour is read as usual.
     //
@@ -246,12 +234,11 @@ void FSViewerWindow::avatarsOnlyTilePasses(bool avatars_only, S32 avatars_only_o
         LLPipeline::setAvatarOnlyPass(LLPipeline::AVATAR_ONLY_WHITE);
         gDisplaySwapBuffers = false;
     }
-    // </FS:Trish>
 }
 
 void FSViewerWindow::photoShadowTilePasses(bool avatars_only, bool do_rebuild, F32 scale_factor, U32 subfield)
 {
-    // <FS:Trish> FSRenderPhotoShadows: frames drawn first, each with the sun shadow from another
+    // FSRenderPhotoShadows: frames drawn first, each with the sun shadow from another
     // point of the sun's disc, blended into this tile's shadows. display() doesn't run the
     // world's updates, so the scene holds still between them; they are never swapped.
     if (!avatars_only)
@@ -265,12 +252,11 @@ void FSViewerWindow::photoShadowTilePasses(bool avatars_only, bool do_rebuild, F
         }
         gDisplaySwapBuffers = false;
     }
-    // </FS:Trish>
 }
 
 void FSViewerWindow::avatarsOnlyEnd(LLImageRaw* raw, LLPointer<LLImageRaw>& avatar_alpha, bool avatars_only, S32 avatars_only_old_occlusion)
 {
-    // <FS:Trish> Avatars only snapshot
+    // Avatars only snapshot
     if (avatars_only)
     {
         gPipeline.endAvatarOnlySnapshot(); // ends the passes; the selection goes static again when the preview session ends
@@ -283,12 +269,11 @@ void FSViewerWindow::avatarsOnlyEnd(LLImageRaw* raw, LLPointer<LLImageRaw>& avat
         }
         avatar_alpha = nullptr;
     }
-    // </FS:Trish>
 }
 
 void FSViewerWindow::cubeLookDir(LLViewerCamera* camera, const FSMirrorPlanar::View* fs_planar_view, const LLVector3& look_dir, const LLVector3& look_upvec)
 {
-    // <FS:Trish> FSRenderMirrorPlanar
+    // FSRenderMirrorPlanar
     if (fs_planar_view)
     {
         camera->lookDir(fs_planar_view->mAt, fs_planar_view->mUp);
@@ -298,5 +283,4 @@ void FSViewerWindow::cubeLookDir(LLViewerCamera* camera, const FSMirrorPlanar::V
     {
         camera->lookDir(look_dir, look_upvec);
     }
-    // </FS:Trish>
 }

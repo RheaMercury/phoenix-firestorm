@@ -163,7 +163,7 @@ void FSTextureRelease::noteReleased(S64 bytes)
 }
 
 // LLViewerFetchedTexture::fsFacelessReleaseDue, moved from llviewertexture.cpp
-// <FS:Trish> FSTextureReleaseFaceless
+// FSTextureReleaseFaceless
 bool LLViewerFetchedTexture::fsFacelessReleaseDue()
 {
     if (!FSTextureRelease::enabled() || getType() != LOD_TEXTURE || mBoostLevel != BOOST_NONE || getTotalNumFaces() > 0)
@@ -211,4 +211,3 @@ bool LLViewerFetchedTexture::fsFacelessReleaseDue()
     }
     return true;
 }
-// </FS:Trish>

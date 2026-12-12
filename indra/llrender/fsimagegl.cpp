@@ -209,7 +209,7 @@ bool LLImageGL::fsMakeWritable(bool copy_contents, S32 bind_unit)
     {
         return false;
     }
-    // <FS:Trish> Only moved when its levels can come along (below: GPU-compressed, or an uncompressed 2D texture). Any
+    // Only moved when its levels can come along (below: GPU-compressed, or an uncompressed 2D texture). Any
     // other (natively compressed, a cube map) got a fresh name with no storage in its place and drew as incomplete;
     // refused, the change it was moved for doesn't apply but the image stays.
     if (copy_contents)
@@ -221,7 +221,6 @@ bool LLImageGL::fsMakeWritable(bool copy_contents, S32 bind_unit)
             return false;
         }
     }
-    // </FS:Trish>
     return fsMoveStorage(copy_contents, bind_unit, true);
 }
 
@@ -264,7 +263,7 @@ bool LLImageGL::fsMoveStorage(bool copy_contents, S32 bind_unit, bool for_lock)
         glTexParameteriv(mTarget, GL_TEXTURE_SWIZZLE_RGBA, swizzle);
     }
 
-    // <FS:Trish> FSRenderTextureCompress: a texture encoded on the GPU moves with its blocks
+    // FSRenderTextureCompress: a texture encoded on the GPU moves with its blocks
     if (copy_contents && mCurrentDiscardLevel >= 0 && mTarget == GL_TEXTURE_2D && mFSCompressedFormat && mFSCompressedLevels > 0)
     {
         const S32 width = getWidth(mCurrentDiscardLevel);
@@ -289,7 +288,6 @@ bool LLImageGL::fsMoveStorage(bool copy_contents, S32 bind_unit, bool for_lock)
         }
     }
     else
-    // </FS:Trish>
     if (copy_contents && mCurrentDiscardLevel >= 0 && mTarget == GL_TEXTURE_2D && !isCompressed())
     {
         // Same storage, then the levels copied on the GPU (in stream order, so after anything that used the
@@ -328,7 +326,7 @@ bool LLImageGL::fsMoveStorage(bool copy_contents, S32 bind_unit, bool for_lock)
     // handle isn't held back.
     if (!copy_contents)
     {
-        mFSCompressedFormat = 0;    // <FS:Trish/> FSRenderTextureCompress: respecified next, uncompressed
+        mFSCompressedFormat = 0;    // FSRenderTextureCompress: respecified next, uncompressed
         mFSCompressedLevels = 0;
     }
     if (for_lock && copy_contents)
@@ -342,10 +340,9 @@ bool LLImageGL::fsMoveStorage(bool copy_contents, S32 bind_unit, bool for_lock)
     {
         mFSNoBindlessUntil = 0.f;
     }
-    // <FS:Trish> The delete queue holds a name for about a frame only; a locked one (it may have bindless
+    // The delete queue holds a name for about a frame only; a locked one (it may have bindless
     // handles the GPU still samples) is then retired behind a GPU fence (FSGLRetire, see updateClass)
     //// The old texture is deleted after the usual delay, as anything recorded before now may still use it
-    // </FS:Trish>
     deleteTextures(1, &old_name);
     if (bind_unit > 0)
     {
@@ -363,7 +360,7 @@ bool LLImageGL::fsCanMoveNow() const
     return FSGLStream::reserveTextures(mTarget, 1);
 }
 
-// <FS:Trish> generateTextures() makes its texture with glCreateTextures under DSA, which the stream serves from a
+// generateTextures() makes its texture with glCreateTextures under DSA, which the stream serves from a
 // pool; an empty pool means a synchronous call that waits for the render thread to replay everything queued
 bool LLImageGL::fsCanCommitNow() const
 {
@@ -373,7 +370,6 @@ bool LLImageGL::fsCanCommitNow() const
     }
     return FSGLStream::reserveTextures(mTarget, 1);
 }
-// </FS:Trish>
 
 // The CPU side of createGLTexture(raw) -> createGLTexture(data) -> setImage() as the texture thread runs it,
 // for the common case: an uncompressed 8-bit RGB(A) 2D texture with generated mips or none

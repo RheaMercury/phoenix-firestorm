@@ -39,21 +39,19 @@
 // declaration. Groups are in their original order, comments as they were.
 
 public:
-    /*virtual*/ LLWindowCallbacks::DragNDropResult handleDropFiles(LLWindow *window, LLCoordGL pos, MASK mask, LLWindowCallbacks::DragNDropAction action, const std::vector<std::string>& files); // <FS:Trish/> Drag and drop files to upload
+    /*virtual*/ LLWindowCallbacks::DragNDropResult handleDropFiles(LLWindow *window, LLCoordGL pos, MASK mask, LLWindowCallbacks::DragNDropAction action, const std::vector<std::string>& files); // Drag and drop files to upload
 
-    // <FS:Trish> FSRenderUICap: seconds (LLFrameTimer) of the last input aimed at the UI (mouse or
+    // FSRenderUICap: seconds (LLFrameTimer) of the last input aimed at the UI (mouse or
     // wheel over a UI view, keys with a UI control focused), and whether the mouse is over the UI
     F64             getFSLastUIInput() const    { return mFSLastUIInput; }
     bool            getFSUIHover() const        { return mFSUIHover; }
     void            fsNoteUIInput()             { mFSLastUIInput = LLFrameTimer::getElapsedSeconds(); }
-    // </FS:Trish>
-    // <FS:Trish> Screen height (raw pixels) the main view covers at its field of view: the world
+    // Screen height (raw pixels) the main view covers at its field of view: the world
     // view height, or during a snapshot larger than the window, the height the window had for
     // the same view. Pixel-sized post effects scale by target height over this.
     F32             getFSScreenEquivalentHeightRaw() const;
-    // </FS:Trish>
 
 private:
-    F64             mFSLastUIInput = 0.0;   // <FS:Trish/> see getFSLastUIInput()
-    bool            mFSUIHover = false;     // <FS:Trish/> see getFSUIHover()
-    F32             mFSSnapshotScreenHeight = 0.f; // <FS:Trish/> see getFSScreenEquivalentHeightRaw(), 0 outside large snapshots
+    F64             mFSLastUIInput = 0.0;   // see getFSLastUIInput()
+    bool            mFSUIHover = false;     // see getFSUIHover()
+    F32             mFSSnapshotScreenHeight = 0.f; // see getFSScreenEquivalentHeightRaw(), 0 outside large snapshots

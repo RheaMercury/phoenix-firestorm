@@ -33,10 +33,10 @@
 // little, so noise doesn't throw it away), and dropped where it saw another surface (its stored view depth against
 // the depth this point had last frame) or lies off screen. Writes the result and this pixel's view depth: the next
 // frame's history.
-// <FS:Trish> The history is read as the 2x2 texels around that point, each kept only where it saw the same surface,
+// The history is read as the 2x2 texels around that point, each kept only where it saw the same surface,
 // with a depth tolerance that grows with the surface's slope across a texel: a single blended texel at a grazing
 // angle or far away came back with a depth a few percent off and the whole history was dropped, so the effect's
-// frame-to-frame changes (caustics' landing spots, reflections' rays) showed as jitter there. </FS:Trish>
+// frame-to-frame changes (caustics' landing spots, reflections' rays) showed as jitter there.
 
 out vec4 frag_data[2];
 
@@ -91,9 +91,8 @@ void main()
     }
 
     vec4 result = cur;
-    // <FS:Trish> how much the view depth changes across one of this target's texels here (the surface's slope)
+    // how much the view depth changes across one of this target's texels here (the surface's slope)
     float fs_dz = max(abs(dFdx(z)), abs(dFdy(z)));
-    // </FS:Trish>
     if (fs_tf_weight > 0.0 && z > 0.0)
     {
         vec4 prev_clip = fs_tf_eye_to_prev_clip * vec4(pos, 1.0);
@@ -116,7 +115,7 @@ void main()
         prev_tc += fs_tf_prev_jitter;
         if (all(greaterThanEqual(prev_tc, vec2(0.0))) && all(lessThanEqual(prev_tc, vec2(1.0))))
         {
-            // <FS:Trish> the four texels around it, by their bilinear share and whether they saw this surface
+            // the four texels around it, by their bilinear share and whether they saw this surface
             //vec4 hist = texture(fs_tf_history, prev_tc);
             //float hist_z = texture(fs_tf_history_z, prev_tc).r;
             //float rel = abs(hist_z - prev_z) / max(prev_z, 0.1);
@@ -146,7 +145,6 @@ void main()
             vec4 hist = hw > 1e-4 ? hsum / hw : vec4(0.0);
             float hist_z = hw > 0.05 ? 1.0 : 0.0;
             float w = fs_tf_weight * smoothstep(0.05, 0.5, hw);
-            // </FS:Trish>
             if (hist_z > 0.0 && w > 0.0 && fs_finite(hist))
             {
                 vec4 margin = (hi - lo) * fs_tf_clamp + vec4(0.002);

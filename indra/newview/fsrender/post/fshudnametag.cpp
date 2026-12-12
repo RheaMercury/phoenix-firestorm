@@ -53,7 +53,7 @@
 #include "llviewertexturelist.h"
 #include "llviewerwindow.h"
 
-// <FS:Trish> Pill style name tags (FSNameTagPillStyle). A rounded pill sized to the text, with less
+// Pill style name tags (FSNameTagPillStyle). A rounded pill sized to the text, with less
 // padding than the stock bubble, and on its left, optionally (FSNameTagProfilePictures), the avatar's
 // profile picture filling the round end. Without a picture, a dot tells the chat range they are in
 // (FSNameTagChatRangeRing): green within whisper range, yellow within chat range, red within shout range.
@@ -92,7 +92,7 @@ namespace
         LLViewerFetchedTexture* get(const LLUUID& avatar_id, bool& has_picture)
         {
             Entry& entry = mEntries[avatar_id];
-            entry.mLastUsed = LLFrameTimer::getElapsedSeconds(); // <FS:Trish/> see prune
+            entry.mLastUsed = LLFrameTimer::getElapsedSeconds(); // see prune
             if (!entry.mKnown)
             {
                 // asked for and no answer (the request failed, or the region had no profile capability yet):
@@ -132,13 +132,13 @@ namespace
                 has_picture = false;
                 return nullptr;
             }
-            entry.mTexture->fsRequestNameTagFullResolution(); // <FS:Trish/> also applies to already-cached textures
+            entry.mTexture->fsRequestNameTagFullResolution(); // also applies to already-cached textures
             return entry.mTexture->getDiscardLevel() >= 0 ? entry.mTexture.get() : nullptr;
         }
 
         void idle()
         {
-            prune(); // <FS:Trish/>
+            prune();
             constexpr F32 REQUEST_INTERVAL = 0.5f;
             if (mQueue.empty() || mRequestTimer.getElapsedTimeF32() < REQUEST_INTERVAL)
             {
@@ -190,7 +190,7 @@ namespace
         }
 
     private:
-        // <FS:Trish> Entries only grew, each holding its picture at full resolution as a UI texture for the session: hours
+        // Entries only grew, each holding its picture at full resolution as a UI texture for the session: hours
         // at a busy place kept hundreds resident. A picture not drawn for 2 minutes is let go (fetched again if its tag
         // shows), and an entry not asked for in 30 minutes is forgotten.
         void prune()
@@ -224,11 +224,10 @@ namespace
                 ++it;
             }
         }
-        // </FS:Trish>
 
         struct Entry
         {
-            F64     mLastUsed = 0.0; // <FS:Trish/> LLFrameTimer::getElapsedSeconds when get() last asked
+            F64     mLastUsed = 0.0; // LLFrameTimer::getElapsedSeconds when get() last asked
             LLUUID  mImage;
             bool    mKnown = false;
             bool    mQueued = false;
@@ -242,7 +241,7 @@ namespace
         std::map<LLUUID, Entry> mEntries;
         std::deque<LLUUID>      mQueue;
         LLFrameTimer            mRequestTimer;
-        LLFrameTimer            mPruneTimer; // <FS:Trish/>
+        LLFrameTimer            mPruneTimer;
     };
 
     bool fs_pill_style()
@@ -680,4 +679,3 @@ void fsNameTagPortraitsIdle()
         FSNameTagPortraits::instance().idle();
     }
 }
-// </FS:Trish>

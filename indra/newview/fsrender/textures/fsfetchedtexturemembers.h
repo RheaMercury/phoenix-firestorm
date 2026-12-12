@@ -38,62 +38,53 @@
 // Groups are in their original order, comments as they were.
 
 public:
-    bool fsCreateNotNeeded(); // <FS:Trish/> as LLViewerTextureList::updateImagesCreateTextures skips loads
-    // <FS:Trish> Uploads handed to the texture thread and loads skipped there, main thread, for the
+    bool fsCreateNotNeeded(); // as LLViewerTextureList::updateImagesCreateTextures skips loads
+    // Uploads handed to the texture thread and loads skipped there, main thread, for the
     // "Texture uploads" log line (taken and reset by LLViewerTextureList)
     static S64 sFSThreadUploadBytes;
     static U32 sFSThreadUploads;
     static U32 sFSThreadSkipped;
-    // </FS:Trish>
-    // <FS:Trish> Texture thread uploads whose main thread half waits for a texture object the stream can hand out
+    // Texture thread uploads whose main thread half waits for a texture object the stream can hand out
     // without a synchronous call. Main thread, once a frame; force runs them all (shutdown).
     static void fsRunDeferredCommits(bool force);
-    // </FS:Trish>
-    // <FS:Trish> Scene demand measured from faces, see the members above
+    // Scene demand measured from faces, see the members above
     void updateSceneTextureStats(F32 virtual_size);
-    // </FS:Trish>
-    // <FS:Trish> A visible nametag portrait needs the original texture, even
+    // A visible nametag portrait needs the original texture, even
     // when the shared texture was previously loaded for a smaller use.
     void fsRequestNameTagFullResolution();
     bool fsNameTagNeedsFullResolution() const;
-    // </FS:Trish>
     // idle callback: takes the readbacks that landed
     static void fsPollReadbacks(void*);
     static void fsClearReadbacks(); // shutdown: the textures still waiting are let go while GL and the texture list exist
-    void        setIsFetching(bool fetching); // <FS:Trish/> keeps gTextureList's fetching set current
-    // <FS:Trish> FSTextureReleaseFaceless: queued to shrink because it has been on no face for a while,
+    void        setIsFetching(bool fetching); // keeps gTextureList's fetching set current
+    // FSTextureReleaseFaceless: queued to shrink because it has been on no face for a while,
     // not for memory pressure, so the queue keeps it when the pressure ends
     mutable bool mFSFacelessRelease = false;
     bool fsFacelessReleaseDue();
-    // </FS:Trish>
-    F32 mFSDownscaleTime = -1000.f; // <FS:Trish/> sCurrentTime when it was last queued to shrink (sFSHoldSharpening)
-    // <FS:Trish> FSTextureVisibleFirstMax: on screen at the last priority update, and listed for the visible-first pass
+    F32 mFSDownscaleTime = -1000.f; // sCurrentTime when it was last queued to shrink (sFSHoldSharpening)
+    // FSTextureVisibleFirstMax: on screen at the last priority update, and listed for the visible-first pass
     bool mFSOnScreen = false;
     bool mFSInVisibleFirstList = false;
     bool mFSFreshQueued = false; // FSTextureNewlyVisibleFirst: queued for the next frame's update
-    // </FS:Trish>
 
 private:
-    F64 mFSNameTagFullResolutionUntil = 0.0; // <FS:Trish/> short lease renewed by visible nametags
-    // <FS:Trish> FSPerfDiskThread: the fast cache read runs on the disk thread; mInFastCacheList stays
+    F64 mFSNameTagFullResolutionUntil = 0.0; // short lease renewed by visible nametags
+    // FSPerfDiskThread: the fast cache read runs on the disk thread; mInFastCacheList stays
     // set until its result is applied, so nothing fetches meanwhile
     bool  mFSFastCachePending = false;
     void  fsApplyFastCacheRaw(LLPointer<LLImageRaw> raw, S32 discard, F32 read_seconds);
-    // </FS:Trish>
 
 protected:
-    // <FS:Trish> The desired discard last sent with a request, so a lower demand reaches the worker
+    // The desired discard last sent with a request, so a lower demand reaches the worker
     S32 mLastRequestedDesiredDiscard = -1;
-    // </FS:Trish>
-    FSTextureFetchRetry mFSFetchRetry; // <FS:Trish/> Vulkanstorm 95c781b500: fetches in a row that finished without data, and when to ask again
-    // <FS:Trish> Back-off for map tiles whose HTTP fetch keeps failing (e.g. no DNS)
+    FSTextureFetchRetry mFSFetchRetry; // Vulkanstorm 95c781b500: fetches in a row that finished without data, and when to ask again
+    // Back-off for map tiles whose HTTP fetch keeps failing (e.g. no DNS)
     F64 mMapTileRetryTime = 0.0;    // Frame time before which no new request is made
     F32 mMapTileRetryDelay = 0.f;   // Current back-off in seconds, 0 after a successful fetch
-    // </FS:Trish>
-    F32 mFSSentPriority = -1.f;         // <FS:Trish/> the priority the fetcher has for the request, -1 when unknown
+    F32 mFSSentPriority = -1.f;         // the priority the fetcher has for the request, -1 when unknown
 
 private:
-    // <FS:Trish> render-architecture: steps of loadFromFastCache, scheduleCreateTexture, processTextureStats,
+    // render-architecture: steps of loadFromFastCache, scheduleCreateTexture, processTextureStats,
     // processFetchResults, updateFetch and readbackRawImage, moved out of llviewertexture.cpp
     // (fsrender/textures/fsviewertexture.cpp)
     bool fsLoadFromFastCacheOnDiskThread(); // FSPerfDiskThread: true when the read went to the disk thread
@@ -104,4 +95,3 @@ private:
     void fsUpdateRequestPriority(F32 decode_priority);
     void fsApplyDiscardLevelOverride(S32& desired_discard); // TextureDiscardLevel
     void fsQueueReadback();
-    // </FS:Trish>

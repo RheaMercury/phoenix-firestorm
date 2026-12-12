@@ -30,7 +30,7 @@
 // Included inside class LLImageGL (llimagegl.h), once, at the end of the class body: no include guard.
 
 public:
-    // <FS:Trish> Bindless textures (FSPerfGPUDrivenPBRBindless, newview/fsgpudrivenpbr.cpp). Once a texture has
+    // Bindless textures (FSPerfGPUDrivenPBRBindless, newview/fsgpudrivenpbr.cpp). Once a texture has
     // had a bindless handle it is immutable for good (drivers don't make it mutable again when the handle goes):
     // no glTexImage, no glTexParameter. Such a texture is "locked" from the moment its handle is asked for, and
     // before LLImageGL or LLTexUnit would change it, the image moves to a fresh GL texture instead (copying its
@@ -65,10 +65,9 @@ public:
     // Whether a change in place could go ahead now without waiting for the render thread: false when this
     // texture is locked and no fresh texture is ready for it to move to (one is requested; try a frame later)
     bool fsCanMoveNow() const;
-    // <FS:Trish> Whether fsCommitPreparedUpload() could make its new texture now without waiting for the render
+    // Whether fsCommitPreparedUpload() could make its new texture now without waiting for the render
     // thread: false when the stream's pool of texture objects is empty (a refill is requested; try a frame later)
     bool fsCanCommitNow() const;
-    // </FS:Trish>
     // FSRenderThread: texture creation without the texture thread's GL context. On the texture thread,
     // fsPrepareUpload() does the CPU side of createGLTexture() (size, format, alpha analysis, pick mask) and
     // stages the pixels in the upload ring; false when this texture can't go that way (the caller then does
@@ -113,8 +112,7 @@ public:
     // Texture thread uploads (createGLTexture off the main thread) between their change of size and discard level
     // and the main thread's syncTexName: mTexName is still the old texture then, so fsRelocate leaves it alone
     std::atomic<U16> mFSThreadUploads{ 0 };
-    // </FS:Trish>
-    // <FS:Trish> FSRenderTextureCompress (newview/fsrender/textures/fstexturecompress.cpp): after a texture gets new
+    // FSRenderTextureCompress (newview/fsrender/textures/fstexturecompress.cpp): after a texture gets new
     // pixels it may be encoded on the GPU into a BC texture of its own, which then replaces its GL texture. The image's
     // formats stay the uncompressed ones, so every upload and respecification works as before (and makes it
     // uncompressed again); only the GL texture differs. Roles: what the viewer uses the texture as (colour: diffuse,
@@ -150,9 +148,8 @@ public:
     void fsRestoreNormalZ(LLImageRaw* imageraw) const;
     LLGLint fsFormatInternal() const            { return mFormatInternal; }
     bool fsAllowCompression() const             { return mAllowCompression; }
-    // </FS:Trish>
 
-    // <FS:Trish> readBackRaw (uncompressed) without the main thread waiting for the render thread: with
+    // readBackRaw (uncompressed) without the main thread waiting for the render thread: with
     // FSRenderThread on, the level is copied into a pixel pack buffer in stream order and read by the render
     // thread once a fence says the GPU is done. FS_READBACK_PENDING: ask again later, imageraw is untouched.
     // Without the render thread (or for formats it doesn't handle) this is readBackRaw. Main thread.
@@ -160,17 +157,14 @@ public:
     EFSReadback fsReadBackRawAsync(S32 discard_level, LLImageRaw* imageraw);
     // a readback was asked for and its result not taken yet
     bool fsHasReadback() const { return (bool)mFSReadback; }
-    // </FS:Trish>
 
 private:
-    // <FS:Trish> Alpha analysis/pick mask precomputed by the decoder for the image being uploaded,
+    // Alpha analysis/pick mask precomputed by the decoder for the image being uploaded,
     // only set for the duration of createGLTexture(LLImageRaw*)
     const LLImageBase::AlphaInfo* mUploadAlphaInfo = nullptr;
     const LLImageBase::AlphaInfo* getUploadAlphaInfo(const void* data_in, S32 w, S32 h) const;
-    // </FS:Trish>
 
-    // <FS:Trish> fsReadBackRawAsync: the request in flight or not taken yet, and the last one that failed
+    // fsReadBackRawAsync: the request in flight or not taken yet, and the last one that failed
     std::shared_ptr<FSImageReadback> mFSReadback;
     U32 mFSReadbackFailedName = 0;
     S32 mFSReadbackFailedDiscard = -1;
-    // </FS:Trish>

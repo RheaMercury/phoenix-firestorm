@@ -41,14 +41,13 @@
 #include <functional>
 #include <set>
 
-// <FS:Trish> Parallel shader compile: every object compiled while a batch runs. A failed batch must delete
+// Parallel shader compile: every object compiled while a batch runs. A failed batch must delete
 // them, not detach them like the shared objects of earlier phases, although they are in the object maps too.
 std::vector<GLuint> sFSBatchObjects;
-// </FS:Trish>
 
 void fsAddGlobalShaderDefines(GLchar** extra_code_text, GLuint& extra_code_count, std::map<std::string, std::string>* defines)
 {
-    // <FS:Trish> Shader binary cache hardening and rigged mesh defines (ad57913d7d1)
+    // Shader binary cache hardening and rigged mesh defines (ad57913d7d1)
     if (LLRender::sGBufferNormHDR)
     {
         extra_code_text[extra_code_count++] = strdup("#define GBUFFER_NORM_HDR 1\n");
@@ -62,9 +61,8 @@ void fsAddGlobalShaderDefines(GLchar** extra_code_text, GLuint& extra_code_count
     // Skinning helpers and their consumers are compiled as separate shader
     // objects. Supply the test defines to both without changing the scope of
     // the other global defines used to load basic shader dependencies.
-    // <FS:Trish> FSRenderReverseZ: the depth convention reaches every object too (fsreversez.h)
+    // FSRenderReverseZ: the depth convention reaches every object too (fsreversez.h)
     for (const char* name : { "RIGGED_LOCAL_ORIGIN", "RIGGED_DIRECT_NORMALS", "RIGGED_PRECISE_MATH", "SKIN_PRECISE", "REVERSE_Z" })
-    // </FS:Trish>
     {
         auto global = LLGLSLShader::sGlobalDefines.find(name);
         if (global != LLGLSLShader::sGlobalDefines.end() && (!defines || defines->count(name) == 0))
@@ -73,12 +71,11 @@ void fsAddGlobalShaderDefines(GLchar** extra_code_text, GLuint& extra_code_count
             extra_code_text[extra_code_count++] = (GLchar*)strdup(define.c_str());
         }
     }
-    // </FS:Trish>
 }
 
 void fsAddFeatureShaderCode(GLchar** extra_code_text, GLuint& extra_code_count, GLenum type, std::map<std::string, std::string>* defines, const std::string& filename)
 {
-    // <FS:Trish> Skin SSS (FSRenderSkinSSS): avatar g-buffer writers, the rigged variants
+    // Skin SSS (FSRenderSkinSSS): avatar g-buffer writers, the rigged variants
     // (HAS_SKIN) and the system avatar (AVATAR_CLOTH is only defined for it), bias their flag by
     // 0.05 so fsSkinSSSF.glsl can find avatar pixels. GET_GBUFFER_FLAG's 0.1 tolerance still
     // matches, so every other reader is unaffected.
@@ -154,9 +151,8 @@ void fsAddFeatureShaderCode(GLchar** extra_code_text, GLuint& extra_code_count, 
                                                      "#define FS_ALPHA_HASH (1.0 + fs_alpha_hash.x * (fract(52.9829189 * fract(dot(gl_FragCoord.xy + "
                                                      "fs_alpha_hash.yz, vec2(0.06711056, 0.00583715)))) - 0.5))\n");
     }
-    // </FS:Trish>
 
-    // <FS:Trish> FSRenderTAATextureBias: the material shaders sample their textures with the TAA
+    // FSRenderTAATextureBias: the material shaders sample their textures with the TAA
     // texture LOD bias (fs_taa_lod_bias, which LLRender::syncMatrices sets: the bias while the TAA
     // jitter is on, 0 for every other pass, see fstaajitter.h). Only these files: each samples only
     // 2D textures and cube maps with texture(sampler, coord), which takes a bias in a fragment shader,
@@ -186,12 +182,11 @@ void fsAddFeatureShaderCode(GLchar** extra_code_text, GLuint& extra_code_count, 
                                                          "#define texture(s, c) texture((s), (c), fs_taa_lod_bias)\n");
         }
     }
-    // </FS:Trish>
 }
 
 void fsAddDiffuseLookupLod(GLchar** extra_code_text, GLuint& extra_code_count, GLenum type, S32 texture_index_channels)
 {
-    // <FS:Trish> FSRenderAlphaCoverage: the mip level diffuseLookup samples, for FS_ALPHA_SCALE
+    // FSRenderAlphaCoverage: the mip level diffuseLookup samples, for FS_ALPHA_SCALE
     if (texture_index_channels > 0 && type == GL_FRAGMENT_SHADER && LLGLSLShader::sGlobalDefines.count("FS_ALPHA_COVERAGE"))
     {
         extra_code_text[extra_code_count++] = strdup("float fsDiffuseLookupLod(vec2 texcoord)\n{\n");
@@ -210,12 +205,11 @@ void fsAddDiffuseLookupLod(GLchar** extra_code_text, GLuint& extra_code_count, G
         }
         extra_code_text[extra_code_count++] = strdup("}\n");
     }
-    // </FS:Trish>
 }
 
 void fsCheckShaderCacheSupport(bool& mShaderCacheEnabled)
 {
-    // <FS:Trish> Shader binary cache hardening (ad57913d7d1)
+    // Shader binary cache hardening (ad57913d7d1)
     if (mShaderCacheEnabled)
     {
         GLint num_binary_formats = 0;
@@ -229,32 +223,28 @@ void fsCheckShaderCacheSupport(bool& mShaderCacheEnabled)
             mShaderCacheEnabled = false;
         }
     }
-    // </FS:Trish>
 }
 
 void fsAddReservedUniforms(std::vector<std::string>& mReservedUniforms)
 {
-    // <FS:Trish> Coloured shadows
+    // Coloured shadows
     mReservedUniforms.push_back("coloredShadowMap0");
     mReservedUniforms.push_back("coloredShadowMap1");
-    // </FS:Trish>
-    // <FS:Trish> Water fog variation
+    // Water fog variation
     mReservedUniforms.push_back("fs_water_fog_noise");
     mReservedUniforms.push_back("fs_water_fog_vtw0");
     mReservedUniforms.push_back("fs_water_fog_vtw1");
     mReservedUniforms.push_back("fs_water_fog_vtw2");
-    // </FS:Trish>
-    // <FS:Trish> Bent normals and screen-space indirect light
+    // Bent normals and screen-space indirect light
     mReservedUniforms.push_back("fs_indirect_gi");
     mReservedUniforms.push_back("fs_indirect_bent");
     mReservedUniforms.push_back("fs_indirect_gi_history");
     mReservedUniforms.push_back("fs_indirect_bent_history");
-    // </FS:Trish>
-    mReservedUniforms.push_back("fs_fade_hide"); // <FS:Trish/> fade-in
-    mReservedUniforms.push_back("fs_hero_planar"); // <FS:Trish/> planar mirror view
+    mReservedUniforms.push_back("fs_fade_hide"); // fade-in
+    mReservedUniforms.push_back("fs_hero_planar"); // planar mirror view
 }
 
-// <FS:Trish> Parallel shader compile (FSPerfParallelShaderCompile)
+// Parallel shader compile (FSPerfParallelShaderCompile)
 #ifndef GL_COMPLETION_STATUS_KHR
 #define GL_COMPLETION_STATUS_KHR 0x91B1
 #endif
@@ -272,7 +262,7 @@ bool LLShaderMgr::fsRunBatched(const std::function<bool()>& load_phase)
 
     mFSBatching = true;
     mFSBatchFailed = false;
-    sFSBatchObjects.clear(); // <FS:Trish/>
+    sFSBatchObjects.clear();
     mFSPendingObjects.clear();
     mFSPendingPrograms.clear();
     mFSBatchPrograms.clear();
@@ -353,8 +343,8 @@ bool LLShaderMgr::fsRunBatched(const std::function<bool()>& load_phase)
         {
             shared_objects.insert(entry.second);
         }
-        //for (GLuint object : mFSPendingObjects) // <FS:Trish/>
-        for (GLuint object : sFSBatchObjects) // <FS:Trish/> the programs' own objects too, not only the shared ones
+        //for (GLuint object : mFSPendingObjects)
+        for (GLuint object : sFSBatchObjects) // the programs' own objects too, not only the shared ones
         {
             shared_objects.erase(object); // compiled in this phase: deleted below, compiled again
         }
@@ -385,14 +375,14 @@ bool LLShaderMgr::fsRunBatched(const std::function<bool()>& load_phase)
         ++mFSBatchRetries;
         mFSPendingObjects.clear();
         mFSBatchPrograms.clear();
-        sFSBatchObjects.clear(); // <FS:Trish/>
+        sFSBatchObjects.clear();
         mFSBatchFailed = false;
         return load_phase();
     }
 
     mFSPendingObjects.clear();
     mFSBatchPrograms.clear();
-    sFSBatchObjects.clear(); // <FS:Trish/>
+    sFSBatchObjects.clear();
     return true;
 }
 
@@ -488,46 +478,42 @@ void LLShaderMgr::fsEndLoadStats()
         << ", batch retries " << mFSBatchRetries
         << "; global defines changed:" << (changed.empty() ? std::string(" none") : changed) << LL_ENDL;
 }
-// </FS:Trish>
 
 // LLShaderMgr::attachShaderFeatures(), hasShadows: true when the program can't be built.
 bool fsAttachShadowFadeFails(LLGLSLShader* shader)
 {
-    // <FS:Trish> Smooth sun shadow fade: its helpers, compiled with the basic shaders while the
+    // Smooth sun shadow fade: its helpers, compiled with the basic shaders while the
     // global define is set (LLViewerShaderMgr::loadBasicShaders)
     if (LLGLSLShader::sGlobalDefines.count("FS_SHADOW_EDGE_FADE") && !shader->attachFragmentObject("deferred/fsShadowFadeF.glsl"))
     {
         return true;
     }
-    // </FS:Trish>
     return false;
 }
 
 // LLShaderMgr::attachShaderFeatures(), the water fog's helpers: true when the program can't be built.
 bool fsAttachFogFails(LLGLSLShader* shader)
 {
-    // <FS:Trish> Height fog, used by applySkyAndWaterFog and the haze pass, compiled with the
+    // Height fog, used by applySkyAndWaterFog and the haze pass, compiled with the
     // basic shaders while the global define is set (LLViewerShaderMgr::loadBasicShaders)
     if (LLGLSLShader::sGlobalDefines.count("FS_HEIGHT_FOG") && !shader->attachFragmentObject("deferred/fsHeightFogF.glsl"))
     {
         return true;
     }
-    // </FS:Trish>
 
-    // <FS:Trish> FSRenderAerialPerspectiveLUT: the haze from the main view's table, used by the haze pass and
+    // FSRenderAerialPerspectiveLUT: the haze from the main view's table, used by the haze pass and
     // the forward alpha in place of applySkyAndWaterFog's haze (LLViewerShaderMgr::loadBasicShaders)
     if (LLGLSLShader::sGlobalDefines.count("FS_AERIAL_LUT") && !shader->attachFragmentObject("deferred/fsAerialPerspectiveF.glsl"))
     {
         return true;
     }
-    // </FS:Trish>
     return false;
 }
 
 // LLShaderMgr::loadShaderFile(): true when the object joins the open batch, its compile status read later.
 bool LLShaderMgr::fsBatchShaderObject(GLenum error, GLuint ret)
 {
-    // <FS:Trish> Parallel shader compile: inside a batch the compile status is read later
+    // Parallel shader compile: inside a batch the compile status is read later
     // (fsRunBatched), so the driver can keep compiling while we submit more work
     if (error == GL_NO_ERROR && ret && mFSBatching)
     {
@@ -535,6 +521,5 @@ bool LLShaderMgr::fsBatchShaderObject(GLenum error, GLuint ret)
         sFSBatchObjects.push_back(ret);
         return true;
     }
-    // </FS:Trish>
     return false;
 }

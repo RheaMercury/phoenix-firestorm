@@ -52,7 +52,6 @@
 #include "message.h"
 #include "pipeline.h"
 
-// <FS:Trish>
 namespace
 {
 constexpr size_t LARGE_LINKSET_RESYNC_THRESHOLD = 128;
@@ -204,9 +203,7 @@ void requestLargeLinksetResync(LLVOVolume* objectp)
     doAfterInterval([root_id]() { flushLargeLinksetResync(root_id); }, (F32)delay);
 }
 } // namespace
-// </FS:Trish>
 
-// <FS:Trish>
 bool gltf_blend_has_transparency(const LLGLTFMaterial* mat)
 {
     if (!mat || (mat->mAlphaMode != LLGLTFMaterial::ALPHA_MODE_BLEND &&
@@ -239,9 +236,8 @@ bool gltf_blend_has_transparency(const LLGLTFMaterial* mat)
 
     return mat->mTextureId[LLGLTFMaterial::GLTF_TEXTURE_INFO_BASE_COLOR].notNull();
 }
-// </FS:Trish>
 
-// <FS:Trish> TE data in a terse update, from LLVOVolume::processUpdateMessage; an update that couldn't be applied
+// TE data in a terse update, from LLVOVolume::processUpdateMessage; an update that couldn't be applied
 // asks for a full one, and large linksets are resynced after a burst
 S32 LLVOVolume::fsUnpackTerseTE(LLMessageSystem* mesgsys, U32 block_num, S32 texture_length, EObjectUpdateType update_type)
 {
@@ -276,9 +272,8 @@ S32 LLVOVolume::fsUnpackTerseTE(LLMessageSystem* mesgsys, U32 block_num, S32 tex
     }
     return result;
 }
-// </FS:Trish>
 
-// <FS:Trish> FSMeshLODRebuild
+// FSMeshLODRebuild
 void LLVOVolume::fsNotifyFacesReplaced()
 {
     mSculptChanged = true;
@@ -287,9 +282,8 @@ void LLVOVolume::fsNotifyFacesReplaced()
         gPipeline.markRebuild(mDrawable, LLDrawable::REBUILD_GEOMETRY);
     }
 }
-// </FS:Trish>
 
-// <FS:Trish> LL #1173: see LLVOVolume::updateReflectionProbePtr, which calls this
+// LL #1173: see LLVOVolume::updateReflectionProbePtr, which calls this
 void LLVOVolume::fsUpdateReflectionProbePtr()
 {
     if (isReflectionProbe() && getReflectionProbeIsMirror())
@@ -318,9 +312,8 @@ void LLVOVolume::fsUpdateReflectionProbePtr()
         }
     }
 }
-// </FS:Trish>
 
-// <FS:Trish> URLs of the browser's own pages (error pages, blank pages, page-made data and blob
+// URLs of the browser's own pages (error pages, blank pages, page-made data and blob
 // URLs) mean nothing to other viewers and are never broadcast
 bool fs_is_internal_media_url(const std::string& url)
 {
@@ -338,9 +331,8 @@ bool fs_is_internal_media_url(const std::string& url)
     }
     return false;
 }
-// </FS:Trish>
 
-// <FS:Trish> Fade-in (FSRenderFadeIn): an object fades into view from the first time its faces
+// Fade-in (FSRenderFadeIn): an object fades into view from the first time its faces
 // are batched, which is when it is ready to be drawn. Its batches carry that time while the fade
 // lasts and so are kept apart from batches of objects that arrived at another time. Attachments
 // and HUDs come and go with their avatar and stay as they are.
@@ -366,9 +358,8 @@ F32 fs_face_fade_start(LLDrawable* drawable, const LLViewerObject* pObj, U32 typ
     }
     return fade_start;
 }
-// </FS:Trish>
 
-// <FS:Trish> Skin SSS (FSRenderSkinBakesOnly): whether this rigged face shows one of the avatar's bakes
+// Skin SSS (FSRenderSkinBakesOnly): whether this rigged face shows one of the avatar's bakes
 // (Bakes on Mesh). The texture entry keeps the IMG_USE_BAKED_* id while the face draws the avatar's
 // composited bake (LLViewerObject::refreshBakeTexture swaps only the image); PBR uses its base colour.
 bool fs_face_skin_bake(bool rigged, const LLGLTFMaterial* gltf_mat, const LLTextureEntry* te)
@@ -381,13 +372,11 @@ bool fs_face_skin_bake(bool rigged, const LLGLTFMaterial* gltf_mat, const LLText
     }
     return skin_bake;
 }
-// </FS:Trish>
 
 // LLVOVolume::animateTextures, in place of its test for a live drawable: true when this call animates nothing. The
 // texture matrix and render batch are prepared once even while off-screen, the animation runs only while visible.
 bool fs_texture_anim_skipped(LLVOVolume* vol, bool& mTextureAnimWasVisible, bool& mTextureAnimPrepared)
 {
-    // <FS:Trish>
     if (vol->isDead() || !vol->mDrawable || !vol->mTextureAnimp || vol->mDrawable->getNumFaces() == 0)
     {
         mTextureAnimWasVisible = false;
@@ -409,14 +398,12 @@ bool fs_texture_anim_skipped(LLVOVolume* vol, bool& mTextureAnimWasVisible, bool
         mTextureAnimPrepared = true;
         return false;
     }
-    // </FS:Trish>
     return true;
 }
 
 // LLVOVolume::notifyMeshLoaded: Vulkanstorm 7aaa6d2e6f, a skin given up on is taken when the mesh turns out to have one
 void fs_retake_skin_info(LLVOVolume* vol, const LLUUID& mesh_id, LLConstPointer<LLMeshSkinInfo>& mSkinInfo, bool& mSkinInfoUnavaliable)
 {
-            // <FS:Trish>
             if (gMeshRepo.hasSkinInfo(mesh_id))
             {
                 mSkinInfoUnavaliable = false;
@@ -425,5 +412,4 @@ void fs_retake_skin_info(LLVOVolume* vol, const LLUUID& mesh_id, LLConstPointer<
                     mSkinInfo = skin;
                 }
             }
-            // </FS:Trish>
 }

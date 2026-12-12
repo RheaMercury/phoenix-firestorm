@@ -41,20 +41,19 @@
 #include "fsrender/post/fsuicap.h" // FSRenderUICap: fs_release_ui_buffer
 
 // ---- pipeline.cpp: the fork's cached settings and static members ----
-bool LLPipeline::RenderShadowPCSS;          // <FS:Trish/> Vulkanstorm ec84e25cfb9: PCSS
-F32 LLPipeline::RenderShadowPCSSLightSize;  // <FS:Trish/> Vulkanstorm ec84e25cfb9: PCSS
-LLVector3 LLPipeline::sShadowDistanceOrigin; // <FS:Trish/>
-F32     LLPipeline::sShadowMinCasterSize = 0.f; // <FS:Trish/>
-S32     LLPipeline::sAvatarOnlyPass = LLPipeline::AVATAR_ONLY_OFF; // <FS:Trish/>
-// <FS:Trish> Avatars only snapshot: include options
+bool LLPipeline::RenderShadowPCSS;          // Vulkanstorm ec84e25cfb9: PCSS
+F32 LLPipeline::RenderShadowPCSSLightSize;  // Vulkanstorm ec84e25cfb9: PCSS
+LLVector3 LLPipeline::sShadowDistanceOrigin;
+F32     LLPipeline::sShadowMinCasterSize = 0.f;
+S32     LLPipeline::sAvatarOnlyPass = LLPipeline::AVATAR_ONLY_OFF;
+// Avatars only snapshot: include options
 bool    LLPipeline::sAvatarOnlyAnimesh = true;
 bool    LLPipeline::sAvatarOnlySitObjects = false;
 bool    LLPipeline::sAvatarOnlyParticles = false;
 bool    LLPipeline::sAvatarOnlySelectedObjects = false;
 std::set<const LLViewerObject*> LLPipeline::sAvatarOnlySelectedRoots;
-// </FS:Trish>
 
-// <FS:Trish> FSPerfProfileLogInterval: the render passes as block timers, for the profile log's
+// FSPerfProfileLogInterval: the render passes as block timers, for the profile log's
 // "Render breakdown" line. Per pass, per pool type and per shadow map only, never per object or draw.
 // They count every view these functions render: cube snapshots and HUDs land in the same timers,
 // their totals show under the callers' timers (FS Render Reflection Probes, FS Render HUD).
@@ -120,7 +119,7 @@ LLTrace::BlockTimerStatHandle FTM_FS_LIGHT_SUN("FS Light Sun Shadow and SSAO");
 LLTrace::BlockTimerStatHandle FTM_FS_LIGHT_SOFTEN("FS Light Shadow Blur");
 LLTrace::BlockTimerStatHandle FTM_FS_LIGHT_ATMOS("FS Light Atmospherics SSR Indirect");
 LLTrace::BlockTimerStatHandle FTM_FS_LIGHT_LOCAL("FS Light Local Lights");
-LLTrace::BlockTimerStatHandle FTM_FS_LIGHT_GATHER("FS Light Gather"); // <FS:Trish/> calcNearbyLights
+LLTrace::BlockTimerStatHandle FTM_FS_LIGHT_GATHER("FS Light Gather"); // calcNearbyLights
 LLTrace::BlockTimerStatHandle FTM_FS_LIGHT_LOCAL_LOOP("FS Light Local Loop"); // the loop over the nearby lights, in it
 LLTrace::BlockTimerStatHandle FTM_FS_LIGHT_PROJECTORS("FS Light Projectors");
 LLTrace::BlockTimerStatHandle FTM_FS_LIGHT_FULLSCREEN("FS Light Fullscreen Lights");
@@ -147,18 +146,16 @@ LLTrace::BlockTimerStatHandle& fs_pool_timer(LLTrace::BlockTimerStatHandle* tabl
 {
     return table[type < LLDrawPool::NUM_POOL_TYPES ? type : 0];
 }
-// </FS:Trish>
 
-// <FS:Trish> Bumped whenever a light joins mLights, so a throttled calcNearbyLights rescans at once
+// Bumped whenever a light joins mLights, so a throttled calcNearbyLights rescans at once
 U32 sLightSetSerial = 0;
-bool sFSShadowCameraMoving = false; // <FS:Trish/> FSRenderShadowReduceWhileMoving, see fs_update_shadow_camera_motion
-bool sFSShadowCameraWalking = false; // <FS:Trish/> FSRenderMovingShadowReduce, see fs_update_shadow_camera_motion
-// <FS:Trish> FSRenderMovingShadowHold and FSRenderMovingShadowCache: per sun cascade, as last rendered for the main view
+bool sFSShadowCameraMoving = false; // FSRenderShadowReduceWhileMoving, see fs_update_shadow_camera_motion
+bool sFSShadowCameraWalking = false; // FSRenderMovingShadowReduce, see fs_update_shadow_camera_motion
+// FSRenderMovingShadowHold and FSRenderMovingShadowCache: per sun cascade, as last rendered for the main view
 bool sFSCascadeHasProj[4] = {};      // the map was drawn with mShadowProjection/mShadowModelview (it had receivers)
 F32 sFSCascadeMinCaster[4] = {};     // casters smaller than this were left out of it
-// </FS:Trish>
 
-// <FS:Trish> Whether the camera turns or travels fast, and for a quarter second after it settles. Worked out
+// Whether the camera turns or travels fast, and for a quarter second after it settles. Worked out
 // once a frame by updateGeom (before the frame renders); the moving shadow option and the group rebuild
 // throttle use it.
 bool sFSCameraMovingFast = false;
@@ -196,23 +193,21 @@ void fs_update_camera_motion()
     FSMoving::updateTier(speed, turn_rate, sFSCameraMovingFast, dt);
     FSMoving::catchUpLOD();
 }
-// </FS:Trish>
-// </FS:Trish>
 
 // ---- LLPipeline::cleanup ----
 void fs_pipeline_cleanup()
 {
-    gFSPointLightBatch.release(); // <FS:Trish/>
-    gFSClusteredLights.release(); // <FS:Trish/>
-    gFSPointLightShadows.release(); // <FS:Trish/>
-    gFSSpotLightBatch.release(); // <FS:Trish/>
-    FSAvatarOcclusion::release(); // <FS:Trish/>
+    gFSPointLightBatch.release();
+    gFSClusteredLights.release();
+    gFSPointLightShadows.release();
+    gFSSpotLightBatch.release();
+    FSAvatarOcclusion::release();
 }
 
 // ---- LLPipeline::destroyGL ----
 void fs_destroy_gl()
 {
-    // <FS:Trish> Their queries, here rather than in releaseGLBuffers, which every shader rebuild runs (it reset dynamic
+    // Their queries, here rather than in releaseGLBuffers, which every shader rebuild runs (it reset dynamic
     // resolution's averages each time)
     FSDynamicResolution::releaseGL();
     FSGPUWorkDiag::releaseGL();
@@ -222,10 +217,9 @@ void fs_destroy_gl()
     gFSPointLightBatch.release();
     gFSSpotLightBatch.release();
     gFSClusteredLights.release();
-    // </FS:Trish>
 }
 
-// <FS:Trish> RenderResolutionMultiplier above 1 supersamples: the scene renders larger and the
+// RenderResolutionMultiplier above 1 supersamples: the scene renders larger and the
 // final present's bilinear fetch filters it down (an exact 2x2 box at 2.0). Capped at 2 and at
 // the largest texture the GPU can allocate. Returns 1 when no scaling applies.
 F32 fs_resolution_multiplier(U32 resX, U32 resY)
@@ -243,21 +237,19 @@ F32 fs_resolution_multiplier(U32 resX, U32 resY)
     }
     return mult;
 }
-// </FS:Trish>
 
 // ---- LLPipeline::doAllocateScreenBuffer ----
-// <FS:Trish> FSVRAMSupersampleGuard: the supersampling cap for this allocation, and the targets' cost per pixel
+// FSVRAMSupersampleGuard: the supersampling cap for this allocation, and the targets' cost per pixel
 FSAfterScreenAllocation::~FSAfterScreenAllocation()
 {
     const F32 mult = LLPipeline::RenderResolutionDivisor > 1 ? 1.f : fs_resolution_multiplier(mResX, mResY);
     FSVRAMPaging::afterScreenAllocation(gPipeline.mRT->screen.getWidth(), gPipeline.mRT->screen.getHeight(), llmax(mult, 1.f));
 }
-// </FS:Trish>
 
 // ---- LLPipeline::allocateScreenBufferInternal ----
 bool LLPipeline::fsAllocateLightMap(U32 resX, U32 resY, S32 shadow_detail, bool ssao)
 {
-    // <FS:Trish> Separate 8 bit light map, only written when the sun/SSAO pass runs
+    // Separate 8 bit light map, only written when the sun/SSAO pass runs
     if (shadow_detail > 0 || ssao)
     {
         if (!mRT->lightMap.allocate(resX, resY, GL_RGBA)) return false;
@@ -266,25 +258,22 @@ bool LLPipeline::fsAllocateLightMap(U32 resX, U32 resY, S32 shadow_detail, bool 
     {
         mRT->lightMap.release();
     }
-    // </FS:Trish>
     return true;
 }
 
 void LLPipeline::fsAllocateShadowBufferFullRes(U32 full_res_x, U32 full_res_y)
 {
-    // <FS:Trish> Dynamic resolution; FSVRAMSupersampleGuard: the main view's shadow maps don't scale with the window
+    // Dynamic resolution; FSVRAMSupersampleGuard: the main view's shadow maps don't scale with the window
     const U32 fs_shadow_before = LLRenderTarget::sBytesAllocated;
     allocateShadowBuffer(full_res_x, full_res_y);
     if (mRT == &mMainRT && !gCubeSnapshot)
     {
         FSVRAMPaging::excludeFromScreen(LLRenderTarget::sBytesAllocated - fs_shadow_before);
     }
-    // </FS:Trish>
 }
 
 bool LLPipeline::fsAllocateRlvSphereDepth(U32 resX, U32 resY)
 {
-    // <FS:Trish>
     static LLCachedControl<bool> rlv_sphere_opaque_depth(gSavedSettings, "RLVaDebugSphereUseOpaqueDepth", false);
     if (rlv_sphere_opaque_depth())
     {
@@ -297,29 +286,26 @@ bool LLPipeline::fsAllocateRlvSphereDepth(U32 resX, U32 resY)
     {
         mRlvSphereDepth.release();
     }
-    // </FS:Trish>
     return true;
 }
 
 void LLPipeline::fsAllocateSceneMap(U32 resX, U32 resY, GLuint screenFormat)
 {
-    // <FS:Trish> Cleared once allocated: the frame after a reallocation (a snapshot makes two)
+    // Cleared once allocated: the frame after a reallocation (a snapshot makes two)
     // reads it for SSR before its end of frame copy fills it, and new memory isn't zeroed on
     // AMD. Half float garbage there (NaN, infinity) went into the reflections of alpha
     // surfaces, which then reflected it back out of the next frame's copy indefinitely.
-    // <FS:Trish> GCP: with a depth mip chain for the Hi-Z pyramid
+    // GCP: with a depth mip chain for the Hi-Z pyramid
     //if (mSceneMap.allocate(resX, resY, screenFormat, true))
     if (mSceneMap.allocate(resX, resY, screenFormat, true, LLTexUnit::TT_TEXTURE, LLTexUnit::TMG_AUTO))
-    // </FS:Trish>
     {
         mSceneMap.bindTarget();
         glClearColor(0.f, 0.f, 0.f, 0.f);
         mSceneMap.clear();
         mSceneMap.flush();
     }
-    // </FS:Trish>
 
-    // <FS:Trish> GCP: the SSR buffer, at RenderScreenSpaceReflectionsResolutionMultiplier
+    // GCP: the SSR buffer, at RenderScreenSpaceReflectionsResolutionMultiplier
     // times the screen, with a mip chain the filter blurs for rough surfaces
     static LLCachedControl<F32> ssrScale(gSavedSettings, "RenderScreenSpaceReflectionsResolutionMultiplier", 1.0f);
     F32 scale = llclamp((F32)ssrScale, 0.25f, 1.0f);
@@ -347,23 +333,21 @@ void LLPipeline::fsAllocateSceneMap(U32 resX, U32 resY, GLuint screenFormat)
     {
         mRT->deferredScreen.shareDepthBuffer(mSSRBuffer);
     }
-    // </FS:Trish>
 }
 
 // ---- LLPipeline::allocateShadowBuffer ----
 void fs_cap_spot_shadow_width(U32& width)
 {
-    // <FS:Trish> Spot shadow maps are square at screen width, 3840x3840 each at 4K. Cap them.
+    // Spot shadow maps are square at screen width, 3840x3840 each at 4K. Cap them.
     static LLCachedControl<U32> spot_max_res(gSavedSettings, "RenderSpotShadowMaxResolution", 2048);
     if (spot_max_res > 0)
     {
         width = llmin(width, (U32)spot_max_res);
     }
-    // </FS:Trish>
 }
 
 // ---- LLPipeline::releaseGLBuffers ----
-// <FS:Trish> Dust motes: one point per grid cell around the camera (renderDustMotes)
+// Dust motes: one point per grid cell around the camera (renderDustMotes)
 LLPointer<LLVertexBuffer> sFSDustPoints;
 S32 sFSDustPointsRadius = -1;
 
@@ -372,74 +356,68 @@ void fs_release_dust_points()
     sFSDustPoints = nullptr;
     sFSDustPointsRadius = -1;
 }
-// </FS:Trish>
 
 void fs_release_gl_resources()
 {
-    LLDrawPoolWater::fsReleaseFoamDepth(); // <FS:Trish/> shoreline foam depth
-    FSWaterRipples::release(); // <FS:Trish/> interactive ripples
-    FSShoreSwells::release(); // <FS:Trish/> shore swells' field
-    fs_release_dust_points(); // <FS:Trish/> dust motes
-    fs_release_ui_buffer(); // <FS:Trish/> FSRenderUICap
-    FSGPUTimers::releaseGL(); // <FS:Trish/> FSRenderGPUTimings: query names die with the context
-    gFSPointLightShadows.release(); // <FS:Trish/> FSRenderLocalLightShadows, allocated again when next drawn
+    LLDrawPoolWater::fsReleaseFoamDepth(); // shoreline foam depth
+    FSWaterRipples::release(); // interactive ripples
+    FSShoreSwells::release(); // shore swells' field
+    fs_release_dust_points(); // dust motes
+    fs_release_ui_buffer(); // FSRenderUICap
+    FSGPUTimers::releaseGL(); // FSRenderGPUTimings: query names die with the context
+    gFSPointLightShadows.release(); // FSRenderLocalLightShadows, allocated again when next drawn
 }
 
 void fs_release_gl_modules()
 {
-    FSVRS::releaseGL(); // <FS:Trish/> Variable rate shading
-    FSVBOIT::releaseGL(); // <FS:Trish/> FSRenderAlphaVBOIT
-    FSWaterPPR::releaseGL(); // <FS:Trish/> FSRenderWaterPPR
-    FSVolumetricFog::releaseGL(); // <FS:Trish/> FSRenderVolumetricFog
-    FSAerialPerspective::releaseGL(); // <FS:Trish/> FSRenderAerialPerspectiveLUT
-    FSSPD::releaseGL(); // <FS:Trish/> FSPerfSinglePassDownsample
-    FSTiledSoften::releaseGL(); // <FS:Trish/> FSPerfTiledSoftenLight
-    FSFogInterior::releaseGL(); // <FS:Trish/> FSRenderProbeInteriorMask
+    FSVRS::releaseGL(); // Variable rate shading
+    FSVBOIT::releaseGL(); // FSRenderAlphaVBOIT
+    FSWaterPPR::releaseGL(); // FSRenderWaterPPR
+    FSVolumetricFog::releaseGL(); // FSRenderVolumetricFog
+    FSAerialPerspective::releaseGL(); // FSRenderAerialPerspectiveLUT
+    FSSPD::releaseGL(); // FSPerfSinglePassDownsample
+    FSTiledSoften::releaseGL(); // FSPerfTiledSoftenLight
+    FSFogInterior::releaseGL(); // FSRenderProbeInteriorMask
 }
 
 void LLPipeline::fsReleaseGLStages()
 {
-    mFSSSRStage.release(); // <FS:Trish/>
-    FSShadowDepthFit::release(); // <FS:Trish/>
-    FSScreenSpaceShadows::release(); // <FS:Trish/> FSRenderScreenSpaceShadows
-    FSShadowScreenFilter::release(); // <FS:Trish/>
-    FSTAA::release(); // <FS:Trish/> FSRenderTAA
-    FSPhotoShadows::release(); // <FS:Trish/> FSRenderPhotoShadows
-    FSRenderLifecycle::releaseGL(); // <FS:Trish/> render-architecture: registered modules
+    mFSSSRStage.release();
+    FSShadowDepthFit::release();
+    FSScreenSpaceShadows::release(); // FSRenderScreenSpaceShadows
+    FSShadowScreenFilter::release();
+    FSTAA::release(); // FSRenderTAA
+    FSPhotoShadows::release(); // FSRenderPhotoShadows
+    FSRenderLifecycle::releaseGL(); // render-architecture: registered modules
 }
 
 // ---- LLPipeline::releaseScreenBuffers ----
 void LLPipeline::fsReleaseScreenBuffers()
 {
-    mRT->lightMap.release(); // <FS:Trish/>
-    mMainRT.fsGTAOHalf.release(); // <FS:Trish/> Half-resolution GTAO
-    // <FS:Trish> GCP: SSR buffer
+    mRT->lightMap.release();
+    mMainRT.fsGTAOHalf.release(); // Half-resolution GTAO
+    // GCP: SSR buffer
     mSSRBuffer.release();
     mSSRMipTemp.clear();
-    // </FS:Trish>
-    // <FS:Trish> Bent normals and indirect light
+    // Bent normals and indirect light
     mMainRT.fsIndirectHalf.release();
     mFSIndirectHistory[0].release();
     mFSIndirectHistory[1].release();
     mFSIndirectHistoryFrame = 0;
-    // </FS:Trish>
-    // <FS:Trish>
     mRlvSphereDepth.release();
-    // </FS:Trish>
-    mFSTagDepth.release(); // <FS:Trish/>
-    FSTagDepth::release(); // <FS:Trish/> FSNameTagIgnoreAlpha: the opaque cores of alpha
-    FSLowResParticles::releaseTargets(); // <FS:Trish/> FSRenderLowResParticles
+    mFSTagDepth.release();
+    FSTagDepth::release(); // FSNameTagIgnoreAlpha: the opaque cores of alpha
+    FSLowResParticles::releaseTargets(); // FSRenderLowResParticles
 }
 
 // ---- LLPipeline::releaseSpotShadowTargets ----
 void LLPipeline::fsReleaseSpotShadowState()
 {
-    fsReleaseSpotColoredTargets(); // <FS:Trish/> they shared these depth buffers
-    // <FS:Trish> the projector throttle must not reuse a released map
+    fsReleaseSpotColoredTargets(); // they shared these depth buffers
+    // the projector throttle must not reuse a released map
     for (SpotShadowState& state : mSpotShadowState)
     {
         state.mValid = false;
     }
     fsSpotCacheForgetAll();
-    // </FS:Trish>
 }

@@ -43,7 +43,7 @@
 
 extern F32SecondsImplicit gFrameTimeSeconds;
 
-// <FS:Trish> Guard probe sampling against NaN and index overflow
+// Guard probe sampling against NaN and index overflow
 void LLReflectionMap::syncToViewerObject()
 {
     if (!mViewerObject || mViewerObject->isDead())
@@ -226,4 +226,3 @@ void LLReflectionMap::fsDiscardStaleOcclusion()
         mDiscardOcclusionResult = true;
     }
 }
-// </FS:Trish>

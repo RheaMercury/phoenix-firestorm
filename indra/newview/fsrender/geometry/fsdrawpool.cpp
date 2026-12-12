@@ -52,7 +52,7 @@
 
 extern bool gCubeSnapshot; // FSRenderFadeLOD
 
-// <FS:Trish> Skin SSS (FSRenderSkinSSS): which rigged batches don't mark their pixels as avatar skin. An
+// Skin SSS (FSRenderSkinSSS): which rigged batches don't mark their pixels as avatar skin. An
 // animesh (attached ears, tails, wings) never does; with FSRenderSkinBakesOnly only faces showing one of
 // the avatar's bakes (Bakes on Mesh) do, so mesh clothing, hair and jewellery stay out whatever their colour.
 // static
@@ -105,9 +105,8 @@ void LLRenderPass::fsApplySkinExclude(const LLDrawInfo& params)
     static LLStaticHashedString s_skin_exclude("fs_skin_exclude");
     shader->uniform1f(s_skin_exclude, exclude);
 }
-// </FS:Trish>
 
-// <FS:Trish> Fade-in (FSRenderFadeIn): an object's batches carry the time its faces were first
+// Fade-in (FSRenderFadeIn): an object's batches carry the time its faces were first
 // batched for as long as it fades in (LLVolumeGeometryManager::registerFace); the world programs
 // dissolve it into view with a screen-door pattern (fsFadeInF.glsl) as this falls from 1 to 0
 // static
@@ -169,9 +168,8 @@ void LLRenderPass::fsApplyFadeIn(const LLDrawInfo& params)
     last_frame = frame;
     shader->uniform1f(LLShaderMgr::FS_FADE_HIDE, hidden);
 }
-// </FS:Trish>
 
-// <FS:Trish> Whether the bound program already has palette build `serial` (LLGLSLShader::mFSPaletteSerial);
+// Whether the bound program already has palette build `serial` (LLGLSLShader::mFSPaletteSerial);
 // records it as uploaded otherwise. Serials are unique per build and kept while the joints don't move.
 static inline bool fs_palette_uploaded(U32 serial)
 {
@@ -205,9 +203,8 @@ void fs_upload_palette(const LLVOAvatar::MatrixPaletteCache& mpc, U32 count, con
         LLGLSLShader::sCurBoundShaderPtr->uniform3fv(LLViewerShaderMgr::SKIN_ORIGIN, 1, mpc.mSkinOrigin.mV);
     }
 }
-// </FS:Trish>
 
-// <FS:Trish> Skip setting up avatar shadow passes disabled by RenderAvatarShadowDetail.
+// Skip setting up avatar shadow passes disabled by RenderAvatarShadowDetail.
 S32 fsAvatarShadowDetail()
 {
     static LLCachedControl<S32> detail(gSavedSettings, "RenderAvatarShadowDetail", 2);
@@ -220,9 +217,8 @@ S32 fsAvatarShadowPass(S32 pass)
     return fsAvatarShadowDetail() == 1 && pass == LLDrawPoolAvatar::SHADOW_PASS_AVATAR_ALPHA_BLEND
         ? LLDrawPoolAvatar::SHADOW_PASS_AVATAR_ALPHA_MASK : pass;
 }
-// </FS:Trish>
 
-// <FS:Trish> FSRenderImpostorDepth: the impostor's depth buffer, on a unit past the program's own
+// FSRenderImpostorDepth: the impostor's depth buffer, on a unit past the program's own
 // (LLDrawPoolAvatar::renderAvatars)
 // static
 void LLDrawPoolAvatar::fsRenderImpostor(LLVOAvatar* avatarp)
@@ -261,9 +257,8 @@ void LLDrawPoolAvatar::fsRenderImpostor(LLVOAvatar* avatarp)
         FSMotionVectors::noteImpostorDraw(avatarp, fs_depth_unit >= 0);
     }
 }
-// </FS:Trish>
 
-// <FS:Trish> FSRenderFadeLOD: an avatar the rank cut just turned from impostor to fully drawn
+// FSRenderFadeLOD: an avatar the rank cut just turned from impostor to fully drawn
 // keeps its impostor for a moment, dissolving away over it (impostorF.glsl), instead of the
 // sprite vanishing in one frame. The main view's G-buffer pass only.
 // static
@@ -293,9 +288,8 @@ void LLDrawPoolAvatar::fsRenderImpostorFadeOut(LLVOAvatar* avatarp, bool imposto
         }
     }
 }
-// </FS:Trish>
 
-// <FS:Trish> LLDrawPoolGlow::renderPostDeferred: Glow writes alpha only, and a reflection probe's cube maps have no alpha (R11G11B10 or RGB8):
+// LLDrawPoolGlow::renderPostDeferred: Glow writes alpha only, and a reflection probe's cube maps have no alpha (R11G11B10 or RGB8):
 // in a probe face this drew every glowing batch for nothing
 // (true: renderPostDeferred returns)
 bool fsSkipGlowInCubeSnapshot()
@@ -324,4 +318,3 @@ void FSBumpBinds::bind(LLDrawInfo& params, S32 bump_channel)
         LLDrawPoolBump::bindBumpMap(params, bump_channel);
     }
 }
-// </FS:Trish>

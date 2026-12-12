@@ -38,7 +38,7 @@
 // Groups are in their original order, comments as they were.
 
 public:
-    // <FS:Trish> FSPerfGPUDrivenLegacy: this texture's bindless handle in the pass being built (valid while
+    // FSPerfGPUDrivenLegacy: this texture's bindless handle in the pass being built (valid while
     // mFSGDDPass is that pass's number), so a texture in many batches is looked up once per pass
     mutable U32 mFSGDDPass = 0;
     mutable U64 mFSGDDHandle = 0;
@@ -51,20 +51,18 @@ public:
     mutable U64 mFSGDDCacheHandle = 0;
     // FSTextureReleaseFaceless: sCurrentTime since it has been on no face, -1 while on one
     F32 mFSFacelessSince = -1.f;
-    // </FS:Trish>
 
 protected:
-    // <FS:Trish> Scene demand with a 2 s peak hold (LLViewerFetchedTexture::updateSceneTextureStats)
+    // Scene demand with a 2 s peak hold (LLViewerFetchedTexture::updateSceneTextureStats)
     // Explicit demand (UI, projectors, etc.) is separate from measured faces.
     mutable F32 mAdditionalVirtualSize = 0.f;
     mutable F32 mAdditionalStatsTime = 0.f;
     F32 mSceneVirtualSize = 0.f;
     F32 mSceneStatsTime = 0.f;
     bool mHadSceneFaces = false;
-    // </FS:Trish>
 
 public:
-    // <FS:Trish> A texture a whole level or more finer than wanted is shrunk at once, as the Second
+    // A texture a whole level or more finer than wanted is shrunk at once, as the Second
     // Life viewer does (so memory tracks the scene and the bias has less to do), keeping one drawn in
     // the last few seconds only while the bias is under 2. One finer than wanted is shrunk only under
     // real memory pressure: a bias just above 1 used to downscale every texture that left the screen,
@@ -81,9 +79,8 @@ public:
     // While the GPU pages: a texture shrunk for memory doesn't sharpen again for a while
     // (LLViewerFetchedTexture::updateFetch), or it was shrunk and loaded back over and over
     static bool sFSHoldSharpening;
-    // </FS:Trish>
-    static S32 sSnapshotDiscardBoost; // <FS:Trish/> Discard levels sharper than the screen needs, while a larger snapshot waits for textures
-    // <FS:Trish> The other inputs of that calculation, kept for the pipeline diagnostics log
+    static S32 sSnapshotDiscardBoost; // Discard levels sharper than the screen needs, while a larger snapshot waits for textures
+    // The other inputs of that calculation, kept for the pipeline diagnostics log
     static F32 sVRAMUsedMegabytes;
     static F32 sVRAMTargetMegabytes;
     static bool sSystemMemoryLow;
@@ -107,11 +104,10 @@ public:
     // and the seconds left of the bias hold after an overshoot (FSTextureBiasHoldSeconds), 0 when none
     static F32 sFSInflowScale;
     static F32 sFSBiasHoldSecondsLeft;
-    // </FS:Trish>
-    static LLPointer<LLViewerTexture> sNeutralORMImagep; // <FS:Trish/> LL #5701: PBR packed occlusion 1, roughness 1, metallic 0, for a metallic-roughness map still loading
+    static LLPointer<LLViewerTexture> sNeutralORMImagep; // LL #5701: PBR packed occlusion 1, roughness 1, metallic 0, for a metallic-roughness map still loading
 
 private:
-    // <FS:Trish> render-architecture: steps of updateClass, init, addTextureStats, resetTextureStats and addFace,
+    // render-architecture: steps of updateClass, init, addTextureStats, resetTextureStats and addFace,
     // moved out of llviewertexture.cpp (fsrender/textures/fsviewertexture.cpp; fsNoteTextureRole in fstexturecompress.cpp)
     static void fsUpdateLiveVRAM(F32& used, F32& target, bool max_vram_budget_enabled); // FSTextureUseLiveVRAM: used and target from the GPU's own figures
     static void fsReleaseOffscreenOnPagingStart(); // FSTextureVRAMPagingFloorMB
@@ -125,4 +121,3 @@ private:
     void fsAddExplicitTextureStats(F32 virtual_size) const;
     void fsResetSceneStats();
     void fsNoteTextureRole(U32 ch); // FSRenderTextureCompress
-    // </FS:Trish>

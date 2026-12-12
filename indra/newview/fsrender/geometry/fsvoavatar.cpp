@@ -65,7 +65,7 @@
 #include "pipeline.h"
 #include "fsrender/geometry/fslodfade.h"
 
-// <FS:Trish> The render time query of an avatar that was profiled (performance floater, avatar
+// The render time query of an avatar that was profiled (performance floater, avatar
 // auto-tune) was never deleted: one leaked query object per avatar that ever left the scene
 void LLVOAvatar::fsDeleteGPUTimerQuery()
 {
@@ -76,9 +76,8 @@ void LLVOAvatar::fsDeleteGPUTimerQuery()
         mGPUProfilePending = false;
     }
 }
-// </FS:Trish>
 
-// <FS:Trish> Object updates no longer force a re-rank, so re-rank the remaining avatars here
+// Object updates no longer force a re-rank, so re-rank the remaining avatars here
 void LLVOAvatar::fsReRankAfterMarkDead()
 {
     static LLCachedControl<bool> perf_rank_hysteresis(gSavedSettings, "FSPerfAvatarRankHysteresis", false);
@@ -87,9 +86,8 @@ void LLVOAvatar::fsReRankAfterMarkDead()
         setCullNeedsUpdate();
     }
 }
-// </FS:Trish>
 
-// <FS:Trish> getRenderPosition() of an avatar parented at the object level
+// getRenderPosition() of an avatar parented at the object level
 LLVector3 LLVOAvatar::fsParentedRenderPosition() const
 {
     LLDrawable* parentp = mDrawable->getParent();
@@ -100,9 +98,8 @@ LLVector3 LLVOAvatar::fsParentedRenderPosition() const
     }
     return getPosition() * parentp->getRenderMatrix();
 }
-// </FS:Trish>
 
-// <FS:Trish> An impostor's skeleton (the pelvis below) moves only on its throttled updates, while its render
+// An impostor's skeleton (the pelvis below) moves only on its throttled updates, while its render
 // position follows a vehicle it sits on every frame: following the pelvis left the extents, and so the card
 // drawn at their centre, behind until the next update. Between updates they follow the render position.
 // Called by updateSpatialExtents() for an impostor between its updates.
@@ -115,12 +112,11 @@ void LLVOAvatar::fsExtentsFollowRenderPos()
     mFSExtentRenderPos = render_pos;
     mLastAnimBasePos = mPelvisp->getWorldPosition();
 }
-// </FS:Trish>
 
 //------------------------------------------------------------------------
 // idleUpdate()
 //------------------------------------------------------------------------
-// <FS:Trish> FSPerfProfileLogInterval: where "FS Objects Idle Avatars" goes (nested, so each shows its own time)
+// FSPerfProfileLogInterval: where "FS Objects Idle Avatars" goes (nested, so each shows its own time)
 LLTrace::BlockTimerStatHandle FTM_FS_AV_OBJECT_IDLE("FS Avatar Object Idle");
 LLTrace::BlockTimerStatHandle FTM_FS_AV_CHARACTER("FS Avatar Character");
 static LLTrace::BlockTimerStatHandle FTM_FS_AV_MISC("FS Avatar Misc");
@@ -128,9 +124,8 @@ static LLTrace::BlockTimerStatHandle FTM_FS_AV_EFFECTS("FS Avatar Effects");
 static LLTrace::BlockTimerStatHandle FTM_FS_AV_NAME_TAG("FS Avatar Name Tag");
 LLTrace::BlockTimerStatHandle FTM_FS_AV_COMPLEXITY("FS Avatar Complexity");
 LLTrace::BlockTimerStatHandle FTM_FS_AV_PREAMBLE("FS Avatar Pixel Area and Textures");
-// </FS:Trish>
 
-// <FS:Trish> FSRenderKeepSelfLoaded: your own avatar gets the detailed update (attachment moves, lip sync,
+// FSRenderKeepSelfLoaded: your own avatar gets the detailed update (attachment moves, lip sync,
 // wind) out of view too, so nothing has to catch up the frame it comes back into view. updateCharacter
 // already poses it in full when out of view.
 void LLVOAvatar::fsKeepSelfDetailedUpdate(bool& detailed_update)
@@ -143,9 +138,8 @@ void LLVOAvatar::fsKeepSelfDetailedUpdate(bool& detailed_update)
         }
     }
 }
-// </FS:Trish>
 
-// <FS:Trish> Only needed by the voice dots and an existing name tag. idleUpdateNameTag()
+// Only needed by the voice dots and an existing name tag. idleUpdateNameTag()
 // computes it itself if it is about to create a tag.
 void LLVOAvatar::fsCalcNameTagPosition(bool voice_enabled, LLVector3& hud_name_pos)
 {
@@ -158,9 +152,8 @@ void LLVOAvatar::fsCalcNameTagPosition(bool voice_enabled, LLVector3& hud_name_p
         mNameTagPosSkipped = true;
     }
 }
-// </FS:Trish>
 
-// <FS:Trish> FSPerfProfileLogInterval: idleUpdate()'s updates, timed in parts
+// FSPerfProfileLogInterval: idleUpdate()'s updates, timed in parts
 void LLVOAvatar::fsIdleUpdateTimedParts(bool detailed_update, bool voice_enabled, const LLVector3& hud_name_pos)
 {
     {
@@ -184,9 +177,8 @@ void LLVOAvatar::fsIdleUpdateTimedParts(bool detailed_update, bool voice_enabled
         idleUpdateNameTag(hud_name_pos);
     }
 }
-// </FS:Trish>
 
-// <FS:Trish> True if override_bbox() would leave the drawable exactly as it is: same extents, same
+// True if override_bbox() would leave the drawable exactly as it is: same extents, same
 // position group, same bin radius and already in the right partition.
 bool override_bbox_unchanged(LLDrawable* drawable, const LLVector4a* extents)
 {
@@ -210,9 +202,8 @@ bool override_bbox_unchanged(LLDrawable* drawable, const LLVector4a* extents)
     drawable->updateBinRadius();
     return drawable->getBinRadius() == old_radius;
 }
-// </FS:Trish>
 
-// <FS:Trish> FSPerfParallelAvatarUpdate
+// FSPerfParallelAvatarUpdate
 // Called by idleUpdateMisc() before it moves the attachments. True when the pose of this avatar
 // is still queued, FSParallelAvatar::endIdle() then calls fsMoveDeferredAttachments().
 bool LLVOAvatar::fsDeferAttachmentMoves(bool& visible)
@@ -247,9 +238,8 @@ void LLVOAvatar::fsMoveDeferredAttachments()
     idleUpdateMisc(true);
     mFSAttachMovesOnly = false;
 }
-// </FS:Trish>
 
-// <FS:Trish> FSRenderKeepSelfLoaded: your own small attachments follow the joints out of view too, so their
+// FSRenderKeepSelfLoaded: your own small attachments follow the joints out of view too, so their
 // place in the octree is current and they aren't culled at a stale place when you come back into view
 void LLVOAvatar::fsKeepSelfAttachmentsVisible(bool& visible)
 {
@@ -261,9 +251,8 @@ void LLVOAvatar::fsKeepSelfAttachmentsVisible(bool& visible)
         }
     }
 }
-// </FS:Trish>
 
-// <FS:Trish> Status, colors (contact sets, mute, radar, marks), distance and complexity were evaluated
+// Status, colors (contact sets, mute, radar, marks), distance and complexity were evaluated
 // for every tag every frame. Plain name tags re-check them a few times a second, chat bubbles still
 // rebuild every frame and clearNameTag() (mNameIsSet) forces an immediate rebuild.
 // True: idleUpdateNameTagText() keeps the tag as it is this frame.
@@ -278,9 +267,8 @@ bool LLVOAvatar::fsNameTagStateThrottled(bool new_name)
     mNameTagStateTimer.reset();
     return false;
 }
-// </FS:Trish>
 
-// <FS:Trish> Pill style name tags (LLHUDNameTag::setFSPill): whose profile picture, and the ring that
+// Pill style name tags (LLHUDNameTag::setFSPill): whose profile picture, and the ring that
 // tells the chat range: green within whisper range, yellow within chat range, red within shout range
 void LLVOAvatar::fsUpdateNameTagPill(F32 chat_range_whisper_squared, F32 chat_range_say_squared, F32 chat_range_shout_squared)
 {
@@ -300,9 +288,8 @@ void LLVOAvatar::fsUpdateNameTagPill(F32 chat_range_whisper_squared, F32 chat_ra
         mNameText->setFSPill(getID(), has_ring, ring_color);
     }
 }
-// </FS:Trish>
 
-// <FS:Trish> Avatars outside the camera view ran a full character update (root, head, ~200 joint
+// Avatars outside the camera view ran a full character update (root, head, ~200 joint
 // matrices) every frame. Their animations still advance through the hidden update in between.
 // Visibility only covers the main camera, so keep it short with sun shadows on.
 // Kept out of mUpdatePeriod: isImpostor() treats mUpdatePeriod > 1 as impostored, which made every
@@ -330,9 +317,8 @@ void LLVOAvatar::fsComputeHiddenUpdatePeriod()
         mHiddenUpdatePeriod = period;
     }
 }
-// </FS:Trish>
 
-// <FS:Trish> Each refresh is a full render of the avatar. An impostor whose pose hasn't moved since it was drawn
+// Each refresh is a full render of the avatar. An impostor whose pose hasn't moved since it was drawn
 // looks the same, so it is only checked every 4 seconds and redrawn when the pose moved, or after 16 seconds
 // (lighting, the sky). Moving, turning, distance and appearance changes redraw it through their own reasons.
 // Called by computeNeedsUpdate() for its 4 second refresh.
@@ -353,9 +339,8 @@ void LLVOAvatar::fsSkipUnchangedImpostorRefresh(bool& needs_update_by_max_time, 
         }
     }
 }
-// </FS:Trish>
 
-// <FS:Trish> FSPerfAnimationLOD (fsanimationlod.cpp): the rest of updateCharacter() on a frame whose pose
+// FSPerfAnimationLOD (fsanimationlod.cpp): the rest of updateCharacter() on a frame whose pose
 // evaluation is skipped
 void LLVOAvatar::fsAnimLODSkippedFrame()
 {
@@ -381,9 +366,8 @@ void LLVOAvatar::fsAnimLODSkippedFrame()
         mFSAnimLODStill = true;
     }
 }
-// </FS:Trish>
 
-// <FS:Trish> FSRenderMotionVectorsObjects: renderImpostor()'s card, for the motion pass (fsmotionobjects.cpp)
+// FSRenderMotionVectorsObjects: renderImpostor()'s card, for the motion pass (fsmotionobjects.cpp)
 void LLVOAvatar::fsImpostorCard(LLVector3& centre, LLVector3& left, LLVector3& up) const
 {
     centre = getRenderPosition() + mImpostorOffset;
@@ -394,9 +378,8 @@ void LLVOAvatar::fsImpostorCard(LLVector3& centre, LLVector3& left, LLVector3& u
     left *= mImpostorDim.mV[0];
     up *= mImpostorDim.mV[1];
 }
-// </FS:Trish>
 
-// <FS:Trish> FSExperimentalRepairAnimations
+// FSExperimentalRepairAnimations
 void LLVOAvatar::repairAnimations()
 {
     constexpr F32 REPAIR_CHECK_PERIOD = 2.f;
@@ -478,9 +461,8 @@ void LLVOAvatar::repairAnimations()
     }
     mAnimRepairAttempts.swap(attempts);
 }
-// </FS:Trish>
 
-// <FS:Trish> Start them in the order the sim started them (its sequence ids), not in the order of
+// Start them in the order the sim started them (its sequence ids), not in the order of
 // their UUIDs. Of two animations of the same priority on a joint, the one started last wins
 // (LLJointStateBlender), and the motion controller keeps that order however long each takes to
 // load (LLMotion::mStartSequence). Started by UUID, a sitting avatar whose AO stand was still
@@ -515,9 +497,8 @@ void LLVOAvatar::fsStartSignaledAnimations()
         }
     }
 }
-// </FS:Trish>
 
-// <FS:Trish> Follow-cam sources belonging to the current seat, retained for missing-parent recovery: sitOnObject()
+// Follow-cam sources belonging to the current seat, retained for missing-parent recovery: sitOnObject()
 // remembers them, getOffObject() deactivates them
 void LLVOAvatar::fsRememberSitFollowCamSources(LLViewerObject* sit_object)
 {
@@ -550,9 +531,8 @@ void LLVOAvatar::fsStopSitFollowCams()
         gAgentCamera.notifyFollowCamParamsCleared();
     }
 }
-// </FS:Trish>
 
-// <FS:Trish> Re-request sooner while the shape or a body bake is still missing, backing off
+// Re-request sooner while the shape or a body bake is still missing, backing off
 // to the usual timeout. Waiting on textures or attachments keeps the usual timeout.
 // updateRuthTimer() passes the usual timeout in timeout.
 void LLVOAvatar::fsCloudFastRetryTimeout(F32& timeout)
@@ -564,9 +544,8 @@ void LLVOAvatar::fsCloudFastRetryTimeout(F32& timeout)
         timeout = FAST_RETRY_SECONDS[mCloudRetryCount];
     }
 }
-// </FS:Trish>
 
-// <FS:Trish> Appearance messages are unreliable UDP and can arrive out of order during an
+// Appearance messages are unreliable UDP and can arrive out of order during an
 // outfit change. Drop one that is older than the last applied, but only when they arrive
 // close together, so a COF that really went backwards (recreated) can't lock out updates.
 // Equal versions are resends, e.g. replies to a re-request, and still apply.
@@ -586,9 +565,8 @@ bool LLVOAvatar::fsDropStaleAppearance(S32 appearance_version, S32 thisAppearanc
     }
     return false;
 }
-// </FS:Trish>
 
-// <FS:Trish> Palette builds happen on the pose workers too (FSPerfParallelSkinPalettes)
+// Palette builds happen on the pose workers too (FSPerfParallelSkinPalettes)
 U32 fs_next_palette_build_serial()
 {
     static std::atomic<U32> sSerial{ 0 };
@@ -679,9 +657,8 @@ void LLVOAvatar::fsPrebuildMatrixPalettes()
         entry.mFSPrebuilt = true;
     }
 }
-// </FS:Trish>
 
-// <FS:Trish> Every few hundred frames, drop the palettes of skins not used for a while (taken off, LOD
+// Every few hundred frames, drop the palettes of skins not used for a while (taken off, LOD
 // switched, out of view), so they don't keep their skins alive. Signed: prebuilt entries carry the next
 // frame. Main thread, before the lookup, so the entry returned below is never the one erased, and only
 // entries no draw used for hundreds of frames go.
@@ -704,9 +681,8 @@ void LLVOAvatar::fsSweepMatrixPaletteCache()
         }
     }
 }
-// </FS:Trish>
 
-// <FS:Trish> FSPerfParallelSkinPalettes: remember the skin for the pose workers, and take a palette
+// FSPerfParallelSkinPalettes: remember the skin for the pose workers, and take a palette
 // they built this frame once no joint in it moved since (the main thread may still move joints after
 // the workers: deferred visual params, the poser, attachments)
 // True: updateSkinInfoMatrixPalette() returns the entry as it is.
@@ -747,9 +723,8 @@ bool LLVOAvatar::fsTakePrebuiltPalette(MatrixPaletteCache& entry, const LLMeshSk
     }
     return false;
 }
-// </FS:Trish>
 
-// <FS:Trish> Rebuild only when a joint in the palette was recomputed since the last build
+// Rebuild only when a joint in the palette was recomputed since the last build
 // True: updateSkinInfoMatrixPalette() returns the entry as it is.
 bool LLVOAvatar::fsReuseUnchangedPalette(MatrixPaletteCache& entry, const LLMeshSkinInfo* skin, const bool use_local_origin, const bool reuse_palette)
 {
@@ -783,9 +758,8 @@ bool LLVOAvatar::fsReuseUnchangedPalette(MatrixPaletteCache& entry, const LLMesh
     }
     return false;
 }
-// </FS:Trish>
 
-// <FS:Trish> Remember which joint state this palette was built from (updateSkinInfoMatrixPalette())
+// Remember which joint state this palette was built from (updateSkinInfoMatrixPalette())
 void LLVOAvatar::fsRecordPaletteJointSerials(MatrixPaletteCache& entry, const LLMeshSkinInfo* skin, U32 count, const bool reuse_palette)
 {
     if (reuse_palette && skin->mJointNums.size() >= count && skin->mInvBindMatrix.size() >= count) // FSPerfAnimationLOD
@@ -798,9 +772,8 @@ void LLVOAvatar::fsRecordPaletteJointSerials(MatrixPaletteCache& entry, const LL
         }
     }
 }
-// </FS:Trish>
 
-// <FS:Trish> A joint's world matrix serial only changes when the matrix is recomputed, so a pose that holds still
+// A joint's world matrix serial only changes when the matrix is recomputed, so a pose that holds still
 // (a static sit or stand, an animation LOD skipped frame) keeps the same signature
 U64 LLVOAvatar::fsPoseSignature()
 {
@@ -814,9 +787,8 @@ U64 LLVOAvatar::fsPoseSignature()
     }
     return sig;
 }
-// </FS:Trish>
 
-// <FS:Trish> Per drawable frame caches for culling
+// Per drawable frame caches for culling
 bool LLVOAvatar::isImpostorThisFrame()
 {
     const S32 frame = LLDrawable::getCurrentFrame();
@@ -838,9 +810,8 @@ LLVOAvatar::AvatarOverallAppearance LLVOAvatar::getOverallAppearanceThisFrame() 
     }
     return mAppearanceCache;
 }
-// </FS:Trish>
 
-// <FS:Trish> The cut between fully drawn avatars and impostors with hysteresis. Ranks follow on-screen
+// The cut between fully drawn avatars and impostors with hysteresis. Ranks follow on-screen
 // size and are re-sorted at least once a second, so two avatars of about the same size at the cut
 // swapped places with every small camera move, and each turn to impostor drew its impostor again.
 // An avatar now has to pass the cut by one rank to become an impostor, and keeps its state for two
@@ -892,9 +863,8 @@ bool LLVOAvatar::fsShouldImpostorByRank(const F32 rank_factor)
     }
     return mFSRankImpostor;
 }
-// </FS:Trish>
 
-// <FS:Trish> FSRenderFadeLOD: the impostor dissolves away over the avatar now drawn in full, over
+// FSRenderFadeLOD: the impostor dissolves away over the avatar now drawn in full, over
 // FSRenderFadeInTime from the moment the rank cut changed (shouldImpostor). Never 0 while it lasts,
 // which the impostor shader reads as "no dissolve".
 F32 LLVOAvatar::fsImpostorFadeOut() const
@@ -913,9 +883,8 @@ F32 LLVOAvatar::fsImpostorFadeOut() const
     const F32 x = llmax(elapsed, 0.f) / duration;
     return llmax(1.f - x * x * (3.f - 2.f * x), 1.e-4f);
 }
-// </FS:Trish>
 
-// <FS:Trish> Impostor update budget. In a crowd, animated impostors are redrawn many times a second
+// Impostor update budget. In a crowd, animated impostors are redrawn many times a second
 // (their animated extents, the view angle and the distance all drift), and each redraw renders
 // the full avatar into its texture. The redraws motion asks for (reasons 2 to 5, and the
 // maximum age, 11) are limited to FSImpostorUpdateBudget a frame, no avatar more often than
@@ -1027,9 +996,8 @@ void LLVOAvatar::fsUpdateImpostors()
         }
     }
 }
-// </FS:Trish>
 
-// <FS:Trish> FSRenderKeepSelfLoaded
+// FSRenderKeepSelfLoaded
 //static
 bool LLVOAvatar::fsIsSelfPart(const LLViewerObject* objp)
 {
@@ -1051,4 +1019,3 @@ bool LLVOAvatar::fsIsSelfPart(const LLViewerObject* objp)
     const LLViewerObject* root = obj->getRootEdit();
     return !(root && root->isHUDAttachment());
 }
-// </FS:Trish>
