@@ -313,6 +313,7 @@
 #include "fsfloaternearbychat.h"
 #include "fsfloatersearch.h"
 #include "fsfriendslastseen.h" // <FS:Trish/> Friends' last seen
+#include "fshovermanager.h" // <FS:Trish/> Hover per outfit and while sitting
 #include "fsfloaterstreamtitle.h"
 #include "fsfloaterwearablefavorites.h"
 #include "fslslbridge.h"
@@ -2876,6 +2877,7 @@ bool idle_startup()
             do_startup_frame();
         }
         FSFriendsLastSeen::getInstance(); // <FS:Trish/> Friends' last seen: watches friends from the friends list on
+        FSHoverManager::getInstance(); // <FS:Trish/> Hover per outfit and while sitting
 
         FSGroupTitleRegionMgr::getInstance()->loadFromDisk(); // <FS:PP> Region-based group titles
 
