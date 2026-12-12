@@ -26,6 +26,7 @@
 #include "llviewerinventory.h"
 #include "llviewerobject.h"
 #include "llviewerobjectlist.h"
+#include "rlvactions.h"
 #include "llviewerregion.h"
 #include "llvoinventorylistener.h"
 #include "roles_constants.h"
@@ -876,6 +877,10 @@ void FSRegionLuaScripts::substitutionCoro()
         // Held across the waits below; a target removed during them is skipped
         //LLViewerObject* object = gObjectList.findObject(info.id);
         LLPointer<LLViewerObject> object = gObjectList.findObject(info.id);
+        if (object && RlvActions::isRlvEnabled() && !RlvActions::canEdit(object))
+        {
+            continue;   // RLVa @edit / @editobj
+        }
         auto target_gone = [this, &object]()
         {
             return !object || object->isDead() || !object->getRegion() || object->getRegion()->getRegionID() != mRegionID;

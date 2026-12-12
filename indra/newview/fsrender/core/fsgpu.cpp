@@ -397,13 +397,21 @@ void FSGPUTexture::release()
 {
     if (mName)
     {
+        // unbind() activates the unit it clears: the active unit is put back after
+        const U32 active = gGL.getCurrentTexUnitIndex();
+        bool unbound = false;
         for (U32 i = 0; i < LL_NUM_TEXTURE_LAYERS; ++i)
         {
             LLTexUnit* unit = gGL.getTexUnit(i);
             if (unit && unit->getCurrTexture() == mName)
             {
                 unit->unbind(unit->getCurrType());
+                unbound = true;
             }
+        }
+        if (unbound)
+        {
+            gGL.getTexUnit(active)->activate();
         }
         glDeleteTextures(1, &mName);
     }

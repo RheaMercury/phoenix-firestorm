@@ -63,19 +63,26 @@ void FSHoverManager::initSingleton()
         gSavedPerAccountSettings.setBOOL(HOVER_MIGRATED, true);
     }
 
-    gSavedPerAccountSettings.getControl(HOVER_IN_USE)->getSignal()->connect([this](LLControlVariable*, const LLSD& value, const LLSD&)
+    // The settings and the outfit observer outlive this singleton: the callbacks look it up instead of holding it
+    gSavedPerAccountSettings.getControl(HOVER_IN_USE)->getSignal()->connect([](LLControlVariable*, const LLSD& value, const LLSD&)
     {
-        onHoverChanged(value);
+        if (instanceExists())
+        {
+            instance().onHoverChanged(value);
+        }
     });
-    gSavedPerAccountSettings.getControl(HOVER_SIT_SEPARATE)->getSignal()->connect([this](LLControlVariable*, const LLSD&, const LLSD&)
+    gSavedPerAccountSettings.getControl(HOVER_SIT_SEPARATE)->getSignal()->connect([](LLControlVariable*, const LLSD&, const LLSD&)
     {
-        apply();
-        refreshFloater();
+        if (instanceExists())
+        {
+            instance().apply();
+            instance().refreshFloater();
+        }
     });
 
     LLOutfitObserver& outfits = LLOutfitObserver::instance();
-    outfits.addBOFReplacedCallback([this]() { mOutfitDirty = true; });
-    outfits.addBOFChangedCallback([this]() { mOutfitDirty = true; });
+    outfits.addBOFReplacedCallback([]() { if (instanceExists()) { instance().mOutfitDirty = true; } });
+    outfits.addBOFChangedCallback([]() { if (instanceExists()) { instance().mOutfitDirty = true; } });
 
     gIdleCallbacks.addFunction(onIdle, this);
 }
@@ -92,28 +99,43 @@ void FSHoverManager::onIdle(void* user_data)
     // The first time: the hover in use was saved at logout, maybe for another state (sitting, another outfit)
     bool changed = !self->mStarted;
     self->mStarted = true;
-    const bool sitting = gAgentAvatarp->isSitting();
-    if (sitting != self->mSitting)
-    {
-        self->mSitting = sitting;
-        changed = true;
-    }
-    if (self->mOutfitDirty && gInventory.isInventoryUsable())
-    {
-        self->mOutfitDirty = false;
-        const LLUUID outfit_id = LLAppearanceMgr::instance().getBaseOutfitUUID();
-        if (outfit_id != self->mOutfitID)
-        {
-            self->mOutfitID = outfit_id;
-            changed = true;
-        }
-    }
+    changed |= self->refreshState();
 
-    if (changed)
+    // A change made before the outfit was known is kept now, for the state it is worn in
+    if (self->mHasPendingHover && !self->mOutfitDirty)
+    {
+        self->mHasPendingHover = false;
+        self->storeHover(self->mPendingHover);
+        self->apply();
+        self->refreshFloater();
+    }
+    else if (changed)
     {
         self->apply();
         self->refreshFloater();
     }
+}
+
+bool FSHoverManager::refreshState()
+{
+    bool changed = false;
+    const bool sitting = isAgentAvatarValid() && gAgentAvatarp->isSitting();
+    if (sitting != mSitting)
+    {
+        mSitting = sitting;
+        changed = true;
+    }
+    if (mOutfitDirty && gInventory.isInventoryUsable())
+    {
+        mOutfitDirty = false;
+        const LLUUID outfit_id = LLAppearanceMgr::instance().getBaseOutfitUUID();
+        if (outfit_id != mOutfitID)
+        {
+            mOutfitID = outfit_id;
+            changed = true;
+        }
+    }
+    return changed;
 }
 
 FSHoverManager::ESlot FSHoverManager::currentSlot() const
@@ -161,8 +183,27 @@ void FSHoverManager::onHoverChanged(const LLSD& value)
     {
         return;
     }
-    // A change by the user (or RLVa): kept for the state it was made in
+    // A change by the user (or RLVa): kept for the state it was made in, which may be newer than the last idle's
+    // (sat down, or changed outfit, this frame)
     const F32 hover = (F32)value.asReal();
+    const bool state_changed = refreshState();
+    if (mOutfitDirty)
+    {
+        // the outfit isn't known yet (inventory still loading): kept once it is
+        mPendingHover = hover;
+        mHasPendingHover = true;
+        return;
+    }
+    mHasPendingHover = false;
+    storeHover(hover);
+    if (state_changed)
+    {
+        refreshFloater();
+    }
+}
+
+void FSHoverManager::storeHover(F32 hover)
+{
     switch (currentSlot())
     {
         case ESlot::SITTING:

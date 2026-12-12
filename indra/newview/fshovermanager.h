@@ -58,8 +58,10 @@ private:
 
     ESlot currentSlot() const;
     F32 slotValue(ESlot slot) const;
+    bool refreshState();            // sitting and the base outfit as they are now: true if either changed
     void apply();
     void onHoverChanged(const LLSD& value);
+    void storeHover(F32 hover);
     void onRememberForOutfit(bool remember);
     void refreshFloater();
 
@@ -68,6 +70,8 @@ private:
     bool mSitting = false;
     bool mStarted = false;          // the avatar has been seen: the hover for its state has been put in use
     bool mApplying = false;         // AvatarHoverOffsetZ is being set from a slot, not by the user
+    bool mHasPendingHover = false;  // a change made before the outfit was known, kept once it is
+    F32 mPendingHover = 0.f;
     LLHandle<LLFloater> mFloater;
 };
 

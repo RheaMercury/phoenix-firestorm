@@ -93,6 +93,7 @@ namespace
     U32 sCtxFlags = 0;
     bool sCtxFailed = false;        // don't try again every frame (until the shaders are loaded again); renders as without FSR
     U32 sInputFailures = 0;         // frames in a row whose inputs were missing: past a few, FSR turns off like sCtxFailed
+    U32 sInputFailW = 0, sInputFailH = 0; // the render size those frames had: a new size (a resize in progress) starts the count again
     U32 sTexUnitBase = 0;           // fsr3gl's 16 texture units
     bool sReset = true;             // the next dispatch starts without history
     LLRenderTarget* sOutput = nullptr;
@@ -446,7 +447,14 @@ namespace
             depth.getWidth() != rw || depth.getHeight() != rh)
         {
             // A frame or two can miss them (a resize); more, and the jitter would reach the screen without anything
-            // resolving it: off, as when the context fails, until the shaders load again
+            // resolving it: off, as when the context fails, until the shaders load again. Only while the size
+            // holds: dragging the window's edge changes it every frame, and the inputs follow a frame late
+            if (rw != sInputFailW || rh != sInputFailH)
+            {
+                sInputFailW = rw;
+                sInputFailH = rh;
+                sInputFailures = 0;
+            }
             if (++sInputFailures >= 3)
             {
                 LL_WARNS("FSR") << "Inputs missing or of another size (motion vectors " << (motion ? "made" : "missing")

@@ -199,7 +199,7 @@ U32 FSClusteredLights::chooseGlowLights(U32 max_lights)
 
     // The view's side planes (projection rows 3 +- 0 and 3 +- 1; reverse-Z only changes row 2),
     // for a sphere test in eye space
-    glm::vec4 planes[4];
+    glm::vec4 planes[4] = {};
     F32 plane_scale[4] = { 0.f, 0.f, 0.f, 0.f };
     const bool frustum_test = LLViewerCamera::getInstance()->getZoomFactor() <= 1.f;
     if (frustum_test)

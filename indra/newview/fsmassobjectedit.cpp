@@ -32,6 +32,7 @@
 #include "llviewerinventory.h"
 #include "llviewerobject.h"
 #include "llviewerobjectlist.h"
+#include "rlvactions.h"
 #include "llviewerregion.h"
 #include "llviewerassetupload.h"
 #include "llviewercontrol.h"
@@ -1613,7 +1614,8 @@ void FSMassObjectEdit::operationCoro(Operation operation, uuid_vec_t targets,
         LLPointer<LLViewerObject> target = gObjectList.findObject(target_id);
         auto object_info = mObjects.find(target_id);
         if (!target || object_info == mObjects.end() || !gAgent.allowOperation(
-            PERM_MODIFY, object_info->second.permissions, GP_OBJECT_MANIPULATE))
+            PERM_MODIFY, object_info->second.permissions, GP_OBJECT_MANIPULATE) ||
+            (RlvActions::isRlvEnabled() && !RlvActions::canEdit(target)))   // RLVa @edit / @editobj
         {
             ++failures;
             continue;

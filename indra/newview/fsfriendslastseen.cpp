@@ -85,12 +85,32 @@ void FSFriendsLastSeen::initSingleton()
 
 void FSFriendsLastSeen::changed(U32 mask)
 {
+    LLAvatarTracker& tracker = LLAvatarTracker::instance();
+    if (mask & LLFriendObserver::REMOVE)
+    {
+        // No longer a friend: forgotten, and not stamped as online any more
+        for (auto it = mOnline.begin(); it != mOnline.end();)
+        {
+            it = tracker.getBuddyInfo(*it) ? std::next(it) : mOnline.erase(it);
+        }
+        for (auto it = mLastSeen.begin(); it != mLastSeen.end();)
+        {
+            if (tracker.getBuddyInfo(it->first))
+            {
+                ++it;
+            }
+            else
+            {
+                it = mLastSeen.erase(it);
+                mDirty = true;
+            }
+        }
+    }
     if (!(mask & (LLFriendObserver::ONLINE | LLFriendObserver::ADD)))
     {
         return;
     }
 
-    LLAvatarTracker& tracker = LLAvatarTracker::instance();
     std::set<LLUUID> ids;
     if (mask & LLFriendObserver::ADD)
     {

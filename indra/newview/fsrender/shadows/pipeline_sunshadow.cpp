@@ -726,7 +726,14 @@ void LLPipeline::generateSunShadow(LLCamera& camera)
             mSunClipPlanes.mV[i] = near_clip+range*x;
         }
 
-        mSunClipPlanes.mV[0] *= 1.25f; //bump back first split for transition padding
+        // <FS:Trish> FSRenderShadowSplitsFullRange: with one cascade in use the first split is the last,
+        // and the bump would push its far end past the shadow range
+        //mSunClipPlanes.mV[0] *= 1.25f; //bump back first split for transition padding
+        if (!fs_full_range || fs_last_split > 0)
+        {
+            mSunClipPlanes.mV[0] *= 1.25f; //bump back first split for transition padding
+        }
+        // </FS:Trish>
 
         // <FS:Trish> FSRenderShadowSplitsFullRange: the unused cascades get thin slices just past the
         // last one, so the splits stay in order and the shader's range (shadow_clip.w) ends about where

@@ -291,7 +291,7 @@ void FSShadowScreenFilter::bindBlur(LLGLSLShader& blur_shader, bool second_pass)
     }
     // two units past the ones the program uses for its own samplers
     const S32 unit = blur_shader.mActiveTextureChannels;
-    const bool on = sActive && sPenumbraTex && unit >= 0 && unit + 1 < (S32)LL_NUM_TEXTURE_LAYERS;
+    const bool on = sActive && sPenumbraTex && unit >= 0 && unit + 1 < (S32)llmin(gGLManager.mNumTextureImageUnits, (S32)LL_NUM_TEXTURE_LAYERS);
     blur_shader.uniform1i(sFilter, on ? 1 : 0);
     blur_shader.uniform1f(sHistoryWeight, 0.f);
     if (!on)

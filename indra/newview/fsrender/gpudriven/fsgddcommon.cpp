@@ -914,7 +914,7 @@ void FSGDDBuffer::allocate(GLenum target, size_t capacity, const void* data, siz
     const size_t size = llmax(capacity, (size_t)16);
     // a kept pass's buffers are drawn from again over many frames
     const GLenum usage = mOwnStorage ? GL_DYNAMIC_DRAW : GL_STREAM_DRAW;
-    if (bytes == capacity)
+    if (bytes == size)  // not capacity: under 16 bytes, size is more than data holds
     {
         mOwn.allocate(size, own_usage(target), bytes ? data : nullptr, usage);
     }

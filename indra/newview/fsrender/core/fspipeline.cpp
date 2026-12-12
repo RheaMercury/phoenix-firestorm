@@ -320,6 +320,9 @@ void LLPipeline::fsAllocateSceneMap(U32 resX, U32 resY, GLuint screenFormat)
     // Temp targets for the Gaussian ping-pong (one per mip level > 0). Made again at every
     // allocation: the care package kept the first ones, of the first screen size.
     U32 ssrMipLevels = mSSRBuffer.isComplete() ? mSSRBuffer.getMipLevels() : 0;
+    // Emptied first: LLRenderTarget copies shallowly and releases in its destructor, so a vector growing
+    // over live targets would copy them and free their textures and FBOs twice
+    mSSRMipTemp.clear();
     mSSRMipTemp.resize(ssrMipLevels > 1 ? ssrMipLevels - 1 : 0);
     for (U32 i = 0; i < mSSRMipTemp.size(); ++i)
     {
