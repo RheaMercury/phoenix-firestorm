@@ -2042,6 +2042,7 @@ set(viewer_FSRENDER_HEADER_FILES
     fsrender/core/fsframedata.h
     fsrender/core/fsframehooks.h
     fsrender/core/fsgpu.h
+    fsrender/core/fspipelinemembers.h
     fsrender/core/fsrenderlifecycle.h
     fsrender/core/fstemporalfilter.h
     fsrender/core/fsrendermath.h
@@ -2068,6 +2069,7 @@ set(viewer_FSRENDER_HEADER_FILES
     fsrender/gbuffer/fstagdepth.h
     fsrender/gbuffer/fsvrs.h
     fsrender/geometry/fsdrawpool.h
+    fsrender/geometry/fsdrawinfomembers.h
     fsrender/geometry/fsgpuocclusion.h
     fsrender/geometry/fslodfade.h
     fsrender/geometry/fsmeshlodrebuild.h
@@ -2095,6 +2097,8 @@ set(viewer_FSRENDER_HEADER_FILES
     fsrender/lighting/fspointlightbatch.h
     fsrender/lighting/fsprobeblend.h
     fsrender/lighting/fsreflectionmapmanager.h
+    fsrender/lighting/fsreflectionmapmanagermembers.h
+    fsrender/lighting/fsreflectionmapmembers.h
     fsrender/lighting/fsproberelight.h
     fsrender/lighting/fsspd.h
     fsrender/lighting/fsspotlightbatch.h
@@ -2123,6 +2127,7 @@ set(viewer_FSRENDER_HEADER_FILES
     fsrender/transparency/fssoftparticles.h
     fsrender/transparency/fsvboit.h
     fsrender/transparency/fsdrawpoolalpha.h
+    fsrender/transparency/fsdrawpoolalphamembers.h
     )
 
 source_group(TREE ${CMAKE_CURRENT_SOURCE_DIR}/fsrender PREFIX "Header Files\\Render" FILES ${viewer_FSRENDER_HEADER_FILES})

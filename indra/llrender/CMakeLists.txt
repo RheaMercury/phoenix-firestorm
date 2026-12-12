@@ -66,6 +66,13 @@ set(llrender_HEADER_FILES
     fsglstream_funcs.inl # <FS:Trish/> FSRenderThread
     fstextureupload.h # <FS:Trish/> FSPerfTextureUploadPBO
     fsvertexbuffer.h # <FS:Trish/> the fork's llvertexbuffer.cpp code
+    fsglslshadermembers.h # <FS:Trish/> the fork's LLGLSLShader members, included inside the class
+    fsimageglmembers.h # <FS:Trish/> the fork's LLImageGL members, included inside the class
+    fsrendermembers.h # <FS:Trish/> the fork's LLRender members, included inside the class
+    fsrendertargetmembers.h # <FS:Trish/> the fork's LLRenderTarget members, included inside the class
+    fsshadermgrmembers.h # <FS:Trish/> the fork's LLShaderMgr members, included inside the class
+    fstexunitmembers.h # <FS:Trish/> the fork's LLTexUnit members, included inside the class
+    fsvertexbuffermembers.h # <FS:Trish/> the fork's LLVertexBuffer members, included inside the class
     CMakeLists.txt
 
     llcubemap.h
