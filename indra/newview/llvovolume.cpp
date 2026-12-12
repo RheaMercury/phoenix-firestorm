@@ -783,28 +783,11 @@ void LLVOVolume::onDrawableUpdateFromServer()
 
 void LLVOVolume::animateTextures()
 {
-    // <FS:Trish>
+    // <FS:Trish> Prepared once even while off-screen, animated only while visible (fsvovolume.cpp)
     // if (!mDead && mDrawable) // <FS:Beq/> FIRE-34601 - bugsplat accessing null drawable.
     // {
-    if (mDead || !mDrawable || !mTextureAnimp || mDrawable->getNumFaces() == 0)
+    if (fs_texture_anim_skipped(this, mTextureAnimWasVisible, mTextureAnimPrepared)) { return; }
     {
-        mTextureAnimWasVisible = false;
-        return;
-    }
-
-    const bool visible = isVisible();
-    const bool became_visible = visible && !mTextureAnimWasVisible;
-    mTextureAnimWasVisible = visible;
-
-    // Prepare the texture matrix and render batch once even while off-screen,
-    // then avoid ongoing animation work until the object is visible.
-    if (!mTextureAnimPrepared || visible)
-    {
-        if (became_visible)
-        {
-            updateTextureVirtualSize();
-        }
-        mTextureAnimPrepared = true;
     // </FS:Trish>
         shrinkWrap();
         F32 off_s = 0.f, off_t = 0.f, scale_s = 1.f, scale_t = 1.f, rot = 0.f;
@@ -1577,14 +1560,7 @@ void LLVOVolume::notifyMeshLoaded()
         LLUUID mesh_id = getVolume()->getParams().getSculptID();
         if (mSkinInfoUnavaliable)
         {
-            if (gMeshRepo.hasSkinInfo(mesh_id))
-            {
-                mSkinInfoUnavaliable = false;
-                if (const LLMeshSkinInfo* skin = gMeshRepo.getSkinInfo(mesh_id, this))
-                {
-                    mSkinInfo = skin;
-                }
-            }
+            fs_retake_skin_info(this, mesh_id, mSkinInfo, mSkinInfoUnavaliable); // (fsvovolume.cpp)
         }
         else if (!gMeshRepo.hasSkinInfo(mesh_id))
         {

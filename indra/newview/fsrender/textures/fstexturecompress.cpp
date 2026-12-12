@@ -38,6 +38,7 @@
 #include "llglslshader.h"
 #include "llimagegl.h"
 #include "llrender.h"
+#include "llviewertexture.h"
 #include "llviewercontrol.h"
 
 #include <unordered_set>
@@ -528,4 +529,32 @@ namespace FSTextureCompress
         cached = st;
         return st;
     }
+}
+
+// LLViewerTexture::addFace: what the texture is used as, moved from llviewertexture.cpp
+void LLViewerTexture::fsNoteTextureRole(U32 ch)
+{
+    // <FS:Trish> FSRenderTextureCompress: what it is used as
+    if (mGLTexturep.notNull())
+    {
+        // PBR faces bind their material's maps here too: base colour and emissive are colour, the GLTF normal a normal map,
+        // the metallic-roughness map an ORM map.
+        // Channel 1 is the legacy normal map on faces (ALTERNATE_DIFFUSE_MAP shares it, only for the sky's sun and moon):
+        // data, as its alpha holds the environment intensity
+        U8 role = LLImageGL::FS_ROLE_DATA;
+        if (ch == LLRender::DIFFUSE_MAP || ch == LLRender::BASECOLOR_MAP || ch == LLRender::EMISSIVE_MAP)
+        {
+            role = LLImageGL::FS_ROLE_COLOR;
+        }
+        else if (ch == LLRender::GLTF_NORMAL_MAP)
+        {
+            role = LLImageGL::FS_ROLE_NORMAL;
+        }
+        else if (ch == LLRender::METALLIC_ROUGHNESS_MAP)
+        {
+            role = LLImageGL::FS_ROLE_ORM;
+        }
+        mGLTexturep->fsAddRole(role);
+    }
+    // </FS:Trish>
 }

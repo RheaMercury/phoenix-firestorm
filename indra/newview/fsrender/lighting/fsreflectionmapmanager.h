@@ -50,6 +50,14 @@ extern bool sMissingInView;      // a probe in view has a slot but no map yet: r
 // FSRenderProbeFilterQuality on the bound radiance prefilter program
 void fs_apply_probe_filter_quality();
 
+// LLReflectionMapManager::update(): a complete static probe refreshed too recently to be refreshed again
+// (RenderReflectionProbeMinRefresh)
+bool fs_recently_refreshed(LLReflectionMap* probe);
+
+// LLReflectionMapManager::doOcclusion(): true for a probe no query is taken for (no cube data, or not relevant),
+// its occlusion cleared
+bool fs_probe_not_occludable(LLReflectionMap* probe);
+
 // Neighbour-graph bookkeeping (LLReflectionMapManager::shift and updateNeighbors)
 void fs_shift_probe(LLReflectionMap* probe, const LLVector4a& offset);
 void fs_stamp_neighbor_volume(LLReflectionMap* probe);

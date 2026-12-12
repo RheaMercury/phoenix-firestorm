@@ -6,6 +6,9 @@
  * Phoenix Firestorm Viewer Source Code
  * Copyright (C) 2026, The Phoenix Firestorm Project, Inc.
  *
+ * Second Life Viewer Source Code
+ * Copyright (C) 2010, Linden Research, Inc.
+ *
  * This library is free software; you can redistribute it and/or
  * modify it under the terms of the GNU Lesser General Public
  * License as published by the Free Software Foundation;
@@ -40,6 +43,24 @@
 #include "llviewerdisplay.h"
 #include "llviewertexturelist.h"
 #include "pipeline.h"
+#include "fsblocktimer.h" // FSPerfProfileLogInterval
+#include "fsreversez.h" // FSRenderReverseZ
+#include "fsrender/budget/fsdynamicresolution.h" // Dynamic resolution
+#include "fsrender/core/fsframedata.h" // render-architecture
+#include "fsrender/core/fsframehooks.h" // render-architecture
+#include "fsrender/gbuffer/fsvrs.h" // Variable rate shading
+#include "fsrender/geometry/fsgpuocclusion.h" // FSRenderGPUOcclusionCulling
+#include "fsrender/geometry/fssceneimpostors.h" // FSRenderSceneImpostors
+#include "fsrender/post/fstaa.h" // FSRenderTAA
+#include "fsrender/shadows/fsphotoshadows.h" // FSRenderPhotoShadows
+#include "llhudobject.h"
+#include "llviewerobjectlist.h"
+#include "llvoavatar.h"
+
+// llviewerdisplay.cpp
+void render_ui(F32 zoom_factor = 1.f, int subfield = 0);
+void swap();
+void render_hud_attachments();
 
 // FSPerfProfileLogInterval: the main thread's render phases as block timers, so the
 // profile log's "Render breakdown" line shows where display() spends the frame. Per phase only:
@@ -142,4 +163,105 @@ void FSViewerDisplay::afterSwap()
         static LLCachedControl<U32> max_queued(gSavedSettings, "FSRenderMaxFramesQueued", 2);
         FSGLStream::limitQueuedFrames(max_queued);
     }
+}
+
+void FSViewerDisplay::updateCull(LLCullResult& result)
+{
+    // FSPerfProfileLogInterval
+    FS_RECORD_BLOCK_TIME(FTM_FS_RENDER_CULL);
+    gPipeline.updateCull(*LLViewerCamera::getInstance(), result);
+}
+
+void FSViewerDisplay::beginFrame(bool for_snapshot)
+{
+    // <FS:Trish> FSRenderReverseZ: the clip convention, depth clear value and depth function, set again
+    // each frame (a restored context starts from GL's defaults)
+    FSReverseZ::applyState();
+    // </FS:Trish>
+    FSFrameData::beginFrame(gPipeline.mRT->screen, for_snapshot); // <FS:Trish/> render-architecture: the main view's camera history, resolutions
+    FSTAA::beginFrame(gPipeline.mRT->screen); // <FS:Trish/> FSRenderTAA: whether it runs this frame, and its jitter
+    FSPhotoShadows::beginFrame(gPipeline.mRT->screen); // <FS:Trish/> FSRenderPhotoShadows: whether this frame blends, its sun disc point
+    FSFrameHooks::run(FSFramePoint::BeforeShadows, gPipeline, FSFrameData::get().mActive); // <FS:Trish/> render-architecture
+}
+
+void FSViewerDisplay::updateImpostors()
+{
+    // FSPerfProfileLogInterval
+    FS_RECORD_BLOCK_TIME(FTM_FS_RENDER_IMPOSTORS);
+    LLVOAvatar::updateImpostors();
+    FSSceneImpostors::update(); // FSRenderSceneImpostors: the cards the last frame asked for
+}
+
+void FSViewerDisplay::beginGBuffer(bool for_snapshot)
+{
+    FSVRS::beginGBuffer(for_snapshot); // <FS:Trish/> Variable rate shading: main camera G-buffer only
+    FSGPUOcclusion::beginFrame(for_snapshot); // <FS:Trish/> FSRenderGPUOcclusionCulling: main camera G-buffer only
+}
+
+void FSViewerDisplay::endGBuffer()
+{
+    FSGPUOcclusion::endFrame(); // <FS:Trish/> FSRenderGPUOcclusionCulling
+    FSVRS::endGBuffer(); // <FS:Trish/> Variable rate shading
+    FSFrameHooks::run(FSFramePoint::AfterGBuffer, gPipeline, FSFrameData::get().mActive); // <FS:Trish/> render-architecture
+}
+
+void FSViewerDisplay::renderUIAndSwap()
+{
+    // FSPerfProfileLogInterval
+    {
+        FS_RECORD_BLOCK_TIME(FTM_FS_RENDER_UI_ALL);
+        render_ui();
+    }
+    {
+        FS_RECORD_BLOCK_TIME(FTM_FS_RENDER_SWAP);
+        swap();
+    }
+}
+
+void FSViewerDisplay::renderFinalize()
+{
+    // FSPerfProfileLogInterval
+    {
+        FS_RECORD_BLOCK_TIME(FTM_FS_RENDER_FINALIZE);
+        gPipeline.renderFinalize();
+    }
+    FSDynamicResolution::endScene(); // <FS:Trish/> Dynamic resolution: ends the GPU timing
+}
+
+void FSViewerDisplay::renderHUDElements()
+{
+    // FSPerfProfileLogInterval
+    {
+        FS_RECORD_BLOCK_TIME(FTM_FS_RENDER_HUD);
+        render_hud_elements();
+    }
+    // FSRenderFSRFrameGen: the world view with its outlines and parcel lines, without the UI: these move with the
+    // world, so they are interpolated with it instead of pasted unmoved over the generated frame
+    FSFSR::afterWorldOverlays();
+}
+
+void FSViewerDisplay::renderHUDAttachments()
+{
+    // FSPerfProfileLogInterval
+    FS_RECORD_BLOCK_TIME(FTM_FS_RENDER_HUD);
+    render_hud_attachments();
+}
+
+void FSViewerDisplay::renderHUDObjects()
+{
+    // FSRenderTAA, FSRenderFSR: name tags test against the conservative depth, as the outlines and
+    // parcel lines do (render_hud_elements), not the jittered one the present wrote: where something stood in
+    // front of a tag, its edge moved by a pixel with the jitter every frame
+    FSTAA::PresentedDepthScope fs_taa_depth(!gPipeline.hasRenderDebugMask(LLPipeline::RENDER_DEBUG_PHYSICS_SHAPES));
+    LLHUDObject::renderAll();
+}
+
+void FSViewerDisplay::renderObjectBeacons()
+{
+    // FSRenderTAA: tested against the conservative depth, not the jittered one
+    {
+        FSTAA::PresentedDepthScope fs_taa_depth(false, FSTAA::beaconsPending()); // built only when there are beacons
+        gObjectList.renderObjectBeacons();
+    }
+    FSTAA::beaconsDrawn();
 }

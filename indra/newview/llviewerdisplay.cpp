@@ -32,8 +32,6 @@
 #include "fsrender/post/fstaa.h" // <FS:Trish/> FSRenderTAA
 #include "fsrender/core/fsframedata.h" // <FS:Trish/> render-architecture
 #include "fsrender/core/fsframehooks.h" // <FS:Trish/> render-architecture
-#include "fsrender/geometry/fssceneimpostors.h" // <FS:Trish/> FSRenderSceneImpostors
-#include "fsrender/shadows/fsphotoshadows.h" // <FS:Trish/> FSRenderPhotoShadows
 
 #include "fsyspath.h"
 #include "hexdump.h"
@@ -103,8 +101,6 @@
 #include "fsdata.h"
 #include "fsrender/budget/fsdynamicresolution.h" // <FS:Trish/> Dynamic resolution
 #include "fsrender/post/fsfsr.h" // <FS:Trish/> FSRenderFSR
-#include "fsrender/gbuffer/fsvrs.h" // <FS:Trish/> Variable rate shading
-#include "fsrender/geometry/fsgpuocclusion.h" // <FS:Trish/> FSRenderGPUOcclusionCulling
 #include "fsblocktimer.h" // <FS:Trish/> FSPerfProfileLogInterval render breakdown
 #include "fsrender/geometry/fsskinonce.h" // <FS:Trish/>
 #include "fsrender/core/fsviewerdisplay.h" // <FS:Trish/> render phase timers, fork steps of the frame
@@ -958,10 +954,7 @@ void display(bool rebuild, F32 zoom_factor, int subfield, bool for_snapshot)
         LLPipeline::sUnderWaterRender = LLViewerCamera::getInstance()->cameraUnderWater();
         // <FS:Trish> FSPerfProfileLogInterval
         //gPipeline.updateCull(*LLViewerCamera::getInstance(), result);
-        {
-            FS_RECORD_BLOCK_TIME(FTM_FS_RENDER_CULL);
-            gPipeline.updateCull(*LLViewerCamera::getInstance(), result);
-        }
+        FSViewerDisplay::updateCull(result);
         // </FS:Trish>
         FSSkinOnce::beginFrame(); // <FS:Trish/> FSRenderSkinOnce: rigged meshes skinned once, before the first pass
         stop_glerror();
@@ -983,14 +976,7 @@ void display(bool rebuild, F32 zoom_factor, int subfield, bool for_snapshot)
             gGL.setColorMask(true, true);
             glClearColor(0.f, 0.f, 0.f, 0.f);
 
-            // <FS:Trish> FSRenderReverseZ: the clip convention, depth clear value and depth function, set again
-            // each frame (a restored context starts from GL's defaults)
-            FSReverseZ::applyState();
-            // </FS:Trish>
-            FSFrameData::beginFrame(gPipeline.mRT->screen, for_snapshot); // <FS:Trish/> render-architecture: the main view's camera history, resolutions
-            FSTAA::beginFrame(gPipeline.mRT->screen); // <FS:Trish/> FSRenderTAA: whether it runs this frame, and its jitter
-            FSPhotoShadows::beginFrame(gPipeline.mRT->screen); // <FS:Trish/> FSRenderPhotoShadows: whether this frame blends, its sun disc point
-            FSFrameHooks::run(FSFramePoint::BeforeShadows, gPipeline, FSFrameData::get().mActive); // <FS:Trish/> render-architecture
+            FSViewerDisplay::beginFrame(for_snapshot); // <FS:Trish/> FSRenderReverseZ, render-architecture, FSRenderTAA, FSRenderPhotoShadows
 
             LLGLState::checkStates();
 
@@ -1016,11 +1002,7 @@ void display(bool rebuild, F32 zoom_factor, int subfield, bool for_snapshot)
 
                 // <FS:Trish> FSPerfProfileLogInterval
                 //LLVOAvatar::updateImpostors();
-                {
-                    FS_RECORD_BLOCK_TIME(FTM_FS_RENDER_IMPOSTORS);
-                    LLVOAvatar::updateImpostors();
-                    FSSceneImpostors::update(); // FSRenderSceneImpostors: the cards the last frame asked for
-                }
+                FSViewerDisplay::updateImpostors(); // FSRenderSceneImpostors too
                 // </FS:Trish>
 
                 set_current_projection(proj);
@@ -1224,12 +1206,9 @@ void display(bool rebuild, F32 zoom_factor, int subfield, bool for_snapshot)
             }
 
             gGL.setColorMask(true, true);
-            FSVRS::beginGBuffer(for_snapshot); // <FS:Trish/> Variable rate shading: main camera G-buffer only
-            FSGPUOcclusion::beginFrame(for_snapshot); // <FS:Trish/> FSRenderGPUOcclusionCulling: main camera G-buffer only
+            FSViewerDisplay::beginGBuffer(for_snapshot); // <FS:Trish/> Variable rate shading, FSRenderGPUOcclusionCulling: main camera G-buffer only
             gPipeline.renderGeomDeferred(*LLViewerCamera::getInstance(), true);
-            FSGPUOcclusion::endFrame(); // <FS:Trish/> FSRenderGPUOcclusionCulling
-            FSVRS::endGBuffer(); // <FS:Trish/> Variable rate shading
-            FSFrameHooks::run(FSFramePoint::AfterGBuffer, gPipeline, FSFrameData::get().mActive); // <FS:Trish/> render-architecture
+            FSViewerDisplay::endGBuffer(); // <FS:Trish/> FSRenderGPUOcclusionCulling, Variable rate shading, render-architecture
         }
 
         {
@@ -1276,14 +1255,7 @@ void display(bool rebuild, F32 zoom_factor, int subfield, bool for_snapshot)
             // <FS:Trish> FSPerfProfileLogInterval
             //render_ui();
             //swap();
-            {
-                FS_RECORD_BLOCK_TIME(FTM_FS_RENDER_UI_ALL);
-                render_ui();
-            }
-            {
-                FS_RECORD_BLOCK_TIME(FTM_FS_RENDER_SWAP);
-                swap();
-            }
+            FSViewerDisplay::renderUIAndSwap();
             // </FS:Trish>
         // <FS:Trish>
         }
@@ -1749,12 +1721,8 @@ void render_ui(F32 zoom_factor, int subfield)
     // apply gamma correction and post effects
     // <FS:Trish> FSPerfProfileLogInterval
     //gPipeline.renderFinalize();
-    {
-        FS_RECORD_BLOCK_TIME(FTM_FS_RENDER_FINALIZE);
-        gPipeline.renderFinalize();
-    }
+    FSViewerDisplay::renderFinalize(); // Dynamic resolution: ends the GPU timing after it
     // </FS:Trish>
-    FSDynamicResolution::endScene(); // <FS:Trish/> Dynamic resolution: ends the GPU timing
 
     // <FS:Trish>
     {
@@ -1766,13 +1734,7 @@ void render_ui(F32 zoom_factor, int subfield)
         LL_PROFILE_ZONE_NAMED_CATEGORY_UI("HUD");
     // <FS:Trish> FSPerfProfileLogInterval
     //render_hud_elements();
-    {
-        FS_RECORD_BLOCK_TIME(FTM_FS_RENDER_HUD);
-        render_hud_elements();
-    }
-    // FSRenderFSRFrameGen: the world view with its outlines and parcel lines, without the UI: these move with the
-    // world, so they are interpolated with it instead of pasted unmoved over the generated frame
-    FSFSR::afterWorldOverlays();
+    FSViewerDisplay::renderHUDElements(); // FSRenderFSRFrameGen: afterWorldOverlays
     // </FS:Trish>
 // [RLVa:KB] - Checked: RLVa-2.2 (@setoverlay)
         if (RlvActions::hasBehaviour(RLV_BHVR_SETOVERLAY))
@@ -1783,10 +1745,7 @@ void render_ui(F32 zoom_factor, int subfield)
         LLGLState::checkStates();
         // <FS:Trish> FSPerfProfileLogInterval
         //render_hud_attachments();
-        {
-            FS_RECORD_BLOCK_TIME(FTM_FS_RENDER_HUD);
-            render_hud_attachments();
-        }
+        FSViewerDisplay::renderHUDAttachments();
         // </FS:Trish>
 
         LLGLState::checkStates();
@@ -1827,10 +1786,7 @@ void render_ui(F32 zoom_factor, int subfield)
             // parcel lines do (render_hud_elements), not the jittered one the present wrote: where something stood in
             // front of a tag, its edge moved by a pixel with the jitter every frame
             //LLHUDObject::renderAll();
-            {
-                FSTAA::PresentedDepthScope fs_taa_depth(!gPipeline.hasRenderDebugMask(LLPipeline::RENDER_DEBUG_PHYSICS_SHAPES));
-                LLHUDObject::renderAll();
-            }
+            FSViewerDisplay::renderHUDObjects();
             // </FS:Trish>
             render_ui_2d();
         }
@@ -2030,11 +1986,7 @@ void render_ui_3d()
         // Render debugging beacons.
         // <FS:Trish> FSRenderTAA: tested against the conservative depth, not the jittered one
         //gObjectList.renderObjectBeacons();
-        {
-            FSTAA::PresentedDepthScope fs_taa_depth(false, FSTAA::beaconsPending()); // built only when there are beacons
-            gObjectList.renderObjectBeacons();
-        }
-        FSTAA::beaconsDrawn();
+        FSViewerDisplay::renderObjectBeacons();
         // </FS:Trish>
         gObjectList.resetObjectBeacons();
         gSky.addSunMoonBeacons();

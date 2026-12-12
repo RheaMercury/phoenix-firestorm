@@ -1001,6 +1001,7 @@ set(viewer_FSRENDER_SOURCE_FILES
     fsrender/core/fsframehooks.cpp
     fsrender/core/fsgpu.cpp
     fsrender/core/fsblockpoolcontrol.cpp
+    fsrender/core/fspipeline.cpp
     fsrender/core/fsrenderlifecycle.cpp
     fsrender/core/fstemporalfilter.cpp
     fsrender/core/fsrenderthread.cpp
@@ -1008,6 +1009,7 @@ set(viewer_FSRENDER_SOURCE_FILES
     fsrender/core/fsviewerdisplay.cpp
     fsrender/core/fsviewershaders.cpp
     fsrender/core/fstargetutil.cpp
+    fsrender/core/fsviewerwindow.cpp
     fsrender/core/pipeline_rendertypes.cpp
     fsrender/debug/fsgpuworkdiag.cpp
     fsrender/debug/fssettingstuner.cpp
@@ -1039,6 +1041,7 @@ set(viewer_FSRENDER_SOURCE_FILES
     fsrender/geometry/fsskinonce.cpp
     fsrender/geometry/fsspatialpartition.cpp
     fsrender/geometry/fsskinpalettebuffer.cpp
+    fsrender/geometry/fsvoavatar.cpp
     fsrender/geometry/fsvolumeprebuild.cpp
     fsrender/geometry/fsvovolume.cpp
     fsrender/geometry/pipeline_cull.cpp
@@ -1060,6 +1063,7 @@ set(viewer_FSRENDER_SOURCE_FILES
     fsrender/lighting/fsmirrorplanar.cpp
     fsrender/lighting/fspointlightbatch.cpp
     fsrender/lighting/fsprobeblend.cpp
+    fsrender/lighting/fsreflectionmap.cpp
     fsrender/lighting/fsreflectionmapmanager.cpp
     fsrender/lighting/fsproberelight.cpp
     fsrender/lighting/fsspd.cpp
@@ -1070,6 +1074,7 @@ set(viewer_FSRENDER_SOURCE_FILES
     fsrender/lighting/pipeline_lightingsupport.cpp
     fsrender/lighting/pipeline_lights.cpp
     fsrender/lighting/pipeline_ssr.cpp
+    fsrender/post/fshudnametag.cpp
     fsrender/post/fslensflare.cpp
     fsrender/post/fsfsr.cpp
     fsrender/post/fspostchain.cpp
@@ -1095,6 +1100,8 @@ set(viewer_FSRENDER_SOURCE_FILES
     fsrender/textures/fsparalleltexture.cpp
     fsrender/textures/fstexturecompress.cpp
     fsrender/textures/fstexturerelease.cpp
+    fsrender/textures/fsviewertexture.cpp
+    fsrender/textures/fsviewertexturelist.cpp
     fsrender/transparency/fsavataralpha.cpp
     fsrender/transparency/fslowresparticles.cpp
     fsrender/transparency/fsparticlerender.cpp
@@ -2042,6 +2049,7 @@ set(viewer_FSRENDER_HEADER_FILES
     fsrender/core/fsframedata.h
     fsrender/core/fsframehooks.h
     fsrender/core/fsgpu.h
+    fsrender/core/fspipeline.h
     fsrender/core/fspipelinemembers.h
     fsrender/core/fsrenderlifecycle.h
     fsrender/core/fstemporalfilter.h
@@ -2052,6 +2060,8 @@ set(viewer_FSRENDER_HEADER_FILES
     fsrender/core/fsviewerdisplay.h
     fsrender/core/fsviewershaders.h
     fsrender/core/fstargetutil.h
+    fsrender/core/fsviewerwindow.h
+    fsrender/core/fsviewerwindowmembers.h
     fsrender/core/pipeline_internal.h
     fsrender/debug/fsgpuworkdiag.h
     fsrender/debug/fssettingstuner.h
@@ -2079,6 +2089,8 @@ set(viewer_FSRENDER_HEADER_FILES
     fsrender/geometry/fsskinonce.h
     fsrender/geometry/fsspatialpartition.h
     fsrender/geometry/fsskinpalettebuffer.h
+    fsrender/geometry/fsvoavatar.h
+    fsrender/geometry/fsvoavatarmembers.h
     fsrender/geometry/fsvolumeprebuild.h
     fsrender/geometry/fsvovolume.h
     fsrender/geometry/pipeline_postsort.h
@@ -2103,6 +2115,7 @@ set(viewer_FSRENDER_HEADER_FILES
     fsrender/lighting/fsspd.h
     fsrender/lighting/fsspotlightbatch.h
     fsrender/lighting/fstiledsoften.h
+    fsrender/post/fshudnametag.h
     fsrender/post/fslensflare.h
     fsrender/post/fsfsr.h
     fsrender/post/fspostchain.h
@@ -2118,9 +2131,14 @@ set(viewer_FSRENDER_HEADER_FILES
     fsrender/shadows/fsshadowscreenfilter.h
     fsrender/shadows/fsshadowsinglepass.h
     fsrender/shadows/pipeline_shadows_internal.h
+    fsrender/textures/fsfetchedtexturemembers.h
     fsrender/textures/fsparalleltexture.h
     fsrender/textures/fstexturecompress.h
     fsrender/textures/fstexturerelease.h
+    fsrender/textures/fsviewertexture.h
+    fsrender/textures/fsviewertexturelist.h
+    fsrender/textures/fsviewertexturelistmembers.h
+    fsrender/textures/fsviewertexturemembers.h
     fsrender/transparency/fsavataralpha.h
     fsrender/transparency/fslowresparticles.h
     fsrender/transparency/fsparticlerender.h

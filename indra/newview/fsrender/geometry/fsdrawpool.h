@@ -1,7 +1,8 @@
 /**
  * @file fsdrawpool.h
  * @brief What lldrawpool.cpp and fsdrawpool.cpp share: the fork's matrix palette upload; the avatar shadow
- * pass helpers lldrawpoolavatar.cpp calls.
+ * pass helpers lldrawpoolavatar.cpp calls; the glow and bump pool helpers lldrawpoolsimple.cpp and
+ * lldrawpoolbump.cpp call.
  *
  * $LicenseInfo:firstyear=2026&license=viewerlgpl$
  * Phoenix Firestorm Viewer Source Code
@@ -32,7 +33,9 @@
 #include "stdtypes.h"
 #include "llvoavatar.h" // LLVOAvatar::MatrixPaletteCache
 
+class LLDrawInfo;
 class LLMeshSkinInfo;
+class LLViewerTexture;
 
 // Uploads a palette to the bound program unless it has this build already, or with
 // FSPerfRiggedPaletteBuffer writes it into this frame's palette buffer (once) and binds its range
@@ -43,5 +46,22 @@ void fs_upload_palette(const LLVOAvatar::MatrixPaletteCache& mpc, U32 count, con
 // number stands for
 S32 fsAvatarShadowDetail();
 S32 fsAvatarShadowPass(S32 pass);
+
+// LLDrawPoolGlow::renderPostDeferred: true in a reflection probe face, where glow (alpha only) draws nothing
+bool fsSkipGlowInCubeSnapshot();
+
+// LLDrawPoolBump::renderDeferred: Skip repeated alpha cutoff and bump binds
+// Faces are sorted by bumpmap then texture, so the alpha-mask cutoff and the
+// bump-image bind (an image lookup + texture bind) repeat across runs of faces.
+// Skip them when unchanged. (bindBumpMap's only side effect, addTextureStats, is
+// max-based on the source texture, so skipping a repeat is a no-op there too.)
+struct FSBumpBinds
+{
+    void bind(LLDrawInfo& params, S32 bump_channel);
+
+    U8 lastBump = 255;
+    LLViewerTexture* lastBumpTex = nullptr;
+    F32 lastAlpha = -1.f;
+};
 
 #endif // FS_DRAWPOOL_H

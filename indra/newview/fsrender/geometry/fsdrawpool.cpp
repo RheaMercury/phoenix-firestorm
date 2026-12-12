@@ -34,6 +34,7 @@
 
 #include "lldrawpool.h"
 #include "lldrawpoolavatar.h"
+#include "lldrawpoolbump.h"
 
 #include "llappviewer.h" // gFrameTimeSeconds
 #include "llframetimer.h"
@@ -290,6 +291,37 @@ void LLDrawPoolAvatar::fsRenderImpostorFadeOut(LLVOAvatar* avatarp, bool imposto
             sVertexProgram->uniform1f(s_impostor_fade, 0.f);
             FSMotionVectors::noteImpostorDraw(avatarp, false);
         }
+    }
+}
+// </FS:Trish>
+
+// <FS:Trish> LLDrawPoolGlow::renderPostDeferred: Glow writes alpha only, and a reflection probe's cube maps have no alpha (R11G11B10 or RGB8):
+// in a probe face this drew every glowing batch for nothing
+// (true: renderPostDeferred returns)
+bool fsSkipGlowInCubeSnapshot()
+{
+    extern bool gCubeSnapshot;
+    if (gCubeSnapshot)
+    {
+        return true;
+    }
+    return false;
+}
+
+// LLDrawPoolBump::renderDeferred: Skip repeated alpha cutoff and bump binds
+void FSBumpBinds::bind(LLDrawInfo& params, S32 bump_channel)
+{
+    if (params.mAlphaMaskCutoff != lastAlpha)
+    {
+        lastAlpha = params.mAlphaMaskCutoff;
+        LLGLSLShader::sCurBoundShaderPtr->setMinimumAlpha(lastAlpha);
+    }
+
+    if (params.mBump != lastBump || params.mTexture.get() != lastBumpTex)
+    {
+        lastBump = params.mBump;
+        lastBumpTex = params.mTexture.get();
+        LLDrawPoolBump::bindBumpMap(params, bump_channel);
     }
 }
 // </FS:Trish>

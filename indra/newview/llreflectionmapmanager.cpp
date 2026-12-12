@@ -415,27 +415,7 @@ void LLReflectionMapManager::update()
 
     updateInvalidationAndCullLog(); // <FS:Trish/> sky change (see invalidate()) and ProbeCull summary
 
-    // <FS:Trish> Scheduling options
-    static LLCachedControl<bool> fs_update_priority(gSavedSettings, "FSPerfProbeUpdatePriority", false);
-    sImportancePriority = fs_update_priority;
-    static LLCachedControl<bool> fs_skip_unchanged(gSavedSettings, "FSPerfProbeSkipUnchanged", false);
-    static LLCachedControl<F32> fs_max_stale(gSavedSettings, "FSPerfProbeMaxStaleSeconds", 120.f);
-    static LLCachedControl<F32> fs_sun_threshold(gSavedSettings, "FSPerfProbeSunAngleThreshold", 2.f);
-    const bool skip_unchanged = fs_skip_unchanged;
-    // FSPerfProbeReuseIrradiance and FSPerfProbeSlowSky go by the same environment version
-    static LLCachedControl<bool> fs_reuse_irradiance(gSavedSettings, "FSPerfProbeReuseIrradiance", false);
-    static LLCachedControl<bool> fs_slow_sky(gSavedSettings, "FSPerfProbeSlowSky", false);
-    if (skip_unchanged || fs_reuse_irradiance || fs_slow_sky)
-    {
-        updateEnvironmentVersion(fs_sun_threshold);
-    }
-    if (skip_unchanged)
-    {
-        mTexturesPending = LLAppViewer::getTextureFetch() && LLAppViewer::getTextureFetch()->getNumRequests() > 0;
-        mSceneChecksThisFrame = 0;
-    }
-    logIrradianceReuse();
-    // </FS:Trish>
+    const auto [skip_unchanged, fs_max_stale, fs_reuse_irradiance, fs_slow_sky] = fsSchedulingOptions(); // <FS:Trish/> scheduling options (fsreflectionmapmanager.cpp)
 
     bool did_update = false;
     // <FS:Trish> FSRenderMovingProbeHold: while it holds, complete probes aren't candidates at all, so the update
@@ -562,16 +542,7 @@ void LLReflectionMapManager::update()
         LLReflectionMap* probe = mProbes[i];
         if (probe->getNumRefs() == 1)
         { // no references held outside manager, delete this probe
-            // <FS:Trish> ...unless it is an automatic probe whose octree group was just torn
-            constexpr F32 ORPHAN_GRACE_SECONDS = 10.f;
-            if (probe->mOrphaned &&
-                (probe->mComplete || probe->mRetainedCubeIndex != -1) &&
-                (gFrameTimeSeconds - probe->mOrphanTime) < ORPHAN_GRACE_SECONDS)
-            {
-                continue;
-            }
-            logCull(probe->mOrphaned ? "deleted (octree group gone, not rebuilt)" : "deleted (no longer referenced)", probe);
-            // </FS:Trish>
+            if (fsOrphanGrace(probe)) { continue; } // <FS:Trish/> ...unless it is an automatic probe whose octree group was just torn
             deleteProbe(i);
             --i;
             continue;
@@ -625,12 +596,7 @@ void LLReflectionMapManager::update()
         }
         else
         {
-            // <FS:Trish> Once every probe is complete the oldest one was re-rendered forever, one cube face every frame.
-            // Leave complete static probes alone until they reach a minimum age, sky changes reset their update time.
-            static LLCachedControl<F32> sMinRefresh(gSavedSettings, "RenderReflectionProbeMinRefresh", 0.f);
-            const bool recently_refreshed = probe->mComplete && probe->mLastUpdateTime > 0.f && !probe->getIsDynamic() &&
-                (gFrameTimeSeconds - probe->mLastUpdateTime) < sMinRefresh;
-            // </FS:Trish>
+            const bool recently_refreshed = fs_recently_refreshed(probe); // <FS:Trish/> RenderReflectionProbeMinRefresh (fsreflectionmapmanager.cpp)
             if (!did_update &&
                 i < mReflectionProbeCount &&
                 !probe->mOrphaned && // <FS:Trish/>
@@ -866,20 +832,7 @@ void LLReflectionMapManager::getReflectionMaps(std::vector<LLReflectionMap*>& ma
     LLViewerCamera* camera = LLViewerCamera::getInstance();
     // </FS:Trish>
 
-    // <FS:Trish> Index zero belongs to the default probe. Wait for its new maps.
-    if (mDefaultProbe.isNull() || !mDefaultProbe->mComplete)
-    {
-        for (auto& probe : mProbes)
-        {
-            probe->mProbeIndex = -1;
-        }
-        if (!maps.empty())
-        {
-            maps[0] = nullptr;
-        }
-        return;
-    }
-    // </FS:Trish>
+    if (fsDefaultProbePending(maps)) { return; } // <FS:Trish/> index zero belongs to the default probe (fsreflectionmapmanager.cpp)
     U32 count = 0;
     U32 lastIdx = 0;
     for (U32 i = 0; count < maps.size() && i < mProbes.size(); ++i)
@@ -972,24 +925,7 @@ LLReflectionMap* LLReflectionMapManager::registerSpatialGroup(LLSpatialGroup* gr
         return nullptr;
     }
 
-    // <FS:Trish> A group rebuilt over the same octree node
-    const LLVector4a& center = node->getCenter();
-    for (auto& probe : mProbes)
-    {
-        if (probe->mOrphaned && probe->getNumRefs() == 1)
-        {
-            LLVector4a delta;
-            delta.setSub(probe->mGroupCenter, center);
-            if (delta.getLength3().getF32() < 0.5f)
-            {
-                probe->mGroup = group;
-                probe->mOrphaned = false;
-                logCull("+orphan adopted by rebuilt group", probe);
-                return probe;
-            }
-        }
-    }
-    // </FS:Trish>
+    if (LLReflectionMap* fs_orphan = fsAdoptOrphan(group, node->getCenter())) { return fs_orphan; } // <FS:Trish/> a group rebuilt over the same octree node
 
     return addProbe(group);
 }
@@ -2236,18 +2172,7 @@ void LLReflectionMapManager::doOcclusion()
             // </FS:Trish>
         }
 
-        // <FS:Trish> Reflections: Guard probe sampling and SSR tracing against NaN and index overflow
-        // A probe holding no cube data, or one relevance has switched off, cannot reach the
-        // frame whatever a query says about it -- and each query costs a box draw, so this was
-        // up to a couple of hundred of them per frame spent on probes with nothing to show.
-        // Cleared rather than left to go stale: a probe that becomes eligible again should be
-        // culled by a query taken while it had something to show, not by one taken before.
-        if (probe->mCubeIndex == -1 || !probe->isRelevant())
-        {
-            probe->mOccluded = false;
-            continue;
-        // </FS:Trish>
-        }
+        if (fs_probe_not_occludable(probe)) { continue; } // <FS:Trish/> no cube data or not relevant (fsreflectionmapmanager.cpp)
 
         // <FS:Trish>
         //probe->doOcclusion(eye);

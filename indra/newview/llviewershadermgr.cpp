@@ -726,14 +726,7 @@ void LLViewerShaderMgr::setShaders()
     }
     else
     {
-        // <FS:Trish> Shader settings revert on a failed load: retry without the new options rather than exit
-        if (fsRecoverFromShaderFailure("water"))
-        {
-            reentrance = false;
-            setShaders();
-            return;
-        }
-        // </FS:Trish>
+        if (fs_retry_after_failed_load(*this, "water", reentrance)) { return; } // <FS:Trish/> shader settings revert on a failed load: retry without the new options rather than exit
         // <FS:Trish> a warning, as upstream (made fatal, unintended)
         //LL_ERRS("Shader") << "Failed to load required water shaders. See preceding shader compilation/link errors." << LL_ENDL;
         LL_WARNS() << "Failed to load water shaders." << LL_ENDL;
@@ -753,14 +746,7 @@ void LLViewerShaderMgr::setShaders()
         }
         else
         {
-            // <FS:Trish> Shader settings revert on a failed load: retry without the new options rather than exit
-            if (fsRecoverFromShaderFailure("effects"))
-            {
-                reentrance = false;
-                setShaders();
-                return;
-            }
-            // </FS:Trish>
+            if (fs_retry_after_failed_load(*this, "effects", reentrance)) { return; } // <FS:Trish/> shader settings revert on a failed load: retry without the new options rather than exit
             // <FS:Trish> a warning, as upstream (made fatal, unintended)
             //LL_ERRS("Shader") << "Failed to load required effects shaders. See preceding shader compilation/link errors." << LL_ENDL;
             LL_WARNS() << "Failed to load effects shaders." << LL_ENDL;
@@ -781,14 +767,7 @@ void LLViewerShaderMgr::setShaders()
         }
         else
         {
-            // <FS:Trish> Shader settings revert on a failed load: retry without the new options rather than exit
-            if (fsRecoverFromShaderFailure("interface"))
-            {
-                reentrance = false;
-                setShaders();
-                return;
-            }
-            // </FS:Trish>
+            if (fs_retry_after_failed_load(*this, "interface", reentrance)) { return; } // <FS:Trish/> shader settings revert on a failed load: retry without the new options rather than exit
             // <FS:Trish> a warning, as upstream (made fatal, unintended)
             //LL_ERRS("Shader") << "Failed to load required interface shaders. See preceding shader compilation/link errors." << LL_ENDL;
             LL_WARNS() << "Failed to load interface shaders." << LL_ENDL;
@@ -822,14 +801,7 @@ void LLViewerShaderMgr::setShaders()
             if (!loaded)
             {
             // </FS:Trish>
-                // <FS:Trish> Shader settings revert on a failed load: retry without the new options rather than exit
-                if (fsRecoverFromShaderFailure("avatar"))
-                {
-                    reentrance = false;
-                    setShaders();
-                    return;
-                }
-                // </FS:Trish>
+                if (fs_retry_after_failed_load(*this, "avatar", reentrance)) { return; } // <FS:Trish/> shader settings revert on a failed load: retry without the new options rather than exit
                 // <FS:Trish> a warning, as upstream's llassert (made fatal, unintended)
                 //LL_ERRS("Shader") << "Failed to load required avatar shaders. See preceding shader compilation/link errors." << LL_ENDL;
                 LL_WARNS("Shader") << "Failed to load avatar shaders." << LL_ENDL;
@@ -844,14 +816,7 @@ void LLViewerShaderMgr::setShaders()
             // SHOULD NOT BE POSSIBLE
             // Hardware skinning not possible, neither is deferred rendering
             // but both are a hard requirement, viewer will crash without them
-            // <FS:Trish> Shader settings revert on a failed load: retry without the new options rather than exit
-            if (fsRecoverFromShaderFailure("object"))
-            {
-                reentrance = false;
-                setShaders();
-                return;
-            }
-            // </FS:Trish>
+            if (fs_retry_after_failed_load(*this, "object", reentrance)) { return; } // <FS:Trish/> shader settings revert on a failed load: retry without the new options rather than exit
             LL_ERRS() << "Failed to load object shaders, cannot continue." << LL_ENDL;
         }
     }
@@ -867,14 +832,7 @@ void LLViewerShaderMgr::setShaders()
     if (!loaded)
     {
     // </FS:Trish>
-        // <FS:Trish> Shader settings revert on a failed load: retry without the new options rather than exit
-        if (fsRecoverFromShaderFailure("deferred"))
-        {
-            reentrance = false;
-            setShaders();
-            return;
-        }
-        // </FS:Trish>
+        if (fs_retry_after_failed_load(*this, "deferred", reentrance)) { return; } // <FS:Trish/> shader settings revert on a failed load: retry without the new options rather than exit
         // <FS:Trish> a warning, as upstream's llassert, and on (made fatal, unintended)
         //LL_ERRS("Shader") << "Failed to load required deferred shaders. See preceding shader compilation/link errors." << LL_ENDL;
         //reentrance = false;
@@ -1616,34 +1574,12 @@ bool LLViewerShaderMgr::loadShadersDeferred()
             {
                 gDeferredMaterialProgram[i].addPermutation("HAS_SKIN", "1");
                 gDeferredMaterialProgram[i].mFeatures.hasObjectSkinning = true;
-                // <FS:Trish> Two-pass rigged alpha, blended alpha mode only
-                if (alpha_mode == LLMaterial::DIFFUSE_ALPHA_MODE_BLEND && fs_use_hair_two_pass())
-                {
-                    gDeferredMaterialProgram[i].addPermutation("FS_HAIR", "1");
-                }
-                // Hybrid OIT: the rigged fringe accumulates too
-                if (alpha_mode == LLMaterial::DIFFUSE_ALPHA_MODE_BLEND && gFSAlphaHybridOITShaders)
-                {
-                    gDeferredMaterialProgram[i].addPermutation("FS_WBOIT", "1");
-                    add_fs_vboit(gDeferredMaterialProgram[i]); // <FS:Trish/> FSRenderAlphaVBOIT
-                }
-                // </FS:Trish>
+                fs_add_rigged_material_permutations(gDeferredMaterialProgram[i], alpha_mode); // <FS:Trish/> two-pass rigged alpha, hybrid OIT (fsviewershaders.cpp)
             }
             else
             {
                 gDeferredMaterialProgram[i].mRiggedVariant = &gDeferredMaterialProgram[i + 0x10];
-                // <FS:Trish> WBOIT, blended alpha mode only
-                if (use_wboit && alpha_mode == LLMaterial::DIFFUSE_ALPHA_MODE_BLEND)
-                {
-                    gDeferredMaterialProgram[i].addPermutation("FS_WBOIT", "1");
-                    add_fs_vboit(gDeferredMaterialProgram[i]); // <FS:Trish/> FSRenderAlphaVBOIT
-                }
-                // Hybrid OIT: in-world alpha gets the core and fringe split too
-                if (gFSAlphaHybridOITShaders && alpha_mode == LLMaterial::DIFFUSE_ALPHA_MODE_BLEND)
-                {
-                    gDeferredMaterialProgram[i].addPermutation("FS_HAIR", "1");
-                }
-                // </FS:Trish>
+                fs_add_material_permutations(gDeferredMaterialProgram[i], alpha_mode, use_wboit); // <FS:Trish/> WBOIT, hybrid OIT (fsviewershaders.cpp)
             // <FS:Trish>
             }
             // </FS:Trish>
@@ -2196,74 +2132,27 @@ bool LLViewerShaderMgr::loadShadersDeferred()
             if (rigged)
             {
                 shader->addPermutation("HAS_SKIN", "1");
-                // <FS:Trish> Two-pass rigged alpha. The no discard program is never bound in the hair passes (nor the
-                // hybrid OIT or WBOIT ones): it has no FS_HAIR or FS_WBOIT, and no discards at all
-                if (no_discard)
-                {
-                    shader->addPermutation("FS_NO_DISCARD", "1");
-                }
-                else if (fs_use_hair_two_pass())
-                {
-                    shader->addPermutation("FS_HAIR", "1");
-                }
-                // </FS:Trish>
-            // <FS:Trish>
             }
-            // </FS:Trish>
-            // <FS:Trish> Hybrid OIT: in-world alpha gets the core and fringe split too
-            else if (gFSAlphaHybridOITShaders && !hud)
-            {
-                shader->addPermutation("FS_HAIR", "1");
-            }
-            // </FS:Trish>
+            fs_add_alpha_split_permutations(shader, rigged, hud, no_discard); // <FS:Trish/> two-pass rigged alpha, hybrid OIT (fsviewershaders.cpp)
 
             if (hud)
             {
                 shader->addPermutation("IS_HUD", "1");
             }
 
-            // <FS:Trish> WBOIT
-            if (use_wboit && !hud && !no_discard && (!rigged || gFSAlphaHybridOITShaders)) // rigged too for the hybrid OIT
-            {
-                shader->addPermutation("FS_WBOIT", "1");
-                add_fs_vboit(*shader); // <FS:Trish/> FSRenderAlphaVBOIT
-            }
-            // </FS:Trish>
-            // <FS:Trish> Fade-in
-            if (!hud)
-            {
-                add_fade_in(shader);
-            }
-            // </FS:Trish>
-            // <FS:Trish> Soft particles
-            if (!hud && !rigged)
-            {
-                add_soft_particles(shader);
-            }
-            // </FS:Trish>
+            fs_add_alpha_pass_permutations(shader, rigged, hud, no_discard, use_wboit); // <FS:Trish/> WBOIT, fade-in, soft particles (fsviewershaders.cpp)
 
             shader->mShaderLevel = mShaderLevel[SHADER_DEFERRED];
 
-            // <FS:Trish> The no discard program is optional: without it its draws take the stock rigged program
-            //success = shader->createShader();
-            //llassert(success);
-            if (no_discard)
-            {
-                if (!shader->createShader())
-                {
-                    LL_WARNS("Shader") << "FSRenderAlphaRiggedNoDiscard: the no discard rigged alpha program failed to build; "
-                                       << "its draws take the stock rigged alpha program" << LL_ENDL;
-                    shader->unload();
-                    continue;
-                }
-            }
-            else
+            // <FS:Trish> The no discard program is optional: without it its draws take the stock rigged program (fsviewershaders.cpp)
+            if (fs_no_discard_program_failed(shader, no_discard)) { continue; }
+            if (!no_discard)
             {
             FSVBOIT::noteSplatSource(*shader); // FSRenderAlphaVBOIT: its splat copy, if it has FS_VBOIT
+            // </FS:Trish>
             success = shader->createShader();
             llassert(success);
-            }
-            // </FS:Trish>
+            } // <FS:Trish/>
 
             // Hack
             shader->mFeatures.calculatesLighting = true;

@@ -43,6 +43,17 @@ public:
     bool neighborsAreStale() const;
     // </FS:Trish>
 
+    // <FS:Trish> Parts of doOcclusion, defined in fsreflectionmap.cpp
+    // out of the frustum: not occluded, no query (true: doOcclusion returns)
+    bool fsSkipOcclusionOutOfFrustum(bool in_frustum);
+    // FSRenderThread: whether the previous query's result is available, without a read that waits for it
+    void fsCheckOcclusionAvailable(GLuint& result, bool& fs_ready, GLuint& fs_result, bool& do_query);
+    // cull only once every result for a while has said occluded
+    void fsApplyOcclusionResult(GLuint result);
+    // a result pending too many frames is from an old view: discard it
+    void fsDiscardStaleOcclusion();
+    // </FS:Trish>
+
     // <FS:Trish> Guard probe sampling against NaN and index overflow
     // automatic probe completely covered by a manual probe
     bool mInsideManualProbe = false;

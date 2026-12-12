@@ -68,6 +68,21 @@ private:
     void fsSyncProbesToViewerObjects();
     void fsOnHardReset();
     void fsCleanup();
+    // update(): the scheduling options for this frame, the environment version and the irradiance log brought up to date
+    struct FSProbeScheduling
+    {
+        bool skip_unchanged;        // FSPerfProbeSkipUnchanged
+        F32 fs_max_stale;           // FSPerfProbeMaxStaleSeconds
+        bool fs_reuse_irradiance;   // FSPerfProbeReuseIrradiance
+        bool fs_slow_sky;           // FSPerfProbeSlowSky
+    };
+    FSProbeScheduling fsSchedulingOptions();
+    // update(): true while an unreferenced automatic probe whose octree group was just torn waits for its rebuild
+    bool fsOrphanGrace(LLReflectionMap* probe);
+    // getReflectionMaps(): true (no maps handed out) while the default probe has no new maps
+    bool fsDefaultProbePending(std::vector<LLReflectionMap*>& maps);
+    // registerSpatialGroup(): an orphaned probe of a group rebuilt over the same octree node, adopted; nullptr if none
+    LLReflectionMap* fsAdoptOrphan(LLSpatialGroup* group, const LLVector4a& center);
 
     // Realtime probe faces spread over frames (FSPerfProbeRealtimeFacesPerFrame)
     void updateRealtimeProbeSpread(LLReflectionMap* probe, U32 faces_per_frame);

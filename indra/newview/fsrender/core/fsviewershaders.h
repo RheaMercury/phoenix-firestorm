@@ -71,6 +71,8 @@ void fs_add_shadow_slope_bias(LLGLSLShader& shader);        // FSRenderShadowSlo
 // setShaders: the binary cache key hashes the shader sources, and a failed phase reverts new shader settings
 bool hashShaderSources(HBXXH128& hash, const std::string& root, const std::string& relative = "");
 bool fsRecoverFromShaderFailure(const char* phase);
+// true when the settings were reverted and setShaders ran again (the caller returns)
+bool fs_retry_after_failed_load(LLViewerShaderMgr& mgr, const char* phase, bool& reentrance);
 
 // loadBasicShaders
 void fsAddSkinningDefines(std::map<std::string, std::string>& attribs);
@@ -88,6 +90,11 @@ bool fs_create_light_program(LLShaderMgr& mgr, LLGLSLShader& shader);
 void fsLoadBatchedPointLights(LLViewerShaderMgr& mgr, bool success);
 void fsLoadClusteredLights(LLViewerShaderMgr& mgr, bool success);
 void fsLoadBatchedSpotLights(LLViewerShaderMgr& mgr, bool success);
+void fs_add_rigged_material_permutations(LLGLSLShader& shader, U32 alpha_mode); // FSRenderHairTwoPass, hybrid OIT
+void fs_add_material_permutations(LLGLSLShader& shader, U32 alpha_mode, bool use_wboit); // WBOIT, hybrid OIT
+void fs_add_alpha_split_permutations(LLGLSLShader* shader, bool rigged, bool hud, bool no_discard); // the alpha programs
+void fs_add_alpha_pass_permutations(LLGLSLShader* shader, bool rigged, bool hud, bool no_discard, bool use_wboit);
+bool fs_no_discard_program_failed(LLGLSLShader* shader, bool no_discard); // FSRenderAlphaRiggedNoDiscard
 void fs_add_sun_program_extras(LLViewerShaderMgr& mgr, bool use_ao);
 void fs_add_shadow_screen_filter_blur();
 void fsLoadColoredShadowCasters(LLViewerShaderMgr& mgr, bool success);

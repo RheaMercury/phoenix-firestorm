@@ -30,6 +30,8 @@
 
 #include "llfasttimer.h"
 
+class LLCullResult;
+
 // FSPerfProfileLogInterval: the main thread's render phases as block timers, so the
 // profile log's "Render breakdown" line shows where display() spends the frame. Per phase only:
 // each costs two clock reads a frame.
@@ -67,6 +69,30 @@ namespace FSViewerDisplay
     void renderCubeFaceGeom();
     // swap(), after the buffers swapped: FSRenderMaxFramesQueued
     void afterSwap();
+
+    // display(): the cull, under its FSPerfProfileLogInterval timer
+    void updateCull(LLCullResult& result);
+    // display(), "display - 2", after the clear: FSRenderReverseZ state, the frame data, FSRenderTAA and
+    // FSRenderPhotoShadows for this frame, then the BeforeShadows frame point
+    void beginFrame(bool for_snapshot);
+    // display(): avatar and scene impostors, under their FSPerfProfileLogInterval timer
+    void updateImpostors();
+    // display(), around the main camera's renderGeomDeferred: variable rate shading, GPU occlusion culling,
+    // then the AfterGBuffer frame point
+    void beginGBuffer(bool for_snapshot);
+    void endGBuffer();
+    // display(): render_ui() and swap(), each under its FSPerfProfileLogInterval timer
+    void renderUIAndSwap();
+    // render_ui(): renderFinalize under its timer, then the end of dynamic resolution's GPU timing
+    void renderFinalize();
+    // render_ui(): render_hud_elements under its timer, then FSRenderFSRFrameGen's afterWorldOverlays
+    void renderHUDElements();
+    // render_ui(): render_hud_attachments under its timer
+    void renderHUDAttachments();
+    // render_ui(): name tags and floating text against FSRenderTAA's conservative depth
+    void renderHUDObjects();
+    // render_ui_3d(): the debug beacons against FSRenderTAA's conservative depth
+    void renderObjectBeacons();
 }
 
 #endif // FS_VIEWERDISPLAY_H

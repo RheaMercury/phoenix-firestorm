@@ -623,3 +623,15 @@ public:
 
     static bool RenderShadowPCSS;          // <FS:Trish/> Vulkanstorm ec84e25cfb9: PCSS soft shadows
     static F32 RenderShadowPCSSLightSize;  // <FS:Trish/> Vulkanstorm ec84e25cfb9: PCSS light size multiplier
+
+private:
+    // <FS:Trish> pipeline.cpp's fork steps in allocating and releasing the screen and shadow targets
+    // (fsrender/core/fspipeline.cpp). The allocations return false where the caller returns false.
+    bool fsAllocateLightMap(U32 resX, U32 resY, S32 shadow_detail, bool ssao);   // allocateScreenBufferInternal
+    void fsAllocateShadowBufferFullRes(U32 full_res_x, U32 full_res_y);          // allocateScreenBufferInternal
+    bool fsAllocateRlvSphereDepth(U32 resX, U32 resY);                          // allocateScreenBufferInternal
+    void fsAllocateSceneMap(U32 resX, U32 resY, GLuint screenFormat);           // allocateScreenBufferInternal, with SSR on
+    void fsReleaseGLStages();                                                   // releaseGLBuffers
+    void fsReleaseScreenBuffers();                                              // releaseScreenBuffers
+    void fsReleaseSpotShadowState();                                            // releaseSpotShadowTargets
+    // </FS:Trish>

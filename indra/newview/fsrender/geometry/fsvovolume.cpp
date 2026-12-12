@@ -43,6 +43,7 @@
 #include "llfetchedgltfmaterial.h"
 #include "llframetimer.h"
 #include "llgltfmaterial.h"
+#include "llmeshrepository.h" // gMeshRepo
 #include "lltextureentry.h"
 #include "llviewercontrol.h"
 #include "llviewerobjectlist.h"
@@ -381,3 +382,48 @@ bool fs_face_skin_bake(bool rigged, const LLGLTFMaterial* gltf_mat, const LLText
     return skin_bake;
 }
 // </FS:Trish>
+
+// LLVOVolume::animateTextures, in place of its test for a live drawable: true when this call animates nothing. The
+// texture matrix and render batch are prepared once even while off-screen, the animation runs only while visible.
+bool fs_texture_anim_skipped(LLVOVolume* vol, bool& mTextureAnimWasVisible, bool& mTextureAnimPrepared)
+{
+    // <FS:Trish>
+    if (vol->isDead() || !vol->mDrawable || !vol->mTextureAnimp || vol->mDrawable->getNumFaces() == 0)
+    {
+        mTextureAnimWasVisible = false;
+        return true;
+    }
+
+    const bool visible = vol->isVisible();
+    const bool became_visible = visible && !mTextureAnimWasVisible;
+    mTextureAnimWasVisible = visible;
+
+    // Prepare the texture matrix and render batch once even while off-screen,
+    // then avoid ongoing animation work until the object is visible.
+    if (!mTextureAnimPrepared || visible)
+    {
+        if (became_visible)
+        {
+            vol->updateTextureVirtualSize();
+        }
+        mTextureAnimPrepared = true;
+        return false;
+    }
+    // </FS:Trish>
+    return true;
+}
+
+// LLVOVolume::notifyMeshLoaded: Vulkanstorm 7aaa6d2e6f, a skin given up on is taken when the mesh turns out to have one
+void fs_retake_skin_info(LLVOVolume* vol, const LLUUID& mesh_id, LLConstPointer<LLMeshSkinInfo>& mSkinInfo, bool& mSkinInfoUnavaliable)
+{
+            // <FS:Trish>
+            if (gMeshRepo.hasSkinInfo(mesh_id))
+            {
+                mSkinInfoUnavaliable = false;
+                if (const LLMeshSkinInfo* skin = gMeshRepo.getSkinInfo(mesh_id, vol))
+                {
+                    mSkinInfo = skin;
+                }
+            }
+            // </FS:Trish>
+}

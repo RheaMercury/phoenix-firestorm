@@ -91,4 +91,25 @@ private:
     void fsRenderDebugAlpha();
     EFSGDDAlphaPass fsGDDAlphaPassKind(bool depth_only, EWBOITPhase wboit_phase);
     void fsDrawBlendFunc(LLDrawInfo& params, EWBOITPhase wboit_phase);
+    // renderPostDeferred: true when the pre-water pool has nothing below the water plane, the state left as its passes
+    // would have left it
+    bool fsSkipEmptyPreWaterPool();
+    // renderAlpha's program switches: the pass's preparation and full bind at a program's first bind in the pass
+    void fsBindProgram(LLGLSLShader& shader, std::vector<LLGLSLShader*>& fs_pass_programs, LLGLSLShader*& fs_glow_return,
+                       bool& fs_glow_rebind);
+    // renderAlpha's FSPerfGPUDrivenAlpha and FSRenderAlphaRiggedNoDiscard flags for the pass
+    struct FSGDDAlphaPassFlags
+    {
+        bool fs_no_discard;
+        bool fs_accumulated_only;
+        bool fs_gdd;
+        bool fs_gdd_glow;
+    };
+    FSGDDAlphaPassFlags fsGDDAlphaPassFlags(bool depth_only, bool rigged, EWBOITPhase wboit_phase, bool fs_lrp_only, F32 MINIMUM_ALPHA);
+    // renderAlpha, FSRenderAlphaHybridOITDistance: true when the group is on the side of the split this pass leaves out
+    bool fsOutsideDistanceSplit(const LLVector4a* ext);
+    // renderAlpha, FSRenderAlphaVBOIT: the splat draws with the program's splat copy. True: the program has none
+    bool fsNoSplatProgram(EWBOITPhase wboit_phase, LLGLSLShader*& target_shader);
+    // renderAlpha, two-pass rigged alpha: whether the draw is split (hair_split). True: the pass skips the draw
+    bool fsHairSplit(LLDrawInfo& params, bool& hair_split);
     // </FS:Trish>

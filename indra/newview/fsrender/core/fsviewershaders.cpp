@@ -1895,3 +1895,119 @@ void LLViewerShaderMgr::fsMarkAllUniformsDirty()
         shader->mUniformsDirty = true;
     }
 }
+
+// setShaders, where a load phase failed: true when the new shader settings were reverted and the shaders loaded again
+bool fs_retry_after_failed_load(LLViewerShaderMgr& mgr, const char* phase, bool& reentrance)
+{
+    // <FS:Trish> Shader settings revert on a failed load: retry without the new options rather than exit
+    if (fsRecoverFromShaderFailure(phase))
+    {
+        reentrance = false;
+        mgr.setShaders();
+        return true;
+    }
+    // </FS:Trish>
+    return false;
+}
+
+// loadShadersDeferred, the rigged material programs
+void fs_add_rigged_material_permutations(LLGLSLShader& shader, U32 alpha_mode)
+{
+                // <FS:Trish> Two-pass rigged alpha, blended alpha mode only
+                if (alpha_mode == LLMaterial::DIFFUSE_ALPHA_MODE_BLEND && fs_use_hair_two_pass())
+                {
+                    shader.addPermutation("FS_HAIR", "1");
+                }
+                // Hybrid OIT: the rigged fringe accumulates too
+                if (alpha_mode == LLMaterial::DIFFUSE_ALPHA_MODE_BLEND && gFSAlphaHybridOITShaders)
+                {
+                    shader.addPermutation("FS_WBOIT", "1");
+                    add_fs_vboit(shader); // <FS:Trish/> FSRenderAlphaVBOIT
+                }
+                // </FS:Trish>
+}
+
+// loadShadersDeferred, the material programs that aren't rigged
+void fs_add_material_permutations(LLGLSLShader& shader, U32 alpha_mode, bool use_wboit)
+{
+                // <FS:Trish> WBOIT, blended alpha mode only
+                if (use_wboit && alpha_mode == LLMaterial::DIFFUSE_ALPHA_MODE_BLEND)
+                {
+                    shader.addPermutation("FS_WBOIT", "1");
+                    add_fs_vboit(shader); // <FS:Trish/> FSRenderAlphaVBOIT
+                }
+                // Hybrid OIT: in-world alpha gets the core and fringe split too
+                if (gFSAlphaHybridOITShaders && alpha_mode == LLMaterial::DIFFUSE_ALPHA_MODE_BLEND)
+                {
+                    shader.addPermutation("FS_HAIR", "1");
+                }
+                // </FS:Trish>
+}
+
+// loadShadersDeferred, the alpha programs, after HAS_SKIN
+void fs_add_alpha_split_permutations(LLGLSLShader* shader, bool rigged, bool hud, bool no_discard)
+{
+            if (rigged)
+            {
+                // <FS:Trish> Two-pass rigged alpha. The no discard program is never bound in the hair passes (nor the
+                // hybrid OIT or WBOIT ones): it has no FS_HAIR or FS_WBOIT, and no discards at all
+                if (no_discard)
+                {
+                    shader->addPermutation("FS_NO_DISCARD", "1");
+                }
+                else if (fs_use_hair_two_pass())
+                {
+                    shader->addPermutation("FS_HAIR", "1");
+                }
+                // </FS:Trish>
+            }
+            // <FS:Trish> Hybrid OIT: in-world alpha gets the core and fringe split too
+            else if (gFSAlphaHybridOITShaders && !hud)
+            {
+                shader->addPermutation("FS_HAIR", "1");
+            }
+            // </FS:Trish>
+}
+
+// loadShadersDeferred, the alpha programs, after IS_HUD
+void fs_add_alpha_pass_permutations(LLGLSLShader* shader, bool rigged, bool hud, bool no_discard, bool use_wboit)
+{
+            // <FS:Trish> WBOIT
+            if (use_wboit && !hud && !no_discard && (!rigged || gFSAlphaHybridOITShaders)) // rigged too for the hybrid OIT
+            {
+                shader->addPermutation("FS_WBOIT", "1");
+                add_fs_vboit(*shader); // <FS:Trish/> FSRenderAlphaVBOIT
+            }
+            // </FS:Trish>
+            // <FS:Trish> Fade-in
+            if (!hud)
+            {
+                add_fade_in(shader);
+            }
+            // </FS:Trish>
+            // <FS:Trish> Soft particles
+            if (!hud && !rigged)
+            {
+                add_soft_particles(shader);
+            }
+            // </FS:Trish>
+}
+
+// loadShadersDeferred, the alpha programs: builds the optional no discard program. True when it failed to build
+// (unloaded, its draws take the stock rigged program)
+bool fs_no_discard_program_failed(LLGLSLShader* shader, bool no_discard)
+{
+            // <FS:Trish> The no discard program is optional: without it its draws take the stock rigged program
+            if (no_discard)
+            {
+                if (!shader->createShader())
+                {
+                    LL_WARNS("Shader") << "FSRenderAlphaRiggedNoDiscard: the no discard rigged alpha program failed to build; "
+                                       << "its draws take the stock rigged alpha program" << LL_ENDL;
+                    shader->unload();
+                    return true;
+                }
+            }
+            // </FS:Trish>
+            return false;
+}

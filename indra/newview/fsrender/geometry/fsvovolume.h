@@ -30,6 +30,7 @@
 #define FS_VOVOLUME_H
 
 #include "stdtypes.h"
+#include "llpointer.h"
 #include <string>
 
 // The fork headers llvovolume.cpp uses
@@ -45,8 +46,11 @@
 
 class LLDrawable;
 class LLGLTFMaterial;
+class LLMeshSkinInfo;
 class LLTextureEntry;
+class LLUUID;
 class LLViewerObject;
+class LLVOVolume;
 
 // Whether a blended or masked GLTF material can show any transparency
 bool gltf_blend_has_transparency(const LLGLTFMaterial* mat);
@@ -60,5 +64,12 @@ F32 fs_face_fade_start(LLDrawable* drawable, const LLViewerObject* pObj, U32 typ
 
 // LLVolumeGeometryManager::registerFace: whether a rigged face shows one of the avatar's bakes (skin SSS)
 bool fs_face_skin_bake(bool rigged, const LLGLTFMaterial* gltf_mat, const LLTextureEntry* te);
+
+// LLVOVolume::animateTextures: true when this call animates nothing (no faces or animation, or off-screen once
+// prepared); the object's mTextureAnimWasVisible and mTextureAnimPrepared kept up to date
+bool fs_texture_anim_skipped(LLVOVolume* vol, bool& mTextureAnimWasVisible, bool& mTextureAnimPrepared);
+
+// LLVOVolume::notifyMeshLoaded: a skin given up on is taken when the mesh turns out to have one
+void fs_retake_skin_info(LLVOVolume* vol, const LLUUID& mesh_id, LLConstPointer<LLMeshSkinInfo>& mSkinInfo, bool& mSkinInfoUnavaliable);
 
 #endif // FS_VOVOLUME_H

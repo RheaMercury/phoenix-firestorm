@@ -30,12 +30,17 @@
 #define FS_DRAWPOOLALPHA_H
 
 #include "stdtypes.h"
+#include "llpointer.h"
+#include "llprofiler.h" // LLFSGPUZone::Scope
 
 #include <optional>
+#include <vector>
 
 class LLDrawInfo;
 class LLGLDisable;
 class LLGLSLShader;
+class LLSpatialGroup;
+class LLVOAvatar;
 
 // Defined in lldrawpoolalpha.cpp: the stock preparation of an alpha program for a pass. rigged_too false: without
 // its rigged variant (fs_prepare_on_bind)
@@ -93,5 +98,28 @@ struct FSVRSRiggedScope
     bool mOn;
     ~FSVRSRiggedScope();
 };
+
+// renderAlpha, FSPerfAlphaGlowSkip: whether a draw needs its glow pass (in place of a lambda)
+struct FSAlphaNeedsGlow
+{
+    bool glow_skip;                 // the setting, for this renderAlpha call
+    const bool& mFSWriteDepth;      // the pool's: whether the current forwardRender pass writes depth
+    explicit FSAlphaNeedsGlow(const bool& write_depth);
+    bool operator()(const LLDrawInfo& draw) const;
+};
+
+// renderAlpha, per group: in-world particles (true) noted for their draws, and their GPU zone
+bool fs_begin_particle_group(LLSpatialGroup* group, bool depth_only, std::optional<LLFSGPUZone::Scope>& fs_particle_zone);
+// renderAlpha, per group, FSRenderCheapAvatarAlpha: non-rigged attachments (true), their wearer and their GPU zone
+bool fs_begin_attachment_group(LLSpatialGroup* group, bool rigged, bool fs_avatar_pass, const LLVOAvatar*& fs_group_avatar,
+                               std::optional<LLFSGPUZone::Scope>& fs_attachment_zone);
+// renderAlpha, per group, FSPerfGPUDrivenAlpha: whether the group's draws go into multi-draws, uploaded
+bool fs_gdd_begin_group(bool fs_gdd, bool is_particle_or_hud_particle, const std::vector<LLPointer<LLDrawInfo>>& draw_info,
+                        const LLVOAvatar*& lastAvatar, const LLGLSLShader*& lastAvatarShader);
+// renderAlpha, per draw, FSRenderLowResParticles: true when this pass leaves the draw out
+bool fs_lrp_skip_draw(bool fs_lrp_skip, bool fs_lrp_only, bool fs_particle_group, const LLDrawInfo& params);
+// renderAlpha, after a group's glow pass: the interrupted program is bound again at the next draw that wants it
+void fs_defer_glow_rebind(LLGLSLShader* lastShader, const std::vector<LLDrawInfo*>& emissives, LLGLSLShader*& fs_glow_return,
+                          bool& fs_glow_rebind);
 
 #endif // FS_DRAWPOOLALPHA_H
