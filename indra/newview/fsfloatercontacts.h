@@ -92,6 +92,7 @@ private:
         LIST_FRIEND_USER_NAME,
         LIST_FRIEND_DISPLAY_NAME,
         LIST_FRIEND_NAME,
+        LIST_LAST_SEEN,
         LIST_VISIBLE_ONLINE,
         LIST_VISIBLE_MAP,
         LIST_EDIT_MINE,
@@ -103,6 +104,7 @@ private:
     using rights_map_t = std::map<LLUUID, S32>;
     void                    refreshRightsChangeList();
     void                    refreshUI();
+    void                    refreshLastSeen();
     void                    updateFriendCount();
     void                    onSelectName();
     void                    applyRightsToFriends();

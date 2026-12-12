@@ -312,6 +312,7 @@
 #include "fsfloaterimcontainer.h"
 #include "fsfloaternearbychat.h"
 #include "fsfloatersearch.h"
+#include "fsfriendslastseen.h" // <FS:Trish/> Friends' last seen
 #include "fsfloaterstreamtitle.h"
 #include "fsfloaterwearablefavorites.h"
 #include "fslslbridge.h"
@@ -2874,6 +2875,7 @@ bool idle_startup()
             LLAvatarTracker::instance().addBuddyList(list);
             do_startup_frame();
         }
+        FSFriendsLastSeen::getInstance(); // <FS:Trish/> Friends' last seen: watches friends from the friends list on
 
         FSGroupTitleRegionMgr::getInstance()->loadFromDisk(); // <FS:PP> Region-based group titles
 
