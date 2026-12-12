@@ -682,6 +682,12 @@ LLViewerRegion* LLWorld::addRegion(const U64 &region_handle, const LLHost &host,
         // Kill the old host, and then we can continue on and add the new host.  We have to kill even if the host
         // matches, because all the agent state for the new camera is completely different.
         removeRegion(old_host);
+        // <FS:Trish> FSPerfRegionTeardownBudgetMs: removeRegion only retires it, but it goes now, as it did. The new
+        // region's surface gets the same terrain texture (the map tile at this handle, shared by the texture list), so
+        // its patches would join the old surface's terrain pool, and the old surface's destructor would find them
+        // there when it went later: "Terrain pool not empty!"
+        fsFlushDyingRegions(false, region_handle, old_host);
+        // </FS:Trish>
     }
     else
     {
