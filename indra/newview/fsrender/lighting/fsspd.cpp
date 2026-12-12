@@ -75,10 +75,10 @@ namespace
     bool sProgramsTried = false;
     bool sProgramsReady = false;
     U32 sImages = 0;            // image units a dispatch may write (FS_SPD_IMAGES)
-    GLuint sCounter = 0;
+    FSGPUBuffer sCounter;
 
     // The SSR Hi-Z levels 1 and on (as level 0 and on), for a scene map of sHiZSrcWidth x sHiZSrcHeight
-    GLuint sHiZ = 0;
+    FSGPUTexture sHiZ;
     U32 sHiZWidth = 0;
     U32 sHiZHeight = 0;
     U32 sHiZLevels = 0;
@@ -124,11 +124,7 @@ namespace
             }
             p = Program();
         }
-        if (sCounter)
-        {
-            glDeleteBuffers(1, &sCounter);
-        }
-        sCounter = 0;
+        sCounter.release();
         sProgramsReady = false;
     }
 
@@ -189,15 +185,11 @@ namespace
 
         // the group counter, 0 between dispatches
         const GLuint zero = 0;
-        glGenBuffers(1, &sCounter);
-        if (!sCounter)
+        if (!sCounter.allocate(sizeof(GLuint), FSGPU::BUFFER_STORAGE, &zero, GL_DYNAMIC_DRAW))
         {
             delete_programs();
             return false;
         }
-        glBindBuffer(GL_SHADER_STORAGE_BUFFER, sCounter);
-        glBufferData(GL_SHADER_STORAGE_BUFFER, sizeof(GLuint), &zero, GL_DYNAMIC_DRAW);
-        glBindBuffer(GL_SHADER_STORAGE_BUFFER, 0);
 
         LL_INFOS("ShaderLoading") << "FSPerfSinglePassDownsample: compute programs ready; up to " << sImages
                                   << " levels per dispatch" << LL_ENDL;
@@ -214,12 +206,11 @@ namespace
 
     void release_hiz()
     {
-        if (sHiZ)
+        if (sHiZ.isAllocated())
         {
             bind_untracked(FS_SPD_UNIT_HIZ, 0);
-            glDeleteTextures(1, &sHiZ);
         }
-        sHiZ = 0;
+        sHiZ.release();
         sHiZWidth = sHiZHeight = sHiZLevels = 0;
         sHiZSrcWidth = sHiZSrcHeight = 0;
         sHiZBuilt = false;
@@ -227,25 +218,25 @@ namespace
 
     bool ensure_hiz(U32 width, U32 height, U32 levels)
     {
-        if (sHiZ && width == sHiZWidth && height == sHiZHeight && levels == sHiZLevels)
+        if (sHiZ.isAllocated() && width == sHiZWidth && height == sHiZHeight && levels == sHiZLevels)
         {
             return true;
         }
         release_hiz();
         FSGLStream::DirectScope direct;
-        glGenTextures(1, &sHiZ);
-        if (!sHiZ)
+        // stored by the downsampler, sampled by it for the next group and by the SSR
+        FSGPUTextureDesc desc;
+        desc.mWidth = width;
+        desc.mHeight = height;
+        desc.mLevels = levels;
+        desc.mFormat = GL_R32F;
+        desc.mUsage = FSGPU::TEXTURE_STORAGE | FSGPU::TEXTURE_SAMPLED;
+        desc.mMinFilter = GL_NEAREST_MIPMAP_NEAREST;
+        desc.mMagFilter = GL_NEAREST;
+        if (!sHiZ.allocate(desc))
         {
             return false;
         }
-        glActiveTexture(GL_TEXTURE0 + FS_SPD_UNIT_HIZ);
-        glBindTexture(GL_TEXTURE_2D, sHiZ);
-        glTexStorage2D(GL_TEXTURE_2D, (GLsizei)levels, GL_R32F, (GLsizei)width, (GLsizei)height);
-        glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_NEAREST_MIPMAP_NEAREST);
-        glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_NEAREST);
-        glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, GL_CLAMP_TO_EDGE);
-        glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, GL_CLAMP_TO_EDGE);
-        glActiveTexture(GL_TEXTURE0 + gGL.getCurrentTexUnitIndex());
         sHiZWidth = width;
         sHiZHeight = height;
         sHiZLevels = levels;
@@ -281,7 +272,7 @@ namespace FSSPD
         glUniform1i(p.mSrc, (GLint)FS_SPD_UNIT_SOURCE);
         glUniform1i(p.mOp, (GLint)op);
         glUniform1i(p.mRule, (GLint)rule);
-        pass.storage(FS_SPD_COUNTER_BINDING, sCounter);
+        pass.storage(FS_SPD_COUNTER_BINDING, sCounter.name());
         // point sampling and no comparison for a depth texture; a texture's own (mipmapped) filtering otherwise,
         // which lets texelFetch reach the level read
         const GLuint depth_sampler = src_is_depth ? gGL.getDepthFetchSampler() : 0;
@@ -360,7 +351,7 @@ namespace FSSPD
         sHiZBuilt = false;
         if (!enabled())
         {
-            if (sHiZ)
+            if (sHiZ.isAllocated())
             {
                 release_hiz();  // the setting went off
             }
@@ -386,7 +377,7 @@ namespace FSSPD
         }
         // the nearest depth, as hiZReduceF.glsl keeps it (the largest under reverse Z)
         const bool reverse_z = LLGLSLShader::sGlobalDefines.count("REVERSE_Z") > 0;
-        if (!reduce(depth_tex, true, 0, width, height, sHiZ, 0, levels, reverse_z ? OP_MAX : OP_MIN, RULE_ODD_OVERLAP,
+        if (!reduce(depth_tex, true, 0, width, height, sHiZ.name(), 0, levels, reverse_z ? OP_MAX : OP_MIN, RULE_ODD_OVERLAP,
                     false))
         {
             return false;
@@ -405,11 +396,11 @@ namespace FSSPD
     void bindSSRHiZ(LLGLSLShader& shader, U32 width, U32 height)
     {
         static LLStaticHashedString fs_hiz_spd("fs_hiz_spd");
-        const bool use = sHiZBuilt && sHiZ && width == sHiZSrcWidth && height == sHiZSrcHeight;
+        const bool use = sHiZBuilt && sHiZ.isAllocated() && width == sHiZSrcWidth && height == sHiZSrcHeight;
         shader.uniform1i(fs_hiz_spd, use ? 1 : 0);
         if (use)
         {
-            bind_untracked(FS_SPD_UNIT_HIZ, sHiZ);
+            bind_untracked(FS_SPD_UNIT_HIZ, sHiZ.name());
         }
     }
 

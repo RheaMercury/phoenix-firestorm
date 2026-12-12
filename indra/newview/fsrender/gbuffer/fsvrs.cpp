@@ -67,6 +67,7 @@
 #include "fsrender/gbuffer/fsvrs.h"
 #include "fsrender/budget/fsframebudget.h"
 #include "fsrender/core/fsdrawutil.h" // render-architecture: fsDrawScreenTriangle
+#include "fsrender/core/fsgpu.h"
 #include "fsreversez.h"
 
 #include "fsglstream.h"
@@ -216,7 +217,7 @@ namespace
     S32 sMaxLevel = 1;              // 2 when 4 pixel wide rates are allowed
 
     LLRenderTarget sLevels;         // pass 1 output, RGBA8, one texel per tile
-    GLuint sRateTex = 0;            // the shading rate image, R8UI, immutable
+    FSGPUTexture sRateTex;          // the shading rate image, R8UI, immutable
     GLuint sRateFBO = 0;
     U32 sTilesX = 0;
     U32 sTilesY = 0;
@@ -235,8 +236,7 @@ namespace
     F64 sBuildMs[1] = { 0.0 };
     U32 sBuildFrames[1] = { 0 };
 
-    GLuint sStatsPBO = 0;
-    U32 sStatsBytes = 0;
+    FSGPUBuffer sStatsPBO;
     U32 sStatsTilesX = 0;
     U32 sStatsTilesY = 0;
     F64 sLastStats = 0.0;
@@ -246,14 +246,14 @@ namespace
     // drain its queue), directly otherwise.
     enum { STATS_IDLE = 0, STATS_PENDING, STATS_READY };
     std::atomic<int> sStatsState{ STATS_IDLE };
-    GLsync sStatsFence = nullptr;   // GL thread
+    FSGPUFence sStatsFence;         // GL thread
     std::vector<U8> sStatsRates;    // written by the GL thread before STATS_READY
 
     bool sAllocated = false;        // anything above needs releasing
 
     // FSRenderVRSRiggedAlpha: a second rate image, every texel 0, bound with a palette whose every entry is
     // 2x2, so the rigged alpha pass is shaded at 2x2 everywhere
-    GLuint sRiggedTex = 0;
+    FSGPUTexture sRiggedTex;
     U32 sRiggedTilesX = 0;
     U32 sRiggedTilesY = 0;
     bool sRiggedActive = false;
@@ -269,7 +269,7 @@ namespace
     LLGLSLShader sLightProgram;
     bool sLightShaderTried = false;
     bool sLightShaderOK = false;
-    GLuint sLightTex = 0;
+    FSGPUTexture sLightTex;
     GLuint sLightFBO = 0;
     U32 sLightTilesX = 0;
     U32 sLightTilesY = 0;
@@ -283,6 +283,20 @@ namespace
     constexpr F32 LIGHT_DEPTH_TOL = 0.01f;
     constexpr F32 LIGHT_NORMAL_COS = 0.9f;
 
+    // An immutable R8UI shading rate image of tiles_x by tiles_y, read with texelFetch or as the shading rate image
+    // only, so its filtering and wrap don't matter. usage: its other uses (the shading rate image itself has no flag yet).
+    FSGPUTextureDesc rate_image_desc(U32 tiles_x, U32 tiles_y, U32 usage)
+    {
+        FSGPUTextureDesc desc;
+        desc.mWidth = tiles_x;
+        desc.mHeight = tiles_y;
+        desc.mFormat = GL_R8UI;
+        desc.mUsage = usage;
+        desc.mMinFilter = GL_NEAREST;
+        desc.mMagFilter = GL_NEAREST;
+        return desc;
+    }
+
     bool rigged_enabled()
     {
         static LLCachedControl<bool> vrs_rigged(gSavedSettings, "FSRenderVRSRiggedAlpha", false);
@@ -291,17 +305,13 @@ namespace
 
     void release_rigged_image()
     {
-        if (sRiggedTex)
-        {
-            glDeleteTextures(1, &sRiggedTex);
-            sRiggedTex = 0;
-        }
+        sRiggedTex.release();
         sRiggedTilesX = sRiggedTilesY = 0;
     }
 
     bool ensure_rigged_image(U32 tiles_x, U32 tiles_y)
     {
-        if (sRiggedTex && sRiggedTilesX == tiles_x && sRiggedTilesY == tiles_y)
+        if (sRiggedTex.isAllocated() && sRiggedTilesX == tiles_x && sRiggedTilesY == tiles_y)
         {
             return true;
         }
@@ -312,12 +322,12 @@ namespace
             return false;
         }
         // an immutable R8UI texture, as the adaptive image; all zeros, which the palette maps to 2x2
-        glCreateTextures(GL_TEXTURE_2D, 1, &sRiggedTex);
-        glTextureStorage2D(sRiggedTex, 1, GL_R8UI, tiles_x, tiles_y);
-        glTextureParameteri(sRiggedTex, GL_TEXTURE_MIN_FILTER, GL_NEAREST);
-        glTextureParameteri(sRiggedTex, GL_TEXTURE_MAG_FILTER, GL_NEAREST);
+        if (!sRiggedTex.allocate(rate_image_desc(tiles_x, tiles_y, FSGPU::TEXTURE_COPY_DST)))
+        {
+            return false;
+        }
         std::vector<U8> zeros((size_t)tiles_x * tiles_y, 0);
-        glTextureSubImage2D(sRiggedTex, 0, 0, 0, tiles_x, tiles_y, GL_RED_INTEGER, GL_UNSIGNED_BYTE, zeros.data());
+        sRiggedTex.upload(0, 0, 0, 0, tiles_x, tiles_y, GL_RED_INTEGER, GL_UNSIGNED_BYTE, zeros.data());
         sRiggedTilesX = tiles_x;
         sRiggedTilesY = tiles_y;
         return true;
@@ -466,18 +476,14 @@ namespace
             glDeleteFramebuffers(1, &sLightFBO);
             sLightFBO = 0;
         }
-        if (sLightTex)
-        {
-            glDeleteTextures(1, &sLightTex);
-            sLightTex = 0;
-        }
+        sLightTex.release();
         sLightTilesX = sLightTilesY = 0;
         sLightReady = false;
     }
 
     bool ensure_light_image(U32 tiles_x, U32 tiles_y)
     {
-        if (sLightTex && sLightTilesX == tiles_x && sLightTilesY == tiles_y)
+        if (sLightTex.isAllocated() && sLightTilesX == tiles_x && sLightTilesY == tiles_y)
         {
             return true;
         }
@@ -489,12 +495,12 @@ namespace
         }
 
         // immutable R8UI, as the image it is made from
-        glCreateTextures(GL_TEXTURE_2D, 1, &sLightTex);
-        glTextureStorage2D(sLightTex, 1, GL_R8UI, tiles_x, tiles_y);
-        glTextureParameteri(sLightTex, GL_TEXTURE_MIN_FILTER, GL_NEAREST);
-        glTextureParameteri(sLightTex, GL_TEXTURE_MAG_FILTER, GL_NEAREST);
+        if (!sLightTex.allocate(rate_image_desc(tiles_x, tiles_y, FSGPU::TEXTURE_ATTACHMENT)))
+        {
+            return false;
+        }
         glCreateFramebuffers(1, &sLightFBO);
-        glNamedFramebufferTexture(sLightFBO, GL_COLOR_ATTACHMENT0, sLightTex, 0);
+        glNamedFramebufferTexture(sLightFBO, GL_COLOR_ATTACHMENT0, sLightTex.name(), 0);
         if (glCheckNamedFramebufferStatus(sLightFBO, GL_FRAMEBUFFER) != GL_FRAMEBUFFER_COMPLETE)
         {
             LL_WARNS_ONCE("VRS") << "Lighting shading rate image framebuffer incomplete, the lighting passes stay at full rate" << LL_ENDL;
@@ -515,18 +521,14 @@ namespace
             glDeleteFramebuffers(1, &sRateFBO);
             sRateFBO = 0;
         }
-        if (sRateTex)
-        {
-            glDeleteTextures(1, &sRateTex);
-            sRateTex = 0;
-        }
+        sRateTex.release();
         sTilesX = sTilesY = 0;
         sHaveImage = false;
     }
 
     bool ensure_image(U32 tiles_x, U32 tiles_y)
     {
-        if (sRateTex && sTilesX == tiles_x && sTilesY == tiles_y)
+        if (sRateTex.isAllocated() && sTilesX == tiles_x && sTilesY == tiles_y)
         {
             return true;
         }
@@ -540,12 +542,14 @@ namespace
         }
 
         // The shading rate image must be an immutable R8UI texture
-        glCreateTextures(GL_TEXTURE_2D, 1, &sRateTex);
-        glTextureStorage2D(sRateTex, 1, GL_R8UI, tiles_x, tiles_y);
-        glTextureParameteri(sRateTex, GL_TEXTURE_MIN_FILTER, GL_NEAREST);
-        glTextureParameteri(sRateTex, GL_TEXTURE_MAG_FILTER, GL_NEAREST);
+        // rendered to by fsVRSRateF.glsl, read by fsVRSLightF.glsl and read back for the stats
+        if (!sRateTex.allocate(rate_image_desc(tiles_x, tiles_y, FSGPU::TEXTURE_ATTACHMENT | FSGPU::TEXTURE_SAMPLED | FSGPU::TEXTURE_COPY_SRC)))
+        {
+            release_image();
+            return false;
+        }
         glCreateFramebuffers(1, &sRateFBO);
-        glNamedFramebufferTexture(sRateFBO, GL_COLOR_ATTACHMENT0, sRateTex, 0);
+        glNamedFramebufferTexture(sRateFBO, GL_COLOR_ATTACHMENT0, sRateTex.name(), 0);
         if (glCheckNamedFramebufferStatus(sRateFBO, GL_FRAMEBUFFER) != GL_FRAMEBUFFER_COMPLETE)
         {
             LL_WARNS_ONCE("VRS") << "Shading rate image framebuffer incomplete, variable rate shading stays off" << LL_ENDL;
@@ -605,28 +609,21 @@ namespace
     // GL thread, in stream order after the read back
     void gl_stats_fence(U64)
     {
-        if (sStatsFence)
-        {
-            glDeleteSync(sStatsFence);
-        }
-        sStatsFence = glFenceSync(GL_SYNC_GPU_COMMANDS_COMPLETE, 0);
+        sStatsFence.signal();
     }
 
     // GL thread: copies the read back out once its fence has passed. The pack buffer binding is
     // put back as found, the main thread's stream tracks it.
     void gl_stats_poll(U64 packed)
     {
-        if (!sStatsFence || sStatsState.load(std::memory_order_relaxed) != STATS_PENDING)
+        if (!sStatsFence.pending() || sStatsState.load(std::memory_order_relaxed) != STATS_PENDING)
         {
             return;
         }
-        GLenum status = glClientWaitSync(sStatsFence, 0, 0);
-        if (status != GL_ALREADY_SIGNALED && status != GL_CONDITION_SATISFIED)
+        if (!sStatsFence.done())
         {
             return;
         }
-        glDeleteSync(sStatsFence);
-        sStatsFence = nullptr;
 
         const GLuint pbo = (GLuint)(packed >> 32);
         const U32 count = (U32)(packed & 0xffffffffu);
@@ -650,11 +647,7 @@ namespace
     // GL thread
     void gl_stats_release(U64)
     {
-        if (sStatsFence)
-        {
-            glDeleteSync(sStatsFence);
-            sStatsFence = nullptr;
-        }
+        sStatsFence.reset();
         sStatsState.store(STATS_IDLE, std::memory_order_release);
     }
 
@@ -672,7 +665,7 @@ namespace
         }
         else if (state == STATS_PENDING)
         {
-            FSGLStream::recordCall(&gl_stats_poll, ((U64)sStatsPBO << 32) | (U64)(sStatsTilesX * sStatsTilesY));
+            FSGLStream::recordCall(&gl_stats_poll, ((U64)sStatsPBO.name() << 32) | (U64)(sStatsTilesX * sStatsTilesY));
         }
     }
 
@@ -688,17 +681,11 @@ namespace
         sLastStats = now;
 
         const U32 bytes = sTilesX * sTilesY;
-        if (!sStatsPBO)
+        if (!sStatsPBO.isAllocated() || sStatsPBO.size() != bytes)
         {
-            glGenBuffers(1, &sStatsPBO);
-            sStatsBytes = 0;
+            sStatsPBO.allocate(bytes, FSGPU::BUFFER_READBACK, nullptr, GL_STREAM_READ);
         }
-        glBindBuffer(GL_PIXEL_PACK_BUFFER, sStatsPBO);
-        if (sStatsBytes != bytes)
-        {
-            glBufferData(GL_PIXEL_PACK_BUFFER, bytes, nullptr, GL_STREAM_READ);
-            sStatsBytes = bytes;
-        }
+        glBindBuffer(GL_PIXEL_PACK_BUFFER, sStatsPBO.name());
         GLint pack_alignment = 4;
         glGetIntegerv(GL_PACK_ALIGNMENT, &pack_alignment);
         glPixelStorei(GL_PACK_ALIGNMENT, 1);
@@ -726,12 +713,7 @@ namespace
         sGBufferTimer.release();
         sBuildTimer.release();
         FSGLStream::recordCall(&gl_stats_release, 0);
-        if (sStatsPBO)
-        {
-            glDeleteBuffers(1, &sStatsPBO);
-            sStatsPBO = 0;
-        }
-        sStatsBytes = 0;
+        sStatsPBO.release();
         sGBufferMs[0] = sGBufferMs[1] = 0.0;
         sGBufferFrames[0] = sGBufferFrames[1] = 0;
         sBuildMs[0] = 0.0;
@@ -753,7 +735,7 @@ void FSVRS::beginGBuffer(bool for_snapshot)
         }
         // ...but the G-buffer's own rate image and its levels need not: they stayed allocated as long as the rigged
         // alpha option was on
-        else if (sRateTex)
+        else if (sRateTex.isAllocated())
         {
             release_image();
         }
@@ -770,7 +752,7 @@ void FSVRS::beginGBuffer(bool for_snapshot)
 
     // The image must be fresh and built for this G-buffer's size
     const LLRenderTarget& gbuffer = gPipeline.mRT->deferredScreen;
-    sActive = sHaveImage && sRateTex &&
+    sActive = sHaveImage && sRateTex.isAllocated() &&
               sBuiltWidth == gbuffer.getWidth() && sBuiltHeight == gbuffer.getHeight() &&
               LLFrameTimer::getFrameCount() - sBuiltFrame <= 2;
 
@@ -779,7 +761,7 @@ void FSVRS::beginGBuffer(bool for_snapshot)
 
     if (sActive)
     {
-        fs_glBindShadingRateImageNV(sRateTex);
+        fs_glBindShadingRateImageNV(sRateTex.name());
         fs_glShadingRateImagePaletteNV(0, 0, PALETTE_SIZE, PALETTE);
         glEnable(GL_SHADING_RATE_IMAGE_NV);
     }
@@ -925,7 +907,7 @@ bool FSVRS::beginRiggedAlpha()
 {
     if (!rigged_enabled())
     {
-        if (sRiggedTex)
+        if (sRiggedTex.isAllocated())
         {
             release_rigged_image();
         }
@@ -944,7 +926,7 @@ bool FSVRS::beginRiggedAlpha()
     {
         return false;
     }
-    fs_glBindShadingRateImageNV(sRiggedTex);
+    fs_glBindShadingRateImageNV(sRiggedTex.name());
     fs_glShadingRateImagePaletteNV(0, 0, PALETTE_SIZE, RIGGED_PALETTE);
     glEnable(GL_SHADING_RATE_IMAGE_NV);
     sRiggedActive = true;
@@ -969,7 +951,7 @@ void FSVRS::prepareLighting()
     sLightReady = false;
     if (!lighting_enabled())
     {
-        if (sLightTex)
+        if (sLightTex.isAllocated())
         {
             release_light_image();
         }
@@ -984,7 +966,7 @@ void FSVRS::prepareLighting()
     LLRenderTarget& gbuffer = gPipeline.mRT->deferredScreen;
     const U32 width = gbuffer.getWidth();
     const U32 height = gbuffer.getHeight();
-    if (!sHaveImage || !sRateTex || sBuiltWidth != width || sBuiltHeight != height ||
+    if (!sHaveImage || !sRateTex.isAllocated() || sBuiltWidth != width || sBuiltHeight != height ||
         LLFrameTimer::getFrameCount() - sBuiltFrame > 2)
     {
         return;
@@ -1026,7 +1008,7 @@ void FSVRS::prepareLighting()
     sLightProgram.bind();
     sLightProgram.bindTexture(LLShaderMgr::DEFERRED_DEPTH, &gbuffer, true, LLTexUnit::TFO_POINT);
     sLightProgram.bindTexture(LLShaderMgr::NORMAL_MAP, &gbuffer, false, LLTexUnit::TFO_POINT, 2);
-    gGL.getTexUnit(unit)->bindManual(LLTexUnit::TT_TEXTURE, sRateTex);
+    gGL.getTexUnit(unit)->bindManual(LLTexUnit::TT_TEXTURE, sRateTex.name());
     sLightProgram.uniform1i(s_rate, unit);
     sLightProgram.uniform2i(s_src_size, (GLint)width, (GLint)height);
     sLightProgram.uniform2i(s_tile, sTexelW, sTexelH);
@@ -1052,7 +1034,7 @@ void FSVRS::prepareLighting()
 // static
 bool FSVRS::beginLighting(const LLRenderTarget& target)
 {
-    if (!sLightReady || !sLightTex || sLightActive || sActive || sRiggedActive || sInGBuffer)
+    if (!sLightReady || !sLightTex.isAllocated() || sLightActive || sActive || sRiggedActive || sInGBuffer)
     {
         return false;
     }
@@ -1070,7 +1052,7 @@ bool FSVRS::beginLighting(const LLRenderTarget& target)
         return false;
     }
 
-    fs_glBindShadingRateImageNV(sLightTex);
+    fs_glBindShadingRateImageNV(sLightTex.name());
     fs_glShadingRateImagePaletteNV(0, 0, PALETTE_SIZE, PALETTE);
     glEnable(GL_SHADING_RATE_IMAGE_NV);
     sLightActive = true;

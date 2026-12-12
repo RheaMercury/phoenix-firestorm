@@ -163,7 +163,7 @@ namespace
     };
     struct FlexiState
     {
-        GLuint mBuffer = 0;     // the positions (vec4) of mStart..mEnd as the last motion pass saw them
+        FSGPUBuffer mBuffer;    // the positions (vec4) of mStart..mEnd as the last motion pass saw them
         GLsizeiptr mCapacity = 0;
         U32 mEnd = 0;
         U32 mFrame = 0;         // the frame they are of; 0: none yet
@@ -175,10 +175,7 @@ namespace
     {
         for (auto& f : sFlexis)
         {
-            if (f.second.mBuffer)
-            {
-                glDeleteBuffers(1, &f.second.mBuffer);
-            }
+            f.second.mBuffer.release();
         }
         sFlexis.clear();
     }
@@ -186,30 +183,25 @@ namespace
     // The rigged programs' two palettes: one uniform buffer, orphaned for each skin drawn and written with only the
     // joints that skin has (the shader indexes no others), not the whole maximum for both halves
     constexpr GLuint PALETTE_BINDING = 12;  // past LLGLSLShader's UB_* blocks (0 to 4), below the fork's (13 to 15)
-    GLuint sPaletteBuffer = 0;
+    FSGPUBuffer sPaletteBuffer;
 
     void upload_palettes(const std::vector<F32>& cur, const std::vector<F32>& prev)
     {
         const size_t joint_floats = 12;
         const size_t max_joints = (size_t)LLSkinningUtil::getMaxJointCount();
         const size_t half = max_joints * joint_floats;
-        if (!sPaletteBuffer)
-        {
-            glGenBuffers(1, &sPaletteBuffer);
-        }
-        glBindBuffer(GL_UNIFORM_BUFFER, sPaletteBuffer);
-        glBufferData(GL_UNIFORM_BUFFER, (GLsizeiptr)(half * 2 * sizeof(F32)), nullptr, GL_STREAM_DRAW);
+        sPaletteBuffer.allocate(half * 2 * sizeof(F32), FSGPU::BUFFER_UNIFORM | FSGPU::BUFFER_UPLOAD, nullptr, GL_STREAM_DRAW);
         const size_t cur_floats = llmin(cur.size(), half);
         const size_t prev_floats = llmin(prev.size(), half);
         if (cur_floats)
         {
-            glBufferSubData(GL_UNIFORM_BUFFER, 0, (GLsizeiptr)(cur_floats * sizeof(F32)), cur.data());
+            sPaletteBuffer.upload(0, cur_floats * sizeof(F32), cur.data());
         }
         if (prev_floats)
         {
-            glBufferSubData(GL_UNIFORM_BUFFER, (GLintptr)(half * sizeof(F32)), (GLsizeiptr)(prev_floats * sizeof(F32)), prev.data());
+            sPaletteBuffer.upload(half * sizeof(F32), prev_floats * sizeof(F32), prev.data());
         }
-        glBindBufferBase(GL_UNIFORM_BUFFER, PALETTE_BINDING, sPaletteBuffer);
+        glBindBufferBase(GL_UNIFORM_BUFFER, PALETTE_BINDING, sPaletteBuffer.name());
         glBindBuffer(GL_UNIFORM_BUFFER, 0);
     }
 
@@ -400,11 +392,7 @@ namespace
         release_flexis();
         fsDeleteTarget(sAlphaMask);
         sAlphaMaskFrame = 0;
-        if (sPaletteBuffer)
-        {
-            glDeleteBuffers(1, &sPaletteBuffer);
-            sPaletteBuffer = 0;
-        }
+        sPaletteBuffer.release();
     }
 
     // Built on first use, after each shader load: the global defines (REVERSE_Z) are those of the G-buffer
@@ -776,7 +764,7 @@ namespace
             const ModelState* model = params.mModelMatrix ? &visit_model(params.mModelMatrix, params.mFSOwner, frame) : nullptr;
             set_model(shader, mx, model);
             shader.uniform1i(sFlexiFirst, (S32)params.mStart);
-            glBindBufferBase(GL_SHADER_STORAGE_BUFFER, FLEXI_BINDING, st.mBuffer);
+            glBindBufferBase(GL_SHADER_STORAGE_BUFFER, FLEXI_BINDING, st.mBuffer.name());
             bound = true;
             if (tex)
             {
@@ -804,15 +792,12 @@ namespace
             FlexiState& st = *c.mState;
             if (st.mCapacity < c.mBytes)
             {
-                if (st.mBuffer)
-                {
-                    glDeleteBuffers(1, &st.mBuffer);
-                }
-                glCreateBuffers(1, &st.mBuffer);
-                glNamedBufferData(st.mBuffer, c.mBytes, nullptr, GL_DYNAMIC_COPY);
+                // read by the motion shader's storage block, written by the copy below
+                st.mBuffer.release();
+                st.mBuffer.allocate((size_t)c.mBytes, FSGPU::BUFFER_STORAGE | FSGPU::BUFFER_COPY_DST, nullptr, GL_DYNAMIC_COPY);
                 st.mCapacity = c.mBytes;
             }
-            glCopyNamedBufferSubData(c.mSrcBuffer, st.mBuffer, (GLintptr)c.mSrcOffset, 0, c.mBytes);
+            st.mBuffer.copyFrom(c.mSrcBuffer, c.mSrcOffset, 0, (size_t)c.mBytes);
             st.mEnd = c.mEnd;
             st.mFrame = frame;
         }
@@ -822,10 +807,7 @@ namespace
             {
                 if (it->second.mSeen + 2 < frame)
                 {
-                    if (it->second.mBuffer)
-                    {
-                        glDeleteBuffers(1, &it->second.mBuffer);
-                    }
+                    it->second.mBuffer.release();
                     it = sFlexis.erase(it);
                 }
                 else

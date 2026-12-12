@@ -115,12 +115,12 @@ namespace
     ComputeProgram sDown;
 
     // the trace's visibility (R8, the trace's grid size)
-    GLuint sImage = 0;
+    FSGPUTexture sImage;
     FSTemporalFilter sTemporal("Screen space shadows");    // FSRenderTemporalFilter: the visibility's history
     U32 sWidth = 0;
     U32 sHeight = 0;
     // the half-size view distances (R32F), with FSRenderScreenSpaceShadowsHalfRes
-    GLuint sDist = 0;
+    FSGPUTexture sDist;
     U32 sDistWidth = 0;
     U32 sDistHeight = 0;
 
@@ -249,13 +249,9 @@ namespace
         return true;
     }
 
-    void release_texture(GLuint& tex, U32& width, U32& height)
+    void release_texture(FSGPUTexture& tex, U32& width, U32& height)
     {
-        if (tex)
-        {
-            glDeleteTextures(1, &tex);
-        }
-        tex = 0;
+        tex.release();
         width = height = 0;
     }
 
@@ -265,27 +261,26 @@ namespace
         release_texture(sDist, sDistWidth, sDistHeight);
     }
 
-    bool ensure_texture(GLuint& tex, U32& cur_width, U32& cur_height, GLenum format, U32 width, U32 height)
+    // usage: written by the compute passes, sampled by the fragment passes, plus extra_usage
+    bool ensure_texture(FSGPUTexture& tex, U32& cur_width, U32& cur_height, GLenum format, U32 width, U32 height, U32 extra_usage = 0)
     {
-        if (tex && cur_width == width && cur_height == height)
+        if (tex.isAllocated() && cur_width == width && cur_height == height)
         {
             return true;
         }
         release_texture(tex, cur_width, cur_height);
-        glGenTextures(1, &tex);
-        if (!tex)
+        FSGPUTextureDesc desc;
+        desc.mWidth = width;
+        desc.mHeight = height;
+        desc.mFormat = format;
+        desc.mUsage = FSGPU::TEXTURE_STORAGE | FSGPU::TEXTURE_SAMPLED | extra_usage;
+        desc.mMinFilter = GL_NEAREST;
+        desc.mMagFilter = GL_NEAREST;
+        desc.mWrap = GL_CLAMP_TO_EDGE;
+        if (!tex.allocate(desc))
         {
             return false;
         }
-        glActiveTexture(GL_TEXTURE0 + FS_SSS_UNIT_DEPTH);
-        glBindTexture(GL_TEXTURE_2D, tex);
-        glTexStorage2D(GL_TEXTURE_2D, 1, format, (GLsizei)width, (GLsizei)height);
-        glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_NEAREST);
-        glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_NEAREST);
-        glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, GL_CLAMP_TO_EDGE);
-        glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, GL_CLAMP_TO_EDGE);
-        glBindTexture(GL_TEXTURE_2D, 0);
-        glActiveTexture(GL_TEXTURE0 + gGL.getCurrentTexUnitIndex());
         cur_width = width;
         cur_height = height;
         return true;
@@ -296,18 +291,18 @@ namespace
     // might miss keeps a lit value or its own last one, never undefined memory.
     bool ensure_image(U32 width, U32 height)
     {
-        if (sImage && sWidth == width && sHeight == height)
+        if (sImage.isAllocated() && sWidth == width && sHeight == height)
         {
             return true;
         }
-        if (!ensure_texture(sImage, sWidth, sHeight, GL_R8, width, height))
+        if (!ensure_texture(sImage, sWidth, sHeight, GL_R8, width, height, FSGPU::TEXTURE_COPY_DST))
         {
             return false;
         }
         if (glClearTexImage)
         {
             const GLubyte lit = 255;
-            glClearTexImage(sImage, 0, GL_RED, GL_UNSIGNED_BYTE, &lit);
+            glClearTexImage(sImage.name(), 0, GL_RED, GL_UNSIGNED_BYTE, &lit);
         }
         return true;
     }
@@ -428,7 +423,7 @@ namespace
                                        << LL_ENDL;
             return false;
         }
-        if (!half && sDist)
+        if (!half && sDist.isAllocated())
         {
             release_texture(sDist, sDistWidth, sDistHeight);    // back to full size: give the memory back
         }
@@ -489,14 +484,14 @@ namespace
             glUniform2i(sDown.mLocSize, (GLint)width, (GLint)height);
             glUniform2i(sDown.mLocHalfSize, (GLint)grid_w, (GLint)grid_h);
             glUniformMatrix4fv(sDown.mLocInvProj, 1, GL_FALSE, glm::value_ptr(inv_depth_proj));
-            pass.image(0, sDist, GL_WRITE_ONLY, GL_R32F);
+            pass.image(0, sDist.name(), GL_WRITE_ONLY, GL_R32F);
             pass.dispatch2D(grid_w, grid_h, FS_SSS_DOWN_GROUP, FS_SSS_DOWN_GROUP);
             pass.end(FSGPU::IMAGE_WRITE, FSGPU::SAMPLED_READ);
         }
 
         FSComputePass pass(trace.mProgram);
         // the trace reads the nearest distances in place of the depth buffer at half resolution
-        pass.texture(FS_SSS_UNIT_DEPTH, half ? sDist : gbuffer.getDepth());
+        pass.texture(FS_SSS_UNIT_DEPTH, half ? sDist.name() : gbuffer.getDepth());
         glUniform1i(trace.mLocDepth, (GLint)FS_SSS_UNIT_DEPTH);
         glUniform2i(trace.mLocSize, (GLint)grid_w, (GLint)grid_h);
         glUniform2f(trace.mLocScreen, (GLfloat)screen_w, (GLfloat)screen_h);
@@ -507,7 +502,7 @@ namespace
         glUniform1f(trace.mLocPixelAngle, pixel_angle);
         glUniform3f(trace.mLocLight, (GLfloat)lx, (GLfloat)ly, toward ? 1.f : -1.f);
 
-        pass.image(0, sImage, GL_WRITE_ONLY, GL_R8);
+        pass.image(0, sImage.name(), GL_WRITE_ONLY, GL_R8);
         for (S32 i = 0; i < sector_count; ++i)
         {
             const Sector& sector = sectors[i];
@@ -540,7 +535,7 @@ namespace FSScreenSpaceShadows
 
         if (!enabled)
         {
-            if (sImage || sDist)
+            if (sImage.isAllocated() || sDist.isAllocated())
             {
                 release_images();   // switched off: give the memory back
             }
@@ -596,10 +591,10 @@ namespace FSScreenSpaceShadows
         LLGLSLShader& shader = computed ? apply : sMarchProgram;
         const bool upsample = computed && half;
         // FSRenderTemporalFilter: the computed visibility blended with its reprojected history
-        GLuint visibility = sImage;
+        GLuint visibility = sImage.name();
         static LLCachedControl<F32> temporal_weight(gSavedSettings, "FSRenderTemporalFilterContactShadows", 0.8f);
         if (computed && temporal_weight > 0.f &&
-            sTemporal.apply(gPipeline, sImage, sWidth, sHeight, GL_R8, temporal_weight, 0.5f))
+            sTemporal.apply(gPipeline, sImage.name(), sWidth, sHeight, GL_R8, temporal_weight, 0.5f))
         {
             visibility = sTemporal.texture();
         }
@@ -631,7 +626,7 @@ namespace FSScreenSpaceShadows
                 const S32 dist_channel = shader.enableTexture(LLShaderMgr::DEFERRED_SPECULAR);
                 if (dist_channel > -1)
                 {
-                    gGL.getTexUnit(dist_channel)->bindManual(LLTexUnit::TT_TEXTURE, sDist);
+                    gGL.getTexUnit(dist_channel)->bindManual(LLTexUnit::TT_TEXTURE, sDist.name());
                 }
                 else
                 {

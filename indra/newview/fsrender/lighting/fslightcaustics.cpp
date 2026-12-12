@@ -59,7 +59,7 @@ namespace
     bool sResolveTried = false;
 
     LLRenderTarget sTarget;                 // RGBA16F, half size: the filtered irradiance
-    GLuint sImages[3] = { 0, 0, 0 };        // R32UI, the same size: the splats, one per channel
+    FSGPUTexture sImages[3];                // R32UI, the same size: the splats, one per channel
     U32 sWidth = 0;
     U32 sHeight = 0;
 
@@ -88,13 +88,9 @@ namespace
 
     void release_images()
     {
-        for (GLuint& img : sImages)
+        for (FSGPUTexture& img : sImages)
         {
-            if (img)
-            {
-                glDeleteTextures(1, &img);
-            }
-            img = 0;
+            img.release();
         }
         sTarget.release();
         sWidth = sHeight = 0;
@@ -143,7 +139,7 @@ namespace
 
     bool ensure_targets(U32 width, U32 height)
     {
-        if (sWidth == width && sHeight == height && sImages[0] && sTarget.isComplete())
+        if (sWidth == width && sHeight == height && sImages[0].isAllocated() && sTarget.isComplete())
         {
             return true;
         }
@@ -153,20 +149,21 @@ namespace
             sTarget.release();
             return false;
         }
-        for (GLuint& img : sImages)
+        // cleared each frame, added into by the splat's image atomics, sampled by the resolve
+        FSGPUTextureDesc desc;
+        desc.mWidth = width;
+        desc.mHeight = height;
+        desc.mFormat = GL_R32UI;
+        desc.mUsage = FSGPU::TEXTURE_STORAGE | FSGPU::TEXTURE_SAMPLED | FSGPU::TEXTURE_COPY_DST;
+        desc.mMinFilter = desc.mMagFilter = GL_NEAREST;
+        desc.mWrap = GL_REPEAT;     // the GL default these had
+        for (FSGPUTexture& img : sImages)
         {
-            LLImageGL::generateTextures(1, &img, GL_TEXTURE_2D);
-            if (!img)
+            if (!img.allocate(desc))
             {
                 release_images();
                 return false;
             }
-            LLTexUnit* unit = gGL.getTexUnit(0);
-            unit->bindManual(LLTexUnit::TT_TEXTURE, img);
-            glTexStorage2D(GL_TEXTURE_2D, 1, GL_R32UI, (GLsizei)width, (GLsizei)height);
-            glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_NEAREST);
-            glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_NEAREST);
-            unit->unbind(LLTexUnit::TT_TEXTURE);
         }
         sWidth = width;
         sHeight = height;
@@ -216,9 +213,9 @@ namespace FSLightCaustics
         static LLCachedControl<U32> steps(gSavedSettings, "FSRenderLightCausticsSteps", 24);
 
         const GLuint zero = 0;
-        for (GLuint img : sImages)
+        for (const FSGPUTexture& img : sImages)
         {
-            glClearTexImage(img, 0, GL_RED_INTEGER, GL_UNSIGNED_INT, &zero);
+            glClearTexImage(img.name(), 0, GL_RED_INTEGER, GL_UNSIGNED_INT, &zero);
         }
 
         // the sun's direction in eye space, as the sun light pass gets it (set by renderDeferredLighting)
@@ -247,7 +244,7 @@ namespace FSLightCaustics
         sSplat.uniform1i(sImageB, 2);
         for (GLuint i = 0; i < 3; ++i)
         {
-            glBindImageTexture(i, sImages[i], 0, GL_FALSE, 0, GL_READ_WRITE, GL_R32UI);
+            glBindImageTexture(i, sImages[i].name(), 0, GL_FALSE, 0, GL_READ_WRITE, GL_R32UI);
         }
         fsDrawScreenTriangle(pipe.mScreenTriangleVB);
         pipe.unbindDeferredShader(sSplat);
@@ -268,7 +265,7 @@ namespace FSLightCaustics
             const LLStaticHashedString* names[3] = { &sImageR, &sImageG, &sImageB };
             for (S32 i = 0; i < 3; ++i)
             {
-                gGL.getTexUnit(unit + i)->bindManual(LLTexUnit::TT_TEXTURE, sImages[i]);
+                gGL.getTexUnit(unit + i)->bindManual(LLTexUnit::TT_TEXTURE, sImages[i].name());
                 sResolve.uniform1i(*names[i], unit + i);
             }
             sResolve.uniform2f(sSize, (F32)width, (F32)height);

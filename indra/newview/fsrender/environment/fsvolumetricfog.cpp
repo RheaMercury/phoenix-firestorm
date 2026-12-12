@@ -115,7 +115,7 @@ namespace
     constexpr U64 FS_VFOG_MAX_TEXELS = 16u * 1024u * 1024u; // 128 MB at RGBA16F; coarser columns past it
     constexpr F32 FS_VFOG_LIGHT_FALLOFF = 0.5f;     // the stock deferred lights' fudge (DEFERRED_LIGHT_FALLOFF in pipeline.cpp)
 
-    GLuint sVolume = 0;
+    FSGPUTexture sVolume;
     U32 sWidth = 0;
     U32 sHeight = 0;
     U32 sSlices = 0;
@@ -153,8 +153,8 @@ namespace
     bool sFroxelTried = false;
     bool sSplitWarned = false;      // the fallback to the column walk was logged
 
-    GLuint sFar = 0;                // R32F 2D, columns x rows: the farthest opaque view depth under each column
-    GLuint sColumns = 0;            // RGBA32F 3D, columns x rows x (1 + FS_VFOG_COLUMN_LIGHTS)
+    FSGPUTexture sFar;              // R32F 2D, columns x rows: the farthest opaque view depth under each column
+    FSGPUTexture sColumns;          // RGBA32F 3D, columns x rows x (1 + FS_VFOG_COLUMN_LIGHTS)
     LLRenderTarget sAtlas;          // RGBA16F, the inject's light and scaled optical depth per froxel
     U32 sBlockAcross = 0;
     U32 sBlockDown = 0;
@@ -166,45 +166,33 @@ namespace
     // read on texture unit 52 (fsHeightFogF.glsl layout binding). Only with the split passes and the setting on.
     constexpr GLuint FS_VFOG_IMAGE_SURFACE = 7;     // fsVolumetricFogInjectF.glsl layout binding
     constexpr GLuint FS_VFOG_UNIT_SURFACE = 52;     // fsHeightFogF.glsl layout binding
-    GLuint sSurface = 0;
+    FSGPUTexture sSurface;
     U32 sSurfaceFrame = U32_MAX;    // the frame whose grid has it
 
     void release_surface()
     {
-        if (sSurface)
+        if (sSurface.isAllocated())
         {
             glActiveTexture(GL_TEXTURE0 + FS_VFOG_UNIT_SURFACE);
             glBindTexture(GL_TEXTURE_3D, 0);
             glActiveTexture(GL_TEXTURE0 + gGL.getCurrentTexUnitIndex());
-            glDeleteTextures(1, &sSurface);
         }
-        sSurface = 0;
+        sSurface.release();
         sSurfaceFrame = U32_MAX;
     }
 
     void release_split_textures()
     {
         release_surface();
-        if (sFar)
-        {
-            glDeleteTextures(1, &sFar);
-        }
-        if (sColumns)
-        {
-            glDeleteTextures(1, &sColumns);
-        }
-        sFar = sColumns = 0;
+        sFar.release();
+        sColumns.release();
         sBlockAcross = sBlockDown = 0;
         sAtlas.release();
     }
 
     void release_textures()
     {
-        if (sVolume)
-        {
-            glDeleteTextures(1, &sVolume);
-        }
-        sVolume = 0;
+        sVolume.release();
         sWidth = sHeight = sSlices = 0;
         sBuiltFrame = U32_MAX;
         sTarget.release();
@@ -353,22 +341,10 @@ namespace
         return true;
     }
 
-    void set_nearest_clamp(GLenum target)
-    {
-        glTexParameteri(target, GL_TEXTURE_MIN_FILTER, GL_NEAREST);
-        glTexParameteri(target, GL_TEXTURE_MAG_FILTER, GL_NEAREST);
-        glTexParameteri(target, GL_TEXTURE_WRAP_S, GL_CLAMP_TO_EDGE);
-        glTexParameteri(target, GL_TEXTURE_WRAP_T, GL_CLAMP_TO_EDGE);
-        if (target == GL_TEXTURE_3D)
-        {
-            glTexParameteri(target, GL_TEXTURE_WRAP_R, GL_CLAMP_TO_EDGE);
-        }
-    }
-
     // The split passes' textures for the grid ensure_textures allocated (released with it)
     bool ensure_split_textures()
     {
-        if (sFar && sColumns && sAtlas.isComplete())
+        if (sFar.isAllocated() && sColumns.isAllocated() && sAtlas.isComplete())
         {
             return true;
         }
@@ -392,24 +368,27 @@ namespace
             return false;
         }
 
-        glGenTextures(1, &sFar);
-        glGenTextures(1, &sColumns);
-        if (!sFar || !sColumns)
+        // the farthest depth: stored and loaded by the column programs only
+        FSGPUTextureDesc far_desc;
+        far_desc.mWidth = sWidth;
+        far_desc.mHeight = sHeight;
+        far_desc.mFormat = GL_R32F;
+        far_desc.mUsage = FSGPU::TEXTURE_STORAGE;
+        far_desc.mMinFilter = far_desc.mMagFilter = GL_NEAREST;
+        // the column data: stored by the column setup, sampled by the inject, loaded by the integration
+        FSGPUTextureDesc columns_desc;
+        columns_desc.mTarget = GL_TEXTURE_3D;
+        columns_desc.mWidth = sWidth;
+        columns_desc.mHeight = sHeight;
+        columns_desc.mDepth = 1 + FS_VFOG_COLUMN_LIGHTS;
+        columns_desc.mFormat = GL_RGBA32F;
+        columns_desc.mUsage = FSGPU::TEXTURE_STORAGE | FSGPU::TEXTURE_SAMPLED;
+        columns_desc.mMinFilter = columns_desc.mMagFilter = GL_NEAREST;
+        if (!sFar.allocate(far_desc) || !sColumns.allocate(columns_desc))
         {
             release_split_textures();
             return false;
         }
-        // set up on a unit LLRender doesn't track, its own active unit put back after
-        glActiveTexture(GL_TEXTURE0 + FS_VFOG_UNIT_COMPUTE);
-        glBindTexture(GL_TEXTURE_2D, sFar);
-        glTexStorage2D(GL_TEXTURE_2D, 1, GL_R32F, (GLsizei)sWidth, (GLsizei)sHeight);
-        set_nearest_clamp(GL_TEXTURE_2D);
-        glBindTexture(GL_TEXTURE_2D, 0);
-        glBindTexture(GL_TEXTURE_3D, sColumns);
-        glTexStorage3D(GL_TEXTURE_3D, 1, GL_RGBA32F, (GLsizei)sWidth, (GLsizei)sHeight, (GLsizei)(1 + FS_VFOG_COLUMN_LIGHTS));
-        set_nearest_clamp(GL_TEXTURE_3D);
-        glBindTexture(GL_TEXTURE_3D, 0);
-        glActiveTexture(GL_TEXTURE0 + gGL.getCurrentTexUnitIndex());
 
         if (!sAtlas.allocate(sWidth * across, sHeight * down, GL_RGBA16F))
         {
@@ -427,7 +406,7 @@ namespace
     // FSRenderAlphaFroxelLighting's volume for the grid ensure_textures allocated (released with it)
     bool ensure_surface_texture()
     {
-        if (sSurface)
+        if (sSurface.isAllocated())
         {
             return true;
         }
@@ -435,22 +414,15 @@ namespace
         {
             return false;
         }
-        glGenTextures(1, &sSurface);
-        if (!sSurface)
-        {
-            return false;
-        }
-        glActiveTexture(GL_TEXTURE0 + FS_VFOG_UNIT_SURFACE);
-        glBindTexture(GL_TEXTURE_3D, sSurface);
-        glTexStorage3D(GL_TEXTURE_3D, 1, GL_RGBA16F, (GLsizei)sWidth, (GLsizei)sHeight, (GLsizei)sSlices);
-        glTexParameteri(GL_TEXTURE_3D, GL_TEXTURE_MIN_FILTER, GL_LINEAR);
-        glTexParameteri(GL_TEXTURE_3D, GL_TEXTURE_MAG_FILTER, GL_LINEAR);
-        glTexParameteri(GL_TEXTURE_3D, GL_TEXTURE_WRAP_S, GL_CLAMP_TO_EDGE);
-        glTexParameteri(GL_TEXTURE_3D, GL_TEXTURE_WRAP_T, GL_CLAMP_TO_EDGE);
-        glTexParameteri(GL_TEXTURE_3D, GL_TEXTURE_WRAP_R, GL_CLAMP_TO_EDGE);
-        glBindTexture(GL_TEXTURE_3D, 0);
-        glActiveTexture(GL_TEXTURE0 + gGL.getCurrentTexUnitIndex());
-        return true;
+        // stored by the inject, filled by the integration, sampled by the forward alpha
+        FSGPUTextureDesc desc;
+        desc.mTarget = GL_TEXTURE_3D;
+        desc.mWidth = sWidth;
+        desc.mHeight = sHeight;
+        desc.mDepth = sSlices;
+        desc.mFormat = GL_RGBA16F;
+        desc.mUsage = FSGPU::TEXTURE_STORAGE | FSGPU::TEXTURE_SAMPLED;
+        return sSurface.allocate(desc);
     }
 
     // The split passes can run this frame; the reason they can't is logged once
@@ -468,28 +440,24 @@ namespace
 
     bool ensure_textures(U32 width, U32 height, U32 slices)
     {
-        if (sVolume && width == sWidth && height == sHeight && slices == sSlices && sTarget.isComplete())
+        if (sVolume.isAllocated() && width == sWidth && height == sHeight && slices == sSlices && sTarget.isComplete())
         {
             return true;
         }
         release_textures();
 
-        glGenTextures(1, &sVolume);
-        if (!sVolume)
+        // stored by the inject or the integration, sampled by the fog
+        FSGPUTextureDesc desc;
+        desc.mTarget = GL_TEXTURE_3D;
+        desc.mWidth = width;
+        desc.mHeight = height;
+        desc.mDepth = slices;
+        desc.mFormat = GL_RGBA16F;
+        desc.mUsage = FSGPU::TEXTURE_STORAGE | FSGPU::TEXTURE_SAMPLED;
+        if (!sVolume.allocate(desc))
         {
             return false;
         }
-        // set up on a unit LLRender doesn't track, its own active unit put back after
-        glActiveTexture(GL_TEXTURE0 + FS_VFOG_UNIT_VOLUME);
-        glBindTexture(GL_TEXTURE_3D, sVolume);
-        glTexStorage3D(GL_TEXTURE_3D, 1, GL_RGBA16F, (GLsizei)width, (GLsizei)height, (GLsizei)slices);
-        glTexParameteri(GL_TEXTURE_3D, GL_TEXTURE_MIN_FILTER, GL_LINEAR);
-        glTexParameteri(GL_TEXTURE_3D, GL_TEXTURE_MAG_FILTER, GL_LINEAR);
-        glTexParameteri(GL_TEXTURE_3D, GL_TEXTURE_WRAP_S, GL_CLAMP_TO_EDGE);
-        glTexParameteri(GL_TEXTURE_3D, GL_TEXTURE_WRAP_T, GL_CLAMP_TO_EDGE);
-        glTexParameteri(GL_TEXTURE_3D, GL_TEXTURE_WRAP_R, GL_CLAMP_TO_EDGE);
-        glBindTexture(GL_TEXTURE_3D, 0);
-        glActiveTexture(GL_TEXTURE0 + gGL.getCurrentTexUnitIndex());
 
         if (!sTarget.allocate(width, height, GL_R8))
         {
@@ -608,7 +576,7 @@ namespace FSVolumetricFog
 
         if (!fog_define() || !wanted())
         {
-            if (sVolume)
+            if (sVolume.isAllocated())
             {
                 release_textures();
             }
@@ -660,7 +628,7 @@ namespace FSVolumetricFog
                                        << LL_ENDL;
             return;
         }
-        if (!alpha_froxel && sSurface)
+        if (!alpha_froxel && sSurface.isAllocated())
         {
             release_surface();  // its memory back while the setting is off
         }
@@ -743,7 +711,7 @@ namespace FSVolumetricFog
                     pass.texture(FS_VFOG_UNIT_COMPUTE, depth_texture);
                     glUniform4i(reduce.mSize, (GLint)width, (GLint)height, (GLint)gbuffer.getWidth(), (GLint)gbuffer.getHeight());
                     glUniform4f(reduce.mDecode, inv_depth_proj[2][2], inv_depth_proj[3][2], inv_depth_proj[2][3], inv_depth_proj[3][3]);
-                    pass.image(0, sFar, GL_WRITE_ONLY, GL_R32F);
+                    pass.image(0, sFar.name(), GL_WRITE_ONLY, GL_R32F);
                     pass.dispatch(width, height, 1);     // a work group per column
                     pass.end(FSGPU::IMAGE_WRITE, FSGPU::IMAGE_READ);
                 }
@@ -758,8 +726,8 @@ namespace FSVolumetricFog
                 {
                     glUniform4fv(columns.mLights, (GLsizei)(light_count * 3), sLightData.data());
                 }
-                pass.image(0, sFar, GL_READ_ONLY, GL_R32F);
-                pass.image(1, sColumns, GL_WRITE_ONLY, GL_RGBA32F, 0, true);
+                pass.image(0, sFar.name(), GL_READ_ONLY, GL_R32F);
+                pass.image(1, sColumns.name(), GL_WRITE_ONLY, GL_RGBA32F, 0, true);
                 pass.dispatch2D(width, height, 8, 8);
                 // the inject samples the columns, the integration loads them
                 pass.end(FSGPU::IMAGE_WRITE, FSGPU::SAMPLED_READ | FSGPU::IMAGE_READ);
@@ -775,10 +743,10 @@ namespace FSVolumetricFog
                 // not on a sampler unit while the integration writes it (the inject program links the fog's sampler too)
                 bind_untracked(FS_VFOG_UNIT_VOLUME, GL_TEXTURE_3D, 0);
                 bind_untracked(FS_VFOG_UNIT_SURFACE, GL_TEXTURE_3D, 0);     // the same, for the surface light
-                bind_untracked(FS_VFOG_UNIT_COLUMNS, GL_TEXTURE_3D, sColumns);
+                bind_untracked(FS_VFOG_UNIT_COLUMNS, GL_TEXTURE_3D, sColumns.name());
                 if (surface)
                 {
-                    glBindImageTexture(FS_VFOG_IMAGE_SURFACE, sSurface, 0, GL_TRUE, 0, GL_WRITE_ONLY, GL_RGBA16F);
+                    glBindImageTexture(FS_VFOG_IMAGE_SURFACE, sSurface.name(), 0, GL_TRUE, 0, GL_WRITE_ONLY, GL_RGBA16F);
                 }
                 sAtlas.bindTarget();
                 {
@@ -816,22 +784,22 @@ namespace FSVolumetricFog
                 // w: fill the surface light's slices past the last, as the fog's
                 glUniform4i(integrate.mSize, (GLint)width, (GLint)height, (GLint)slices, surface ? 1 : 0);
                 glUniform2i(integrate.mBlock, (GLint)sBlockAcross, (GLint)sBlockDown);
-                pass.image(0, sVolume, GL_WRITE_ONLY, GL_RGBA16F, 0, true);
-                pass.image(1, sColumns, GL_READ_ONLY, GL_RGBA32F, 0, true);
+                pass.image(0, sVolume.name(), GL_WRITE_ONLY, GL_RGBA16F, 0, true);
+                pass.image(1, sColumns.name(), GL_READ_ONLY, GL_RGBA32F, 0, true);
                 if (surface)
                 {
-                    pass.image(2, sSurface, GL_READ_WRITE, GL_RGBA16F, 0, true);
+                    pass.image(2, sSurface.name(), GL_READ_WRITE, GL_RGBA16F, 0, true);
                 }
                 pass.dispatch2D(width, height, 8, 8);
                 pass.end(FSGPU::IMAGE_WRITE, FSGPU::SAMPLED_READ);
             }
-            bind_untracked(FS_VFOG_UNIT_VOLUME, GL_TEXTURE_3D, sVolume);
+            bind_untracked(FS_VFOG_UNIT_VOLUME, GL_TEXTURE_3D, sVolume.name());
 
             sBuiltFrame = LLFrameTimer::getFrameCount();
             if (surface)
             {
                 // the forward alpha's cheap tier samples it from here on (fsFroxelSurfaceLight)
-                bind_untracked(FS_VFOG_UNIT_SURFACE, GL_TEXTURE_3D, sSurface);
+                bind_untracked(FS_VFOG_UNIT_SURFACE, GL_TEXTURE_3D, sSurface.name());
                 sSurfaceFrame = sBuiltFrame;
             }
             return;
@@ -841,7 +809,7 @@ namespace FSVolumetricFog
         LLGLSLShader& shader = gFSVolumetricFogInjectProgram;
         // not on a sampler unit while it is written (the inject program links the fog's sampler too)
         bind_untracked(FS_VFOG_UNIT_VOLUME, GL_TEXTURE_3D, 0);
-        glBindImageTexture(FS_VFOG_IMAGE_OUT, sVolume, 0, GL_TRUE, 0, GL_WRITE_ONLY, GL_RGBA16F);
+        glBindImageTexture(FS_VFOG_IMAGE_OUT, sVolume.name(), 0, GL_TRUE, 0, GL_WRITE_ONLY, GL_RGBA16F);
         sTarget.bindTarget();
         {
             LLGLDisable blend(GL_BLEND);
@@ -860,7 +828,7 @@ namespace FSVolumetricFog
         sTarget.flush();    // back to the screen
         glBindImageTexture(FS_VFOG_IMAGE_OUT, 0, 0, GL_FALSE, 0, GL_WRITE_ONLY, GL_RGBA16F);
         FSGPU::barrier(FSGPU::IMAGE_WRITE, FSGPU::SAMPLED_READ);
-        bind_untracked(FS_VFOG_UNIT_VOLUME, GL_TEXTURE_3D, sVolume);
+        bind_untracked(FS_VFOG_UNIT_VOLUME, GL_TEXTURE_3D, sVolume.name());
 
         sBuiltFrame = LLFrameTimer::getFrameCount();
     }
@@ -874,7 +842,7 @@ namespace FSVolumetricFog
         static LLStaticHashedString s_vfog("fs_vfog");
         static LLStaticHashedString s_alpha_froxel("fs_alpha_froxel");
         const U32 frame = LLFrameTimer::getFrameCount();
-        const bool active = sVolume && sBuiltFrame == frame && FSFrameData::isScenePass();
+        const bool active = sVolume.isAllocated() && sBuiltFrame == frame && FSFrameData::isScenePass();
         if (!active)
         {
             shader.uniform4f(s_vfog, 0.f, 0.f, 1.f, 1.f);
@@ -886,7 +854,7 @@ namespace FSVolumetricFog
         shader.uniform4f(s_vfog, 1.f, sRange, FS_VFOG_NEAR, 1.f / logf(sRange / FS_VFOG_NEAR));
         // FSRenderAlphaFroxelLighting: the cheap alpha tier's light from this frame's grid (never HUDs, whose
         // pass isn't a scene pass anyway); the cheap tier as before without it
-        const bool surface = sSurface && sSurfaceFrame == frame && !LLPipeline::sRenderingHUDs;
+        const bool surface = sSurface.isAllocated() && sSurfaceFrame == frame && !LLPipeline::sRenderingHUDs;
         shader.uniform1f(s_alpha_froxel, surface ? 1.f : 0.f);
         shader.uniform4f(s_grid, (F32)sWidth, (F32)sHeight, (F32)sSlices, 1.f / (F32)sSlices);
         shader.uniform4f(s_proj, sProj[0], sProj[1], sProj[2], sProj[3]);
@@ -894,7 +862,7 @@ namespace FSVolumetricFog
 
     void releaseTargets()
     {
-        if (sVolume)
+        if (sVolume.isAllocated())
         {
             bind_untracked(FS_VFOG_UNIT_VOLUME, GL_TEXTURE_3D, 0);
         }

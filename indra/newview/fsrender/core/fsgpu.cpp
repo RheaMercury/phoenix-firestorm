@@ -203,3 +203,255 @@ void FSComputePass::restore()
     }
     glUseProgram(LLGLSLShader::sCurBoundShader);
 }
+
+//-----------------------------------------------------------------------------
+// Resources
+
+GLenum FSGPU::glBufferHint(U32 usage)
+{
+    if (usage & BUFFER_READBACK)
+    {
+        return GL_STREAM_READ;
+    }
+    if (usage & BUFFER_UPLOAD)
+    {
+        return GL_DYNAMIC_DRAW;
+    }
+    if (!(usage & (BUFFER_STORAGE | BUFFER_INDIRECT | BUFFER_COPY_DST)))
+    {
+        return GL_STATIC_DRAW;      // written once, from the CPU
+    }
+    return GL_DYNAMIC_COPY;         // written by the GPU
+}
+
+bool FSGPUBuffer::allocate(size_t bytes, U32 usage, const void* data, GLenum gl_hint)
+{
+    if (!mName)
+    {
+        glGenBuffers(1, &mName);
+        if (!mName)
+        {
+            return false;
+        }
+    }
+    glBindBuffer(GL_COPY_WRITE_BUFFER, mName);
+    glBufferData(GL_COPY_WRITE_BUFFER, (GLsizeiptr)bytes, data, gl_hint ? gl_hint : FSGPU::glBufferHint(usage));
+    glBindBuffer(GL_COPY_WRITE_BUFFER, 0);
+    mSize = bytes;
+    mUsage = usage;
+    return true;
+}
+
+void FSGPUBuffer::upload(size_t offset, size_t bytes, const void* data)
+{
+    if (!mName || !bytes || !data)
+    {
+        return;
+    }
+    llassert(offset + bytes <= mSize);
+    glBindBuffer(GL_COPY_WRITE_BUFFER, mName);
+    glBufferSubData(GL_COPY_WRITE_BUFFER, (GLintptr)offset, (GLsizeiptr)bytes, data);
+    glBindBuffer(GL_COPY_WRITE_BUFFER, 0);
+}
+
+void FSGPUBuffer::copyFrom(GLuint src, size_t src_offset, size_t dst_offset, size_t bytes)
+{
+    if (!mName || !src || !bytes)
+    {
+        return;
+    }
+    llassert(dst_offset + bytes <= mSize);
+    glBindBuffer(GL_COPY_READ_BUFFER, src);
+    glBindBuffer(GL_COPY_WRITE_BUFFER, mName);
+    glCopyBufferSubData(GL_COPY_READ_BUFFER, GL_COPY_WRITE_BUFFER, (GLintptr)src_offset, (GLintptr)dst_offset, (GLsizeiptr)bytes);
+    glBindBuffer(GL_COPY_READ_BUFFER, 0);
+    glBindBuffer(GL_COPY_WRITE_BUFFER, 0);
+}
+
+void FSGPUBuffer::clear(U32 value)
+{
+    if (!mName)
+    {
+        return;
+    }
+    glBindBuffer(GL_COPY_WRITE_BUFFER, mName);
+    glClearBufferData(GL_COPY_WRITE_BUFFER, GL_R32UI, GL_RED_INTEGER, GL_UNSIGNED_INT, &value);
+    glBindBuffer(GL_COPY_WRITE_BUFFER, 0);
+}
+
+void FSGPUBuffer::read(size_t offset, size_t bytes, void* out) const
+{
+    if (!mName || !bytes || !out)
+    {
+        return;
+    }
+    glBindBuffer(GL_COPY_READ_BUFFER, mName);
+    glGetBufferSubData(GL_COPY_READ_BUFFER, (GLintptr)offset, (GLsizeiptr)bytes, out);
+    glBindBuffer(GL_COPY_READ_BUFFER, 0);
+}
+
+const void* FSGPUBuffer::mapRead(size_t offset, size_t bytes)
+{
+    if (!mName || !bytes)
+    {
+        return nullptr;
+    }
+    glBindBuffer(GL_COPY_READ_BUFFER, mName);
+    const void* mapped = glMapBufferRange(GL_COPY_READ_BUFFER, (GLintptr)offset, (GLsizeiptr)bytes, GL_MAP_READ_BIT);
+    glBindBuffer(GL_COPY_READ_BUFFER, 0);
+    return mapped;
+}
+
+void FSGPUBuffer::unmap()
+{
+    if (!mName)
+    {
+        return;
+    }
+    glBindBuffer(GL_COPY_READ_BUFFER, mName);
+    glUnmapBuffer(GL_COPY_READ_BUFFER);
+    glBindBuffer(GL_COPY_READ_BUFFER, 0);
+}
+
+void FSGPUBuffer::release()
+{
+    if (mName)
+    {
+        glDeleteBuffers(1, &mName);
+    }
+    mName = 0;
+    mSize = 0;
+    mUsage = 0;
+}
+
+namespace
+{
+    // The unit FSGPUTexture makes and uploads textures on: the first above LLRender's, so its cache stays right
+    constexpr U32 FS_GPU_SCRATCH_UNIT = LL_NUM_TEXTURE_LAYERS;
+
+    void bind_scratch(GLenum target, GLuint name)
+    {
+        glActiveTexture(GL_TEXTURE0 + FS_GPU_SCRATCH_UNIT);
+        glBindTexture(target, name);
+    }
+
+    void unbind_scratch(GLenum target)
+    {
+        glBindTexture(target, 0);
+        glActiveTexture(GL_TEXTURE0 + gGL.getCurrentTexUnitIndex());
+    }
+}
+
+bool FSGPUTexture::allocate(const FSGPUTextureDesc& desc)
+{
+    release();
+    glGenTextures(1, &mName);
+    if (!mName)
+    {
+        return false;
+    }
+    mDesc = desc;
+    mDesc.mLevels = llmax(desc.mLevels, 1u);
+    bind_scratch(desc.mTarget, mName);
+    if (desc.mTarget == GL_TEXTURE_2D)
+    {
+        glTexStorage2D(GL_TEXTURE_2D, (GLsizei)mDesc.mLevels, desc.mFormat, (GLsizei)desc.mWidth, (GLsizei)desc.mHeight);
+    }
+    else
+    {
+        glTexStorage3D(desc.mTarget, (GLsizei)mDesc.mLevels, desc.mFormat, (GLsizei)desc.mWidth, (GLsizei)desc.mHeight,
+                       (GLsizei)desc.mDepth);
+    }
+    glTexParameteri(desc.mTarget, GL_TEXTURE_MIN_FILTER, desc.mMinFilter);
+    glTexParameteri(desc.mTarget, GL_TEXTURE_MAG_FILTER, desc.mMagFilter);
+    glTexParameteri(desc.mTarget, GL_TEXTURE_WRAP_S, desc.mWrap);
+    glTexParameteri(desc.mTarget, GL_TEXTURE_WRAP_T, desc.mWrap);
+    if (desc.mTarget == GL_TEXTURE_3D)
+    {
+        glTexParameteri(desc.mTarget, GL_TEXTURE_WRAP_R, desc.mWrap);
+    }
+    unbind_scratch(desc.mTarget);
+    return true;
+}
+
+void FSGPUTexture::upload(U32 level, U32 x, U32 y, U32 z, U32 width, U32 height, GLenum format, GLenum type, const void* data)
+{
+    if (!mName)
+    {
+        return;
+    }
+    bind_scratch(mDesc.mTarget, mName);
+    if (mDesc.mTarget == GL_TEXTURE_2D)
+    {
+        glTexSubImage2D(GL_TEXTURE_2D, (GLint)level, (GLint)x, (GLint)y, (GLsizei)width, (GLsizei)height, format, type, data);
+    }
+    else
+    {
+        glTexSubImage3D(mDesc.mTarget, (GLint)level, (GLint)x, (GLint)y, (GLint)z, (GLsizei)width, (GLsizei)height, 1, format,
+                        type, data);
+    }
+    unbind_scratch(mDesc.mTarget);
+}
+
+void FSGPUTexture::release()
+{
+    if (mName)
+    {
+        for (U32 i = 0; i < LL_NUM_TEXTURE_LAYERS; ++i)
+        {
+            LLTexUnit* unit = gGL.getTexUnit(i);
+            if (unit && unit->getCurrTexture() == mName)
+            {
+                unit->unbind(unit->getCurrType());
+            }
+        }
+        glDeleteTextures(1, &mName);
+    }
+    mName = 0;
+    mDesc = FSGPUTextureDesc();
+}
+
+void FSGPUFence::signal()
+{
+    reset();
+    mSync = glFenceSync(GL_SYNC_GPU_COMMANDS_COMPLETE, 0);
+}
+
+bool FSGPUFence::done(bool flush)
+{
+    if (!mSync)
+    {
+        return true;
+    }
+    const GLenum status = glClientWaitSync(mSync, flush ? GL_SYNC_FLUSH_COMMANDS_BIT : 0, 0);
+    if (status == GL_TIMEOUT_EXPIRED)
+    {
+        return false;
+    }
+    reset();    // signalled, or the wait failed (a lost fence would otherwise be waited on forever)
+    return true;
+}
+
+bool FSGPUFence::wait(U64 timeout_ns)
+{
+    if (!mSync)
+    {
+        return true;
+    }
+    const GLenum status = glClientWaitSync(mSync, GL_SYNC_FLUSH_COMMANDS_BIT, timeout_ns);
+    if (status == GL_TIMEOUT_EXPIRED)
+    {
+        return false;
+    }
+    reset();
+    return true;
+}
+
+void FSGPUFence::reset()
+{
+    if (mSync)
+    {
+        glDeleteSync(mSync);
+    }
+    mSync = nullptr;
+}

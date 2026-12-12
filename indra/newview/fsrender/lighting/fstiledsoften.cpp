@@ -108,10 +108,10 @@ namespace
     GLint sLocStride = -1;
 
     // GPU data, for a screen of sWidth x sHeight
-    GLuint sCommands = 0;
-    GLuint sLists = 0;
+    FSGPUBuffer sCommands;
+    GLuint sLists = 0;          // raw: also a buffer texture's store, which FSGPUBuffer has no use for
     GLuint sListTexture = 0;
-    GLuint sReadback = 0;
+    FSGPUBuffer sReadback;
     U32 sWidth = 0;
     U32 sHeight = 0;
     U32 sTilesX = 0;
@@ -384,7 +384,7 @@ namespace
 
         sQuad->setBuffer();
         gGL.syncMatrices();
-        glBindBuffer(GL_DRAW_INDIRECT_BUFFER, sCommands);
+        glBindBuffer(GL_DRAW_INDIRECT_BUFFER, sCommands.name());
         glDrawArraysIndirect(GL_TRIANGLES, (const void*)(uintptr_t)(list * sizeof(DrawCommand)));
         glBindBuffer(GL_DRAW_INDIRECT_BUFFER, 0);
 
@@ -483,15 +483,13 @@ namespace
         {
             glDeleteTextures(1, &sListTexture);
         }
-        GLuint buffers[3] = { sCommands, sLists, sReadback };
-        for (GLuint buffer : buffers)
+        sCommands.release();
+        if (sLists)
         {
-            if (buffer)
-            {
-                glDeleteBuffers(1, &buffer);
-            }
+            glDeleteBuffers(1, &sLists);
         }
-        sCommands = sLists = sReadback = sListTexture = 0;
+        sReadback.release();
+        sLists = sListTexture = 0;
         sWidth = sHeight = sTilesX = sTilesY = sStride = 0;
         sSamplePending = false;
         sSampleRequested = false;
@@ -500,7 +498,7 @@ namespace
 
     bool ensure_buffers(U32 width, U32 height)
     {
-        if (sCommands && sWidth == width && sHeight == height)
+        if (sCommands.isAllocated() && sWidth == width && sHeight == height)
         {
             return true;
         }
@@ -529,24 +527,28 @@ namespace
             return false;
         }
 
-        GLuint buffers[3] = {};
-        glGenBuffers(3, buffers);
-        sCommands = buffers[0];
-        sLists = buffers[1];
-        sReadback = buffers[2];
+        glGenBuffers(1, &sLists);
         glGenTextures(1, &sListTexture);
-        if (!sCommands || !sLists || !sReadback || !sListTexture)
+        if (!sLists || !sListTexture)
         {
             release_buffers();
             return false;
         }
-        glBindBuffer(GL_SHADER_STORAGE_BUFFER, sCommands);
-        glBufferData(GL_SHADER_STORAGE_BUFFER, sizeof(DrawCommand) * FS_LIST_COUNT, nullptr, GL_DYNAMIC_DRAW);
+        // the commands: reset from the CPU each frame, written by the classifier, drawn from, copied for the sample;
+        // the sample: copied into and read back
+        if (!sCommands.allocate(sizeof(DrawCommand) * FS_LIST_COUNT,
+                                FSGPU::BUFFER_STORAGE | FSGPU::BUFFER_INDIRECT | FSGPU::BUFFER_UPLOAD |
+                                    FSGPU::BUFFER_COPY_DST | FSGPU::BUFFER_COPY_SRC,
+                                nullptr, GL_DYNAMIC_DRAW) ||
+            !sReadback.allocate(sizeof(DrawCommand) * FS_LIST_COUNT, FSGPU::BUFFER_COPY_DST | FSGPU::BUFFER_READBACK,
+                                nullptr, GL_STREAM_READ))
+        {
+            release_buffers();
+            return false;
+        }
         glBindBuffer(GL_SHADER_STORAGE_BUFFER, sLists);
         glBufferData(GL_SHADER_STORAGE_BUFFER, (GLsizeiptr)stride * FS_LIST_COUNT * sizeof(GLuint), nullptr,
                      GL_DYNAMIC_COPY);
-        glBindBuffer(GL_SHADER_STORAGE_BUFFER, sReadback);
-        glBufferData(GL_SHADER_STORAGE_BUFFER, sizeof(DrawCommand) * FS_LIST_COUNT, nullptr, GL_STREAM_READ);
         glBindBuffer(GL_SHADER_STORAGE_BUFFER, 0);
 
         glActiveTexture(GL_TEXTURE0 + FS_TILE_UNIT);
@@ -569,7 +571,7 @@ namespace
         ++sStatFrames;
         if (sSamplePending && !sSampleRequested && sFrame - sSampleFrame >= FS_TILE_STAT_DELAY)
         {
-            FSGLStream::recordCall(&read_sample, (U64)sReadback);
+            FSGLStream::recordCall(&read_sample, (U64)sReadback.name());
             sSampleRequested = true;
         }
         if (sStatTimer.getElapsedTimeF32() < 10.f || (sSamplePending && !sSampleReady.load(std::memory_order_acquire)))
@@ -609,7 +611,7 @@ namespace FSTiledSoften
         sActive = false;
         if (!setting)
         {
-            if (sCommands || sProgramsReady)
+            if (sCommands.isAllocated() || sProgramsReady)
             {
                 // switched off: give the memory and the programs back, built again if it comes back on
                 release_buffers();
@@ -666,9 +668,7 @@ namespace FSTiledSoften
             command.mFirst = 0;
             command.mBaseInstance = 0;
         }
-        glBindBuffer(GL_SHADER_STORAGE_BUFFER, sCommands);
-        glBufferSubData(GL_SHADER_STORAGE_BUFFER, 0, sizeof(commands), commands);
-        glBindBuffer(GL_SHADER_STORAGE_BUFFER, 0);
+        sCommands.upload(0, sizeof(commands), commands);
 
         FSComputePass pass(sCompute);
         pass.texture(FS_TILE_UNIT, flags);
@@ -683,7 +683,7 @@ namespace FSTiledSoften
                                     FSClusteredLights::mergeWanted(gDeferredSoftenProgram));
         glUniform1i(sLocSkin, skin ? 1 : 0);
         glUniform1ui(sLocStride, (GLuint)sStride);
-        pass.storage(FS_TILE_COMMAND_BINDING, sCommands);
+        pass.storage(FS_TILE_COMMAND_BINDING, sCommands.name());
         pass.storage(FS_TILE_LIST_BINDING, sLists);
         pass.dispatch(sTilesX, sTilesY, 1);
         // the draws read the commands, and the lists through the buffer texture (the storage unbinds also unbind
@@ -695,11 +695,7 @@ namespace FSTiledSoften
         // a sample of the counts for the statistics line: copied now, read back a few frames later
         if (!sSamplePending && sStatTimer.getElapsedTimeF32() >= 10.f && glGetNamedBufferSubData && glCopyBufferSubData)
         {
-            glBindBuffer(GL_COPY_READ_BUFFER, sCommands);
-            glBindBuffer(GL_COPY_WRITE_BUFFER, sReadback);
-            glCopyBufferSubData(GL_COPY_READ_BUFFER, GL_COPY_WRITE_BUFFER, 0, 0, sizeof(DrawCommand) * FS_LIST_COUNT);
-            glBindBuffer(GL_COPY_READ_BUFFER, 0);
-            glBindBuffer(GL_COPY_WRITE_BUFFER, 0);
+            sReadback.copyFrom(sCommands, 0, 0, sizeof(DrawCommand) * FS_LIST_COUNT);
             sSamplePending = true;
             sSampleRequested = false;
             sSampleReady.store(false, std::memory_order_relaxed);
@@ -760,7 +756,7 @@ namespace FSTiledSoften
 
     LLGLSLShader* skinProgram(const LLRenderTarget& screen)
     {
-        if (!sActive || !sQuad || !sCommands || screen.getWidth() != sWidth || screen.getHeight() != sHeight)
+        if (!sActive || !sQuad || !sCommands.isAllocated() || screen.getWidth() != sWidth || screen.getHeight() != sHeight)
         {
             return nullptr;
         }

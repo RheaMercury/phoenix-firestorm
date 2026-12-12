@@ -28,6 +28,8 @@
 #ifndef FS_SPOTLIGHTBATCH_H
 #define FS_SPOTLIGHTBATCH_H
 
+#include "fsrender/core/fsgpu.h"
+
 #include "llpointer.h"
 #include "v3color.h"
 #include "v4math.h"
@@ -118,7 +120,7 @@ private:
     glm::mat4                 mInvView;         // inverse of the modelview at begin(), for add()
                                                 // (its translation is the camera, agent space)
     LLPointer<LLVertexBuffer> mBoxVB;           // 6 faces x 2 triangles, unindexed, [-1, 1] cube
-    U32                       mUBO = 0;
+    FSGPUBuffer               mUBO;
     S32                       mUBOAlignment = -1; // GL_UNIFORM_BUFFER_OFFSET_ALIGNMENT, queried once
 
     U32 mFrameLights = 0;

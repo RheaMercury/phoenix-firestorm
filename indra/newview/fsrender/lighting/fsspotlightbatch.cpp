@@ -318,53 +318,48 @@ void FSSpotLightBatch::flush(LLCamera* camera)
         {
             mBoxVB = create_box_vb();
         }
-        if (!mUBO)
+
+        // Draw order: outside lights first, then inside, each sorted by texture. Lights add,
+        // so the order changes nothing on screen.
+        // Reused, and sorted with the index as the last key: stable_sort's order without its
+        // temporary buffer, and no new vector every frame
+        //std::vector<U32> order(count);
+        //std::iota(order.begin(), order.end(), 0);
+        //std::stable_sort(order.begin(), order.end(), [this](U32 a, U32 b)
+        std::vector<U32>& order = mOrder;
+        order.resize(count);
+        std::iota(order.begin(), order.end(), 0);
+        std::sort(order.begin(), order.end(), [this](U32 a, U32 b)
         {
-            glGenBuffers(1, &mUBO);
+            const Light& la = mLights[a];
+            const Light& lb = mLights[b];
+            if (la.mInside != lb.mInside)
+            {
+                return !la.mInside;
+            }
+            //return la.mTexture.get() < lb.mTexture.get();
+            if (la.mTexture.get() != lb.mTexture.get())
+            {
+                return la.mTexture.get() < lb.mTexture.get();
+            }
+            return a < b;
+        });
+
+        // One upload, plus a block's worth of padding so the last draw's 16 KB range is backed.
+        mData.assign((size_t)count * FS_VEC4_PER_LIGHT + FS_BLOCK_VEC4, LLVector4(0.f, 0.f, 0.f, 0.f));
+        for (U32 k = 0; k < count; ++k)
+        {
+            const U32 src = mLights[order[k]].mFirst;
+            std::copy(mStaging.begin() + src, mStaging.begin() + src + FS_VEC4_PER_LIGHT,
+                      mData.begin() + (size_t)k * FS_VEC4_PER_LIGHT);
         }
 
-        if (mBoxVB.notNull() && mUBO)
+        // a uniform block the CPU fills each frame
+        if (mBoxVB.notNull() &&
+            mUBO.allocate(mData.size() * sizeof(LLVector4), FSGPU::BUFFER_UNIFORM | FSGPU::BUFFER_UPLOAD, mData.data(),
+                          GL_STREAM_DRAW))
         {
             LL_PROFILE_GPU_ZONE("batched spotlights");
-
-            // Draw order: outside lights first, then inside, each sorted by texture. Lights add,
-            // so the order changes nothing on screen.
-            // Reused, and sorted with the index as the last key: stable_sort's order without its
-            // temporary buffer, and no new vector every frame
-            //std::vector<U32> order(count);
-            //std::iota(order.begin(), order.end(), 0);
-            //std::stable_sort(order.begin(), order.end(), [this](U32 a, U32 b)
-            std::vector<U32>& order = mOrder;
-            order.resize(count);
-            std::iota(order.begin(), order.end(), 0);
-            std::sort(order.begin(), order.end(), [this](U32 a, U32 b)
-            {
-                const Light& la = mLights[a];
-                const Light& lb = mLights[b];
-                if (la.mInside != lb.mInside)
-                {
-                    return !la.mInside;
-                }
-                //return la.mTexture.get() < lb.mTexture.get();
-                if (la.mTexture.get() != lb.mTexture.get())
-                {
-                    return la.mTexture.get() < lb.mTexture.get();
-                }
-                return a < b;
-            });
-
-            // One upload, plus a block's worth of padding so the last draw's 16 KB range is backed.
-            mData.assign((size_t)count * FS_VEC4_PER_LIGHT + FS_BLOCK_VEC4, LLVector4(0.f, 0.f, 0.f, 0.f));
-            for (U32 k = 0; k < count; ++k)
-            {
-                const U32 src = mLights[order[k]].mFirst;
-                std::copy(mStaging.begin() + src, mStaging.begin() + src + FS_VEC4_PER_LIGHT,
-                          mData.begin() + (size_t)k * FS_VEC4_PER_LIGHT);
-            }
-
-            glBindBuffer(GL_UNIFORM_BUFFER, mUBO);
-            glBufferData(GL_UNIFORM_BUFFER, (GLsizeiptr)(mData.size() * sizeof(LLVector4)), mData.data(), GL_STREAM_DRAW);
-            glBindBuffer(GL_UNIFORM_BUFFER, 0);
 
             LLGLSLShader& shader = gFSBatchedSpotLightProgram;
             LLGLDisable cull(GL_CULL_FACE);
@@ -415,7 +410,7 @@ void FSSpotLightBatch::flush(LLCamera* camera)
                         const U32 fit = (FS_BLOCK_VEC4 - base) / FS_VEC4_PER_LIGHT;
                         const U32 n = llmin(group_end - k, fit);
 
-                        glBindBufferRange(GL_UNIFORM_BUFFER, FS_UBO_BINDING, mUBO, (GLintptr)range_offset, FS_BLOCK_BYTES);
+                        glBindBufferRange(GL_UNIFORM_BUFFER, FS_UBO_BINDING, mUBO.name(), (GLintptr)range_offset, FS_BLOCK_BYTES);
                         shader.uniform1i(s_spot_base, (GLint)base);
                         glDrawArraysInstanced(GL_TRIANGLES, 0, 36, n);
                         ++draws;
@@ -499,11 +494,7 @@ void FSSpotLightBatch::setupProgram(LLGLSLShader& shader)
 void FSSpotLightBatch::release()
 {
     mBoxVB = nullptr;
-    if (mUBO)
-    {
-        glDeleteBuffers(1, &mUBO);
-        mUBO = 0;
-    }
+    mUBO.release();
     mLights.clear();
     mLights.shrink_to_fit();
     mStaging.clear();

@@ -136,9 +136,15 @@ namespace
         U32 mContentSerial = 0;                         // LLVertexBuffer::getFSContentSerial skinned
     };
 
+    // Written by the skinning program, read as vertex attributes (LLVertexBuffer::fsBindPreskinned) and as storage
+    // (the GPU-driven passes); cleared when made
+    constexpr U32 OUTPUT_USAGE = FSGPU::BUFFER_STORAGE | FSGPU::BUFFER_VERTEX | FSGPU::BUFFER_COPY_DST;
+    // The palette data, uploaded for each pre-pass and read as storage
+    constexpr U32 PALETTE_USAGE = FSGPU::BUFFER_STORAGE | FSGPU::BUFFER_UPLOAD | FSGPU::BUFFER_COPY_DST;
+
     struct Output
     {
-        GLuint mName = 0;
+        FSGPUBuffer mGPUBuffer;
         U32 mCapacity = 0;                              // vertices per region
         U32 mSmallFrames = 0;                           // frames in a row it was over four times too big
     };
@@ -199,7 +205,7 @@ namespace
     U64 sMaxBlockBytes = 0;         // GL_MAX_SHADER_STORAGE_BLOCK_SIZE
     Output sOut[2];
     U32 sPing = 0;
-    GLuint sPalettes = 0;
+    FSGPUBuffer sPalettes;
     U32 sFrame = U32_MAX;           // frame of the last pre-pass
     Note sNote;
     std::unordered_map<Key, Entry, KeyHash> sEntries;
@@ -270,12 +276,13 @@ namespace
 
     void free_output(Output& out)
     {
-        if (out.mName)
+        if (out.mGPUBuffer.isAllocated())
         {
             LLVertexBuffer::fsAddExternalBytes(-(S64)out.mCapacity * OUT_VERTEX_BYTES);
-            glDeleteBuffers(1, &out.mName);
+            out.mGPUBuffer.release();
         }
-        out = Output();
+        out.mCapacity = 0;
+        out.mSmallFrames = 0;
     }
 
     // Storage for at least `need` vertices a region, at most `limit`. New storage is cleared (no undefined
@@ -300,7 +307,7 @@ namespace
         {
             out.mSmallFrames = 0;
         }
-        if (want == out.mCapacity && out.mName)
+        if (want == out.mCapacity && out.mGPUBuffer.isAllocated())
         {
             return true;
         }
@@ -308,22 +315,16 @@ namespace
         {
             return false;
         }
-        if (!out.mName)
+        const bool had = out.mGPUBuffer.isAllocated();
+        if (!out.mGPUBuffer.allocate((size_t)want * OUT_VERTEX_BYTES, OUTPUT_USAGE, nullptr, GL_DYNAMIC_COPY))
         {
-            glGenBuffers(1, &out.mName);
-            if (!out.mName)
-            {
-                return false;
-            }
+            return false;
         }
-        else
+        if (had)
         {
             LLVertexBuffer::fsAddExternalBytes(-(S64)out.mCapacity * OUT_VERTEX_BYTES);
         }
-        glBindBuffer(GL_SHADER_STORAGE_BUFFER, out.mName);
-        glBufferData(GL_SHADER_STORAGE_BUFFER, (GLsizeiptr)want * OUT_VERTEX_BYTES, nullptr, GL_DYNAMIC_COPY);
-        glClearBufferData(GL_SHADER_STORAGE_BUFFER, GL_R32F, GL_RED, GL_FLOAT, nullptr);
-        glBindBuffer(GL_SHADER_STORAGE_BUFFER, 0);
+        out.mGPUBuffer.clear(0);   // all zero bits, as 0.f
         out.mCapacity = want;
         LLVertexBuffer::fsAddExternalBytes((S64)want * OUT_VERTEX_BYTES);
         return true;
@@ -639,11 +640,7 @@ void FSSkinOnce::release()
     {
         free_output(out);
     }
-    if (sPalettes)
-    {
-        glDeleteBuffers(1, &sPalettes);
-    }
-    sPalettes = 0;
+    sPalettes.release();
     sEntries.clear();
     sJobs.clear();
     sPaletteData.clear();
@@ -742,7 +739,7 @@ bool FSSkinOnce::gddCopy(const LLDrawInfo& params, U32 palette_serial, S32 base_
     U32 which = 2;
     if (fresh)
     {
-        which = e.mBuffer == sOut[0].mName ? 0 : (e.mBuffer == sOut[1].mName ? 1 : 2);
+        which = e.mBuffer == sOut[0].mGPUBuffer.name() ? 0 : (e.mBuffer == sOut[1].mGPUBuffer.name() ? 1 : 2);
     }
     if (which > 1 || e.mCapacity != sOut[which].mCapacity)
     {
@@ -791,8 +788,8 @@ void FSSkinOnce::gddBindOutputs()
     }
     // A command only reads the output its header names, which exists; an output not made yet takes the other's
     // buffer so no block is left without one
-    const GLuint first = sOut[0].mName ? sOut[0].mName : sOut[1].mName;
-    const GLuint second = sOut[1].mName ? sOut[1].mName : sOut[0].mName;
+    const GLuint first = sOut[0].mGPUBuffer.name() ? sOut[0].mGPUBuffer.name() : sOut[1].mGPUBuffer.name();
+    const GLuint second = sOut[1].mGPUBuffer.name() ? sOut[1].mGPUBuffer.name() : sOut[0].mGPUBuffer.name();
     if (first)
     {
         glBindBufferBase(GL_SHADER_STORAGE_BUFFER, GDD_OUT_BINDING[0], first);
@@ -917,9 +914,9 @@ void FSSkinOnce::beginFrame()
         // a range that still covers the draws: the copy is still right, serve it again instead of skinning it again.
         // It stays valid until a frame with jobs writes that output, which then skins it again with the rest.
         const Output& other = sOut[sPing ^ 1];
-        if (copy_frame == frame - 1 && e.mBuffer && e.mBuffer == other.mName && e.mCapacity == other.mCapacity &&
-            e.mPaletteSerial == mpc.mFSBuildSerial && e.mContentSerial == vb->getFSContentSerial() &&
-            lo >= e.mSkinLo && hi <= e.mSkinHi)
+        if (copy_frame == frame - 1 && e.mBuffer && e.mBuffer == other.mGPUBuffer.name() &&
+            e.mCapacity == other.mCapacity && e.mPaletteSerial == mpc.mFSBuildSerial &&
+            e.mContentSerial == vb->getFSContentSerial() && lo >= e.mSkinLo && hi <= e.mSkinHi)
         {
             e.mFrame = frame;
             ++sStats.mKept;
@@ -941,22 +938,14 @@ void FSSkinOnce::beginFrame()
     sStats.mOutVertices = sOut[0].mCapacity + sOut[1].mCapacity;
 
     LL_PROFILE_GPU_ZONE("skin once");
-    if (!sPalettes)
+    if (!sPalettes.allocate(sPaletteData.size() * sizeof(F32), PALETTE_USAGE, sPaletteData.data(), GL_STREAM_DRAW))
     {
-        glGenBuffers(1, &sPalettes);
-        if (!sPalettes)
-        {
-            return;
-        }
+        return;
     }
-    glBindBuffer(GL_SHADER_STORAGE_BUFFER, sPalettes);
-    glBufferData(GL_SHADER_STORAGE_BUFFER, (GLsizeiptr)(sPaletteData.size() * sizeof(F32)), sPaletteData.data(),
-                 GL_STREAM_DRAW);
-    glBindBuffer(GL_SHADER_STORAGE_BUFFER, 0);
 
     FSComputePass pass(sProgram);
-    pass.storage(1, out.mName);
-    pass.storage(2, sPalettes);
+    pass.storage(1, out.mGPUBuffer.name());
+    pass.storage(2, sPalettes.name());
     for (const Job& job : sJobs)
     {
         Entry& e = *job.mEntry;
@@ -994,7 +983,7 @@ void FSSkinOnce::beginFrame()
         e.mFirst = job.mFirst - lo;     // where vertex 0 would be: a draw's vertex i is read at mFirst + i
         e.mSkinLo = lo;
         e.mSkinHi = lo + verts - 1;
-        e.mBuffer = out.mName;
+        e.mBuffer = out.mGPUBuffer.name();
         e.mCapacity = out.mCapacity;
         e.mPaletteSerial = job.mPaletteSerial;
         e.mContentSerial = vb->getFSContentSerial();

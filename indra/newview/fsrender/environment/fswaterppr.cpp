@@ -66,8 +66,8 @@ namespace
 
     constexpr U32 FS_PPR_SHRINK_FRAMES = 300;   // builds in a row at under half the images' area before they shrink
 
-    GLuint sKey = 0;
-    GLuint sSource = 0;
+    FSGPUTexture sKey;
+    FSGPUTexture sSource;
     U32 sWidth = 0;             // the size in use (the staged scene's)
     U32 sHeight = 0;
     U32 sAllocWidth = 0;        // the images' size
@@ -127,45 +127,30 @@ namespace
 
     void release_images()
     {
-        if (sKey)
-        {
-            glDeleteTextures(1, &sKey);
-        }
-        if (sSource)
-        {
-            glDeleteTextures(1, &sSource);
-        }
-        sKey = sSource = 0;
+        sKey.release();
+        sSource.release();
         sWidth = sHeight = 0;
         sAllocWidth = sAllocHeight = 0;
         sSmallFrames = 0;
         sBuilt = false;
     }
 
-    GLuint make_image(U32 width, U32 height)
+    // usage: both are loaded, stored and cleared (glClearTexSubImage); the source is also sampled by the water
+    bool make_image(FSGPUTexture& image, U32 width, U32 height, U32 usage)
     {
-        GLuint name = 0;
-        glGenTextures(1, &name);
-        if (!name)
-        {
-            return 0;
-        }
-        glActiveTexture(GL_TEXTURE0 + FS_PPR_UNIT_SOURCE);
-        glBindTexture(GL_TEXTURE_2D, name);
-        glTexStorage2D(GL_TEXTURE_2D, 1, GL_R32UI, (GLsizei)width, (GLsizei)height);
-        glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_NEAREST);
-        glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_NEAREST);
-        glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, GL_CLAMP_TO_EDGE);
-        glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, GL_CLAMP_TO_EDGE);
-        glBindTexture(GL_TEXTURE_2D, 0);
-        glActiveTexture(GL_TEXTURE0 + gGL.getCurrentTexUnitIndex());
-        return name;
+        FSGPUTextureDesc desc;
+        desc.mWidth = width;
+        desc.mHeight = height;
+        desc.mFormat = GL_R32UI;
+        desc.mUsage = usage;
+        desc.mMinFilter = desc.mMagFilter = GL_NEAREST;
+        return image.allocate(desc);
     }
 
     // Images that hold width x height, grown when they don't and shrunk to it after a long stretch well below
     bool ensure_images(U32 width, U32 height)
     {
-        if (sKey && sSource && width <= sAllocWidth && height <= sAllocHeight)
+        if (sKey.isAllocated() && sSource.isAllocated() && width <= sAllocWidth && height <= sAllocHeight)
         {
             if ((U64)width * height * 2 < (U64)sAllocWidth * sAllocHeight)
             {
@@ -182,12 +167,12 @@ namespace
                 return true;
             }
         }
-        const U32 alloc_width = (sKey && sSmallFrames < FS_PPR_SHRINK_FRAMES) ? llmax(width, sAllocWidth) : width;
-        const U32 alloc_height = (sKey && sSmallFrames < FS_PPR_SHRINK_FRAMES) ? llmax(height, sAllocHeight) : height;
+        const U32 alloc_width = (sKey.isAllocated() && sSmallFrames < FS_PPR_SHRINK_FRAMES) ? llmax(width, sAllocWidth) : width;
+        const U32 alloc_height = (sKey.isAllocated() && sSmallFrames < FS_PPR_SHRINK_FRAMES) ? llmax(height, sAllocHeight) : height;
         release_images();
-        sKey = make_image(alloc_width, alloc_height);
-        sSource = make_image(alloc_width, alloc_height);
-        if (!sKey || !sSource)
+        const U32 image_usage = FSGPU::TEXTURE_STORAGE | FSGPU::TEXTURE_COPY_DST;
+        if (!make_image(sKey, alloc_width, alloc_height, image_usage) ||
+            !make_image(sSource, alloc_width, alloc_height, image_usage | FSGPU::TEXTURE_SAMPLED))
         {
             release_images();
             return false;
@@ -214,7 +199,7 @@ namespace FSWaterPPR
         sBuilt = false;
         if (!enabled())
         {
-            if (sKey || sSource)
+            if (sKey.isAllocated() || sSource.isAllocated())
             {
                 release_images();   // the setting went off
             }
@@ -255,8 +240,8 @@ namespace FSWaterPPR
         glUniform4fv(sPlaneLoc, 1, plane);
         glUniformMatrix4fv(sProjLoc, 1, GL_FALSE, proj);
         glUniformMatrix4fv(sInvProjLoc, 1, GL_FALSE, inv_proj);
-        pass.image(0, sKey, GL_READ_WRITE, GL_R32UI);
-        pass.image(1, sSource, GL_READ_WRITE, GL_R32UI);
+        pass.image(0, sKey.name(), GL_READ_WRITE, GL_R32UI);
+        pass.image(1, sSource.name(), GL_READ_WRITE, GL_R32UI);
 
         const GLuint groups_x = (width + 7) / 8;
         const GLuint groups_y = (height + 7) / 8;
@@ -266,8 +251,8 @@ namespace FSWaterPPR
         if (glClearTexSubImage)
         {
             const GLuint none = 0xFFFFFFFFu;
-            glClearTexSubImage(sKey, 0, 0, 0, 0, (GLsizei)width, (GLsizei)height, 1, GL_RED_INTEGER, GL_UNSIGNED_INT, &none);
-            glClearTexSubImage(sSource, 0, 0, 0, 0, (GLsizei)width, (GLsizei)height, 1, GL_RED_INTEGER, GL_UNSIGNED_INT, &none);
+            glClearTexSubImage(sKey.name(), 0, 0, 0, 0, (GLsizei)width, (GLsizei)height, 1, GL_RED_INTEGER, GL_UNSIGNED_INT, &none);
+            glClearTexSubImage(sSource.name(), 0, 0, 0, 0, (GLsizei)width, (GLsizei)height, 1, GL_RED_INTEGER, GL_UNSIGNED_INT, &none);
             first_phase = 1;
         }
         for (GLint phase = first_phase; phase < 3; ++phase)
@@ -298,7 +283,7 @@ namespace FSWaterPPR
         }
         shader.uniform4f(fs_ppr_plane, sPlane[0], sPlane[1], sPlane[2], sPlane[3]);
         shader.uniform2f(fs_ppr_size, (F32)sWidth, (F32)sHeight);
-        bind_untracked(FS_PPR_UNIT_SOURCE, sSource);
+        bind_untracked(FS_PPR_UNIT_SOURCE, sSource.name());
     }
 
     void unbind()
@@ -312,7 +297,7 @@ namespace FSWaterPPR
 
     void releaseIfOff()
     {
-        if ((sKey || sSource) && !enabled())
+        if ((sKey.isAllocated() || sSource.isAllocated()) && !enabled())
         {
             release_images();
         }
