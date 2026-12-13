@@ -143,9 +143,17 @@ void FSFriendsLastSeen::changed(U32 mask)
     }
 }
 
+// The friend's status as the tracker has it now, not as changed() last saw it: the contacts list is an observer
+// too, registered earlier, so it redraws a friend's row on a status change before changed() here has run
+bool FSFriendsLastSeen::isOnline(const LLUUID& id) const
+{
+    return LLAvatarTracker::instance().isBuddyOnline(id);
+}
+
 time_t FSFriendsLastSeen::getLastSeen(const LLUUID& id) const
 {
-    if (mOnline.contains(id))
+    // Online now, or gone offline just now and not stamped yet
+    if (isOnline(id) || mOnline.contains(id))
     {
         return time_corrected();
     }
@@ -155,7 +163,7 @@ time_t FSFriendsLastSeen::getLastSeen(const LLUUID& id) const
 
 std::string FSFriendsLastSeen::getLastSeenText(const LLUUID& id) const
 {
-    if (mOnline.contains(id))
+    if (isOnline(id))
     {
         return LLTrans::getString("FSLastSeenOnline");
     }
@@ -187,7 +195,7 @@ std::string FSFriendsLastSeen::getLastSeenText(const LLUUID& id) const
 
 std::string FSFriendsLastSeen::getLastSeenToolTip(const LLUUID& id) const
 {
-    if (mOnline.contains(id))
+    if (isOnline(id))
     {
         return std::string();
     }

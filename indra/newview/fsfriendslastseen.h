@@ -53,6 +53,7 @@ public:
 private:
     void initSingleton() override;
     bool tick() override;
+    bool isOnline(const LLUUID& id) const;
 
     void stampOnline();
     void load();
