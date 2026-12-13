@@ -893,6 +893,11 @@ void FSAreaSearch::requestObjectProperties(const std::vector<U32>& request_list,
         }
     }
 
+    if (select && !request_list.empty())
+    {
+        sLastSelectSent = LLFrameTimer::getTotalSeconds();
+    }
+
     if (!start_new_message)
     {
         LL_DEBUGS("FSAreaSearch") << "Sent one partcial " << (select ? "ObjectSelect" : "ObjectDeselect") << " message with " << select_count << " object data blocks." << LL_ENDL;
