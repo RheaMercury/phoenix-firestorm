@@ -26214,6 +26214,358 @@ Change of this parameter will affect the layout of buttons in notification toast
       <key>SanityComment</key>
       <string>This value should at least be 0.5.</string>
     </map>
+    <key>FSWeatherEnabled</key>
+      <map>
+      <key>Comment</key>
+      <string>EXPERIMENTAL. Show rain or snow falling around you. Needs advanced lighting (deferred rendering).</string>
+      <key>Persist</key>
+      <integer>1</integer>
+      <key>Type</key>
+      <string>Boolean</string>
+      <key>Value</key>
+      <integer>0</integer>
+      </map>
+    <key>FSWeatherKeepReady</key>
+      <map>
+      <key>Comment</key>
+      <string>Keeps the weather shaders loaded while the weather is off, so turning it on does not reload them.</string>
+      <key>Persist</key>
+      <integer>1</integer>
+      <key>Type</key>
+      <string>Boolean</string>
+      <key>Value</key>
+      <integer>0</integer>
+      </map>
+    <key>FSWeatherLetScripts</key>
+      <map>
+      <key>Comment</key>
+      <string>Lets a prim of the parcel's or region's owner, or of a trusted resident, set the weather while you are there; your own settings come back when you leave.</string>
+      <key>Persist</key>
+      <integer>1</integer>
+      <key>Type</key>
+      <string>Boolean</string>
+      <key>Value</key>
+      <integer>1</integer>
+      </map>
+    <key>FSWeatherTrustedOwners</key>
+      <map>
+      <key>Comment</key>
+      <string>Usernames whose weather prims are trusted anywhere, separated by commas.</string>
+      <key>Persist</key>
+      <integer>1</integer>
+      <key>Type</key>
+      <string>String</string>
+      <key>Value</key>
+      <string />
+      </map>
+    <key>FSWeatherPrecipitation</key>
+      <map>
+      <key>Comment</key>
+      <string>EXPERIMENTAL. What falls: 0 = rain, 1 = snow.</string>
+      <key>Persist</key>
+      <integer>1</integer>
+      <key>Type</key>
+      <string>U32</string>
+      <key>Value</key>
+      <integer>0</integer>
+      </map>
+    <key>FSWeatherAmount</key>
+      <map>
+      <key>Comment</key>
+      <string>EXPERIMENTAL. How heavy the rain or snow is, from 0 (none) to 1 (downpour or blizzard).</string>
+      <key>Persist</key>
+      <integer>1</integer>
+      <key>Type</key>
+      <string>F32</string>
+      <key>Value</key>
+      <real>0.2</real>
+      </map>
+    <key>FSWeatherWindMin</key>
+      <map>
+      <key>Comment</key>
+      <string>EXPERIMENTAL. How strong the wind is in its calm moments, from 0 to 1.</string>
+      <key>Persist</key>
+      <integer>1</integer>
+      <key>Type</key>
+      <string>F32</string>
+      <key>Value</key>
+      <real>0.1</real>
+      </map>
+    <key>FSWeatherWindMax</key>
+      <map>
+      <key>Comment</key>
+      <string>EXPERIMENTAL. How strong the wind is in its strongest gusts, from 0 to 1.</string>
+      <key>Persist</key>
+      <integer>1</integer>
+      <key>Type</key>
+      <string>F32</string>
+      <key>Value</key>
+      <real>0.35</real>
+      </map>
+    <key>FSWeatherWindFollowRegion</key>
+      <map>
+      <key>Comment</key>
+      <string>EXPERIMENTAL. Blow the rain or snow in the direction of the region wind instead of the fixed direction below.</string>
+      <key>Persist</key>
+      <integer>1</integer>
+      <key>Type</key>
+      <string>Boolean</string>
+      <key>Value</key>
+      <integer>1</integer>
+      </map>
+    <key>FSWeatherWindFrom</key>
+      <map>
+      <key>Comment</key>
+      <string>EXPERIMENTAL. Compass direction the wind blows from, in degrees (0 = north, 90 = east, 270 = west). Used when not following the region wind.</string>
+      <key>Persist</key>
+      <integer>1</integer>
+      <key>Type</key>
+      <string>F32</string>
+      <key>Value</key>
+      <real>270</real>
+      </map>
+    <key>FSWeatherQuality</key>
+      <map>
+      <key>Comment</key>
+      <string>EXPERIMENTAL. How many drops or flakes are drawn: 0 = low, 1 = medium, 2 = high.</string>
+      <key>Persist</key>
+      <integer>1</integer>
+      <key>Type</key>
+      <string>U32</string>
+      <key>Value</key>
+      <integer>2</integer>
+      </map>
+    <key>FSWeatherWetGround</key>
+      <map>
+      <key>Comment</key>
+      <string>EXPERIMENTAL. Rain darkens and shines up the ground it falls on.</string>
+      <key>Persist</key>
+      <integer>1</integer>
+      <key>Type</key>
+      <string>Boolean</string>
+      <key>Value</key>
+      <integer>1</integer>
+      </map>
+    <key>FSWeatherPuddles</key>
+      <map>
+      <key>Comment</key>
+      <string>EXPERIMENTAL. Long rain leaves puddles on the ground.</string>
+      <key>Persist</key>
+      <integer>1</integer>
+      <key>Type</key>
+      <string>Boolean</string>
+      <key>Value</key>
+      <integer>1</integer>
+      </map>
+    <key>FSWeatherPuddleTrails</key>
+      <map>
+      <key>Comment</key>
+      <string>EXPERIMENTAL. Puddles ripple and are pushed aside where avatars step and things move through them. Needs FSWeatherPuddles. Rebuilds the puddle ripple program when changed.</string>
+      <key>Persist</key>
+      <integer>1</integer>
+      <key>Type</key>
+      <string>Boolean</string>
+      <key>Value</key>
+      <integer>1</integer>
+      </map>
+    <key>FSWeatherSplashes</key>
+      <map>
+      <key>Comment</key>
+      <string>EXPERIMENTAL. Raindrops splash where they hit the ground.</string>
+      <key>Persist</key>
+      <integer>1</integer>
+      <key>Type</key>
+      <string>Boolean</string>
+      <key>Value</key>
+      <integer>1</integer>
+      </map>
+    <key>FSWeatherRainRings</key>
+      <map>
+      <key>Comment</key>
+      <string>EXPERIMENTAL. Raindrops make expanding rings on the surface of water.</string>
+      <key>Persist</key>
+      <integer>1</integer>
+      <key>Type</key>
+      <string>Boolean</string>
+      <key>Value</key>
+      <integer>1</integer>
+      </map>
+    <key>FSWeatherLyingSnow</key>
+      <map>
+      <key>Comment</key>
+      <string>EXPERIMENTAL. Snow builds up on exposed ground.</string>
+      <key>Persist</key>
+      <integer>1</integer>
+      <key>Type</key>
+      <string>Boolean</string>
+      <key>Value</key>
+      <integer>1</integer>
+      </map>
+    <key>FSWeatherSnowTrails</key>
+      <map>
+      <key>Comment</key>
+      <string>Footprints and tracks in the lying snow.</string>
+      <key>Persist</key>
+      <integer>1</integer>
+      <key>Type</key>
+      <string>Boolean</string>
+      <key>Value</key>
+      <integer>1</integer>
+      </map>
+    <key>FSWeatherDeepSnow</key>
+      <map>
+      <key>Comment</key>
+      <string>EXPERIMENTAL. Lying snow has real depth around your avatar.</string>
+      <key>Persist</key>
+      <integer>1</integer>
+      <key>Type</key>
+      <string>Boolean</string>
+      <key>Value</key>
+      <integer>1</integer>
+      </map>
+    <key>FSWeatherDeepSnowRange</key>
+      <map>
+      <key>Comment</key>
+      <string>Deep snow: how far from your avatar the snow has real depth, in metres.</string>
+      <key>Persist</key>
+      <integer>1</integer>
+      <key>Type</key>
+      <string>F32</string>
+      <key>Value</key>
+      <real>15</real>
+      </map>
+    <key>FSWeatherOnAvatars</key>
+      <map>
+      <key>Comment</key>
+      <string>Avatars out in the weather gather snow and get wet in rain; it melts and dries under cover.</string>
+      <key>Persist</key>
+      <integer>1</integer>
+      <key>Type</key>
+      <string>Boolean</string>
+      <key>Value</key>
+      <integer>1</integer>
+      </map>
+    <key>FSWeatherThunder</key>
+      <map>
+      <key>Comment</key>
+      <string>Thunder and lightning in heavy rain.</string>
+      <key>Persist</key>
+      <integer>1</integer>
+      <key>Type</key>
+      <string>Boolean</string>
+      <key>Value</key>
+      <integer>0</integer>
+      </map>
+    <key>FSWeatherThunderStrikes</key>
+      <map>
+      <key>Comment</key>
+      <string>How often lightning strikes: 0 seldom, 1 often.</string>
+      <key>Persist</key>
+      <integer>1</integer>
+      <key>Type</key>
+      <string>F32</string>
+      <key>Value</key>
+      <real>0.5</real>
+      </map>
+    <key>FSWeatherSound</key>
+      <map>
+      <key>Comment</key>
+      <string>Hear the weather: rain, and thunder in a storm.</string>
+      <key>Persist</key>
+      <integer>1</integer>
+      <key>Type</key>
+      <string>Boolean</string>
+      <key>Value</key>
+      <integer>1</integer>
+      </map>
+    <key>FSWeatherThunderStrikeNow</key>
+      <map>
+      <key>Comment</key>
+      <string>Debug: set to make one lightning strike 1 km away now; the viewer resets it.</string>
+      <key>Persist</key>
+      <integer>0</integer>
+      <key>Type</key>
+      <string>Boolean</string>
+      <key>Value</key>
+      <integer>0</integer>
+      </map>
+    <key>FSWeatherStepNow</key>
+      <map>
+      <key>Comment</key>
+      <string>Debug: play a weather footstep at your avatar's left foot now.</string>
+      <key>Persist</key>
+      <integer>0</integer>
+      <key>Type</key>
+      <string>Boolean</string>
+      <key>Value</key>
+      <integer>0</integer>
+      </map>
+    <key>FSWeatherThunderHold</key>
+      <map>
+      <key>Comment</key>
+      <string>Debug: above 0, the lightning flash on the world and sky is held at this brightness.</string>
+      <key>Persist</key>
+      <integer>0</integer>
+      <key>Type</key>
+      <string>F32</string>
+      <key>Value</key>
+      <real>0</real>
+      </map>
+    <key>FSWeatherFillSnow</key>
+      <map>
+      <key>Comment</key>
+      <string>Set to fill the lying snow at once (testing); resets itself.</string>
+      <key>Persist</key>
+      <integer>0</integer>
+      <key>Type</key>
+      <string>Boolean</string>
+      <key>Value</key>
+      <integer>0</integer>
+      </map>
+    <key>FSWeatherFlakeSize</key>
+      <map>
+      <key>Comment</key>
+      <string>EXPERIMENTAL. Snowflake size, times the default, from 0.5 to 3.</string>
+      <key>Persist</key>
+      <integer>1</integer>
+      <key>Type</key>
+      <string>F32</string>
+      <key>Value</key>
+      <real>1.0</real>
+      </map>
+    <key>FSWeatherSnowDensity</key>
+      <map>
+      <key>Comment</key>
+      <string>EXPERIMENTAL. How many snowflakes fall, times the default, from 0.5 to 3.</string>
+      <key>Persist</key>
+      <integer>1</integer>
+      <key>Type</key>
+      <string>F32</string>
+      <key>Value</key>
+      <real>1.0</real>
+      </map>
+    <key>FSWeatherShelterDebug</key>
+      <map>
+      <key>Comment</key>
+      <string>EXPERIMENTAL. Draws the weather's overhead shelter map (the depth of the roofs around the camera, seen from above) in the lower right corner of the screen. Keeps the map drawn while weather is off.</string>
+      <key>Persist</key>
+      <integer>0</integer>
+      <key>Type</key>
+      <string>Boolean</string>
+      <key>Value</key>
+      <integer>0</integer>
+      </map>
+    <key>FSWeatherTrailDebug</key>
+      <map>
+      <key>Comment</key>
+      <string>Debug: 1 shows the trail map raw on the snow, 2 also skips the trail map's surface test.</string>
+      <key>Persist</key>
+      <integer>0</integer>
+      <key>Type</key>
+      <string>U32</string>
+      <key>Value</key>
+      <integer>0</integer>
+      </map>
     <key>FSMouselookCombatFeatures</key>
       <map>
       <key>Comment</key>
@@ -30428,7 +30780,7 @@ Change of this parameter will affect the layout of buttons in notification toast
     <key>FSRenderFSRMediaMask</key>
     <map>
       <key>Comment</key>
-      <string>With FSRenderFSR on: tells FSR where media on a prim is playing (its picture changed in the last half second), as its transparency and composition mask and in the reactive mask (FSRenderFSRMediaReactive). FSR otherwise takes a video for a still surface and blends its earlier frames into the new one, which left it blocky. Still web pages are left to FSR's history, which keeps them sharp.</string>
+      <string>With FSRenderFSR on: tells FSR where media on a prim is playing (its picture changed in the last half second), as its transparency and composition mask and in the reactive mask (FSRenderFSRMediaReactive). FSR otherwise takes a video for a still surface and blends its earlier frames into the new one, which left it blocky. Still web pages are left to FSR's history, which keeps them sharp. The rain's puddles go in too where rings fall or trails ripple, which FSR otherwise blurred away.</string>
       <key>Persist</key>
       <integer>1</integer>
       <key>Type</key>

@@ -44,6 +44,11 @@ out vec3 vary_mat1;
 out vec3 vary_mat2;
 out vec4 vertex_color;
 out vec2 vary_texcoord0;
+// <FS:Trish> Weather: the raw texture coordinates, for the snow patches (fsAvatarWeatherF.glsl)
+#ifdef FS_AVATAR_WEATHER
+out vec2 fs_av_uv;
+#endif
+// </FS:Trish>
 out vec3 vary_position;
 
 #ifdef HAS_SKIN
@@ -73,6 +78,11 @@ void main()
 
     vec3 b = cross(n, t) * tangent.w;
     vary_texcoord0 = (texture_matrix0 * vec4(texcoord0,0,1)).xy;
+    // <FS:Trish> Weather
+#ifdef FS_AVATAR_WEATHER
+    fs_av_uv = texcoord0;
+#endif
+    // </FS:Trish>
 
     vary_mat0 = vec3(t.x, b.x, n.x);
     vary_mat1 = vec3(t.y, b.y, n.y);

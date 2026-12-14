@@ -714,6 +714,7 @@ void FSClusteredLights::flush(LLVertexBuffer* screen_tri)
     shader.uniform1i(s_debug, debug ? 1 : 0);
     // The shadow maps take the unit after the two buffer textures (begin() checked it is there)
     const bool maps_bound = gFSPointLightShadows.bind(shader, mUnits[1] + 1);
+    fs_bind_light_snow(shader); // Weather: lying snow, the covered G-buffer
     if (maps_bound)
     {
         GLint index[FSPointLightShadows::MAX_LIGHTS] = {};

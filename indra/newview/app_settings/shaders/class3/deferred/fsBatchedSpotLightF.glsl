@@ -84,6 +84,9 @@ void fsPbrPunctualSphere(vec3 diffuseColor, vec3 specularColor, float perceptual
 #endif
 
 GBufferInfo getGBuffer(vec2 screenpos);
+// <FS:Trish> Weather: lying snow. While it lies, the G-buffer this pass reads is the snow pass's covered one
+// (fssnowpass.cpp, fsSnowPassF.glsl): the surface as the sun pass lights it
+// </FS:Trish>
 // Avatar skin lighting (fsSkinUtil.glsl)
 #ifdef FS_SKIN_LIGHTING
 float fsSkinWeightGB(GBufferInfo gb, vec2 tc);
@@ -247,18 +250,18 @@ void main()
 
     // No shadow slot: spotLightF's shadow is 1 (proj_shadow_idx -1), the factor is left out below.
 
+    float dist_atten = calcLegacyDistanceAttenuation(dist, fs_falloff);
+    if (dist_atten <= 0.0)
+    {
+        discard;
+    }
+
     GBufferInfo gb = getGBuffer(tc);
 #ifdef FS_SKIN_LIGHTING
     float fs_skin = fsSkinWeightGB(gb, tc); // how much of this pixel is avatar skin, 0 elsewhere
 #endif
 
     vec3 n = gb.normal;
-
-    float dist_atten = calcLegacyDistanceAttenuation(dist, fs_falloff);
-    if (dist_atten <= 0.0)
-    {
-        discard;
-    }
 
     lv = fs_proj_origin-pos.xyz;
     vec3 v = -normalize(pos);

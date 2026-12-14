@@ -32,6 +32,8 @@
 #include "fsrender/geometry/fsskinonce.h"   // FSRenderSkinOnceGPUDriven
 #include "fsrender/gpudriven/fsgddcommon.h" // FSGDDDrawCommand
 
+#include "fsavatarweather.h"
+
 #include "llframetimer.h"
 #include "llglslshader.h"
 #include "llrender.h"
@@ -39,6 +41,7 @@
 #include "llspatialpartition.h"
 #include "llviewercontrol.h"
 #include "llvoavatar.h"
+#include "pipeline.h"
 #include "v3math.h"
 
 #include <unordered_map>
@@ -330,7 +333,9 @@ bool FSSkinPaletteBuffer::place(const std::vector<LLDrawInfo*>& drawn, const std
             const U32 offset = i < drawn_count && copied[i]
                                    ? copyOffsetOf(copies[i], mpc.mFSBuildSerial, mpc.mSkinOrigin)
                                    : offsetOf(mpc.mFSBuildSerial, mpc.mGLMp.data(), (U32)mpc.mMatrixPalette.size(), mpc.mSkinOrigin);
-            if (offset == U32_MAX)
+            // above 2^24 vec4s the offset would run into the weather slot's bits (never near: 256 MB of palettes)
+            llassert(offset == U32_MAX || offset / 16 <= FS_GDD_PALETTE_OFFSET_MASK);
+            if (offset == U32_MAX || offset / 16 > FS_GDD_PALETTE_OFFSET_MASK)
             {
                 return false;
             }
@@ -346,6 +351,19 @@ bool FSSkinPaletteBuffer::place(const std::vector<LLDrawInfo*>& drawn, const std
         }
     }
     return false;
+}
+
+U32 fsGDDWeatherSlotBits(const LLDrawInfo& params)
+{
+    const S32 slot = params.mFSWeatherAvatar ? FSAvatarWeather::instance().slot(params.mFSWeatherAvatar.get()) : 0;
+    const U32 face = slot != 0 && params.mFSWeatherFace ? FS_GDD_WEATHER_FACE_BIT : 0;
+    return (((U32)slot & FS_GDD_WEATHER_SLOT_MASK) << FS_GDD_WEATHER_SLOT_SHIFT) | face;
+}
+
+U64 fsGDDWeatherCacheSalt()
+{
+    const U64 generation = FSAvatarWeather::instance().slotGeneration();
+    return (generation * 0x9E3779B97F4A7C15ull) ^ (LLPipeline::sImpostorRender ? 0xD1B54A32D192ED03ull : 0);
 }
 
 void FSSkinPaletteBuffer::release()

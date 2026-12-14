@@ -290,6 +290,7 @@ public:
     // accessors for mAgentParcel
     const std::string& getAgentParcelName() const;
     const S32 getAgentParcelId() const;
+    U64 getAgentParcelRegionHandle() const { return mAgentParcelRegionHandle; } // <FS:Trish/> Weather: the region that sent the agent parcel, 0 before any
 
     // Create a landmark at the "appropriate" location for the
     // currently selected parcel.
@@ -360,6 +361,7 @@ private:
 
     LLParcel                    *mAgentParcel;      // info for parcel agent is in
     S32                         mAgentParcelSequenceID; // incrementing counter to suppress out of order updates
+    U64                         mAgentParcelRegionHandle = 0; // <FS:Trish/> Weather: see getAgentParcelRegionHandle
 
     LLParcel*                   mHoverParcel;
     S32                         mHoverRequestResult;

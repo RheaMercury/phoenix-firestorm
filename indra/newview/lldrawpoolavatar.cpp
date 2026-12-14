@@ -934,6 +934,8 @@ void LLDrawPoolAvatar::renderAvatars(LLVOAvatar* single_avatar, S32 pass)
         return;
     }
 
+    LLRenderPass::fsApplyAvatarWeather(avatarp); // <FS:Trish/> weather: the body and eyes show their avatar's weather
+
     if (pass == 1)
     {
         LL_PROFILE_ZONE_NAMED_CATEGORY_AVATAR("render rigid meshes (eyeballs)"); // <FS:Beq/> Tracy markup

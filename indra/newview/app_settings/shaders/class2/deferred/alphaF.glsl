@@ -126,6 +126,26 @@ float sampleDirectionalShadow(vec3 pos, vec3 norm, vec2 pos_screen);
 
 float getAmbientClamp();
 vec3 fsScrubNaN(vec3 c); // <FS:Trish/> deferredUtil.glsl
+// <FS:Trish> Weather: snow and wetness on avatars (fsAvatarWeatherF.glsl). No specular of its own here: the wet
+// sheen brings one, lit as class3 materialF lights its blended specular
+#ifdef FS_AVATAR_WEATHER
+#if defined(FS_GDD) || defined(FS_GDD_MATERIAL) || defined(FS_GDD_LEGACY)
+flat in int fs_av_slot_v; // GPU-driven draws: the draw record's slot, passed on by the vertex shader
+#define fs_av_slot fs_av_slot_v
+#else
+uniform int fs_av_slot; // the avatar's slot, LLRenderPass::fsApplyAvatarWeather
+#endif
+in vec2 fs_av_uv;
+bool fs_avatar_weather_skin();
+void fs_avatar_weather_legacy(inout vec4 diffuse, inout vec4 spec, inout float env, inout vec3 n, vec3 pos, vec2 uv, int slot, bool skin, out float cover);
+void fs_avatar_weather_derivs(vec3 pos, vec2 uv);
+void calcHalfVectors(vec3 lv, vec3 n, vec3 v, out vec3 h, out vec3 l, out float nh, out float nl, out float nv, out float vh, out float lightDist);
+float blinnPhongLobe(float nh, float glossiness);
+void applyGlossEnv(inout vec3 color, vec3 glossenv, vec4 spec, vec3 pos, vec3 norm);
+void fsSampleReflectionProbesLegacyCheap(inout vec3 ambenv, inout vec3 glossenv, inout vec3 legacyenv,
+        vec3 pos, vec3 norm, float glossiness, float envIntensity, vec3 amblit); // reflectionProbeF.glsl
+#endif
+// </FS:Trish>
 
 void mirrorClip(vec3 pos);
 
@@ -170,6 +190,14 @@ const float FS_FROXEL_LOCAL_NL = 0.5;
 
 void main()
 {
+    // <FS:Trish> Weather: the avatar snow's derivatives, before any clip, fade-in or alpha discard
+#ifdef FS_AVATAR_WEATHER
+    if (fs_av_slot > 0)
+    {
+        fs_avatar_weather_derivs(vary_position, fs_av_uv);
+    }
+#endif
+    // </FS:Trish>
 #ifdef FS_FADE_IN
     fsFadeIn();
 #endif
@@ -316,6 +344,26 @@ void main()
 #endif
     // </FS:Trish>
 
+    // <FS:Trish> Weather: snow and wetness on avatars, the alpha kept (a veil stays a veil, just whiter). fs_av_spec:
+    // the wet sheen's specular colour (linear) and glossiness, 0 without one
+    vec4 fs_av_spec = vec4(0.0);
+#ifdef FS_AVATAR_WEATHER
+    if (fs_av_slot > 0)
+    {
+        vec4 fs_av_diffuse = vec4(diffuse_srgb.rgb, 0.0);
+        float fs_av_env = 0.0;
+        float fs_av_cover;
+#ifdef IS_AVATAR_SKIN
+        bool fs_av_skin = false; // the system avatar's blended parts: hair and clothes
+#else
+        bool fs_av_skin = fs_avatar_weather_skin();
+#endif
+        fs_avatar_weather_legacy(fs_av_diffuse, fs_av_spec, fs_av_env, norm, vary_position, fs_av_uv, fs_av_slot, fs_av_skin, fs_av_cover);
+        diffuse_linear.rgb = srgb_to_linear(fs_av_diffuse.rgb);
+    }
+#endif
+    // </FS:Trish>
+
     // After the alpha tests rather than ahead of them, so a fragment they reject does not pay
     // for the PCF taps. The shadow maps carry no mips, so nothing here depends on derivatives.
 #ifdef HAS_SUN_SHADOW
@@ -386,6 +434,36 @@ void main()
     }
 
     color.rgb *= diffuse_linear.rgb;
+
+    // <FS:Trish> Weather: the wet sheen, the sun's highlight and the environment as class3 materialF adds them; the
+    // environment from one sky probe tap, so the probe walk and the reflection trace stay out of these programs
+#ifdef FS_AVATAR_WEATHER
+    if (fs_av_spec.a > 0.0 && any(greaterThan(fs_av_spec.rgb, vec3(0.0))))
+    {
+        vec3 h, l, v = -normalize(pos.xyz);
+        float nh, nl, nv, vh, lightDist;
+        calcHalfVectors(light_dir, norm, v, h, l, nh, nl, nv, vh, lightDist);
+        if (nl > 0.0 && nh > 0.0)
+        {
+            float f = 1.0 - vh;
+            float f2 = f * f;
+            float fres = (f2 * f2 * f) * 0.4 + 0.5;
+            float gtdenom = 2.0 * nh;
+            float fs_av_vh = max(vh, 1e-6);
+            float gt = max(0.0, min(gtdenom * nv / fs_av_vh, gtdenom * nl / fs_av_vh));
+            float scol = shadow * fres * blinnPhongLobe(nh, fs_av_spec.a) * gt / (nh * max(nl, 1e-6));
+            color.rgb += min(nl * 6.0, 1.0) * scol * sunlit_linear * fs_av_spec.rgb;
+        }
+        vec3 fs_av_amb = vec3(0.0);
+        vec3 fs_av_gloss = vec3(0.0);
+        vec3 fs_av_legacy = vec3(0.0);
+        fsSampleReflectionProbesLegacyCheap(fs_av_amb, fs_av_gloss, fs_av_legacy, pos.xyz, norm, fs_av_spec.a, 0.0, amblit_linear);
+        vec3 fs_av_color = color.rgb;
+        applyGlossEnv(fs_av_color, fs_av_gloss, fs_av_spec, pos.xyz, norm);
+        color.rgb = fs_av_color;
+    }
+#endif
+    // </FS:Trish>
 
     vec4 light = vec4(0,0,0,0);
 

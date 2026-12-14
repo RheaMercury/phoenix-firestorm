@@ -112,6 +112,7 @@
 // </FS:CR> Aurora Sim
 #include "fsareasearch.h"
 #include "fsregionobjectscanner.h" // <FS:Trish/>
+#include "fsweatherscript.h" // <FS:Trish/> Weather: script control
 // <FS:Trish> Mass Object Edit
 #include "fsregionluascripts.h"
 // </FS:Trish>
@@ -6482,6 +6483,7 @@ void LLSelectMgr::processObjectPropertiesFamily(LLMessageSystem* msg, void** use
     msg->getU32Fast(_PREHASH_ObjectData, _PREHASH_RequestFlags, request_flags );
     msg->getUUIDFast(_PREHASH_ObjectData, _PREHASH_ObjectID,        id );
     msg->getUUIDFast(_PREHASH_ObjectData, _PREHASH_OwnerID,     owner_id );
+    FSWeatherScript::instance().onOwnerKnown(id, owner_id); // <FS:Trish/> Weather: script control
     msg->getUUIDFast(_PREHASH_ObjectData, _PREHASH_GroupID,     group_id );
     msg->getU32Fast(_PREHASH_ObjectData, _PREHASH_BaseMask,     base_mask );
     msg->getU32Fast(_PREHASH_ObjectData, _PREHASH_OwnerMask,        owner_mask );

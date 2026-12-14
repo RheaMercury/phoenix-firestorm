@@ -41,8 +41,9 @@ layout(std430) readonly buffer FSGDDSkinPalettes
     vec4 fs_gdd_skin[];
 };
 uint fsGDDSkinBase();   // the program's vertex shader: its draw record's palette offset
-// The record's top bit is skin SSS's exclusion (FS_GDD_SKIN_EXCLUDE_BIT, fsskinpalettebuffer.h), not offset
-#define FS_GDD_SKIN_BASE (fsGDDSkinBase() & 0x7FFFFFFFu)
+// The record's top bit is skin SSS's exclusion (FS_GDD_SKIN_EXCLUDE_BIT, fsskinpalettebuffer.h), bits 24-29 the
+// weather slot (FS_GDD_WEATHER_SLOT_SHIFT), not offset
+#define FS_GDD_SKIN_BASE (fsGDDSkinBase() & 0x00FFFFFFu)
 
 mat3x4 fsGDDSkinJoint(int i)
 {

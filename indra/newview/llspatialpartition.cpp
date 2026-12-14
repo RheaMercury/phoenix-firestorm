@@ -4045,8 +4045,10 @@ public:
         //if (!drawable || !gPipeline.hasRenderType(drawable->getRenderType()) || !drawable->isVisible())
         // #5980 Terrain under opaque water is occluded by the water clip plane,
         // but should still be pickable while culled
+        // Weather: its roof rays (LLPipeline::sFSPickUnseen) also hit what no camera saw last frame, as the roof map
+        // is no longer drawn every frame to mark the roofs above
         if (!drawable || !gPipeline.hasRenderType(drawable->getRenderType())
-            || (!drawable->isVisible() && drawable->getRenderType() != LLPipeline::RENDER_TYPE_TERRAIN))
+            || (!drawable->isVisible() && !LLPipeline::sFSPickUnseen && drawable->getRenderType() != LLPipeline::RENDER_TYPE_TERRAIN))
         // </FS:Trish>
         {
             return false;

@@ -127,6 +127,14 @@ out vec2 vary_texcoord2;
 
 out vec4 vertex_color;
 out vec2 vary_texcoord0;
+// <FS:Trish> Weather: the raw texture coordinates, for the snow patches (fsAvatarWeatherF.glsl)
+#ifdef FS_AVATAR_WEATHER
+out vec2 fs_av_uv;
+#ifdef FS_GDD_MATERIAL
+flat out int fs_av_slot_v; // the draw record's weather slot, bits 24-29 of its w, + 64 for a face (bit 30, fsskinpalettebuffer.h)
+#endif
+#endif
+// </FS:Trish>
 
 void main()
 {
@@ -164,6 +172,14 @@ void main()
 #endif
 
     vary_texcoord0 = (texture_matrix0 * vec4(texcoord0,0,1)).xy;
+    // <FS:Trish> Weather
+#ifdef FS_AVATAR_WEATHER
+    fs_av_uv = texcoord0;
+#ifdef FS_GDD_MATERIAL
+    fs_av_slot_v = int((fs_gdd_draw.w >> 24u) & 0x7Fu);
+#endif
+#endif
+    // </FS:Trish>
 
 #ifdef HAS_NORMAL_MAP
     vary_texcoord1 = (texture_matrix0 * vec4(texcoord1,0,1)).xy;

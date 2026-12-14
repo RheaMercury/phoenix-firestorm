@@ -39,7 +39,11 @@
 //  - the depth is not continuous: 1/z (affine in screen space over a plane, so a flat surface
 //    at any angle has no second difference) jumps against the slope on both sides of the
 //    pair, by more than fs_vrs_depth_tol of its value;
-//  - or the normals differ by more than acos(fs_vrs_normal_cos).
+//  - or the normals differ by more than acos(fs_vrs_normal_cos);
+//  - <FS:Trish> Weather: or exactly one of the pair carries the deep snow mark (G-buffer flag 0.425 or 0.585,
+//    fsDeepSnowUtilF.glsl). Deep snow ending flush on a block's top or a kerb has the same depth and normal as the wood
+//    beside it and much the same luminance, so a coarse block across its end lit both with one albedo: dashed lines
+//    along every end that flickered.
 // A split pair inside a 2 pixel block drops that axis to full rate; one only inside a 4 pixel
 // block drops it to 2.
 
@@ -75,14 +79,22 @@ vec2 inv_depth(ivec2 p)
     return vec2((ndc_z + fs_vrs_proj.x) / fs_vrs_proj.y, sky);
 }
 
-vec3 normal_at(ivec2 p)
+// xyz the normal, w the G-buffer flag (<FS:Trish> Weather)
+vec4 normal_at(ivec2 p)
 {
     p = clamp(p, ivec2(0), g_last);
-    return decodeNormal(texelFetch(normalMap, p, 0)).xyz;
+    vec4 t = texelFetch(normalMap, p, 0);
+    return vec4(decodeNormal(t).xyz, t.a);
+}
+
+// <FS:Trish> Weather: the deep snow marks (fsDeepSnowUtilF.glsl fs_deep_snow_mark)
+bool deep_snow(float flag)
+{
+    return abs(flag - 0.425) < 0.01 || abs(flag - 0.585) < 0.01;
 }
 
 // p and q neighbours, a the pixel before p and b the one after q on the same axis
-bool split(vec2 a, vec2 p, vec2 q, vec2 b, vec3 np, vec3 nq)
+bool split(vec2 a, vec2 p, vec2 q, vec2 b, vec4 np, vec4 nq)
 {
     if (p.y != q.y)
     {
@@ -96,7 +108,7 @@ bool split(vec2 a, vec2 p, vec2 q, vec2 b, vec3 np, vec3 nq)
     float tol = fs_vrs_depth_tol * max(p.x, q.x) + 1.0e-7;
     // continuous with either side: one surface, sloped or not
     bool depth_step = abs(s - (p.x - a.x)) > tol && abs(s - (b.x - q.x)) > tol;
-    return depth_step || dot(np, nq) < fs_vrs_normal_cos;
+    return depth_step || dot(np.xyz, nq.xyz) < fs_vrs_normal_cos || deep_snow(np.w) != deep_snow(nq.w);
 }
 
 void main()
@@ -129,12 +141,12 @@ void main()
             vec2 a = inv_depth(row - ivec2(1, 0));
             vec2 p = inv_depth(row);
             vec2 q = inv_depth(row + ivec2(1, 0));
-            vec3 np = normal_at(row);
+            vec4 np = normal_at(row);
             for (int x = 0; x < fs_vrs_tile.x - 1; ++x)
             {
                 ivec2 at = row + ivec2(x, 0);
                 vec2 b = inv_depth(at + ivec2(2, 0));
-                vec3 nq = normal_at(at + ivec2(1, 0));
+                vec4 nq = normal_at(at + ivec2(1, 0));
                 bool in2 = (x & 1) == 0;
                 bool in4 = level.x >= 2 && (x & 3) != 3;
                 if (in2 || in4)
@@ -162,12 +174,12 @@ void main()
             vec2 a = inv_depth(col - ivec2(0, 1));
             vec2 p = inv_depth(col);
             vec2 q = inv_depth(col + ivec2(0, 1));
-            vec3 np = normal_at(col);
+            vec4 np = normal_at(col);
             for (int y = 0; y < fs_vrs_tile.y - 1; ++y)
             {
                 ivec2 at = col + ivec2(0, y);
                 vec2 b = inv_depth(at + ivec2(0, 2));
-                vec3 nq = normal_at(at + ivec2(0, 1));
+                vec4 nq = normal_at(at + ivec2(0, 1));
                 bool in2 = (y & 1) == 0;
                 bool in4 = level.y >= 2 && (y & 3) != 3;
                 if (in2 || in4)

@@ -220,6 +220,7 @@
 #include "fsrender/debug/fsstallwatch.h" // <FS:Trish/>
 #include "fsasyncfilewriter.h" // <FS:Trish/>
 #include "fsrender/environment/fswindfield.h" // <FS:Trish/> FSRenderWindEffects
+#include "fsweathersound.h" // <FS:Trish/> Weather: rain sound
 #include "llimageworker.h"
 #include "llevents.h"
 
@@ -8111,6 +8112,8 @@ void LLAppViewer::disconnectViewer()
     // Save snapshot for next time, if we made it through initialization
 
     LL_INFOS() << "Disconnecting viewer!" << LL_ENDL;
+
+    if (FSWeatherSound::instanceExists()) { FSWeatherSound::instance().silence(); } // <FS:Trish/> Weather: the rain loops play on when update stops
 
     // Dump our frame statistics
 

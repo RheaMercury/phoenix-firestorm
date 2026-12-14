@@ -49,6 +49,7 @@
 #include "fsrender/geometry/fsskinpalettebuffer.h"
 #include "fsrender/geometry/fsskinonce.h"
 #include "fsrender/gbuffer/fsmotionvectors.h" // FSRenderMotionVectorsObjects: impostor cards
+#include "fsavatarweather.h" // Weather
 
 extern bool gCubeSnapshot; // FSRenderFadeLOD
 
@@ -106,6 +107,77 @@ void LLRenderPass::fsApplySkinExclude(const LLDrawInfo& params)
     shader->uniform1f(s_skin_exclude, exclude);
 }
 
+// static
+void LLRenderPass::fsApplyAvatarWeather(const LLDrawInfo& params)
+{
+    fsApplyAvatarWeather(params.mFSWeatherAvatar.get(), params.mFSWeatherFace);
+}
+
+// static
+void LLRenderPass::fsApplyAvatarWeather(const LLVOAvatar* avatar, bool face)
+{
+    LLGLSLShader* shader = LLGLSLShader::sCurBoundShaderPtr;
+    if (!shader)
+    {
+        return;
+    }
+    // world draws (no avatar) must not touch the singleton: getInstance() locks a mutex, and this runs for every draw
+    S32 slot = 0;
+    if (avatar)
+    {
+        static const FSAvatarWeather& weather = FSAvatarWeather::instance();
+        slot = weather.anyWeather() ? weather.slot(avatar) : 0;
+        if (slot != 0)
+        {
+            weather.bindSnow(*shader, true); // every avatar draw: the units may have been taken since; cheap when bound
+            if (face)
+            {
+                slot |= (S32)(FS_GDD_WEATHER_FACE_BIT >> FS_GDD_WEATHER_SLOT_SHIFT); // 64, as the GPU-driven records pass it
+            }
+        }
+    }
+
+    // Cached like fs_skin_exclude: world draws (slot 0) touch a program once a frame at most
+    static LLGLSLShader* last_shader = nullptr;
+    static S32 last_slot = 0;
+    static U32 last_frame = 0;
+    static F32 last_view[16] = {};
+    const U32 frame = LLFrameTimer::getFrameCount();
+    // the view only matters with a slot; a mirror or probe pass may change it within the frame
+    const bool view_changed = slot != 0 && memcmp(last_view, gGLModelView, sizeof(last_view)) != 0;
+    if (shader == last_shader && slot == last_slot && frame == last_frame && !view_changed)
+    {
+        return;
+    }
+    last_shader = shader;
+    last_slot = slot;
+    last_frame = frame;
+    static LLStaticHashedString s_av_slot("fs_av_slot");
+    shader->uniform1i(s_av_slot, slot);
+    if (slot == 0)
+    {
+        static const FSAvatarWeather& weather = FSAvatarWeather::instance(); // once: no lock per call after
+        weather.bindSnow(*shader, false); // the snow's samplers on their own units, off
+    }
+    else
+    {
+        // fsAvatarWeatherF.glsl turns the avatar's up (agent space) to eye space with it, as its normals are
+        memcpy(last_view, gGLModelView, sizeof(last_view));
+        static LLStaticHashedString s_av_view("fs_av_view");
+        shader->uniformMatrix4fv(s_av_view, 1, GL_FALSE, gGLModelView);
+    }
+}
+
+// static
+void LLRenderPass::fsApplyAvatarWeatherView()
+{
+    if (LLGLSLShader* shader = LLGLSLShader::sCurBoundShaderPtr)
+    {
+        static LLStaticHashedString s_av_view("fs_av_view");
+        shader->uniformMatrix4fv(s_av_view, 1, GL_FALSE, gGLModelView);
+        FSAvatarWeather::instance().bindSnow(*shader, true); // the records carry the slots
+    }
+}
 // Fade-in (FSRenderFadeIn): an object's batches carry the time its faces were first
 // batched for as long as it fades in (LLVolumeGeometryManager::registerFace); the world programs
 // dissolve it into view with a screen-door pattern (fsFadeInF.glsl) as this falls from 1 to 0

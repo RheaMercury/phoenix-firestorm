@@ -6015,6 +6015,8 @@ void LLVolumeGeometryManager::registerFace(LLSpatialGroup* group, LLFace* facep,
     }
 
     bool skin_bake = fs_face_skin_bake(rigged, gltf_mat, te); // <FS:Trish/> skin SSS (FSRenderSkinBakesOnly)
+    bool weather_face = false; // <FS:Trish/> weather: a face shows the head bake, and no snow settles there
+    LLVOAvatar* weather_avatar = fs_face_weather_avatar(rigged, gltf_mat, te, facep, pObj, weather_face); // <FS:Trish/> Weather (FSWeatherOnAvatars)
 
     bool batchable = false;
 
@@ -6089,7 +6091,9 @@ void LLVolumeGeometryManager::registerFace(LLSpatialGroup* group, LLFace* facep,
         info->getSkinHash() == facep->getSkinHash() &&
         // </FS:Trish>
         info->mFSFadeStart == fade_start && // <FS:Trish/> fade-in
-        info->mFSSkinBake == skin_bake) // <FS:Trish/> skin SSS: bake faces apart, whatever texture batching allows
+        info->mFSSkinBake == skin_bake && // <FS:Trish/> skin SSS: bake faces apart, whatever texture batching allows
+        info->mFSWeatherAvatar == weather_avatar && // <FS:Trish/> weather: one wearer a batch (already one a bridge)
+        info->mFSWeatherFace == weather_face) // <FS:Trish/> weather: head bake faces apart
     {
         info->mCount += facep->getIndicesCount();
         info->mEnd += facep->getGeomCount();
@@ -6130,6 +6134,8 @@ void LLVolumeGeometryManager::registerFace(LLSpatialGroup* group, LLFace* facep,
         draw_info->mFSTintAboveMin = tint_above_min; // <FS:Trish/>
         draw_info->mFSFadeStart = fade_start; // <FS:Trish/> fade-in
         draw_info->mFSSkinBake = skin_bake; // <FS:Trish/> skin SSS
+        draw_info->mFSWeatherAvatar = weather_avatar; // <FS:Trish/> weather
+        draw_info->mFSWeatherFace = weather_face; // <FS:Trish/> weather
 
         static const float alpha[4] =
         {

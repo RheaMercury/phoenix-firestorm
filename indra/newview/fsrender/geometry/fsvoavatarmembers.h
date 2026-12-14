@@ -67,6 +67,13 @@ public:
     F64                 mFSAnimLODLastPose = 0.0;   // LLFrameTimer::getElapsedSeconds() of the last evaluated pose
     void                fsAnimLODSkippedFrame();
     friend class FSAnimationLOD;
+    // Weather: LLFrameTimer::getFrameCount() of the last fully evaluated pose (snow trails read the feet)
+    U32                 mFSPosedFrame = 0;
+
+private:
+    // Weather: footfalls relative to each foot's own lowest recent elevation (fsweathermath.h, included by llvoavatar.h)
+    fsweather::FootfallDetector mFootfallLeft;
+    fsweather::FootfallDetector mFootfallRight;
 
 private:
     S32         mHiddenUpdatePeriod = 1; // character update period while out of view, separate because mUpdatePeriod > 1 means impostor

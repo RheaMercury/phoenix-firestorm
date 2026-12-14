@@ -44,6 +44,17 @@ vec3 atmosAffectDirectionalLight(float lightIntensity);
 
 out vec4 vertex_color;
 out vec2 vary_texcoord0;
+// <FS:Trish> Weather: the normal (eye space) and raw texture coordinates, for the snow's cover (fsAvatarWeatherF.glsl)
+#ifdef FS_AVATAR_WEATHER
+uniform mat3 normal_matrix;
+in vec3 normal;
+out vec3 fs_av_normal;
+out vec2 fs_av_uv;
+#ifdef HAS_SKIN
+vec3 skinNormal(mat3x4 b, vec3 pos, vec3 dir, mat4 m);
+#endif
+#endif
+// </FS:Trish>
 
 #ifdef HAS_SKIN
 mat3x4 getSkinBlend();
@@ -65,6 +76,16 @@ void main()
 #endif
 
     vary_texcoord0 = (texture_matrix0 * vec4(texcoord0,0,1)).xy;
+    // <FS:Trish> Weather
+#ifdef FS_AVATAR_WEATHER
+#ifdef HAS_SKIN
+    fs_av_normal = skinNormal(getSkinBlend(), position.xyz, normal, modelview_matrix);
+#else
+    fs_av_normal = normal_matrix * normal;
+#endif
+    fs_av_uv = texcoord0;
+#endif
+    // </FS:Trish>
 
     calcAtmospherics(pos.xyz);
 

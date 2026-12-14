@@ -1,0 +1,462 @@
+<?xml version="1.0" encoding="utf-8" standalone="yes"?>
+<!-- <FS:Trish> Weather -->
+<floater
+ name="fs_weather"
+ title="Weather"
+ can_resize="false"
+ height="762"
+ width="300"
+ layout="topleft"
+ save_rect="true"
+ single_instance="true">
+    <check_box
+     name="enabled_check"
+     label="Show weather"
+     control_name="FSWeatherEnabled"
+     tool_tip="Turns local rain or snow on or off. Only you see it."
+     layout="topleft"
+     follows="left|top"
+     left="10"
+     top="8"
+     height="16"
+     width="200" />
+    <check_box
+     name="weather_keep_ready_check"
+     label="Keep weather ready when off"
+     control_name="FSWeatherKeepReady"
+     tool_tip="Keeps the weather shaders loaded while the weather is off, so turning it on is instant instead of reloading the shaders."
+     layout="topleft"
+     follows="left|top"
+     left="10"
+     top_pad="4"
+     height="16"
+     width="250" />
+    <text
+     name="weather_sim_text"
+     font="SansSerifSmall"
+     layout="topleft"
+     follows="left|top|right"
+     left="10"
+     top_pad="4"
+     height="16"
+     width="280"
+     visible="false">
+        The sim sets the weather
+    </text>
+    <radio_group
+     name="precipitation_radio"
+     control_name="FSWeatherPrecipitation"
+     tool_tip="Rain or snow. Only you see it."
+     layout="topleft"
+     follows="left|top"
+     left="10"
+     top_pad="6"
+     height="20"
+     width="200">
+        <radio_item
+         name="rain_item"
+         label="Rain"
+         value="0"
+         layout="topleft"
+         left="0"
+         top="2"
+         height="16"
+         width="80" />
+        <radio_item
+         name="snow_item"
+         label="Snow"
+         value="1"
+         layout="topleft"
+         left_delta="90"
+         top_delta="0"
+         height="16"
+         width="80" />
+    </radio_group>
+    <slider
+     name="amount_slider"
+     control_name="FSWeatherAmount"
+     label="Amount"
+     label_width="70"
+     tool_tip="How heavy the weather is. Only you see it."
+     min_val="0"
+     max_val="1"
+     increment="0.01"
+     show_text="false"
+     layout="topleft"
+     follows="left|top|right"
+     left="10"
+     top_pad="8"
+     height="16"
+     width="280" />
+    <slider
+     name="flake_size_slider"
+     control_name="FSWeatherFlakeSize"
+     label="Flake size"
+     label_width="80"
+     tool_tip="How big the snowflakes are, times the default. Only you see it."
+     min_val="0.5"
+     max_val="3"
+     increment="0.1"
+     decimal_digits="1"
+     show_text="true"
+     text_width="24"
+     layout="topleft"
+     follows="left|top|right"
+     left="10"
+     top_pad="8"
+     height="16"
+     width="268" />
+    <text
+     name="flake_size_slider_times"
+     layout="topleft"
+     follows="top|right"
+     left_pad="0"
+     top_delta="0"
+     height="16"
+     width="12">
+        ×
+    </text>
+    <slider
+     name="snow_density_slider"
+     control_name="FSWeatherSnowDensity"
+     label="Snow density"
+     label_width="80"
+     tool_tip="How many snowflakes fall, times the default. More is slower. Only you see it."
+     min_val="0.5"
+     max_val="3"
+     increment="0.1"
+     decimal_digits="1"
+     show_text="true"
+     text_width="24"
+     layout="topleft"
+     follows="left|top|right"
+     left="10"
+     top_pad="8"
+     height="16"
+     width="268" />
+    <text
+     name="snow_density_slider_times"
+     layout="topleft"
+     follows="top|right"
+     left_pad="0"
+     top_delta="0"
+     height="16"
+     width="12">
+        ×
+    </text>
+    <slider
+     name="wind_min_slider"
+     control_name="FSWeatherWindMin"
+     label="Wind lull"
+     label_width="70"
+     tool_tip="The weakest the wind gets between gusts. Only you see it."
+     min_val="0"
+     max_val="1"
+     increment="0.01"
+     show_text="false"
+     layout="topleft"
+     follows="left|top|right"
+     left="10"
+     top_pad="8"
+     height="16"
+     width="280" />
+    <slider
+     name="wind_max_slider"
+     control_name="FSWeatherWindMax"
+     label="Wind gust"
+     label_width="70"
+     tool_tip="The strongest the wind gets in a gust. Only you see it."
+     min_val="0"
+     max_val="1"
+     increment="0.01"
+     show_text="false"
+     layout="topleft"
+     follows="left|top|right"
+     left="10"
+     top_pad="8"
+     height="16"
+     width="280" />
+    <check_box
+     name="follow_region_check"
+     label="Follow the region's wind"
+     control_name="FSWeatherWindFollowRegion"
+     tool_tip="Use the wind direction of the region you are in. Only you see the weather."
+     layout="topleft"
+     follows="left|top"
+     left="10"
+     top_pad="10"
+     height="16"
+     width="250" />
+    <slider
+     name="wind_from_slider"
+     control_name="FSWeatherWindFrom"
+     label="Wind from"
+     label_width="70"
+     tool_tip="Compass direction the wind blows from, in degrees: 0 is north, 90 is east, 180 is south, 270 is west. Only you see it."
+     min_val="0"
+     max_val="359"
+     increment="1"
+     decimal_digits="0"
+     show_text="true"
+     layout="topleft"
+     follows="left|top|right"
+     left="10"
+     top_pad="8"
+     height="16"
+     width="280" />
+    <check_box
+     name="weather_on_avatars_check"
+     label="Weather on avatars"
+     control_name="FSWeatherOnAvatars"
+     tool_tip="Avatars out in the weather gather snow and get wet in rain; it melts and dries under cover."
+     layout="topleft"
+     follows="left|top"
+     left="10"
+     top_pad="8"
+     height="16"
+     width="250" />
+    <check_box
+     name="thunder_check"
+     label="Thunder"
+     control_name="FSWeatherThunder"
+     tool_tip="Thunder and lightning in heavy rain. Only you see and hear it."
+     layout="topleft"
+     follows="left|top"
+     left="10"
+     top_pad="8"
+     height="16"
+     width="250" />
+    <slider
+     name="strikes_slider"
+     control_name="FSWeatherThunderStrikes"
+     label="Strikes"
+     label_width="70"
+     tool_tip="How often lightning strikes: seldom to often. Needs Thunder."
+     min_val="0"
+     max_val="1"
+     increment="0.01"
+     show_text="false"
+     layout="topleft"
+     follows="left|top|right"
+     left="10"
+     top_pad="4"
+     height="16"
+     width="280" />
+    <check_box
+     name="sound_check"
+     label="Weather sound"
+     control_name="FSWeatherSound"
+     tool_tip="Hear the weather: rain, and thunder in a storm."
+     layout="topleft"
+     follows="left|top"
+     left="10"
+     top_pad="4"
+     height="16"
+     width="250" />
+    <text
+     name="quality_label"
+     layout="topleft"
+     follows="left|top"
+     left="10"
+     top_pad="12"
+     height="16"
+     width="70">
+        Quality
+    </text>
+    <combo_box
+     name="quality_combo"
+     control_name="FSWeatherQuality"
+     tool_tip="How many drops or flakes are drawn. Lower is faster. Only you see it."
+     layout="topleft"
+     follows="left|top"
+     left_pad="0"
+     top_delta="-4"
+     height="22"
+     width="120">
+        <combo_box.item
+         label="Low"
+         name="low"
+         value="0" />
+        <combo_box.item
+         label="Medium"
+         name="medium"
+         value="1" />
+        <combo_box.item
+         label="High"
+         name="high"
+         value="2" />
+    </combo_box>
+    <text
+     name="ground_label"
+     font="SansSerifBold"
+     layout="topleft"
+     follows="left|top"
+     left="10"
+     top_pad="14"
+     height="16"
+     width="280">
+        Ground
+    </text>
+    <check_box
+     name="wet_ground_check"
+     label="Wet ground"
+     control_name="FSWeatherWetGround"
+     tool_tip="Exposed surfaces darken and shine in the rain. Only you see this."
+     layout="topleft"
+     follows="left|top"
+     left="10"
+     top_pad="4"
+     height="16"
+     width="250" />
+    <check_box
+     name="puddles_check"
+     label="Puddles"
+     control_name="FSWeatherPuddles"
+     tool_tip="Long rain leaves puddles on the ground. Needs Wet ground. Only you see this."
+     layout="topleft"
+     follows="left|top"
+     left="10"
+     top_pad="4"
+     height="16"
+     width="250" />
+    <check_box
+     name="puddle_trails_check"
+     label="Ripples where you walk"
+     control_name="FSWeatherPuddleTrails"
+     tool_tip="Puddles ripple and are pushed aside where avatars step and things move through them. Needs Puddles. Only you see this."
+     layout="topleft"
+     follows="left|top"
+     left="10"
+     top_pad="4"
+     height="16"
+     width="250" />
+    <check_box
+     name="splashes_check"
+     label="Splashes"
+     control_name="FSWeatherSplashes"
+     tool_tip="Raindrops splash where they hit the ground. Only you see this."
+     layout="topleft"
+     follows="left|top"
+     left="10"
+     top_pad="4"
+     height="16"
+     width="250" />
+    <check_box
+     name="rain_rings_check"
+     label="Rain rings on water"
+     control_name="FSWeatherRainRings"
+     tool_tip="Raindrops make expanding rings on water. Only you see this. Turning it on or off while water ripples are off reloads shaders once."
+     layout="topleft"
+     follows="left|top"
+     left="10"
+     top_pad="4"
+     height="16"
+     width="250" />
+    <check_box
+     name="lying_snow_check"
+     label="Lying snow"
+     control_name="FSWeatherLyingSnow"
+     tool_tip="Snow builds up on exposed ground while it snows, and melts after. Only you see this."
+     layout="topleft"
+     follows="left|top"
+     left="10"
+     top_pad="4"
+     height="16"
+     width="250" />
+    <check_box
+     name="snow_trails_check"
+     label="Footprints in the snow"
+     control_name="FSWeatherSnowTrails"
+     tool_tip="Avatars leave footprints and trails in the lying snow. Needs Lying snow. Only you see this."
+     layout="topleft"
+     follows="left|top"
+     left="10"
+     top_pad="4"
+     height="16"
+     width="250" />
+    <check_box
+     name="deep_snow_check"
+     label="Deep snow"
+     control_name="FSWeatherDeepSnow"
+     tool_tip="Snow has real depth around your avatar. Needs Lying snow and HDR rendering. Only you see this."
+     layout="topleft"
+     follows="left|top"
+     left="10"
+     top_pad="4"
+     height="16"
+     width="250" />
+    <slider
+     name="deep_snow_range_slider"
+     control_name="FSWeatherDeepSnowRange"
+     label="Deep snow range"
+     label_width="90"
+     tool_tip="How far from your avatar the snow has real depth. Longer is coarser close up. Footprints show only within 15 m."
+     min_val="5"
+     max_val="35"
+     increment="1"
+     decimal_digits="0"
+     show_text="true"
+     text_width="24"
+     layout="topleft"
+     follows="left|top|right"
+     left="10"
+     top_pad="4"
+     height="16"
+     width="250" />
+    <button
+     name="fill_snow_btn"
+     label="Fill snow now"
+     tool_tip="Fills the lying snow at once (the lee of buildings stays bare), for testing. Footprints stay. Needs Lying snow."
+     layout="topleft"
+     follows="left|top"
+     left="10"
+     top_pad="6"
+     height="22"
+     width="120" />
+    <check_box
+     name="weather_let_scripts_check"
+     label="Let sims set the weather"
+     control_name="FSWeatherLetScripts"
+     tool_tip="A weather prim of the parcel's or region's owner, or of a resident you trust, sets the weather while you are there. Your own settings come back when you leave."
+     layout="topleft"
+     follows="left|top"
+     left="10"
+     top_pad="14"
+     height="16"
+     width="250" />
+    <text
+     name="weather_trusted_text"
+     font="SansSerifSmall"
+     layout="topleft"
+     follows="left|top"
+     left="10"
+     top_pad="6"
+     height="16"
+     width="150">
+        Also trust weather prims of:
+    </text>
+    <line_editor
+     name="weather_trusted_edit"
+     control_name="FSWeatherTrustedOwners"
+     tool_tip="Usernames whose weather prims are trusted anywhere, separated by commas."
+     commit_on_focus_lost="true"
+     layout="topleft"
+     follows="left|top|right"
+     left_pad="4"
+     top_delta="-2"
+     height="20"
+     width="126" />
+    <text
+     name="note"
+     font="SansSerifSmall"
+     layout="topleft"
+     follows="left|top|right"
+     left="10"
+     top_pad="14"
+     height="45"
+     width="280"
+     word_wrap="true">
+        This weather is local: only you see it. It needs Advanced Lighting (deferred rendering) turned on in Graphics preferences.
+    </text>
+</floater>
+<!-- </FS:Trish> -->

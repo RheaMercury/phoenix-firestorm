@@ -115,6 +115,7 @@
 // [/RLVa:KB]
 #include "fsassetblacklist.h"
 #include "fslinknumbers.h" // <FS:Trish/>
+#include "fsweatherscript.h" // <FS:Trish/> Weather: script control
 
 // <FS:Ansariel> [Legacy Bake]
 #ifdef OPENSIM
@@ -1634,6 +1635,7 @@ U32 LLViewerObject::processUpdateMessage(LLMessageSystem *mesgsys,
 
                     mHudText = temp_string;
                     mHudTextColor = LLColor4(coloru);
+                    FSWeatherScript::instance().onHoverText(this, temp_string); // <FS:Trish/> Weather: script control
 
                     setChanged(MOVED | SILHOUETTE);
                 }
@@ -1643,6 +1645,7 @@ U32 LLViewerObject::processUpdateMessage(LLMessageSystem *mesgsys,
                     {
                         mText->markDead();
                         mText = NULL;
+                        FSWeatherScript::instance().onHoverText(this, LLStringUtil::null); // <FS:Trish/> Weather: script control
                     }
                     mHudText.clear();
                 }
@@ -1972,6 +1975,7 @@ U32 LLViewerObject::processUpdateMessage(LLMessageSystem *mesgsys,
 
                     mHudText = temp_string;
                     mHudTextColor = LLColor4(coloru);
+                    FSWeatherScript::instance().onHoverText(this, temp_string); // <FS:Trish/> Weather: script control
 
                     setChanged(TEXTURE);
                 }
@@ -1981,6 +1985,7 @@ U32 LLViewerObject::processUpdateMessage(LLMessageSystem *mesgsys,
                     {
                         mText->markDead();
                         mText = NULL;
+                        FSWeatherScript::instance().onHoverText(this, LLStringUtil::null); // <FS:Trish/> Weather: script control
                     }
                     mHudText.clear();
                 }

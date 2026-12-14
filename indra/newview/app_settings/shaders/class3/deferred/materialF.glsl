@@ -89,6 +89,21 @@ in vec3 vary_position;
 
 void mirrorClip(vec3 pos);
 vec4 encodeNormal(vec3 n, float env, float gbuffer_flag);
+// <FS:Trish> Weather: snow and wetness on avatars (fsAvatarWeatherF.glsl)
+#ifdef FS_AVATAR_WEATHER
+#if defined(FS_GDD) || defined(FS_GDD_MATERIAL) || defined(FS_GDD_LEGACY)
+flat in int fs_av_slot_v; // GPU-driven draws: the draw record's slot, passed on by the vertex shader
+#define fs_av_slot fs_av_slot_v
+#else
+uniform int fs_av_slot; // the avatar's slot, LLRenderPass::fsApplyAvatarWeather
+#endif
+in vec2 fs_av_uv;
+bool fs_avatar_weather_skin();
+float fs_avatar_weather_flag(float flag, float cover);
+void fs_avatar_weather_legacy(inout vec4 diffuse, inout vec4 spec, inout float env, inout vec3 n, vec3 pos, vec2 uv, int slot, bool skin, out float cover);
+void fs_avatar_weather_derivs(vec3 pos, vec2 uv);
+#endif
+// </FS:Trish>
 float filterSpecularRoughness(float perceptualRoughness, vec3 n);
 #ifdef FS_SPECULAR_AA
 float fsSpecularAARoughness(float perceptualRoughness, vec3 n, vec3 mapNormal);
@@ -486,6 +501,14 @@ void fsFadeIn(); // fsFadeInF.glsl
 
 void main()
 {
+    // <FS:Trish> Weather: the avatar snow's derivatives, before any clip, fade-in or alpha discard
+#ifdef FS_AVATAR_WEATHER
+    if (fs_av_slot > 0)
+    {
+        fs_avatar_weather_derivs(vary_position, fs_av_uv);
+    }
+#endif
+    // </FS:Trish>
 #ifdef FS_FADE_IN
     fsFadeIn();
 #endif
@@ -576,6 +599,22 @@ void main()
     return;
     // </FS:Trish>
 #endif
+
+    // <FS:Trish> Weather: snow and wetness on avatars, the alpha kept (a veil stays a veil, just whiter)
+#ifdef FS_AVATAR_WEATHER
+    if (fs_av_slot > 0)
+    {
+        vec4 fs_av_diffuse = vec4(diffcol.rgb, emissive);
+        vec4 fs_av_spec = vec4(spec.rgb, glossiness);
+        float fs_av_cover;
+        fs_avatar_weather_legacy(fs_av_diffuse, fs_av_spec, env, norm, vary_position, fs_av_uv, fs_av_slot, fs_avatar_weather_skin(), fs_av_cover);
+        diffcol.rgb = fs_av_diffuse.rgb;
+        emissive = fs_av_diffuse.a;
+        spec.rgb = fs_av_spec.rgb;
+        glossiness = fs_av_spec.a;
+    }
+#endif
+    // </FS:Trish>
 
     //forward rendering, output lit linear color
     diffcol.rgb = srgb_to_linear(diffcol.rgb);
@@ -798,6 +837,13 @@ void main()
 
     frag_data[0] = max(vec4(diffcol.rgb, emissive), vec4(0));        // gbuffer is sRGB for legacy materials
     frag_data[1] = max(vec4(spec.rgb, glossiness), vec4(0));           // XYZ = Specular color. W = Specular exponent.
+    // <FS:Trish> Weather: snow and wetness on avatars, onto the legacy G-buffer values
+#ifdef FS_AVATAR_WEATHER
+    float fs_av_cover;
+    fs_avatar_weather_legacy(frag_data[0], frag_data[1], env, norm, vary_position, fs_av_uv, fs_av_slot, fs_avatar_weather_skin(), fs_av_cover);
+    flag = fs_avatar_weather_flag(flag, fs_av_cover);
+#endif
+    // </FS:Trish>
     frag_data[2] = encodeNormal(norm, env, flag);   // XY = Normal.  Z = Env. intensity. W = 1 skip atmos (mask off fog)
 
 #if defined(HAS_EMISSIVE)

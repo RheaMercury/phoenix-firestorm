@@ -75,6 +75,11 @@ namespace FSViewerDisplay
     // display(), "display - 2", after the clear: FSRenderReverseZ state, the frame data, FSRenderTAA and
     // FSRenderPhotoShadows for this frame, then the BeforeShadows frame point
     void beginFrame(bool for_snapshot);
+    // display(), "Env Update", after the environment: the weather, avatars' snow and wetness, thunder, the rain heard
+    void updateWeather();
+    // display(), after the sun shadows and before the main stateSort: the weather's roof map, lying snow, snow trails
+    // and deep snow's nodes, whatever RenderShadowDetail says
+    void renderWeatherMaps();
     // display(): avatar and scene impostors, under their FSPerfProfileLogInterval timer
     void updateImpostors();
     // display(), around the main camera's renderGeomDeferred: variable rate shading, GPU occlusion culling,

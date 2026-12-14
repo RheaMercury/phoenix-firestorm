@@ -35,6 +35,7 @@
 #include "fsrender/debug/fssettingstuner.h"
 #include "fsrender/environment/fsaerialperspective.h" // gFSAerialPerspectiveBakeProgram, in finalizeShaderList
 #include "fsrender/environment/fsvolumetricfog.h" // gFSVolumetricFogInjectProgram, likewise
+#include "fsrender/environment/fspuddleripples.h"
 #include "fsrender/environment/fswaterripples.h"
 #include "fsrender/geometry/fsskinonce.h"
 #include "fsrender/geometry/fsskinpalettebuffer.h"
@@ -67,6 +68,10 @@ void fs_add_spot_shadow_extra(LLGLSLShader& shader);        // FSRenderSpotShado
 void fs_add_local_light_shadows(LLGLSLShader& shader);      // FSRenderLocalLightShadows
 void add_sun_shadow_extras(LLGLSLShader& shader);           // FSRenderCloudShadows
 void fs_add_shadow_slope_bias(LLGLSLShader& shader);        // FSRenderShadowSlopeBias
+// Weather: the lying snow's cover, for the snow pass (fsSnowCoverF.glsl and the files it calls)
+void fs_add_snow_cover(LLGLSLShader& shader);
+// Weather: snow and wetness on avatars (FS_AVATAR_WEATHER), after clearPermutations and before make_rigged_variant
+void fs_attach_avatar_weather(LLGLSLShader& shader);
 
 // setShaders: the binary cache key hashes the shader sources, and a failed phase reverts new shader settings
 bool hashShaderSources(HBXXH128& hash, const std::string& root, const std::string& relative = "");

@@ -88,6 +88,9 @@ void fsPbrPunctualSphere(vec3 diffuseColor, vec3 specularColor, float perceptual
 // </FS:Trish>
 
 GBufferInfo getGBuffer(vec2 screenpos);
+// <FS:Trish> Weather: lying snow. While it lies, the G-buffer this pass reads is the snow pass's covered one
+// (fssnowpass.cpp, fsSnowPassF.glsl): the surface as the sun pass lights it
+// </FS:Trish>
 // <FS:Trish> Avatar skin lighting (fsSkinUtil.glsl)
 #ifdef FS_SKIN_LIGHTING
 float fsSkinWeightGB(GBufferInfo gb, vec2 tc);

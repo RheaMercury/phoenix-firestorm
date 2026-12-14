@@ -69,6 +69,22 @@ uniform int cube_snapshot;
 uniform float fs_moon_corona;   // strength, 0 when off or while the moon isn't the light
 uniform vec4 fs_twilight;       // xyz the sun's direction (sky space, y up), w strength through twilight, 0 otherwise
 uniform vec4 fs_sea_horizon;    // rgb the water fog colour, w 1 to draw the sea below the horizon, 0 otherwise
+// <FS:Trish> Weather: thunder, the lightning flash's glow (pipeline.cpp fs_bind_flash): fs_flash xyz toward the strike
+// (sky space, y up), w its strength, 0 none; fs_flash_h the sine of its cloud base's height. Brightest on the cloud base
+// toward the strike, a faint wash over the rest; faded at the horizon.
+uniform vec4 fs_flash;
+uniform vec3 fs_flash_color;
+uniform float fs_flash_h;
+vec3 fsFlashGlow(vec3 dir)
+{
+    float above = smoothstep(-0.02, 0.08, dir.y);
+    vec2 v = dir.xz;
+    vec2 f = fs_flash.xz;
+    float toward = (dot(v, v) > 1e-8 && dot(f, f) > 1e-8) ? max(dot(normalize(v), normalize(f)), 0.0) : 0.0;
+    float k = (dir.y - fs_flash_h) / 0.3;
+    return fs_flash_color * (fs_flash.w * above * (toward * toward * toward * exp(-k * k) * 1.6 + 0.15));
+}
+// </FS:Trish>
 
 vec3 srgb_to_linear(vec3 c);
 vec3 linear_to_srgb(vec3 c);
@@ -276,6 +292,12 @@ void main()
             color.rgb += fsMoonCorona(optic_d);
         }
         color.rgb *= 2.;
+        // <FS:Trish> Weather: thunder
+        if (fs_flash.w > 0.0)
+        {
+            color.rgb += fsFlashGlow(rel_pos_norm);
+        }
+        // </FS:Trish>
         // the sea: what it doesn't reflect is the water's own colour, lit like the sky
         if (sea)
         {

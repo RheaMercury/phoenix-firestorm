@@ -42,6 +42,17 @@ extern LLGLSLShader         gFSSpotVolumetricCompositeProgram;
 extern LLGLSLShader         gFSVolumetricCompositeProgram; // FSRenderMergePostPasses: rays and projector light in one pass
 extern LLGLSLShader         gFSSpotVolumetricTemporalProgram; // FSRenderSpotVolumetricTemporal
 extern LLGLSLShader         gFSDustMotesProgram; // Dust motes
+extern LLGLSLShader         gFSPrecipitationProgram; // Weather
+extern LLGLSLShader         gFSPrecipitationDisplayProgram; // Weather under FSR: the drops after it, tone mapped
+extern LLGLSLShader         gFSLightningProgram; // Weather: lightning bolts
+extern LLGLSLShader         gFSWhiteoutProgram; // Weather: heavy snow's whiteout
+extern LLGLSLShader         gFSPuddleMaskProgram; // Weather under FSR: the moving puddles, for its media mask
+extern LLGLSLShader         gFSSnowMemoryProgram; // Weather: lying snow
+extern LLGLSLShader         gFSShelterCombineProgram; // Weather: the roof map's combine pass
+extern LLGLSLShader         gFSSnowTrailProgram; // Weather: snow trails
+extern LLGLSLShader         gFSDeepSnowNodeProgram; // Weather: deep snow, the node pass
+extern LLGLSLShader         gFSDeepSnowProgram; // Weather: deep snow, the grid
+extern LLGLSLShader         gFSSnowPassProgram; // Weather: lying snow, the cover before the lighting
 extern LLGLSLShader         gFSBloomPrefilterProgram;
 extern LLGLSLShader         gFSBloomDownProgram;
 extern LLGLSLShader         gFSBloomUpProgram;

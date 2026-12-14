@@ -40,6 +40,8 @@
 #include "llcallbacklist.h"
 #include "lldatapacker.h"
 #include "lldrawable.h"
+#include "llface.h" // Weather: fs_face_weather_avatar
+#include "llvoavatar.h"
 #include "llfetchedgltfmaterial.h"
 #include "llframetimer.h"
 #include "llgltfmaterial.h"
@@ -371,6 +373,23 @@ bool fs_face_skin_bake(bool rigged, const LLGLTFMaterial* gltf_mat, const LLText
         skin_bake = LLAvatarAppearanceDefines::LLAvatarAppearanceDictionary::isBakedImageId(bake_id);
     }
     return skin_bake;
+}
+
+// Weather (FSWeatherOnAvatars): FSAvatarWeather::slot maps a worn animesh's control avatar to its wearer
+LLVOAvatar* fs_face_weather_avatar(bool rigged, const LLGLTFMaterial* gltf_mat, const LLTextureEntry* te, LLFace* facep,
+                                   const LLViewerObject* pObj, bool& face)
+{
+    face = false;
+    if (rigged)
+    {
+        const LLUUID& bake_id = gltf_mat ? gltf_mat->mTextureId[LLGLTFMaterial::GLTF_TEXTURE_INFO_BASE_COLOR] : te->getID();
+        face = bake_id == IMG_USE_BAKED_HEAD;
+    }
+    if (pObj->isHUDAttachment())
+    {
+        return nullptr;
+    }
+    return facep->mAvatar ? facep->mAvatar : pObj->isAttachment() ? pObj->getAvatar() : nullptr;
 }
 
 // LLVOVolume::animateTextures, in place of its test for a live drawable: true when this call animates nothing. The

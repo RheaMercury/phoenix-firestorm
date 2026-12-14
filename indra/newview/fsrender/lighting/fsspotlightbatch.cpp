@@ -366,6 +366,8 @@ void FSSpotLightBatch::flush(LLCamera* camera)
 
             gPipeline.bindDeferredShader(shader);
 
+            fs_bind_light_snow(shader); // Weather: lying snow, the covered G-buffer
+
             // Per frame, not per light (the stock loops set classic_mode for every light).
             static LLStaticHashedString s_camera_origin("fs_camera_origin");
             static LLStaticHashedString s_spot_base("fs_spot_base");

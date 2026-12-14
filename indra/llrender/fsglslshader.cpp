@@ -62,6 +62,7 @@ void fsBindUniformBlocks(GLuint program_object)
     static const std::pair<const char*, GLuint> fs_ubos[] =
     {
         { "FSAvatarCapsules", 13 }, // FSAvatarOcclusion::UBO_BINDING (fsavatarocclusion.h)
+        { "FSAvatarWeather", 16 }, // Weather: FSAvatarWeather::UBO_BINDING (fsavatarweather.h); 14, 15: the batched lights
     };
     for (const auto& fs_ubo : fs_ubos)
     {

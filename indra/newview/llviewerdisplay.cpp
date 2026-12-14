@@ -904,6 +904,7 @@ void display(bool rebuild, F32 zoom_factor, int subfield, bool for_snapshot)
             LL_PROFILE_ZONE_NAMED_CATEGORY_DISPLAY("Env Update");
             // update all the sky/atmospheric/water settings
             LLEnvironment::instance().update(&camera); // <FS:Ansariel> Factor out calls to getInstance
+            FSViewerDisplay::updateWeather(); // <FS:Trish/> Weather
         }
 
         // *TODO: merge these two methods
@@ -991,6 +992,11 @@ void display(bool rebuild, F32 zoom_factor, int subfield, bool for_snapshot)
                 }
                 // </FS:Trish>
                 FSFrameHooks::run(FSFramePoint::AfterShadows, gPipeline, FSFrameData::get().mActive); // <FS:Trish/> render-architecture
+
+                // <FS:Trish> Weather: the roofs overhead, whatever RenderShadowDetail says. Before the
+                // main stateSort below, which takes the main cull back from this pass.
+                FSViewerDisplay::renderWeatherMaps();
+                // </FS:Trish>
 
                 LLVertexBuffer::unbind();
 

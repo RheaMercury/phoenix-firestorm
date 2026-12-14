@@ -56,6 +56,17 @@
 #include "llhudobject.h"
 #include "llviewerobjectlist.h"
 #include "llvoavatar.h"
+#include "llappviewer.h" // gFrameCount, gFrameIntervalSeconds
+#include "fsweather.h" // Weather
+#include "fsweatherscript.h" // Weather: script control
+#include "fsavatarweather.h"
+#include "fsthunder.h"
+#include "fsweathersound.h"
+#include "fsshelter.h"
+#include "fssnowmemory.h"
+#include "fssnowtrails.h"
+#include "fsrender/environment/fspuddleripples.h"
+#include "fsdeepsnow.h"
 
 // llviewerdisplay.cpp
 void render_ui(F32 zoom_factor = 1.f, int subfield = 0);
@@ -181,6 +192,31 @@ void FSViewerDisplay::beginFrame(bool for_snapshot)
     FSTAA::beginFrame(gPipeline.mRT->screen); // FSRenderTAA: whether it runs this frame, and its jitter
     FSPhotoShadows::beginFrame(gPipeline.mRT->screen); // FSRenderPhotoShadows: whether this frame blends, its sun disc point
     FSFrameHooks::run(FSFramePoint::BeforeShadows, gPipeline, FSFrameData::get().mActive); // render-architecture
+}
+
+void FSViewerDisplay::updateWeather()
+{
+    const F32 dt = gFrameIntervalSeconds.value();
+    FSWeatherScript::instance().update(dt); // a sim's controller prim sets the override and hold first
+    FSWeather::instance().update(dt);
+    FSAvatarWeather::instance().update(dt); // avatars gather snow and get wet
+    FSThunder::instance().update(dt); // thunder and lightning
+    FSWeatherSound::instance().update(dt); // the rain heard, thunder after the lightning
+}
+
+void FSViewerDisplay::renderWeatherMaps()
+{
+    if (gFrameCount > 1)
+    {
+        const F32 dt = gFrameIntervalSeconds.value();
+        FSShelterMap::instance().render();
+        FSSnowMemory::instance().update(dt); // lying snow, from the roof map just drawn
+        // snow trails: the idle update (the parallel avatar poses joined in LLViewerObjectList::update) is done
+        FSSnowTrails::instance().update(dt);
+        FSSnowTrails::instance().render(); // the trail map, before soften reads it
+        FSPuddleRipples::update(gPipeline.mScreenTriangleVB.get()); // puddle ripples, after the poses and the roof map, before soften
+        FSDeepSnow::instance().update(); // deep snow's nodes, from the three maps; outside the G-buffer's shading rate image
+    }
 }
 
 void FSViewerDisplay::updateImpostors()

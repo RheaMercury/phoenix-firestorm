@@ -64,6 +64,18 @@ bool compute_min_max(LLMatrix4& box, LLVector2& min, LLVector2& max); // Shouldn
 bool LLRayAABB(const LLVector3 &center, const LLVector3 &size, const LLVector3& origin, const LLVector3& dir, LLVector3 &coord, F32 epsilon = 0);
 bool setup_hud_matrices(); // use whole screen to render hud
 bool setup_hud_matrices(const LLRect& screen_region); // specify portion of screen (in pixels) to render hud attachments from (for picking)
+// <FS:Trish> Weather: the regions around the camera, each with its own water height (up to 16), into the given
+// uniforms (count, agent space rects, water heights): the lying snow's and deep snow's node pass (the caustics keep their own, world wrapped)
+class LLStaticHashedString;
+void fs_bind_region_waters(LLGLSLShader& shader, const LLStaticHashedString& s_count,
+                           const LLStaticHashedString& s_rect, const LLStaticHashedString& s_water);
+// </FS:Trish>
+// <FS:Trish> Weather: lying snow in a local light pass, its maps from first_unit on (pipeline_bindshaders.cpp)
+void fs_bind_light_snow(LLGLSLShader& shader);
+// </FS:Trish>
+// <FS:Trish> Weather: thunder, the lightning flash's uniforms (fs_flash, fs_flash_color, fs_flash_h; pipeline_bindshaders.cpp)
+void fs_bind_flash(LLGLSLShader& shader, bool eye_space);
+// </FS:Trish>
 
 
 extern LLTrace::BlockTimerStatHandle FTM_RENDER_GEOMETRY;
@@ -704,6 +716,7 @@ public:
     static bool             sShadowRender;
     static bool             sDynamicLOD;
     static bool             sPickAvatar;
+    static bool             sFSPickUnseen; // <FS:Trish/> Weather: rays also hit drawables no camera saw last frame (fs_weather_ray_hit)
     static bool             sReflectionRender;
     static bool             sDistortionRender;
     static bool             sImpostorRender;

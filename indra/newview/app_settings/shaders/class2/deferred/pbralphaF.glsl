@@ -226,6 +226,15 @@ vec3 pbrEnergyCompensation(vec3 specularColor, float perceptualRoughness, float 
 vec3 clampRadiance(vec3 c);
 vec3 clampHDRRange(vec3 color);
 vec3 fsScrubNaN(vec3 c); // <FS:Trish/> deferredUtil.glsl
+// <FS:Trish> Weather: snow and wetness on avatars (fsAvatarWeatherF.glsl)
+#ifdef FS_AVATAR_WEATHER
+uniform int fs_av_slot; // the avatar's slot, LLRenderPass::fsApplyAvatarWeather
+in vec2 fs_av_uv;
+bool fs_avatar_weather_skin();
+void fs_avatar_weather(inout vec3 base, inout float rough, inout float metal, inout vec3 emissive, inout vec3 n, vec3 pos, vec2 uv, int slot, bool skin, out float cover);
+void fs_avatar_weather_derivs(vec3 pos, vec2 uv);
+#endif
+// </FS:Trish>
 float horizonOcclusion(vec3 r, vec3 geometricNormal);
 float fsHorizonOcclusion(vec3 r, vec3 n_m, vec3 n_v, float perceptual_roughness); // <FS:Trish/> FSRenderHorizonCone (deferredUtil.glsl)
 
@@ -294,6 +303,14 @@ const float FS_FROXEL_LOCAL_PBR = PUNCTUAL_LIGHT_SCALE * 0.5 / 3.14159265;
 
 void main()
 {
+    // <FS:Trish> Weather: the avatar snow's derivatives, before any clip, fade-in or alpha discard
+#ifdef FS_AVATAR_WEATHER
+    if (fs_av_slot > 0)
+    {
+        fs_avatar_weather_derivs(vary_position, fs_av_uv);
+    }
+#endif
+    // </FS:Trish>
 #ifdef FS_FADE_IN
     fsFadeIn();
 #endif
@@ -472,6 +489,13 @@ void main()
     return;
     // </FS:Trish>
 #endif
+
+    // <FS:Trish> Weather: snow and wetness on avatars, the alpha kept (a veil stays a veil, just whiter)
+#ifdef FS_AVATAR_WEATHER
+    float fs_av_cover;
+    fs_avatar_weather(col, perceptualRoughness, metallic, colorEmissive, norm, vary_position, fs_av_uv, fs_av_slot, fs_avatar_weather_skin(), fs_av_cover);
+#endif
+    // </FS:Trish>
 
     bool fs_cheap = (fs_particle & 2) != 0; // <FS:Trish/> cheap avatar alpha
     // <FS:Trish> FSRenderAlphaFroxelLighting: the cheap tier within the froxel grid's range takes the sun's

@@ -52,6 +52,9 @@ bool isFarDepth(float d);
 vec4 getPositionWithDepth(vec2 pos_screen, float depth);
 vec2 getScreenCoord(vec4 clip);
 GBufferInfo getGBuffer(vec2 screenpos);
+// <FS:Trish> Weather: lying snow. While it lies, the G-buffer this pass reads is the snow pass's covered one
+// (fssnowpass.cpp, fsSnowPassF.glsl): the surface as the sun pass lights it
+// </FS:Trish>
 
 // fsClusteredLightUtilF.glsl
 ivec2 fsClusterListOf(vec2 tc, vec3 pos);
@@ -73,12 +76,12 @@ void main()
     // Nothing added instead of discard (the pass blends additively, without depth): a discard
     // ahead of the light loop's texture lookups can hang AMD GPUs.
     float depth      = getDepth(tc);
+    vec3 pos         = getPositionWithDepth(tc, depth).xyz;
     if (isFarDepth(depth) && fs_cl_debug == 0)
     {
         frag_color = vec4(0.0);
         return;
     }
-    vec3 pos         = getPositionWithDepth(tc, depth).xyz;
 
     ivec2 list = fsClusterListOf(tc, pos);
     int first = list.x;

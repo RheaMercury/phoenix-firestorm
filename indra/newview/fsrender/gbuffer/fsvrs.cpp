@@ -786,6 +786,25 @@ void FSVRS::endGBuffer()
     sGBufferTimer.end(active ? 1 : 0);
 }
 
+// <FS:Trish> Weather
+// static
+bool FSVRS::pauseGBuffer()
+{
+    if (!sInGBuffer || !sActive)
+    {
+        return false;
+    }
+    glDisable(GL_SHADING_RATE_IMAGE_NV);
+    return true;
+}
+
+// static
+void FSVRS::resumeGBuffer()
+{
+    glEnable(GL_SHADING_RATE_IMAGE_NV);
+}
+// </FS:Trish>
+
 // static
 void FSVRS::buildRateImage(LLRenderTarget* color, LLRenderTarget* depth)
 {
@@ -1082,6 +1101,19 @@ void FSVRS::beginGBuffer(bool for_snapshot)
 void FSVRS::endGBuffer()
 {
 }
+
+// <FS:Trish> Weather
+// static
+bool FSVRS::pauseGBuffer()
+{
+    return false;
+}
+
+// static
+void FSVRS::resumeGBuffer()
+{
+}
+// </FS:Trish>
 
 // static
 void FSVRS::buildRateImage(LLRenderTarget* color, LLRenderTarget* depth)

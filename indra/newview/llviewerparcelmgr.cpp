@@ -1704,6 +1704,7 @@ void LLViewerParcelMgr::processParcelProperties(LLMessageSystem *msg, void **use
         // parcel if the client doesn't know what kind of parcel data this is?
         parcel_mgr.mAgentParcelSequenceID = sequence_id;
         parcel = parcel_mgr.mAgentParcel;
+        parcel_mgr.mAgentParcelRegionHandle = msg_region ? msg_region->getHandle() : 0; // <FS:Trish/> Weather
     }
     else
     {

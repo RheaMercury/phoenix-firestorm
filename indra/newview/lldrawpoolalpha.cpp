@@ -659,6 +659,7 @@ void LLDrawPoolAlpha::RestoreTexSetup(bool tex_setup)
 void LLDrawPoolAlpha::drawEmissive(LLDrawInfo* draw)
 {
     LLGLSLShader::sCurBoundShaderPtr->uniform1f(LLShaderMgr::EMISSIVE_BRIGHTNESS, 1.f);
+    LLRenderPass::fsApplyAvatarWeather(*draw); // <FS:Trish/> Weather: the glow programs read the slot too
     draw->mVertexBuffer->setBuffer();
     draw->mVertexBuffer->drawRange(LLRender::TRIANGLES, draw->mStart, draw->mEnd, draw->mCount, draw->mOffset);
 }
@@ -708,6 +709,7 @@ void LLDrawPoolAlpha::renderPbrEmissives(std::vector<LLDrawInfo*>& emissives)
         fs_double_sided_cull(draw, double_sided_cull);
         // </FS:Trish>
         draw->mGLTFMaterial->bind(draw->mTexture);
+        LLRenderPass::fsApplyAvatarWeather(*draw); // <FS:Trish/> Weather: the glow programs read the slot too
         draw->mVertexBuffer->setBuffer();
         draw->mVertexBuffer->drawRange(LLRender::TRIANGLES, draw->mStart, draw->mEnd, draw->mCount, draw->mOffset);
     }
@@ -762,6 +764,7 @@ void LLDrawPoolAlpha::renderRiggedPbrEmissives(std::vector<LLDrawInfo*>& emissiv
         fs_double_sided_cull(draw, double_sided_cull);
         // </FS:Trish>
         draw->mGLTFMaterial->bind(draw->mTexture);
+        LLRenderPass::fsApplyAvatarWeather(*draw); // <FS:Trish/> Weather: the glow programs read the slot too
         draw->mVertexBuffer->setBuffer();
         draw->mVertexBuffer->drawRange(LLRender::TRIANGLES, draw->mStart, draw->mEnd, draw->mCount, draw->mOffset);
     }
@@ -1219,6 +1222,10 @@ void LLDrawPoolAlpha::renderAlpha(U32 mask, bool depth_only, bool rigged, EWBOIT
 
                     // <FS:Trish> Fade-in: applyModelMatrix set it before this batch's program was bound
                     LLRenderPass::fsApplyFadeIn(params);
+                    // </FS:Trish>
+                    // <FS:Trish> Weather: so did the avatar's slot. The batch's own wearer, not fs_avatar: that one
+                    // also names a HUD's wearer, and a worn prim's only while FSRenderCheapAvatarAlpha is on.
+                    LLRenderPass::fsApplyAvatarWeather(params);
                     // </FS:Trish>
 
                     // <FS:Trish> Soft particles: additive draws (source factor one) fade their colour too
