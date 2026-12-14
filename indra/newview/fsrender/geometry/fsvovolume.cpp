@@ -35,6 +35,7 @@
 
 #include <unordered_map>
 
+#include "llagentcamera.h" // gAgentCamera (FSRenderEffectiveDrawDistance)
 #include "llappviewer.h" // gFrameTimeSeconds
 #include "llavatarappearancedefines.h"
 #include "llcallbacklist.h"
@@ -47,8 +48,10 @@
 #include "lltextureentry.h"
 #include "llviewercontrol.h"
 #include "llviewerobjectlist.h"
+#include "llviewercamera.h" // FSRenderEffectiveDrawDistance
 #include "llviewerregion.h"
 #include "llviewertexture.h"
+#include "llvoavatarself.h" // FSRenderEffectiveDrawDistance: the object the agent sits on
 #include "message.h"
 #include "pipeline.h"
 
@@ -412,4 +415,159 @@ void fs_retake_skin_info(LLVOVolume* vol, const LLUUID& mesh_id, LLConstPointer<
                     mSkinInfo = skin;
                 }
             }
+}
+
+// ---- FSRenderEffectiveDrawDistance ----
+extern bool gCubeSnapshot;
+
+namespace
+{
+    // drawables whose verdict changed since the last LLPipeline::updateGeom. The groups are marked there and not
+    // where the verdict changes: updateLOD also runs inside a group rebuild (an object first found rigged), while
+    // the group rebuild queue is locked
+    std::vector<LLPointer<LLDrawable> >& fs_distance_changed()
+    {
+        static std::vector<LLPointer<LLDrawable> >* s = new std::vector<LLPointer<LLDrawable> >(); // never freed: no destructors at exit
+        return *s;
+    }
+
+    constexpr F32 FS_LINKSET_REMEASURE = 2.f;   // seconds between two measurements of a linkset's sphere
+    constexpr F32 FS_SHOW_MARGIN = 0.9f;        // a hidden linkset shows again once 10% inside its distance
+
+    // Whether the linkset of root may be hidden: not avatars or what they wear, animated objects, HUDs, what is
+    // being edited or what the agent sits on
+    bool fs_distance_cullable(LLVOVolume* root)
+    {
+        if (root->isAttachment() || root->isHUDAttachment() || root->isAnimatedObject() || root->getAvatar() ||
+            root->isSelected())
+        {
+            return false;
+        }
+        if (isAgentAvatarValid())
+        {
+            const LLViewerObject* seat = static_cast<const LLViewerObject*>(gAgentAvatarp->getParent()); // a viewer object's parent is one too
+            if (seat && seat->getRootEdit() == root)
+            {
+                return false;
+            }
+        }
+        return true;
+    }
+
+    // The sphere around the whole linkset, from each prim's position and scale, so a building of small prims counts
+    // as one building and goes as a whole
+    void fs_measure_linkset(LLVOVolume* root)
+    {
+        LLVector3 lo, hi;
+        bool any = false;
+        auto add = [&](const LLViewerObject* obj)
+        {
+            if (!obj || obj->isDead() || obj->isAvatar())
+            {
+                return;
+            }
+            const LLVector3 c = obj->getPositionAgent();
+            const F32 r = obj->getScale().length() * 0.5f;
+            for (U32 i = 0; i < 3; ++i)
+            {
+                lo.mV[i] = any ? llmin(lo.mV[i], c.mV[i] - r) : c.mV[i] - r;
+                hi.mV[i] = any ? llmax(hi.mV[i], c.mV[i] + r) : c.mV[i] + r;
+            }
+            any = true;
+        };
+        add(root);
+        for (const LLViewerObject* child : root->getChildren())
+        {
+            add(child);
+        }
+        root->mFSLinksetCenter = (lo + hi) * 0.5f;
+        root->mFSLinksetRadius = any ? (hi - lo).length() * 0.5f : 0.f;
+    }
+}
+
+void fs_update_distance_cull(LLVOVolume* vol)
+{
+    LLDrawable* drawable = vol->mDrawable;
+    if (!drawable || drawable->isDead())
+    {
+        return;
+    }
+    static LLCachedControl<F32> near_dist(gSavedSettings, "FSRenderEffectiveDrawDistance", 0.f);
+    static LLCachedControl<F32> scale(gSavedSettings, "FSRenderEffectiveDrawDistanceScale", 128.f);
+    const F32 far_dist = gAgentCamera.mDrawDistance;
+    bool hide = false;
+    if (near_dist > 0.f && near_dist < far_dist && !gCubeSnapshot && !drawable->isState(LLDrawable::RIGGED) &&
+        !vol->isSelected())
+    {
+        LLDrawable* root_drawable = drawable->getRoot();
+        LLVOVolume* root = root_drawable ? root_drawable->getVOVolume() : nullptr;
+        if (root && !root->isDead() && fs_distance_cullable(root))
+        {
+            // once a frame per linkset, by whichever of its prims comes first
+            const U32 frame = LLFrameTimer::getFrameCount();
+            if (root->mFSLinksetFrame != frame)
+            {
+                root->mFSLinksetFrame = frame;
+                const F32 now = (F32)gFrameTimeSeconds;
+                if (root->mFSLinksetMeasured < 0.f || now - root->mFSLinksetMeasured > FS_LINKSET_REMEASURE)
+                {
+                    fs_measure_linkset(root);
+                    root->mFSLinksetMeasured = now;
+                }
+                const F32 limit = llclamp(root->mFSLinksetRadius * (F32)scale, (F32)near_dist, far_dist);
+                if (limit >= far_dist)
+                {
+                    root->mFSLinksetHidden = false; // big enough for the whole draw distance
+                }
+                else
+                {
+                    const F32 dist = (root->mFSLinksetCenter - LLViewerCamera::getInstance()->getOrigin()).length() -
+                                     root->mFSLinksetRadius;
+                    root->mFSLinksetHidden = dist > (root->mFSLinksetHidden ? limit * FS_SHOW_MARGIN : limit);
+                }
+            }
+            hide = root->mFSLinksetHidden;
+        }
+    }
+    if (hide != drawable->mFSDistanceHidden)
+    {
+        drawable->mFSDistanceHidden = hide;
+        fs_distance_changed().push_back(drawable);
+    }
+}
+
+void fs_flush_distance_cull()
+{
+    std::vector<LLPointer<LLDrawable> >& list = fs_distance_changed();
+    if (list.empty())
+    {
+        return;
+    }
+    std::vector<LLPointer<LLDrawable> > work;
+    work.swap(list);
+    const F32 now = (F32)gFrameTimeSeconds;
+    for (LLPointer<LLDrawable>& drawable : work)
+    {
+        if (drawable.isNull() || drawable->isDead())
+        {
+            continue;
+        }
+        LLSpatialGroup* group = drawable->getSpatialGroup();
+        if (!group || group->isDead())
+        {
+            continue;
+        }
+        if (drawable->mFSDistanceHidden)
+        {
+            // FSRenderFadeLOD: its batches as they are now fade out as the group is rebuilt without it
+            FSLODFade::capture(drawable);
+            FSLODFade::commit(drawable, true);
+        }
+        else
+        {
+            drawable->mFSFadeStart = now; // FSRenderFadeIn: dissolves back into view
+        }
+        group->dirtyGeom();
+        gPipeline.markRebuild(group);
+    }
 }

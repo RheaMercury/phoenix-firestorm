@@ -72,4 +72,14 @@ bool fs_texture_anim_skipped(LLVOVolume* vol, bool& mTextureAnimWasVisible, bool
 // LLVOVolume::notifyMeshLoaded: a skin given up on is taken when the mesh turns out to have one
 void fs_retake_skin_info(LLVOVolume* vol, const LLUUID& mesh_id, LLConstPointer<LLMeshSkinInfo>& mSkinInfo, bool& mSkinInfoUnavaliable);
 
+// FSRenderEffectiveDrawDistance: past the effective draw distance, an object shows only as far as its linkset's size
+// earns it (FSRenderEffectiveDrawDistanceScale metres per metre of radius, up to the draw distance). A linkset past
+// its distance is left out of its groups' batches (LLVolumeGeometryManager::rebuildGeom skips mFSDistanceHidden), so
+// no pass draws it, shadows included, and its textures are not requested. With FSRenderFadeIn it dissolves in as it
+// comes back, and with FSRenderFadeLOD out as it goes.
+// LLVOVolume::updateLOD: works out whether vol is past its distance; a change is queued for fs_flush_distance_cull
+void fs_update_distance_cull(LLVOVolume* vol);
+// LLPipeline::updateGeom: the groups of the objects whose verdict changed are marked for a rebuild
+void fs_flush_distance_cull();
+
 #endif // FS_VOVOLUME_H

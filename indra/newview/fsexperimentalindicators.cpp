@@ -327,6 +327,8 @@ namespace
         { "FSRenderFadeIn", CL, VM },
         { "FSRenderFadeInTime", CL, VM },
         { "FSRenderFadeLOD", CL, VM },
+        { "FSRenderEffectiveDrawDistance", CS, VN },
+        { "FSRenderEffectiveDrawDistanceScale", CS, VN },
         { "FSMeshLODRebuild", CL, VL },
         { "FSMeshLODRebuildMinRatio", CL, VM },
         { "FSMeshLODRebuildCacheMB", CL, VN },

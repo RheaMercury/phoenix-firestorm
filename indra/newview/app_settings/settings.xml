@@ -29479,6 +29479,28 @@ Change of this parameter will affect the layout of buttons in notification toast
       <key>Value</key>
       <real>0.6</real>
     </map>
+    <key>FSRenderEffectiveDrawDistance</key>
+    <map>
+      <key>Comment</key>
+      <string>EXPERIMENTAL. Metres past which an object shows only as far as its linkset's size earns it (FSRenderEffectiveDrawDistanceScale metres per metre of the radius of the sphere around the whole linkset, up to the draw distance, RenderFarClip, which still tells the region what to send). A linkset past its distance is left out of its groups' batches: not drawn, no shadow, no textures requested. It shows again once 10% inside it. With FSRenderFadeIn it dissolves back in, with FSRenderFadeLOD also out. Avatars, attachments, animated objects, HUDs, selected objects and what you sit on always show. 0 (or at least the draw distance) turns it off.</string>
+      <key>Persist</key>
+      <integer>1</integer>
+      <key>Type</key>
+      <string>F32</string>
+      <key>Value</key>
+      <real>0.0</real>
+    </map>
+    <key>FSRenderEffectiveDrawDistanceScale</key>
+    <map>
+      <key>Comment</key>
+      <string>With FSRenderEffectiveDrawDistance: metres of view distance per metre of a linkset's radius. At 128 a linkset of 1 m radius shows to the effective distance or 128 m, of 4 m radius to 512 m, of 8 m radius to 1024 m.</string>
+      <key>Persist</key>
+      <integer>1</integer>
+      <key>Type</key>
+      <string>F32</string>
+      <key>Value</key>
+      <real>128.0</real>
+    </map>
     <key>FSRenderGTAO</key>
     <map>
       <key>Comment</key>

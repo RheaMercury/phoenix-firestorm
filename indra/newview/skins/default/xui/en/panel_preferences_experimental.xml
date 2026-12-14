@@ -6446,7 +6446,7 @@
                      bottom="-1">
                         <panel
                          follows="left|top"
-                         height="716"
+                         height="895"
                          layout="topleft"
                          left="0"
                          name="experimental_rendering_objects_settings"
@@ -6655,8 +6655,144 @@
                              height="18"
                              layout="topleft"
                              left="15"
-                             name="fs_heading_mesh_detail"
+                             name="fs_heading_effective_draw_distance"
                              top="284"
+                             width="340">
+                                Draw distance and loading
+                            </text>
+                            <button
+                             follows="left|top"
+                             height="19"
+                             label="Reset to default"
+                             layout="topleft"
+                             left="370"
+                             name="reset_fs_heading_effective_draw_distance"
+                             tool_tip="Set every option in &quot;Draw distance and loading&quot; back to its default value."
+                             top="283"
+                             width="120">
+                                <button.commit_callback
+                                 function="FSExperimental.ResetSection"
+                                 parameter="FSRenderEffectiveDrawDistance,FSRenderEffectiveDrawDistanceScale,FSObjectRetentionFollowsFreeMemory,SceneLoadLowMemoryBound,SceneLoadHighMemoryBound" />
+                            </button>
+                            <text
+                             follows="left|top"
+                             height="18"
+                             layout="topleft"
+                             left="35"
+                             name="fs_fsrendereffectivedrawdistance_label"
+                             tool_tip="EXPERIMENTAL. Past this distance, objects show only as far as their size earns them: small things go first, while big buildings, rocks and the layout of the land stay out to your full draw distance. Your draw distance still tells the region what to send. An object past its distance is not drawn, casts no shadow and loads no textures. With Fade in new objects on it dissolves in and out (and with Dissolve detail changes too, also out). 0 turns it off."
+                             top="311"
+                             width="285">
+                                Effective draw distance (m, 0 off)
+                            </text>
+                            <spinner
+                             control_name="FSRenderEffectiveDrawDistance"
+                             decimal_digits="0"
+                             follows="left|top"
+                             height="20"
+                             increment="8"
+                             layout="topleft"
+                             left="330"
+                             max_val="1024"
+                             min_val="0"
+                             name="fs_fsrendereffectivedrawdistance"
+                             tool_tip="EXPERIMENTAL. Past this distance, objects show only as far as their size earns them: small things go first, while big buildings, rocks and the layout of the land stay out to your full draw distance. Your draw distance still tells the region what to send. An object past its distance is not drawn, casts no shadow and loads no textures. With Fade in new objects on it dissolves in and out (and with Dissolve detail changes too, also out). 0 turns it off."
+                             top="309"
+                             width="100" />
+                            <text
+                             follows="left|top"
+                             height="18"
+                             layout="topleft"
+                             left="35"
+                             name="fs_fsrendereffectivedrawdistancescale_label"
+                             tool_tip="EXPERIMENTAL. How far an object stays visible per metre of its size (the radius of its whole linkset), between the effective draw distance and your draw distance. At 128, a linkset 2 m across shows to the effective distance or 128 m, one 8 m across to 512 m, one 16 m across to 1024 m."
+                             top="339"
+                             width="285">
+                                Metres of distance per metre of size
+                            </text>
+                            <spinner
+                             control_name="FSRenderEffectiveDrawDistanceScale"
+                             decimal_digits="0"
+                             follows="left|top"
+                             height="20"
+                             increment="8"
+                             layout="topleft"
+                             left="330"
+                             max_val="1024"
+                             min_val="16"
+                             name="fs_fsrendereffectivedrawdistancescale"
+                             tool_tip="EXPERIMENTAL. How far an object stays visible per metre of its size (the radius of its whole linkset), between the effective draw distance and your draw distance. At 128, a linkset 2 m across shows to the effective distance or 128 m, one 8 m across to 512 m, one 16 m across to 1024 m."
+                             top="337"
+                             width="100" />
+                            <check_box
+                             control_name="FSObjectRetentionFollowsFreeMemory"
+                             follows="left|top"
+                             height="20"
+                             label="Keep objects out of view loaded while memory is free"
+                             layout="topleft"
+                             left="15"
+                             name="fs_fsobjectretentionfollowsfreememory"
+                             tool_tip="Keep objects beside and behind you loaded while your computer has free memory (full from 6 GB free, none below 2 GB free), even when the viewer itself uses more than the memory below. Otherwise a viewer in a busy scene loads objects out of view only within 2 m, and they pop in as you turn. Off: as in stock Firestorm."
+                             top="365"
+                             width="475" />
+                            <text
+                             follows="left|top"
+                             height="18"
+                             layout="topleft"
+                             left="35"
+                             name="fs_sceneloadlowmemorybound_label"
+                             tool_tip="Viewer memory use (MB) where it starts to keep fewer objects out of view loaded. Between this and the next value it keeps fewer and fewer. Machines with less than 8 GB of memory are held to at most 768."
+                             top="395"
+                             width="285">
+                                Fewer kept loaded from (MB)
+                            </text>
+                            <spinner
+                             control_name="SceneLoadLowMemoryBound"
+                             decimal_digits="0"
+                             follows="left|top"
+                             height="20"
+                             increment="256"
+                             layout="topleft"
+                             left="330"
+                             max_val="65536"
+                             min_val="256"
+                             name="fs_sceneloadlowmemorybound"
+                             tool_tip="Viewer memory use (MB) where it starts to keep fewer objects out of view loaded. Between this and the next value it keeps fewer and fewer. Machines with less than 8 GB of memory are held to at most 768."
+                             top="393"
+                             width="100" />
+                            <text
+                             follows="left|top"
+                             height="18"
+                             layout="topleft"
+                             left="35"
+                             name="fs_sceneloadhighmemorybound_label"
+                             tool_tip="Viewer memory use (MB) at which it keeps the fewest objects out of view loaded (within 2 m beside and behind you). Machines with less than 8 GB of memory are held to at most 2048."
+                             top="423"
+                             width="285">
+                                Fewest kept loaded at (MB)
+                            </text>
+                            <spinner
+                             control_name="SceneLoadHighMemoryBound"
+                             decimal_digits="0"
+                             follows="left|top"
+                             height="20"
+                             increment="256"
+                             layout="topleft"
+                             left="330"
+                             max_val="131072"
+                             min_val="512"
+                             name="fs_sceneloadhighmemorybound"
+                             tool_tip="Viewer memory use (MB) at which it keeps the fewest objects out of view loaded (within 2 m beside and behind you). Machines with less than 8 GB of memory are held to at most 2048."
+                             top="421"
+                             width="100" />
+                            <text
+                             follows="left|top"
+                             font="SansSerifBold"
+                             height="18"
+                             layout="topleft"
+                             left="15"
+                             name="fs_heading_mesh_detail"
+                             top="463"
                              width="340">
                                 Mesh detail
                             </text>
@@ -6683,7 +6819,7 @@
                              left="15"
                              name="fs_fsmeshlodrebuild"
                              tool_tip="EXPERIMENTAL. Some meshes come with nearly empty or squashed low detail versions to save land impact, so from a distance they turn into spikes or vanish, and raising the object detail setting to hide that costs a lot of frame time. With this on, such a version is replaced on your screen only by one simplified from a better version of the same mesh the viewer already has. Nothing extra is downloaded, rigged meshes are left alone, and land impact, physics and what others see do not change. The work runs in the background; turning it off puts the original versions back."
-                             top="310"
+                             top="489"
                              width="475" />
                             <text
                              follows="left|top"
@@ -6692,7 +6828,7 @@
                              left="35"
                              name="fs_fsmeshlodrebuildminratio_label"
                              tool_tip="EXPERIMENTAL. A low detail version with fewer triangles than this share of the better version is treated as broken. Applies one detail step down; each further step allows 4 times fewer. Higher replaces more meshes."
-                             top="338"
+                             top="517"
                              width="285">
                                 Broken below this triangle share
                             </text>
@@ -6709,7 +6845,7 @@
                              min_val="0"
                              name="fs_fsmeshlodrebuildminratio"
                              tool_tip="EXPERIMENTAL. A low detail version with fewer triangles than this share of the better version is treated as broken. Applies one detail step down; each further step allows 4 times fewer. Higher replaces more meshes."
-                             top="336"
+                             top="515"
                              width="100" />
                             <text
                              follows="left|top"
@@ -6718,7 +6854,7 @@
                              left="35"
                              name="fs_fsmeshlodrebuildcachemb_label"
                              tool_tip="EXPERIMENTAL. Disk space in MB kept for rebuilt detail versions, so they are not worked out again next time. The oldest are removed when it is full. 0 keeps nothing on disk."
-                             top="366"
+                             top="545"
                              width="285">
                                 Disk cache (MB)
                             </text>
@@ -6735,7 +6871,7 @@
                              min_val="0"
                              name="fs_fsmeshlodrebuildcachemb"
                              tool_tip="EXPERIMENTAL. Disk space in MB kept for rebuilt detail versions, so they are not worked out again next time. The oldest are removed when it is full. 0 keeps nothing on disk."
-                             top="364"
+                             top="543"
                              width="100" />
                             <check_box
                              control_name="FSMeshLODRebuildDebug"
@@ -6747,7 +6883,7 @@
                              left="35"
                              name="fs_fsmeshlodrebuilddebug"
                              tool_tip="EXPERIMENTAL. Writes a line of statistics to the log every 10 seconds, and labels objects whose detail was rebuilt with floating text, which replaces any floating text they had."
-                             top="392"
+                             top="571"
                              width="455" />
                             <text
                              follows="left|top"
@@ -6756,7 +6892,7 @@
                              layout="topleft"
                              left="15"
                              name="fs_heading_depth"
-                             top="434"
+                             top="613"
                              width="340">
                                 Depth precision
                             </text>
@@ -6768,7 +6904,7 @@
                              left="370"
                              name="reset_fs_heading_depth"
                              tool_tip="Set every option in &quot;Depth precision&quot; back to its default value."
-                             top="433"
+                             top="612"
                              width="120">
                                 <button.commit_callback
                                  function="FSExperimental.ResetSection"
@@ -6783,7 +6919,7 @@
                              left="15"
                              name="fs_fsrenderreversez"
                              tool_tip="EXPERIMENTAL. Stores depth with the near plane at 1 and the far plane at 0 in a 32 bit floating point depth buffer, which keeps depth precise all the way to the draw distance. Removes the flickering where distant surfaces meet (mainland at 500 m and more) and sharpens what reads depth far away: screen-space reflections, ambient occlusion and fog. Shadow maps are unchanged. Needs OpenGL 4.5; stays off on older drivers. Almost no GPU cost. Changing it rebuilds the shaders."
-                             top="460"
+                             top="639"
                              width="475" />
                             <text
                              follows="left|top"
@@ -6792,7 +6928,7 @@
                              layout="topleft"
                              left="15"
                              name="rendering_heading"
-                             top="502"
+                             top="681"
                              width="340">
                                 Rendering workarounds
                             </text>
@@ -6804,7 +6940,7 @@
                              left="370"
                              name="reset_rendering_heading"
                              tool_tip="Set every option in &quot;Rendering workarounds&quot; back to its default value."
-                             top="501"
+                             top="680"
                              width="120">
                                 <button.commit_callback
                                  function="FSExperimental.ResetSection"
@@ -6819,7 +6955,7 @@
                              left="15"
                              name="rlva_debug_sphere_opaque_depth"
                              tool_tip="Use a pre-alpha depth snapshot so alpha wearables do not punch through the RLVa sphere effect"
-                             top="528"
+                             top="707"
                              width="475" />
                             <check_box
                              control_name="RenderAMDDisableShaderCache"
@@ -6830,7 +6966,7 @@
                              left="15"
                              name="render_amd_disable_shader_cache"
                              tool_tip="Bypass viewer shader binary caching on Windows AMD; restart required"
-                             top="554"
+                             top="733"
                              width="475" />
                             <check_box
                              control_name="RenderAMDDisableTextureThreading"
@@ -6841,7 +6977,7 @@
                              left="15"
                              name="render_amd_disable_texture_threading"
                              tool_tip="Force main-thread texture and media uploads on Windows AMD; restart required"
-                             top="580"
+                             top="759"
                              width="475" />
                             <check_box
                              control_name="RenderGLMultiThreadedTexturesNVIDIA"
@@ -6852,7 +6988,7 @@
                              left="15"
                              name="render_nvidia_threaded_textures"
                              tool_tip="Create textures on a background OpenGL context on NVIDIA GPUs, whatever threaded textures is set to; restart required"
-                             top="606"
+                             top="785"
                              width="475" />
                             <check_box
                              control_name="RenderRiggedDirectNormals"
@@ -6863,7 +6999,7 @@
                              left="15"
                              name="render_rigged_direct_normals"
                              tool_tip="Transform rigged mesh normals and tangents as directions; restart required"
-                             top="632"
+                             top="811"
                              width="475" />
                             <check_box
                              control_name="RenderRiggedLocalOrigin"
@@ -6874,7 +7010,7 @@
                              left="15"
                              name="render_rigged_local_origin"
                              tool_tip="Test avatar-root-relative rigged mesh skinning; restart required"
-                             top="658"
+                             top="837"
                              width="475" />
                             <check_box
                              control_name="RenderRiggedPreciseMath"
@@ -6885,7 +7021,7 @@
                              left="15"
                              name="render_rigged_precise_math"
                              tool_tip="Test precise arithmetic and invariant positions in skinning shaders; restart required and may reduce performance"
-                             top="684"
+                             top="863"
                              width="475" />
                         </panel>
                     </scroll_container>
