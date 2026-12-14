@@ -1785,6 +1785,10 @@ struct FSPanelFaceGetIsAlignedTEFunctor : public LLSelectedTEFunctor
         if ( facep->calcAlignedPlanarTE(mCenterFace, &aligned_st_offset, &aligned_st_scale, &aligned_st_rot) )
         {
             const LLTextureEntry* tep = facep->getTextureEntry();
+            if (!tep)
+            {
+                return false;
+            }
             LLVector2 st_offset, st_scale;
             tep->getOffset(&st_offset.mV[VX], &st_offset.mV[VY]);
             tep->getScale(&st_scale.mV[VX], &st_scale.mV[VY]);
@@ -2237,12 +2241,12 @@ void FSPanelFace::updateUI(bool force_set_values /*false*/)
             {
                 mCtrlTexScaleV->setValue(diff_scale_t);
             }
-            mCtrlShinyScaleV->setValue(norm_scale_t);
-            mCtrlBumpyScaleV->setValue(spec_scale_t);
+            mCtrlShinyScaleV->setValue(spec_scale_t);
+            mCtrlBumpyScaleV->setValue(norm_scale_t);
 
             mCtrlTexScaleV->setTentative(LLSD(diff_scale_tentative));
-            mCtrlShinyScaleV->setTentative(LLSD(norm_scale_tentative));
-            mCtrlBumpyScaleV->setTentative(LLSD(spec_scale_tentative));
+            mCtrlShinyScaleV->setTentative(LLSD(spec_scale_tentative));
+            mCtrlBumpyScaleV->setTentative(LLSD(norm_scale_tentative));
         }
 
         // Texture offset
