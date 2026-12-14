@@ -68,6 +68,7 @@
 #include "fsrender/budget/fsframebudget.h"
 #include "fsrender/core/fsdrawutil.h" // render-architecture: fsDrawScreenTriangle
 #include "fsrender/core/fsgpu.h"
+#include "fsrender/lighting/fssnowpass.h" // Weather: the ground layer, for the lighting rates' check
 #include "fsreversez.h"
 
 #include "fsglstream.h"
@@ -786,6 +787,25 @@ void FSVRS::endGBuffer()
     sGBufferTimer.end(active ? 1 : 0);
 }
 
+// <FS:Trish> Weather
+// static
+bool FSVRS::pauseGBuffer()
+{
+    if (!sInGBuffer || !sActive)
+    {
+        return false;
+    }
+    glDisable(GL_SHADING_RATE_IMAGE_NV);
+    return true;
+}
+
+// static
+void FSVRS::resumeGBuffer()
+{
+    glEnable(GL_SHADING_RATE_IMAGE_NV);
+}
+// </FS:Trish>
+
 // static
 void FSVRS::buildRateImage(LLRenderTarget* color, LLRenderTarget* depth)
 {
@@ -977,9 +997,9 @@ void FSVRS::prepareLighting()
     }
 
     // The rate image goes on the first unit past the program's own samplers (a usampler is not
-    // given a unit at link time)
+    // given a unit at link time); the weather's layer on the two after it
     const S32 unit = sLightProgram.mActiveTextureChannels;
-    if (unit >= llmin(gGLManager.mNumTextureImageUnits, (S32)LL_NUM_TEXTURE_LAYERS))
+    if (unit + 2 >= llmin(gGLManager.mNumTextureImageUnits, (S32)LL_NUM_TEXTURE_LAYERS))
     {
         return;
     }
@@ -1008,6 +1028,13 @@ void FSVRS::prepareLighting()
     sLightProgram.bind();
     sLightProgram.bindTexture(LLShaderMgr::DEFERRED_DEPTH, &gbuffer, true, LLTexUnit::TFO_POINT);
     sLightProgram.bindTexture(LLShaderMgr::NORMAL_MAP, &gbuffer, false, LLTexUnit::TFO_POINT, 2);
+    // Weather and avatars: the albedo, and the weather pass's layer where it was drawn (FSSnowPass::renderEarly)
+    sLightProgram.bindTexture(LLShaderMgr::DEFERRED_DIFFUSE, &gbuffer, false, LLTexUnit::TFO_POINT, 0);
+    const bool fs_wx_layer = FSSnowPass::instanceExists() && FSSnowPass::instance().bindLayer(sLightProgram, unit + 1);
+    if (!fs_wx_layer)
+    {
+        FSSnowPass::unbindLayer(sLightProgram, unit + 1);
+    }
     gGL.getTexUnit(unit)->bindManual(LLTexUnit::TT_TEXTURE, sRateTex.name());
     sLightProgram.uniform1i(s_rate, unit);
     sLightProgram.uniform2i(s_src_size, (GLint)width, (GLint)height);
@@ -1019,6 +1046,11 @@ void FSVRS::prepareLighting()
     fsDrawScreenTriangle(gPipeline.mScreenTriangleVB);
 
     gGL.getTexUnit(unit)->unbind(LLTexUnit::TT_TEXTURE);
+    if (fs_wx_layer)
+    {
+        gGL.getTexUnit(unit + 1)->unbind(LLTexUnit::TT_TEXTURE);
+        gGL.getTexUnit(unit + 2)->unbind(LLTexUnit::TT_TEXTURE);
+    }
     sLightProgram.unbind();
 
     glBindFramebuffer(GL_FRAMEBUFFER, LLRenderTarget::sCurFBO);
@@ -1082,6 +1114,19 @@ void FSVRS::beginGBuffer(bool for_snapshot)
 void FSVRS::endGBuffer()
 {
 }
+
+// <FS:Trish> Weather
+// static
+bool FSVRS::pauseGBuffer()
+{
+    return false;
+}
+
+// static
+void FSVRS::resumeGBuffer()
+{
+}
+// </FS:Trish>
 
 // static
 void FSVRS::buildRateImage(LLRenderTarget* color, LLRenderTarget* depth)

@@ -30,6 +30,7 @@
 #include "fsrender/core/pipeline_internal.h"
 #include "fsrender/core/fsrenderlifecycle.h"  // <FS:Trish/> FSRenderTemporalFilter
 #include "fsrender/core/fstemporalfilter.h"
+#include "fsrender/lighting/fssnowpass.h" // <FS:Trish/> Weather: the puddles' layer before the trace
 
 // <FS:Trish> FSRenderTemporalFilter: the SSR buffer's level 0 history (filterSSRBuffer)
 namespace
@@ -203,6 +204,8 @@ void LLPipeline::renderSSRTrace()
     if (!gScreenSpaceReflTraceProgram.isComplete()) return;
     if (!mSSRBuffer.isComplete()) return;
 
+    FSSnowPass::instance().renderBeforeSSR(mScreenTriangleVB); // <FS:Trish/> Weather: the puddles' layer, for the trace to read
+
     LL_PROFILE_GPU_ZONE("SSR trace");
 
     gGL.setColorMask(true, true);
@@ -216,6 +219,7 @@ void LLPipeline::renderSSRTrace()
     LLGLDisable blend(GL_BLEND);
 
     bindDeferredShader(gScreenSpaceReflTraceProgram);
+    fs_bind_light_snow(gScreenSpaceReflTraceProgram); // <FS:Trish/> Weather: puddles trace along the layer's normal and roughness
 
     mScreenTriangleVB->setBuffer();
     mScreenTriangleVB->drawArrays(LLRender::TRIANGLES, 0, 3);

@@ -105,6 +105,14 @@ void waterClip(vec3 pos);
 void calcAtmosphericVars(vec3 inPositionEye, vec3 light_dir, float ambFactor, out vec3 sunlit, out vec3 amblit, out vec3 additive,
                          out vec3 atten);
 vec4 applySkyAndWaterFog(vec3 pos, vec3 additive, vec3 atten, vec4 color);
+// <FS:Trish> Weather: the haze of rain, snow, fog and dust (fsWeatherHazeF.glsl), as class2 alphaF.glsl applies it.
+// This program has no reflection probes, so the haze keeps the sky's ambient.
+#ifdef FS_WEATHER
+bool fsWeatherHazeAbove(vec3 pos);
+void fsWeatherHazeLight(vec3 ray, out vec3 light_dir, out vec3 sunlit, out vec3 amblit);
+vec3 fsWeatherHazeOver(vec3 color, vec3 pos, vec3 light_dir, vec3 sunlit, vec3 amblit);
+#endif
+// </FS:Trish>
 #endif
 
 void mirrorClip(vec3 pos);
@@ -196,6 +204,20 @@ void main()
     calcAtmosphericVars(pos.xyz, vec3(0), 1.0, sunlit, amblit, additive, atten);
 
     color.rgb = applySkyAndWaterFog(pos, additive, atten, color).rgb;
+
+    // <FS:Trish> Weather: fullbright alpha fades into the haze like the rest of the scene instead of glowing through it
+#ifdef FS_WEATHER
+    if (fsWeatherHazeAbove(pos.xyz))
+    {
+        vec3 fs_haze_ray = normalize(pos.xyz);
+        vec3 fs_haze_light_dir;
+        vec3 fs_haze_sunlit;
+        vec3 fs_haze_amblit;
+        fsWeatherHazeLight(fs_haze_ray, fs_haze_light_dir, fs_haze_sunlit, fs_haze_amblit);
+        color.rgb = fsWeatherHazeOver(color.rgb, pos.xyz, fs_haze_light_dir, fs_haze_sunlit, fs_haze_amblit);
+    }
+#endif
+    // </FS:Trish>
 
 #endif
 

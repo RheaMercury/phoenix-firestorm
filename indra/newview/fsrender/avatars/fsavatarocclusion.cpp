@@ -30,6 +30,8 @@
 #include "fsrender/avatars/fsavatarocclusion.h"
 #include "fsrender/core/fsgpu.h"
 
+#include "fsweather.h" // Weather: the lying snow
+
 #include "llcharacter.h"
 #include "llglheaders.h"
 #include "llglslshader.h"
@@ -179,6 +181,13 @@ bool FSAvatarOcclusion::enabled()
     return enabled;
 }
 
+// Weather
+bool FSAvatarOcclusion::linked()
+{
+    static LLCachedControl<bool> lying_snow(gSavedSettings, "FSWeatherLyingSnow", true);
+    return enabled() || (FSWeather::instance().loaded() && lying_snow);
+}
+
 void FSAvatarOcclusion::bind(LLGLSLShader& shader)
 {
     if (!shader.mDefines.count("FS_AVATAR_OCCLUSION") || !shader.mProgramObject)
@@ -209,7 +218,12 @@ void FSAvatarOcclusion::bind(LLGLSLShader& shader)
     // No capsules in reflection probe captures: too rare to follow moving avatars, and their
     // ambient light would carry the darkening into the probes
     const glm::mat4 mv = get_current_modelview();
-    const U32 count = (gCubeSnapshot || strength <= 0.f) ? 0 : build(mv);
+    //const U32 count = (gCubeSnapshot || strength <= 0.f) ? 0 : build(mv);
+    // Weather: built for the lying snow too (fsAvatarCapsuleInside); the occlusion itself is
+    // at strength 0 while FSRenderAvatarOcclusion is off, so fsAvatarOcclusion gives 1 and darkens nothing
+    const bool occlusion = enabled() && strength > 0.f;
+    const bool snow = FSWeather::instance().snowLying() && FSWeather::instance().lyingSnow();
+    const U32 count = (gCubeSnapshot || !(occlusion || snow)) ? 0 : build(mv);
     if (count > 0)
     {
         // Only the slots in use: the shader reads no further
@@ -226,7 +240,8 @@ void FSAvatarOcclusion::bind(LLGLSLShader& shader)
 
     // The open sky's direction in eye space, for the soft shadow it casts past the avatars
     const glm::vec4 up = mv * glm::vec4(0.f, 0.f, 1.f, 0.f);
-    shader.uniform4f(s_params, (F32)count, llclamp((F32)strength, 0.f, 1.f), llclamp((F32)shadow, 0.f, 1.f), 0.f);
+    //shader.uniform4f(s_params, (F32)count, llclamp((F32)strength, 0.f, 1.f), llclamp((F32)shadow, 0.f, 1.f), 0.f);
+    shader.uniform4f(s_params, (F32)count, occlusion ? llclamp((F32)strength, 0.f, 1.f) : 0.f, llclamp((F32)shadow, 0.f, 1.f), 0.f); // Weather
     shader.uniform3f(s_sky, up.x, up.y, up.z);
 }
 

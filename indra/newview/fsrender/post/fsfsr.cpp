@@ -38,6 +38,10 @@
 #include "fsrender/core/fstargetutil.h"
 #include "fsrender/gbuffer/fsmotionvectors.h"
 #include "fsrender/post/fstaa.h"
+#include "fsrender/core/fsshaderprograms.h"
+#include "fsrender/core/pipeline_internal.h"
+#include "fsweather.h"
+#include "fsprecipitation.h" // the G-buffer's camera for the puddle mask
 
 #include "fsglstream.h"
 #include "fsreversez.h"
@@ -113,6 +117,10 @@ namespace
     GLint sRxLocUseHair = -1;
     GLint sRxLocMedia = -1;         // sMediaMask
     GLint sRxLocMediaReactive = -1;
+    GLint sRxLocPreWeather = -1;    // sPreWeather
+    GLint sRxLocUseWeather = -1;
+    LLRenderTarget* sPreWeather = nullptr;  // RGBA16F, render resolution: the scene before the falling weather
+    U32 sPreWeatherFrame = 0;               // LLFrameTimer frame it was taken in
 
     // ---- media mask (FSRenderFSRMediaMask) ----
     LLRenderTarget* sMediaMask = nullptr;   // R8, render resolution: 1 where media plays
@@ -609,6 +617,7 @@ namespace
         fsDeleteTarget(sOutputPair);
         fsDeleteTarget(sReactive);
         fsDeleteTarget(sMediaMask);
+        fsDeleteTarget(sPreWeather);
         fsDeleteTarget(sContrib[0]);
         fsDeleteTarget(sContrib[1]);
         sContribFrame = 0;
@@ -696,6 +705,8 @@ namespace
             sRxLocUseHair = glGetUniformLocation(sReactiveProgram, "fs_rx_use_hair");
             sRxLocMedia = glGetUniformLocation(sReactiveProgram, "fs_rx_media");
             sRxLocMediaReactive = glGetUniformLocation(sReactiveProgram, "fs_rx_media_reactive");
+            sRxLocPreWeather = glGetUniformLocation(sReactiveProgram, "fs_rx_pre_weather");
+            sRxLocUseWeather = glGetUniformLocation(sReactiveProgram, "fs_rx_use_weather");
         }
         glUseProgram(LLGLSLShader::sCurBoundShader);
         return sReactiveProgram != 0;
@@ -742,6 +753,9 @@ namespace
         const S32 unit_motion = unit_pre + 3;
         const S32 unit_hair = unit_pre + 4;
         const S32 unit_media = unit_pre + 5;
+        const S32 unit_weather = unit_pre + 6;
+        const bool use_weather = sPreWeather && sPreWeatherFrame == LLFrameTimer::getFrameCount() &&
+                                 sPreWeather->getWidth() == w && sPreWeather->getHeight() == h;
         static LLCachedControl<F32> media_reactive(gSavedSettings, "FSRenderFSRMediaReactive", 0.8f);
         const bool use_media = sMediaMask && sMediaMaskFrame == LLFrameTimer::getFrameCount() && sMediaMask->getWidth() == w &&
                                sMediaMask->getHeight() == h && media_reactive > 0.f;
@@ -753,6 +767,7 @@ namespace
         FSComputePass pass(sReactiveProgram);
         pass.texture(unit_media, use_media ? sMediaMask->getTexture() : prev->getTexture());
         pass.texture(unit_hair, use_hair ? hair->getTexture() : prev->getTexture());
+        pass.texture(unit_weather, use_weather ? sPreWeather->getTexture() : prev->getTexture());
         pass.texture(unit_pre, pre->getTexture());
         pass.texture(unit_post, post->getTexture());
         pass.texture(unit_prev, prev->getTexture());
@@ -770,6 +785,8 @@ namespace
         glUniform1f(sRxLocUseHair, use_hair ? 1.f : 0.f);
         glUniform1i(sRxLocMedia, unit_media);
         glUniform1f(sRxLocMediaReactive, use_media ? llclamp((F32)media_reactive, 0.f, 0.9f) : 0.f);
+        glUniform1i(sRxLocPreWeather, unit_weather);
+        glUniform1f(sRxLocUseWeather, use_weather ? 1.f : 0.f);
         pass.image(0, sReactive->getTexture(), GL_WRITE_ONLY, GL_R8);
         pass.image(1, next->getTexture(), GL_WRITE_ONLY, GL_R16F);
         pass.dispatch2D(w, h, 8, 8);
@@ -789,11 +806,45 @@ namespace
     // wants animated textures in its transparency and composition mask, and reactive. The faces of the media whose
     // picture changed in the last half second (a still page keeps the history, which keeps it sharp) are drawn again,
     // jittered like the scene and tested against its depth, into an R8 mask at the render resolution.
+    // Weather: the rain's puddles where rings fall or trails ripple go in too (draw_puddle_mask).
+    bool puddle_mask_wanted()
+    {
+        const FSWeather& weather = FSWeather::instance();
+        return gFSPuddleMaskProgram.isComplete() && gPipeline.mScreenTriangleVB.notNull() && weather.groundActive() &&
+               weather.wetGround() && weather.puddles() && weather.puddleLevel() > 0.f &&
+               !weather.snowLying(); // the rain ground binding takes no snow units here
+    }
+
+    // Full screen, before the media's faces: the puddles' rings and trails change their shading on ground that
+    // doesn't move, so FSR blended them into its history and they blurred away (fsPuddleMaskF.glsl)
+    void draw_puddle_mask()
+    {
+        LLGLSLShader& shader = gFSPuddleMaskProgram;
+        LLGLDepthTest no_depth(GL_FALSE, GL_FALSE);
+        LLGLDisable blend(GL_BLEND);
+        const FSPrecipitation::SceneCameraScope scene_camera("puddle mask"); // the G-buffer's camera, not what the post passes left
+        gPipeline.bindDeferredShader(shader); // scene depth, screen size, inverse projection
+        const S32 shelter_unit = shader.mActiveTextureChannels;
+        fs_bind_rain_ground(shader, -1, false, true); // puddle level, rain, roof map, puddle trails
+        gPipeline.mScreenTriangleVB->setBuffer();
+        gPipeline.mScreenTriangleVB->drawArrays(LLRender::TRIANGLES, 0, 3);
+        // the roof map's unit and the trail map's (fs_bind_rain_ground: past the snow's three)
+        for (S32 unit : { shelter_unit, shelter_unit + 4 })
+        {
+            if (unit < llmin(gGLManager.mNumTextureImageUnits, (S32)LL_NUM_TEXTURE_LAYERS))
+            {
+                gGL.getTexUnit(unit)->unbind(LLTexUnit::TT_TEXTURE);
+            }
+        }
+        gGL.getTexUnit(0)->activate();
+        gPipeline.unbindDeferredShader(shader);
+    }
+
     void build_media_mask(FSFrameHookContext& ctx)
     {
         LLRenderTarget* scene = ctx.mSource ? *ctx.mSource : nullptr;
         LLRenderTarget& depth = gPipeline.mRT->deferredScreen;
-        if (!scene || !depth.getDepth() || !gDebugProgram.isComplete() || !LLViewerMedia::instanceExists())
+        if (!scene || !depth.getDepth())
         {
             return;
         }
@@ -807,7 +858,12 @@ namespace
         constexpr F64 PLAYING_WITHIN = 0.5;
         const F64 now = LLTimer::getTotalSeconds();
         std::vector<LLFace*> faces;
-        for (LLViewerMediaImpl* impl : LLViewerMedia::getInstance()->getPriorityList())
+        const bool puddles = puddle_mask_wanted();
+        static LLViewerMedia::impl_list s_no_media;
+        LLViewerMedia::impl_list& media = (gDebugProgram.isComplete() && LLViewerMedia::instanceExists())
+                                              ? LLViewerMedia::getInstance()->getPriorityList()
+                                              : s_no_media;
+        for (LLViewerMediaImpl* impl : media)
         {
             if (!impl || impl->isMediaDisabled() || !impl->hasMedia() || now - impl->fsPictureChangedAt() > PLAYING_WITHIN)
             {
@@ -831,7 +887,7 @@ namespace
                 }
             }
         }
-        if (faces.empty())
+        if (faces.empty() && !puddles)
         {
             return;
         }
@@ -844,8 +900,13 @@ namespace
         sMediaMask->bindTarget();
         glClearColor(0.f, 0.f, 0.f, 0.f);
         sMediaMask->clear(GL_COLOR_BUFFER_BIT);
+        if (puddles)
+        {
+            draw_puddle_mask(); // reads the depth, so before it is attached; the faces then draw over it at 1
+        }
         // the scene's depth, as the held overlays test against it under FSR (fs_render_taa_overlays)
         glFramebufferTexture2D(GL_FRAMEBUFFER, GL_DEPTH_ATTACHMENT, GL_TEXTURE_2D, depth.getDepth(), 0);
+        if (!faces.empty())
         {
             FSTAA::JitterScope jitter(true);
             LLGLDepthTest depth_test(GL_TRUE, GL_FALSE, GL_LEQUAL);
@@ -1097,6 +1158,24 @@ namespace FSFSR
     bool jitterWanted()
     {
         return sFrameWanted;
+    }
+
+    void capturePreWeather(LLRenderTarget& screen)
+    {
+        if (!frameActive() || !reactiveWanted())
+        {
+            return;
+        }
+        const U32 width = screen.getWidth();
+        const U32 height = screen.getHeight();
+        LL_PROFILE_GPU_ZONE("fsr pre weather copy");
+        screen.flush();
+        if (fsEnsureTarget(sPreWeather, width, height, GL_RGBA16F) != FSTargetResult::Failed)
+        {
+            sPreWeather->copyContents(screen, 0, 0, width, height, 0, 0, width, height, GL_COLOR_BUFFER_BIT, GL_NEAREST);
+            sPreWeatherFrame = LLFrameTimer::getFrameCount();
+        }
+        screen.bindTarget();
     }
 
     bool reactiveWanted()

@@ -76,6 +76,9 @@ public:
             fsBindDefaultVAO();
         }
     }
+    // the global object's name, to bind it again after drawing with a vertex array object of one's own
+    // (call fsUseDefaultVAO() before binding that, so the trackers agree)
+    static U32 fsDefaultVAO() { return sFSDefaultVAO; }
     // a buffer name is about to be deleted: the binding trackers must not take it for bound
     static void fsForgetDeletedBuffer(U32 name);
 

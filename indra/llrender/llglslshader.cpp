@@ -386,7 +386,7 @@ void LLGLSLShader::unloadInternal()
 
         for (GLsizei i = 0; i < count; i++)
         {
-            if (glIsShader(obj[i]))
+            if (glIsShader(obj[i]) && !fsIsSharedShaderObject(obj[i])) // <FS:Trish/> the basic shaders stay for the next program (fsglslshader.h)
             {
                 glDeleteShader(obj[i]);
             }

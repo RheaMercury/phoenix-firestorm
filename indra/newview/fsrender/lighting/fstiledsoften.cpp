@@ -93,6 +93,8 @@ namespace
     bool sClusteredReady = false;
     bool sSkin = false;                 // the sun light program lights avatar skin (FS_SKIN_LIGHTING)
     GLuint sSoftenBuiltFrom = 0;        // the sun light program they were built from
+    LLUUID sSoftenHashFrom;             // and its build's hash: a rebuild can reuse the program name (the weather's
+                                        // reload toggling FS_WEATHER), the hash of its files and defines changes
     // the skin scattering program over the avatar tiles, built on first use
     LLGLSLShader sSkinProgram;
     bool sSkinTried = false;
@@ -310,11 +312,13 @@ namespace
         sProgramsTried = true;
 
         const LLGLSLShader& soften = gDeferredSoftenProgram;
+        // what was tried from, built or not: a new sun light program is tried again (classify)
+        sSoftenBuiltFrom = soften.mProgramObject;
+        sSoftenHashFrom = soften.mShaderHash;
         if (!soften.isComplete() || soften.mShaderFiles.empty())
         {
             return false;
         }
-        sSoftenBuiltFrom = soften.mProgramObject;
         sSkin = soften.mDefines.count("FS_SKIN_LIGHTING") != 0;
 
         if (!build_programs(sPrograms, false))
@@ -634,8 +638,13 @@ namespace FSTiledSoften
         {
             return false;   // the pass reads the g-buffer pixel for pixel
         }
-        bool rebuild = sProgramsReady &&
-            (!gDeferredSoftenProgram.isComplete() || gDeferredSoftenProgram.mProgramObject != sSoftenBuiltFrom);
+        const bool soften_changed = gDeferredSoftenProgram.mProgramObject != sSoftenBuiltFrom ||
+                                    gDeferredSoftenProgram.mShaderHash != sSoftenHashFrom;
+        bool rebuild = sProgramsReady && (!gDeferredSoftenProgram.isComplete() || soften_changed);
+        if (!sProgramsReady && sProgramsTried && soften_changed)
+        {
+            sProgramsTried = false; // the last try failed; the sun light program was built again since: try once more
+        }
         for (const LLGLSLShader& built : sPrograms)
         {
             rebuild = rebuild || (sProgramsReady && !built.isComplete());

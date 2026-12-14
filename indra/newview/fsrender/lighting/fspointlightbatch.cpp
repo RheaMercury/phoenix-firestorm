@@ -144,6 +144,8 @@ void FSPointLightBatch::flush(LLCamera* camera)
 
             gPipeline.bindDeferredShader(shader);
 
+            fs_bind_light_snow(shader); // Weather: the rain and the lying cover, the weather pass's layer
+
             // Per frame, not per light (the stock loop sets it for every light).
             static LLStaticHashedString s_camera_origin("fs_camera_origin");
             LLSettingsSky::ptr_t psky = LLEnvironment::instance().getCurrentSky();

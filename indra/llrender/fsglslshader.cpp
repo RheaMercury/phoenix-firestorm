@@ -53,6 +53,31 @@ S32 fsIndexedChannelsFor(GLenum type, S32 channels, bool& lookup_done)
     return channels;
 }
 
+// LLGLSLShader::unloadInternal: see fsglslshader.h. A few hundred entries, searched only when a program is unloaded.
+bool fsIsSharedShaderObject(GLuint object)
+{
+    const LLShaderMgr* mgr = LLShaderMgr::fsInstanceOrNull();
+    if (!mgr || !object)
+    {
+        return false;
+    }
+    for (const auto& entry : mgr->mFragmentShaderObjects)
+    {
+        if (entry.second == object)
+        {
+            return true;
+        }
+    }
+    for (const auto& entry : mgr->mVertexShaderObjects)
+    {
+        if (entry.second == object)
+        {
+            return true;
+        }
+    }
+    return false;
+}
+
 // Fork blocks with fixed binding points outside the enum above, set once per link
 // (and per load from the binary cache, which also comes through here). Looking the index up at
 // every bind instead cost a main-to-render-thread sync each time.
@@ -62,6 +87,7 @@ void fsBindUniformBlocks(GLuint program_object)
     static const std::pair<const char*, GLuint> fs_ubos[] =
     {
         { "FSAvatarCapsules", 13 }, // FSAvatarOcclusion::UBO_BINDING (fsavatarocclusion.h)
+        { "FSAvatarWeather", 16 }, // Weather: FSAvatarWeather::UBO_BINDING (fsavatarweather.h); 14, 15: the batched lights
     };
     for (const auto& fs_ubo : fs_ubos)
     {

@@ -363,6 +363,7 @@ void drawBoxOutline(const LLVector3& pos, const LLVector3& size);
 S32     LLPipeline::sCompiles = 0;
 
 bool    LLPipeline::sPickAvatar = true;
+bool    LLPipeline::sFSPickUnseen = false; // <FS:Trish/> Weather
 bool    LLPipeline::sDynamicLOD = true;
 bool    LLPipeline::sShowHUDAttachments = true;
 bool    LLPipeline::sRenderMOAPBeacons = false;

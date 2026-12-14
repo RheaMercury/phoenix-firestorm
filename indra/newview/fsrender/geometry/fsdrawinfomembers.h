@@ -48,6 +48,15 @@ public:
     // avatar's bakes (Bakes on Mesh: an IMG_USE_BAKED_* diffuse, or PBR base colour), set by registerFace,
     // which never puts bake and other faces in one batch
     bool mFSSkinBake = false;
+    // Weather (FSWeatherOnAvatars): the avatar whose snow and wetness the faces of this batch show, set
+    // by registerFace: a worn prim's wearer, a rigged face's mAvatar (for a worn animesh its control avatar), null
+    // for the world and HUDs. The pointer keeps the avatar object alive as long as the batch; FSAvatarWeather::slot()
+    // checks isDead(), so a batch of an avatar that left draws with slot 0.
+    LLPointer<LLVOAvatar> mFSWeatherAvatar;
+    // A face: the faces of this batch show the avatar's head or eyes bake (Bakes on Mesh), or are mesh eyes rigged to
+    // the eye bones alone (fs_face_weather_avatar), set by registerFace, which keeps them apart; no snow settles there
+    // (fsAvatarWeatherF.glsl). The system avatar's head mesh is flagged as it draws.
+    bool mFSWeatherFace = false;
     // FSRenderMotionVectorsObjects: the id of the object whose face started this batch (LLUUID::getDigest64),
     // with mModelMatrix the key of its motion history (an address alone can be reused by another object)
     U64 mFSOwner = 0;

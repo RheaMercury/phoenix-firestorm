@@ -534,6 +534,12 @@ bool RlvActions::canChangeEnvironment(const LLUUID& idRlvObject)
     return (idRlvObject.isNull()) ? !gRlvHandler.hasBehaviour(RLV_BHVR_SETENV) : !gRlvHandler.hasBehaviourExcept(RLV_BHVR_SETENV, idRlvObject);
 }
 
+bool RlvActions::canChangeWeather(const LLUUID& idRlvObject)
+{
+    // Not restricted from changing the weather by any object other than the one specified
+    return (idRlvObject.isNull()) ? !gRlvHandler.hasBehaviour(RLV_BHVR_SETWEATHER) : !gRlvHandler.hasBehaviourExcept(RLV_BHVR_SETWEATHER, idRlvObject);
+}
+
 bool RlvActions::hasPostProcess()
 {
     return LLVfxManager::instance().hasEffect(EVisualEffect::RlvSphere);

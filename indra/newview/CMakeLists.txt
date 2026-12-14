@@ -111,6 +111,17 @@ set(viewer_SOURCE_FILES
     fscutoutgltf.cpp # <FS:Trish/> Snapshot paper cutout
     fscutoutmesh.cpp # <FS:Trish/> Snapshot paper cutout
     fscutoutviewer.cpp # <FS:Trish/> Snapshot paper cutout
+    fsprecipitation.cpp # <FS:Trish/> Weather
+    fsshelter.cpp # <FS:Trish/> Weather
+    fssnowmemory.cpp # <FS:Trish/> Weather
+    fssnowtrails.cpp # <FS:Trish/> Weather
+    fsdeepsnow.cpp # <FS:Trish/> Weather
+    fsavatarweather.cpp # <FS:Trish/> Weather: avatars gather snow and get wet
+    fsthunder.cpp # <FS:Trish/> Weather: thunder
+    fsweathersound.cpp # <FS:Trish/> Weather: the rain heard and thunder after the lightning
+    fsweather.cpp # <FS:Trish/> Weather
+    fsweathermath.cpp # <FS:Trish/> Weather math
+    fsweatherscript.cpp # <FS:Trish/> Weather: script control
     fsavatarrenderpersistence.cpp
     fsavatarsearchmenu.cpp
     fsblocklistmenu.cpp
@@ -144,6 +155,7 @@ set(viewer_SOURCE_FILES
     fsfloatercontactsetconfiguration.cpp
     fsfloaterexport.cpp
     fsfloaterfinduses.cpp
+    fsfloaterweather.cpp # <FS:Trish/> Weather
     fsfloatergroup.cpp
     fsfloatergrouptitles.cpp
     fsgrouptitleregionmgr.cpp
@@ -1022,6 +1034,7 @@ set(viewer_FSRENDER_SOURCE_FILES
     fsrender/environment/fsaerialperspective.cpp
     fsrender/environment/fsdrawpoolwater.cpp
     fsrender/environment/fsfoginterior.cpp
+    fsrender/environment/fspuddleripples.cpp
     fsrender/environment/fsshoreswells.cpp
     fsrender/environment/fsvolumetricfog.cpp
     fsrender/environment/fswaterobstacles.cpp
@@ -1068,6 +1081,7 @@ set(viewer_FSRENDER_SOURCE_FILES
     fsrender/lighting/fsreflectionmap.cpp
     fsrender/lighting/fsreflectionmapmanager.cpp
     fsrender/lighting/fsproberelight.cpp
+    fsrender/lighting/fssnowpass.cpp
     fsrender/lighting/fsspd.cpp
     fsrender/lighting/fsspotlightbatch.cpp
     fsrender/lighting/fstiledsoften.cpp
@@ -1156,6 +1170,17 @@ set(viewer_HEADER_FILES
     fscutoutgltf.h # <FS:Trish/> Snapshot paper cutout
     fscutoutmaterials.h # <FS:Trish/> Snapshot paper cutout
     fscutoutmesh.h # <FS:Trish/> Snapshot paper cutout
+    fsprecipitation.h # <FS:Trish/> Weather
+    fsshelter.h # <FS:Trish/> Weather
+    fssnowmemory.h # <FS:Trish/> Weather
+    fssnowtrails.h # <FS:Trish/> Weather
+    fsdeepsnow.h # <FS:Trish/> Weather
+    fsavatarweather.h # <FS:Trish/> Weather: avatars gather snow and get wet
+    fsthunder.h # <FS:Trish/> Weather: thunder
+    fsweathersound.h # <FS:Trish/> Weather: the rain heard and thunder after the lightning
+    fsweather.h # <FS:Trish/> Weather
+    fsweathermath.h # <FS:Trish/> Weather math
+    fsweatherscript.h # <FS:Trish/> Weather: script control
     fsavatarrenderpersistence.h
     fsavatarsearchmenu.h
     fsblocklistmenu.h
@@ -1190,6 +1215,7 @@ set(viewer_HEADER_FILES
     fsfloatercontactsetconfiguration.h
     fsfloaterexport.h
     fsfloaterfinduses.h
+    fsfloaterweather.h # <FS:Trish/> Weather
     fsfloatergroup.h
     fsfloatergrouptitles.h
     fsgrouptitleregionmgr.h
@@ -2073,6 +2099,7 @@ set(viewer_FSRENDER_HEADER_FILES
     fsrender/environment/fsaerialperspective.h
     fsrender/environment/fsdrawpoolwater.h
     fsrender/environment/fsfoginterior.h
+    fsrender/environment/fspuddleripples.h
     fsrender/environment/fsshoreswells.h
     fsrender/environment/fsvolumetricfog.h
     fsrender/environment/fswaterobstacles.h
@@ -2116,6 +2143,7 @@ set(viewer_FSRENDER_HEADER_FILES
     fsrender/lighting/fsreflectionmapmanagermembers.h
     fsrender/lighting/fsreflectionmapmembers.h
     fsrender/lighting/fsproberelight.h
+    fsrender/lighting/fssnowpass.h
     fsrender/lighting/fsspd.h
     fsrender/lighting/fsspotlightbatch.h
     fsrender/lighting/fstiledsoften.h
@@ -3458,6 +3486,7 @@ if (LL_TESTS)
     fscutoutmesh.cpp # <FS:Trish/> Snapshot paper cutout outline tracer
     fscutoutmaterials.cpp # <FS:Trish/> Snapshot paper cutout material store
     fscutoutgltf.cpp # <FS:Trish/> Snapshot paper cutout glTF writer
+    fsweathermath.cpp # <FS:Trish/> Weather math
   )
 
   set_source_files_properties(
@@ -3535,6 +3564,9 @@ if (LL_TESTS)
     LL_TEST_ADDITIONAL_LIBRARIES llmath llcommon)
   set_source_files_properties(fscutoutgltf.cpp PROPERTIES
     LL_TEST_ADDITIONAL_SOURCE_FILES fscutoutmesh.cpp)
+  # Weather wind, fall speed and shelter math: llmath and llcommon only
+  set_property(SOURCE fsweathermath.cpp PROPERTY
+    LL_TEST_ADDITIONAL_LIBRARIES llmath llcommon)
   # </FS:Trish>
 
   set_source_files_properties(

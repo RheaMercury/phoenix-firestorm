@@ -110,6 +110,8 @@
 #include "fsrender/shadows/fspointlightshadows.h" // <FS:Trish/> FSRenderLocalLightShadows
 #include "llfocusmgr.h" // <FS:Trish/> coalesced shader reloads: a held slider
 #include "llsdutil.h" // <FS:Trish/> coalesced shader reloads: llsd_equals
+#include "fsweather.h" // <FS:Trish/> Weather: shaders reload when FSWeather::loaded changes
+#include "fsweatherscript.h" // <FS:Trish/> Weather: a failed load drops an RLV hold
 #include "fsradar.h"
 #include "llavataractions.h"
 #include "lldiskcache.h"
@@ -1526,6 +1528,8 @@ namespace
     // changes not yet loaded: control and value before the first change
     std::vector<std::pair<LLPointer<LLControlVariable>, LLSD>> sFSPendingShaderChanges;
     bool sFSRevertingShaderSettings = false;
+    // Weather: the pending load was asked for by a sim's hold (fs_note_weather_hold_reload)
+    bool sFSWeatherHoldReload = false;
 
     bool fs_is_shader_reload(const std::function<void(const LLSD&)>& callback)
     {
@@ -1554,6 +1558,12 @@ namespace
 void fs_shader_load_succeeded()
 {
     sFSPendingShaderChanges.clear();
+    sFSWeatherHoldReload = false;
+}
+
+void fs_note_weather_hold_reload()
+{
+    sFSWeatherHoldReload = true;
 }
 
 // Coalesced shader reloads: the settings noted since the last load, and whether any is not at its loaded value
@@ -1577,6 +1587,20 @@ static bool fs_pending_shader_changes(std::string& text)
 
 bool fs_revert_shader_settings_after_failure(const char* phase)
 {
+    // Weather: a load a sim's hold asked for failed: drop the hold and its override, which unloads the weather
+    // shaders, and load again with the user's settings untouched; their own changes still revert if that fails too
+    if (sFSWeatherHoldReload)
+    {
+        sFSWeatherHoldReload = false;
+        if (FSWeather::instance().hold())
+        {
+            LL_WARNS("Shader") << "Failed to load " << phase << " shaders with the weather an RLV script holds: dropping the hold and loading again." << LL_ENDL;
+            sShaderSettingsReverting = true; // the caller loads again: setHold(false) must not reload as well
+            FSWeatherScript::instance().onHoldLoadFailed();
+            sShaderSettingsReverting = false;
+            return true;
+        }
+    }
     std::vector<std::pair<LLPointer<LLControlVariable>, LLSD>> changes;
     changes.swap(sFSPendingShaderChanges);
     if (changes.empty())
@@ -1722,6 +1746,26 @@ void settings_setup_listeners()
     setting_setup_signal_listener(gSavedSettings, "FSRenderWaterRippleFoam", handleSetShaderChanged); // <FS:Trish/>
     setting_setup_signal_listener(gSavedSettings, "FSRenderShoreSwells", handleSetShaderChanged); // <FS:Trish/>
     setting_setup_signal_listener(gSavedSettings, "FSRenderWaterRippleObstacles", handleSetShaderChanged); // <FS:Trish/>
+    // <FS:Trish> Weather: the weather shaders are loaded while FSWeather::loaded() (the weather on, kept ready with
+    // FSWeatherKeepReady, or held by RLV @setweather=n); FSWeatherEnabled and FSWeatherKeepReady reload them only when that changes,
+    // so with them kept ready turning the weather on is instant. With ripples off,
+    // rain rings add the ripples to the water shaders (FSWaterRipples::wanted), so FSWeatherRainRings reloads only then
+    // and while the weather is loaded; with ripples on the shaders already have them. The lying snow links the avatar
+    // capsules into the soften program (FSAvatarOcclusion::linked), so FSWeatherLyingSnow reloads it while the weather
+    // is loaded and FSRenderAvatarOcclusion, which links them anyway, is off. FSWeatherPuddleTrails adds or drops the
+    // puddle ripple program while the weather is loaded
+    FSWeather::instance().refreshLoaded(); // from the saved settings, so the first toggle compares right
+    setting_setup_signal_listener(gSavedSettings, "FSWeatherEnabled", [](const LLSD& v)
+        { if (FSWeather::instance().refreshLoaded()) handleSetShaderChanged(v); });
+    setting_setup_signal_listener(gSavedSettings, "FSWeatherKeepReady", [](const LLSD& v)
+        { if (FSWeather::instance().refreshLoaded()) handleSetShaderChanged(v); });
+    setting_setup_signal_listener(gSavedSettings, "FSWeatherLyingSnow", [](const LLSD& v)
+        { if (FSWeather::instance().loaded() && !gSavedSettings.getBOOL("FSRenderAvatarOcclusion")) handleSetShaderChanged(v); });
+    setting_setup_signal_listener(gSavedSettings, "FSWeatherRainRings", [](const LLSD& v)
+        { if (FSWeather::instance().loaded() && !gSavedSettings.getBOOL("FSRenderWaterRipples")) handleSetShaderChanged(v); });
+    setting_setup_signal_listener(gSavedSettings, "FSWeatherPuddleTrails", [](const LLSD& v)
+        { if (FSWeather::instance().loaded()) handleSetShaderChanged(v); });
+    // </FS:Trish>
     setting_setup_signal_listener(gSavedSettings, "FSRenderColoredShadows", handleSetShaderChanged); // <FS:Trish/>
     setting_setup_signal_listener(gSavedSettings, "FSRenderCloudShadows", handleSetShaderChanged); // <FS:Trish/>
     setting_setup_signal_listener(gSavedSettings, "FSRenderHeightFog", handleSetShaderChanged); // <FS:Trish/>

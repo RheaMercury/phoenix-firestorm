@@ -56,6 +56,18 @@
 #include "llhudobject.h"
 #include "llviewerobjectlist.h"
 #include "llvoavatar.h"
+#include "llappviewer.h" // gFrameCount, gFrameIntervalSeconds
+#include "fsweather.h" // Weather
+#include "fsavatarweather.h"
+#include "fsthunder.h"
+#include "fsweathersound.h"
+#include "fsweatherscript.h"
+#include "fsshelter.h"
+#include "fssnowmemory.h"
+#include "fssnowtrails.h"
+#include "fsrender/environment/fspuddleripples.h"
+#include "fsdeepsnow.h"
+#include "fsprecipitation.h" // the G-buffer's camera for the weather passes
 
 // llviewerdisplay.cpp
 void render_ui(F32 zoom_factor = 1.f, int subfield = 0);
@@ -172,6 +184,8 @@ void FSViewerDisplay::updateCull(LLCullResult& result)
     gPipeline.updateCull(*LLViewerCamera::getInstance(), result);
 }
 
+extern bool gSnapshot; // llviewerdisplay.cpp: display() is drawing a snapshot (or one of its tiles)
+
 void FSViewerDisplay::beginFrame(bool for_snapshot)
 {
     // FSRenderReverseZ: the clip convention, depth clear value and depth function, set again
@@ -181,6 +195,50 @@ void FSViewerDisplay::beginFrame(bool for_snapshot)
     FSTAA::beginFrame(gPipeline.mRT->screen); // FSRenderTAA: whether it runs this frame, and its jitter
     FSPhotoShadows::beginFrame(gPipeline.mRT->screen); // FSRenderPhotoShadows: whether this frame blends, its sun disc point
     FSFrameHooks::run(FSFramePoint::BeforeShadows, gPipeline, FSFrameData::get().mActive); // render-architecture
+}
+
+void FSViewerDisplay::updateWeather()
+{
+    // Once a frame: tiled snapshots call display() once per tile, which would step the weather, the avatars' snow,
+    // the thunder and the sounds (and cast their rays) again with the same frame time
+    // display() counts gFrameCount up on every call, snapshots and their tiles too, so a snapshot is skipped by
+    // gSnapshot: it draws the weather as it stands, and the main frame after it steps by the whole frame time
+    fsweathersnap::frame(); // the snapshot diagnostic: one line per snapshot (FSWeatherSnapshot)
+    static U32 s_last_frame = U32_MAX;
+    if (gSnapshot || gFrameCount == s_last_frame)
+    {
+        return;
+    }
+    s_last_frame = gFrameCount;
+    const F32 dt = gFrameIntervalSeconds.value();
+    if (FSWeatherScript::instanceExists())
+    {
+        FSWeatherScript::instance().idle(dt); // a script's weather goes once the object that set it is gone
+    }
+    FSWeather::instance().update(dt);
+    FSAvatarWeather::instance().update(dt); // avatars gather snow and get wet
+    FSThunder::instance().update(dt); // thunder and lightning
+    FSWeatherSound::instance().update(dt); // the rain heard, thunder after the lightning
+}
+
+void FSViewerDisplay::renderWeatherMaps()
+{
+    if (gFrameCount > 1)
+    {
+        // Snapshots (and every tile of a big one) draw the maps as they stand: the lying snow takes no time step and
+        // the trails no new prints, so the main frame after them steps once by the whole frame time, not twice
+        const F32 dt = gSnapshot ? 0.f : gFrameIntervalSeconds.value();
+        FSShelterMap::instance().render();
+        FSSnowMemory::instance().update(dt); // lying snow, from the roof map just drawn
+        // snow trails: the idle update (the parallel avatar poses joined in LLViewerObjectList::update) is done
+        if (!gSnapshot)
+        {
+            FSSnowTrails::instance().update(dt);
+        }
+        FSSnowTrails::instance().render(); // the trail map, before soften reads it
+        FSPuddleRipples::update(gPipeline.mScreenTriangleVB.get()); // puddle ripples, after the poses and the roof map, before soften
+        FSDeepSnow::instance().update(); // deep snow's nodes, from the three maps; outside the G-buffer's shading rate image
+    }
 }
 
 void FSViewerDisplay::updateImpostors()
@@ -195,6 +253,7 @@ void FSViewerDisplay::beginGBuffer(bool for_snapshot)
 {
     FSVRS::beginGBuffer(for_snapshot); // Variable rate shading: main camera G-buffer only
     FSGPUOcclusion::beginFrame(for_snapshot); // FSRenderGPUOcclusionCulling: main camera G-buffer only
+    FSPrecipitation::captureSceneCamera(); // Weather: the camera the passes reading this G-buffer's depth use
 }
 
 void FSViewerDisplay::endGBuffer()

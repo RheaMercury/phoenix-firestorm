@@ -1229,6 +1229,7 @@ namespace
         {
             return false;
         }
+        LLRenderPass::fsApplyAvatarWeatherView(); // weather: the slots are in the records, the view isn't
         if (!sInputsReady[which])
         {
             sInputsReady[which] = bind_inputs(shader, (which & FS_GDD_PBR_RIGGED) != 0, sRecordAttrib[which]) ? 1 : -1;
@@ -1764,7 +1765,7 @@ namespace
         cache = cache && !sRiggedPass;  // a rigged pass's palettes move every frame
         if (cache)
         {
-            hash = FSGDDBuildCache::hash((const uintptr_t*)begin, (size_t)(end - begin));
+            hash = FSGDDBuildCache::hash((const uintptr_t*)begin, (size_t)(end - begin)) ^ fsGDDWeatherCacheSalt();
             FSGDDKeptPass* kept = sCache.find(key, (const uintptr_t*)begin, (size_t)(end - begin), hash);
             const bool used = kept && use_kept(*kept, arena, frame, proj, view, bindless);
             fsGDDLap(FS_GDD_STAGE_CACHE);
@@ -1876,8 +1877,10 @@ namespace
             fsGDDLap(FS_GDD_STAGE_TEXTURES);
             const U32 model_matrix = sMatrices.modelIndex(w.mModelMatrix, proj, view);
             // skin SSS: the skin exclusion rides in the palette offset's top bit (assign_palettes keeps it)
+            // and the wearer's weather slot in bits 24-29 (fsGDDWeatherSlotBits)
             const U32 skin_exclude = sRiggedPass && LLRenderPass::fsSkinExcluded(params) ? FS_GDD_SKIN_EXCLUDE_BIT : 0;
-            const Record record = { model_matrix, sMatrices.textureIndex(w.mTexMatrix), info.mIndex, skin_exclude };
+            const Record record = { model_matrix, sMatrices.textureIndex(w.mTexMatrix), info.mIndex,
+                                    skin_exclude | fsGDDWeatherSlotBits(params) };
             fsGDDLap(FS_GDD_STAGE_MATRICES);
             if (cache)
             {
@@ -2134,7 +2137,7 @@ namespace
         }
         for (size_t c = 0; c < sRecords.size(); ++c)
         {
-            sRecords[c].mSkin = (sRecords[c].mSkin & FS_GDD_SKIN_EXCLUDE_BIT) | sPaletteOffsets[c];
+            sRecords[c].mSkin = (sRecords[c].mSkin & FS_GDD_SKIN_KEPT_BITS) | sPaletteOffsets[c];
         }
         return true;
     }

@@ -47,6 +47,11 @@ uniform sampler2D fs_rx_hair;   // FSMotionVectors::riggedAlphaMask, when fs_rx_
 uniform float fs_rx_use_hair;
 uniform sampler2D fs_rx_media;  // where media plays (fsfsr.cpp build_media_mask), when fs_rx_media_reactive > 0
 uniform float fs_rx_media_reactive;
+uniform sampler2D fs_rx_pre_weather; // the scene before the falling rain or snow (fsfsr.cpp capturePreWeather)
+uniform float fs_rx_use_weather;
+// How strongly the falling weather counts: a faint rain streak changes its pixels by a few percent, which left it
+// in FSR's history, where it faded, smeared and lagged
+#define FS_RX_WEATHER_GAIN 8.0
 
 vec3 tonemap(vec3 c)
 {
@@ -163,6 +168,12 @@ void main()
     if (fs_rx_media_reactive > 0.0)
     {
         r = max(r, texelFetch(fs_rx_media, p, 0).r * fs_rx_media_reactive);
+    }
+    // Falling rain and snow: each drop is somewhere else every frame, which no history follows
+    if (fs_rx_use_weather > 0.5)
+    {
+        vec3 dw = abs(tonemap(texelFetch(fs_rx_pre_weather, p, 0).rgb) - b);
+        r = max(r, max(max(dw.r, dw.g), dw.b) * FS_RX_WEATHER_GAIN);
     }
     imageStore(fs_rx_out, p, vec4(clamp(r, 0.0, 0.9)));
 }

@@ -38,4 +38,12 @@ S32 fsIndexedChannelsFor(GLenum type, S32 channels, bool& lookup_done);
 // Binds the fork's uniform blocks with fixed binding points (LLGLSLShader::mapUniforms).
 void fsBindUniformBlocks(GLuint program_object);
 
+// True when object is one of LLShaderMgr's shared shader objects (the basic shaders, mVertexShaderObjects and
+// mFragmentShaderObjects), which every program built later attaches again (LLGLSLShader::unloadInternal). Unloading
+// one program must not delete them: a program loaded from the binary cache attaches none, so a shared object can be
+// attached to no other program, and deleting it left a dead handle behind. The next program built from source then
+// linked without it ("call to undefined function getGBuffer" for the tiled sun light programs built after login).
+// LLViewerShaderMgr::setShaders empties the maps before it unloads every program, so a full reload deletes them as before.
+bool fsIsSharedShaderObject(GLuint object);
+
 #endif // FS_GLSLSHADER_H

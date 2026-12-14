@@ -486,6 +486,7 @@ public:
     //transform agent space bounding box into this Spatial Bridge's coordinate frame
     void transformExtents(const LLVector4a* src, LLVector4a* dst);
     LLDrawable* mDrawable;
+    bool mFSShelterMoving = false; // <FS:Trish/> Weather: left out of the roof map as moving (with hysteresis)
 };
 
 class LLCullResult

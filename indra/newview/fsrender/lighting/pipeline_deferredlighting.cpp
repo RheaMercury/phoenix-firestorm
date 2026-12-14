@@ -30,6 +30,7 @@
 #include "fsrender/core/pipeline_internal.h"
 #include "fsrender/lighting/fslightcaustics.h" // <FS:Trish/> FSRenderLightCaustics
 #include "fsrender/gbuffer/fsvrs.h" // <FS:Trish/> FSRenderVRSLighting
+#include "fsrender/lighting/fssnowpass.h" // <FS:Trish/> Weather: lying snow
 
 // ---- pipeline.cpp lines 14118-15201 (from LLPipeline::renderDeferredLighting) ----
 // </FS:Trish>
@@ -102,7 +103,9 @@ void LLPipeline::renderDeferredLighting()
     // </FS:Trish>
 
     // <FS:Trish> FSRenderVRSLighting: this frame's lighting rates from the finished G-buffer, before any
-    // lighting pass binds its program (main view only; does nothing otherwise)
+    // lighting pass binds its program (main view only; does nothing otherwise). The weather's ground layer is drawn
+    // first, so the rates' check sees where it changes the surface (it needs no lighting; the call below keeps it).
+    FSSnowPass::instance().renderEarly(mScreenTriangleVB);
     FSVRS::prepareLighting();
     // </FS:Trish>
 
@@ -163,8 +166,10 @@ void LLPipeline::renderDeferredLighting()
         fsLightSunShadowAndAO(f);
         fsLightBlurLightMap(f);
         fsLightPhotoShadows(f);
+        FSSnowPass::instance().render(mScreenTriangleVB); // Weather: the rain and the lying cover on the ground, for the two below
         fsLightSoften(f);
         fsLightLocalLights(f);
+        FSSnowPass::instance().endLighting(); // Weather: this lighting pass's ground layer done
         // </FS:Trish>
 
         gGL.setColorMask(true, true);
@@ -555,6 +560,36 @@ void LLPipeline::fsLightSoften(FSLightingFrame& f)
         }
         // </FS:Trish>
         LL_PROFILE_GPU_ZONE("atmospherics");
+        // <FS:Trish> Weather: lying snow, on for every tile or none: each program drawn below has the units.
+        // The clustered variants count whether or not lights merge this frame, so lights coming into view
+        // never switch the snow on and off.
+        bool fs_snow_units = true;
+        bool fs_trail_units = true; // the trail map's fourth unit: without it only the footprints are off
+        for (U32 fs_pass = 0; fs_pass < fs_soften_passes; ++fs_pass)
+        {
+            LLGLSLShader* fs_tile_shader = fs_tiled ? FSTiledSoften::program(fs_pass) : nullptr;
+            LLGLSLShader& fs_plain = fs_tile_shader ? *fs_tile_shader : gDeferredSoftenProgram;
+            const S32 fs_plain_unit = fs_weather_first_unit(fs_plain, false);
+            fs_snow_units = fs_snow_units && fs_snow_has_units(fs_plain, fs_plain_unit, 3);
+            fs_trail_units = fs_trail_units && fs_snow_has_units(fs_plain, fs_plain_unit, 4);
+            LLGLSLShader* fs_cl_shader = fs_tiled ? FSTiledSoften::program(fs_pass, true) : nullptr;
+            const S32 fs_cl_unit = fs_cl_shader ? fs_weather_first_unit(*fs_cl_shader, true) : 0;
+            fs_snow_units = fs_snow_units && (!fs_cl_shader || fs_snow_has_units(*fs_cl_shader, fs_cl_unit, 3));
+            fs_trail_units = fs_trail_units && (!fs_cl_shader || fs_snow_has_units(*fs_cl_shader, fs_cl_unit, 4));
+            // Once: why the footprints are off with the snow on (the trail map takes the unit after the snow's three)
+            static bool s_trail_units_logged = false;
+            if (!fs_trail_units && fs_snow_units && !s_trail_units_logged && FSWeather::instance().snowTrails())
+            {
+                s_trail_units_logged = true;
+                LL_INFOS("Weather") << "No texture unit for the trail map in " << fs_plain.mName << ": own samplers "
+                                    << fs_plain.mActiveTextureChannels << ", clustered variant "
+                                    << (fs_cl_shader ? fs_cl_shader->mActiveTextureChannels : -1)
+                                    << ", the roof map on unit " << fs_plain_unit << " (clustered " << fs_cl_unit
+                                    << "), the trail map needs that + 4 below "
+                                    << llmin(gGLManager.mNumTextureImageUnits, (S32)LL_NUM_TEXTURE_LAYERS) << LL_ENDL;
+            }
+        }
+        // </FS:Trish>
         // <FS:Trish> FSPerfTiledSoftenLight
         for (U32 fs_pass = 0; fs_pass < fs_soften_passes; ++fs_pass)
         {
@@ -581,6 +616,11 @@ void LLPipeline::fsLightSoften(FSLightingFrame& f)
         soften_shader.uniform4fv(LLShaderMgr::WATER_WATERPLANE, 1, LLDrawPoolAlpha::sWaterPlane.mV);
         fs_bind_water_caustics(soften_shader); // <FS:Trish/>
         fs_bind_wet_shore(soften_shader); // <FS:Trish/>
+        // <FS:Trish> Weather: the roof map past the clustered light buffers' two units when they are merged, and past
+        // FSRenderLightCaustics' unit when the program has it
+        fs_bind_rain_ground(soften_shader, fs_weather_first_unit(soften_shader, fs_cl_lit && fs_tile_shader), fs_snow_units, fs_trail_units);
+        // </FS:Trish>
+        fs_bind_flash(soften_shader, true); // <FS:Trish/> Weather: thunder
         fs_bind_foliage(soften_shader); // <FS:Trish/>
         FSAvatarOcclusion::bind(soften_shader); // <FS:Trish/> capsules of the nearby avatars
         FSLightCaustics::bindSoften(soften_shader); // <FS:Trish/> FSRenderLightCaustics
@@ -711,6 +751,7 @@ void LLPipeline::fsLocalLightVolumes(FSLightingFrame& f, FSLocalLightsFrame& l)
                 bindDeferredShader(gDeferredLightProgram);
                 gDeferredLightProgram.uniform1i(LLShaderMgr::CLASSIC_MODE, (psky->canAutoAdjust()) ? 1 : 0); // once, not per light
                 fs_lls_bound = gFSPointLightShadows.bind(gDeferredLightProgram, gDeferredLightProgram.mActiveTextureChannels);
+                fs_bind_light_snow(gDeferredLightProgram); // <FS:Trish/> Weather: the weather pass's ground layer
                 mCubeVB->setBuffer();
             }
         };
@@ -1022,6 +1063,7 @@ void LLPipeline::fsLocalSpotVolumes(FSLightingFrame& f, FSLocalLightsFrame& l)
         LLGLDepthTest depth(GL_TRUE, GL_FALSE);
         bindDeferredShader(gDeferredSpotLightProgram);
         fsBeginExtraSpotShadows(gDeferredSpotLightProgram); // <FS:Trish/>
+        fs_bind_light_snow(gDeferredSpotLightProgram); // <FS:Trish/> Weather: the weather pass's ground layer
 
         mCubeVB->setBuffer();
 
@@ -1125,6 +1167,7 @@ void LLPipeline::fsLocalFullscreenLights(FSLightingFrame& f, FSLocalLightsFrame&
                 // <FS:Trish> FSRenderLocalLightShadows
                 const bool fs_lls_multi = gFSPointLightShadows.bind(gDeferredMultiLightProgram[idx],
                                                                     gDeferredMultiLightProgram[idx].mActiveTextureChannels);
+                fs_bind_light_snow(gDeferredMultiLightProgram[idx]); // Weather: the weather pass's ground layer
                 if (fs_lls_multi)
                 {
                     gDeferredMultiLightProgram[idx].uniform1iv(s_fs_lls_slots, count, fs_slots);
@@ -1148,6 +1191,7 @@ void LLPipeline::fsLocalFullscreenLights(FSLightingFrame& f, FSLocalLightsFrame&
         {
         bindDeferredShader(gDeferredMultiSpotLightProgram);
         fsBeginExtraSpotShadows(gDeferredMultiSpotLightProgram); // <FS:Trish/>
+        fs_bind_light_snow(gDeferredMultiSpotLightProgram); // <FS:Trish/> Weather: the weather pass's ground layer
 
         gDeferredMultiSpotLightProgram.enableTexture(LLShaderMgr::DEFERRED_PROJECTION);
 

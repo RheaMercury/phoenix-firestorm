@@ -62,7 +62,9 @@ void fsAddGlobalShaderDefines(GLchar** extra_code_text, GLuint& extra_code_count
     // objects. Supply the test defines to both without changing the scope of
     // the other global defines used to load basic shader dependencies.
     // FSRenderReverseZ: the depth convention reaches every object too (fsreversez.h)
-    for (const char* name : { "RIGGED_LOCAL_ORIGIN", "RIGGED_DIRECT_NORMALS", "RIGGED_PRECISE_MATH", "SKIN_PRECISE", "REVERSE_Z" })
+    // Weather: FS_WEATHER too, so a program's own files (the soften, light, sky, cloud and alpha programs) see it; it is
+    // a global define only, which the program files would not get otherwise
+    for (const char* name : { "RIGGED_LOCAL_ORIGIN", "RIGGED_DIRECT_NORMALS", "RIGGED_PRECISE_MATH", "SKIN_PRECISE", "REVERSE_Z", "FS_WEATHER" })
     {
         auto global = LLGLSLShader::sGlobalDefines.find(name);
         if (global != LLGLSLShader::sGlobalDefines.end() && (!defines || defines->count(name) == 0))
@@ -103,9 +105,10 @@ void fsAddFeatureShaderCode(GLchar** extra_code_text, GLuint& extra_code_count, 
     // Backlit foliage (FSRenderFoliage): alpha masked g-buffer writers (leaves, grass) bias their
     // flag by -0.05 through FS_MASK_FLAG so softenLightF.glsl can find them. Avatars keep the
     // skin marking above. Still within GET_GBUFFER_FLAG's 0.1 tolerance for every other reader.
+    // Weather: also while the weather is loaded (FS_WEATHER): the lying snow finds foliage by it too
     if (type == GL_FRAGMENT_SHADER)
     {
-        if (LLGLSLShader::sGlobalDefines.count("FS_FOLIAGE"))
+        if (LLGLSLShader::sGlobalDefines.count("FS_FOLIAGE") || LLGLSLShader::sGlobalDefines.count("FS_WEATHER"))
         {
             extra_code_text[extra_code_count++] = strdup("#if defined(HAS_SKIN) || defined(AVATAR_CLOTH)\n"
                                                          "#define FS_MASK_FLAG(f, masked) (f)\n"
@@ -150,6 +153,35 @@ void fsAddFeatureShaderCode(GLchar** extra_code_text, GLuint& extra_code_count, 
         extra_code_text[extra_code_count++] = strdup("uniform vec3 fs_alpha_hash;\n"
                                                      "#define FS_ALPHA_HASH (1.0 + fs_alpha_hash.x * (fract(52.9829189 * fract(dot(gl_FragCoord.xy + "
                                                      "fs_alpha_hash.yz, vec2(0.06711056, 0.00583715)))) - 0.5))\n");
+    }
+
+    // Weather: the shelter map's alpha tests sample the texture this many levels finer
+    // than the map's texel asks for (fs_shelter_lod_bias, set by FSShelterMap for its pass, 0 for
+    // every other one): the hardware's mip filtering averages a canopy's leaf alpha below the cutoff
+    // over a 15.6 cm texel, a point sample keeps the leaves' true coverage. Before the indexed
+    // diffuseLookup below, which takes it too. Only while the weather is loaded (FS_WEATHER); otherwise
+    // the names are constants the compiler folds away, and the shadow programs are as before.
+    if (type == GL_FRAGMENT_SHADER)
+    {
+        const bool weather = LLGLSLShader::sGlobalDefines.count("FS_WEATHER") > 0;
+        static const char* const shelter[] = { "deferred/shadowAlphaMaskF.glsl", "deferred/treeShadowF.glsl",
+                                               "deferred/pbrShadowAlphaMaskF.glsl" };
+        for (const char* name : shelter)
+        {
+            const size_t len = strlen(name);
+            if (filename.size() >= len && filename.compare(filename.size() - len, len, name) == 0 &&
+                (filename.size() == len || filename[filename.size() - len - 1] == '/'))
+            {
+                // fs_shelter_bias_add: raised by the shader to read a texture's mean alpha (its last mip) in the pass
+                extra_code_text[extra_code_count++] = weather ?
+                    strdup("uniform float fs_shelter_lod_bias;\n"
+                           "float fs_shelter_bias_add = 0.0;\n"
+                           "#define texture(s, c) texture((s), (c), fs_shelter_lod_bias + fs_shelter_bias_add)\n") :
+                    strdup("#define fs_shelter_lod_bias 0.0\n"
+                           "float fs_shelter_bias_add = 0.0;\n");
+                break;
+            }
+        }
     }
 
     // FSRenderTAATextureBias: the material shaders sample their textures with the TAA
@@ -504,6 +536,13 @@ bool fsAttachFogFails(LLGLSLShader* shader)
     // FSRenderAerialPerspectiveLUT: the haze from the main view's table, used by the haze pass and
     // the forward alpha in place of applySkyAndWaterFog's haze (LLViewerShaderMgr::loadBasicShaders)
     if (LLGLSLShader::sGlobalDefines.count("FS_AERIAL_LUT") && !shader->attachFragmentObject("deferred/fsAerialPerspectiveF.glsl"))
+    {
+        return true;
+    }
+
+    // Weather: the haze, applied by the forward alpha shaders under FS_WEATHER (fsWeatherHazeF.glsl), while the
+    // weather is loaded (LLViewerShaderMgr::loadBasicShaders)
+    if (LLGLSLShader::sGlobalDefines.count("FS_WEATHER") && !shader->attachFragmentObject("deferred/fsWeatherHazeF.glsl"))
     {
         return true;
     }

@@ -78,7 +78,10 @@ void LLPipeline::renderShadow(const glm::mat4& view, const glm::mat4& proj, LLCa
         LLRenderPass::PASS_NORMSPEC_EMISSIVE
     };
 
-    LLGLEnable cull(GL_CULL_FACE);
+    // <FS:Trish> Weather: the shelter map sees the underside of nothing, a roof is a roof from either side
+    //LLGLEnable cull(GL_CULL_FACE);
+    LLGLEnable cull(sShelterRender ? 0 : GL_CULL_FACE);
+    // </FS:Trish>
 
     //enable depth clamping if available
     LLGLEnable clamp_depth(depth_clamp ? GL_DEPTH_CLAMP : 0);
@@ -140,6 +143,12 @@ void LLPipeline::renderShadow(const glm::mat4& view, const glm::mat4& proj, LLCa
     for (int j = 0; j < 2; ++j) // 0 -- static, 1 -- rigged
     {
         bool rigged = j == 1;
+        // <FS:Trish> Weather: the shelter map culls everything rigged (LLSpatialBridge::setVisible)
+        if (rigged && sShelterRender)
+        {
+            continue;
+        }
+        // </FS:Trish>
         gDeferredShadowProgram.bind(rigged);
 
         gGL.diffuseColor4f(1, 1, 1, 1);
@@ -239,12 +248,24 @@ void LLPipeline::renderShadow(const glm::mat4& view, const glm::mat4& proj, LLCa
         U32 target_width = LLRenderTarget::sCurResX;
         // <FS:Trish> FSPerfGPUDrivenShadowAlpha: the non-rigged alpha tested casters below that can come out of
         // a vertex arena with bindless textures are collected, and drawn as multi-draws after the GLTF ones
-        const bool gdd_alpha = fsGDDShadowAlphaBegin(false);
+        // Weather: not in the shelter map, its programs don't have the shelter's alpha rule
+        //const bool gdd_alpha = fsGDDShadowAlphaBegin(false);
+        const bool gdd_alpha = !sShelterRender && fsGDDShadowAlphaBegin(false);
+        // </FS:Trish>
+        // <FS:Trish> Weather: in the shelter map these alpha tested casters are porous, their top in its colour and no
+        // depth (FSShelterMap::porous); the blended ones below stay solid
+        FSShelterMap::instance().porous(sShelterRender);
         // </FS:Trish>
 
         for (int i = 0; i < 2; ++i)
         {
             bool rigged = i == 1;
+            // <FS:Trish> Weather: nothing rigged in the shelter map
+            if (rigged && sShelterRender)
+            {
+                continue;
+            }
+            // </FS:Trish>
 
             if (!fsShadowSinglePassRecord(FS_SHADOW_SP_ALPHA_MASK, rigged)) // <FS:Trish/> FSPerfShadowSinglePass
             {
@@ -267,12 +288,16 @@ void LLPipeline::renderShadow(const glm::mat4& view, const glm::mat4& proj, LLCa
             }
 
             // <FS:Trish> With coloured shadows they tint this cascade instead of blocking light
-            if (render_alpha_blend_shadows && mColoredShadowCascade < 0 && mFSSpotColoredSlot < 0)
+            //if (render_alpha_blend_shadows && mColoredShadowCascade < 0 && mFSSpotColoredSlot < 0)
+            // Weather: the shelter map takes them whatever the setting (filtered in renderAlphaObjects)
+            if (sShelterRender || (render_alpha_blend_shadows && mColoredShadowCascade < 0 && mFSSpotColoredSlot < 0))
             // </FS:Trish>
             {
                 LL_PROFILE_ZONE_NAMED_CATEGORY_PIPELINE("shadow alpha blend");
                 LL_PROFILE_GPU_ZONE("shadow alpha blend");
+                FSShelterMap::instance().porous(false); // <FS:Trish/> Weather: solid in the shelter map
                 renderAlphaObjects(rigged);
+                FSShelterMap::instance().porous(sShelterRender); // <FS:Trish/>
             }
 
             if (!fsShadowSinglePassRecord(FS_SHADOW_SP_FULLBRIGHT_MASK, rigged)) // <FS:Trish/> FSPerfShadowSinglePass
@@ -356,6 +381,12 @@ void LLPipeline::renderShadow(const glm::mat4& view, const glm::mat4& proj, LLCa
                 continue;
             }
             // </FS:Trish>
+            // <FS:Trish> Weather: nothing rigged in the shelter map
+            if (rigged && sShelterRender)
+            {
+                continue;
+            }
+            // </FS:Trish>
             gDeferredShadowGLTFAlphaMaskProgram.bind(rigged);
             LLGLSLShader::sCurBoundShaderPtr->uniform1i(LLShaderMgr::SUN_UP_FACTOR, sun_up);
             LLGLSLShader::sCurBoundShaderPtr->uniform1f(LLShaderMgr::DEFERRED_SHADOW_TARGET_WIDTH, (float)target_width);
@@ -390,6 +421,7 @@ void LLPipeline::renderShadow(const glm::mat4& view, const glm::mat4& proj, LLCa
             fsGDDShadowAlphaFlush(target_width);
         }
         // </FS:Trish>
+        FSShelterMap::instance().porous(false); // <FS:Trish/> Weather
     }
 
     // <FS:Trish> coloured shadows: translucent casters of this sun cascade

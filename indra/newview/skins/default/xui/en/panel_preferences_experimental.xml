@@ -26,7 +26,7 @@
     <string name="indicator_visual_none">none</string>
     <string name="indicator_tooltip">Performance cost: [COST]. Visual impact: [VISUAL].</string>
     <!-- Settings on the preset tabs that presets leave alone: driver workarounds and skinning tests that need a restart, video memory and cache settings that depend on the graphics card, and what a snapshot or paper cutout contains -->
-    <string name="preset_excluded_settings">FSDecodedTextureCacheMode,FSDecodedTextureCacheRegions,FSDecodedTextureCacheSizeMB,FSDecodedTextureCacheMinSize,FSDecodedTextureCacheUncompressed,FSLowPriorityTextureThreads,FSTextureUseLiveVRAM,FSTextureBiasSoftZone,FSTextureVRAMTargetFraction,RenderTextureMemoryUsageBias,TextureFetchPipelineDiagnostics,FSTextureFetchSelfHeal,FSExperimentalRepairAnimations,FSExperimentalSyncAnimationClock,FSAvatarDropStaleAppearance,FSSnapshotAvatarsOnlyAnimesh,FSSnapshotAvatarsOnlySitObjects,FSSnapshotAvatarsOnlyParticles,FSSnapshotAvatarsOnlySelectedObjects,FSCutoutThickness,FSCutoutMarginPercent,FSCutoutSimplifyPx,FSCutoutCutHoles,FSCutoutMinHolePercent,FSCutoutPaperColor,FSCutoutEdgeTileM,FSCutoutEdgeMaterial,FSCutoutPaperNormal,FSCutoutPaperORM,FSDecodedTextureCacheSkipAvatars,FSTextureUseDXGIVRAM,FSTextureVRAMReserveMB,FSTextureVRAMPagingFloorMB</string>
+    <string name="preset_excluded_settings">FSDecodedTextureCacheMode,FSDecodedTextureCacheRegions,FSDecodedTextureCacheSizeMB,FSDecodedTextureCacheMinSize,FSDecodedTextureCacheUncompressed,FSLowPriorityTextureThreads,FSTextureUseLiveVRAM,FSTextureBiasSoftZone,FSTextureVRAMTargetFraction,RenderTextureMemoryUsageBias,TextureFetchPipelineDiagnostics,FSTextureFetchSelfHeal,FSExperimentalRepairAnimations,FSExperimentalSyncAnimationClock,FSAvatarDropStaleAppearance,FSSnapshotAvatarsOnlyAnimesh,FSSnapshotAvatarsOnlySitObjects,FSSnapshotAvatarsOnlyParticles,FSSnapshotAvatarsOnlySelectedObjects,FSCutoutThickness,FSCutoutMarginPercent,FSCutoutSimplifyPx,FSCutoutCutHoles,FSCutoutMinHolePercent,FSCutoutPaperColor,FSCutoutEdgeTileM,FSCutoutEdgeMaterial,FSCutoutPaperNormal,FSCutoutPaperORM,FSDecodedTextureCacheSkipAvatars,FSTextureUseDXGIVRAM,FSTextureVRAMReserveMB,FSTextureVRAMPagingFloorMB,FSWeatherEnabled,FSWeatherPrecipitation,FSWeatherAmount,FSWeatherFog,FSWeatherThunder,FSWeatherThunderStrikes,FSWeatherThunderShake,FSWeatherWindMin,FSWeatherWindMax,FSWeatherWindFollowRegion,FSWeatherWindFrom,FSWeatherSound,FSWeatherQuality,FSWeatherFlakeSize,FSWeatherSnowDensity,FSWeatherKeepReady,FSWeatherWetGround,FSWeatherPuddles,FSWeatherPuddleTrails,FSWeatherPuddleIce,FSWeatherRainRings,FSWeatherSplashes,FSWeatherLyingSnow,FSWeatherSnowTrails,FSWeatherSnowTrailRange,FSWeatherDeepSnow,FSWeatherDeepSnowRange,FSWeatherDeepSnowCarve,FSWeatherGroundReach,FSWeatherOnAvatars,FSWeatherBreath,FSWeatherRainbow,FSWeatherMistAfterRain,FSWeatherStormWind,FSWeatherLensDrops,FSWeatherTint,FSWeatherTintStrength,FSWeatherFallSpeed,FSWeatherFlutter,FSWeatherNorthernLights,FSWeatherNorthernLightsStrength,FSWeatherDebris,FSWeatherDebrisAmount</string>
     <string name="preset_extra_settings">FSFetchOfflineIMsWhileOnline,FSBuildClientUndo,FSChatHistoryLinesShown,RenderShadowDetail,RenderDeferredSSAO</string>
     <text
      follows="left|top|right"
@@ -45,7 +45,7 @@
      layout="topleft"
      left="10"
      name="experimental_preset_label"
-     tool_tip="Presets hold the settings of every tab except General and Logging, apart from a few that depend on the graphics card or only change what a snapshot contains."
+     tool_tip="Presets hold the settings of every tab except General and Logging, apart from the weather and a few that depend on the graphics card or only change what a snapshot contains."
      top="32"
      width="50">
         Preset:
@@ -56,7 +56,7 @@
      layout="topleft"
      left="62"
      name="experimental_preset_combo"
-     tool_tip="Presets hold the settings of every tab except General and Logging, apart from a few that depend on the graphics card or only change what a snapshot contains. Settings a preset doesn't list are set to their defaults when it is loaded. Built-in presets can't be changed or deleted; Cancel undoes a loaded preset."
+     tool_tip="Presets hold the settings of every tab except General and Logging, apart from the weather and a few that depend on the graphics card or only change what a snapshot contains. Settings a preset doesn't list are set to their defaults when it is loaded. Built-in presets can't be changed or deleted; Cancel undoes a loaded preset."
      top="30"
      width="200">
         <combo_box.commit_callback
@@ -7067,7 +7067,7 @@
                      bottom="-1">
                         <panel
                          follows="left|top"
-                         height="1072"
+                         height="2396"
                          layout="topleft"
                          left="0"
                          name="experimental_effects_sky_settings"
@@ -7856,6 +7856,884 @@
                              tool_tip="EXPERIMENTAL. How strongly the fog and dust follow the wind: how fast they drift, and the depth of the fog's gusts and patches. 1 is the default, 0 none, 2 double."
                              top="1042"
                              width="160" />
+                            <text
+                             follows="left|top"
+                             font="SansSerifBold"
+                             height="18"
+                             layout="topleft"
+                             left="15"
+                             name="fs_heading_weather"
+                             top="1084"
+                             width="340">
+                                Weather
+                            </text>
+                            <button
+                             follows="left|top"
+                             height="19"
+                             label="Reset to default"
+                             layout="topleft"
+                             left="370"
+                             name="reset_fs_heading_weather"
+                             tool_tip="Set every option in &quot;Weather&quot; back to its default value."
+                             top="1083"
+                             width="120">
+                                <button.commit_callback
+                                 function="FSExperimental.ResetSection"
+                                 parameter="FSWeatherEnabled,FSWeatherPrecipitation,FSWeatherAmount,FSWeatherFog,FSWeatherThunder,FSWeatherThunderStrikes,FSWeatherThunderShake,FSWeatherWindMin,FSWeatherWindMax,FSWeatherWindFollowRegion,FSWeatherWindFrom,FSWeatherSound,FSWeatherQuality,FSWeatherFlakeSize,FSWeatherSnowDensity,FSWeatherKeepReady" />
+                            </button>
+                            <check_box
+                             control_name="FSWeatherEnabled"
+                             follows="left|top"
+                             height="20"
+                             label="Show weather"
+                             layout="topleft"
+                             left="15"
+                             name="fs_fsweatherenabled"
+                             tool_tip="EXPERIMENTAL. Your local weather: rain, snow, dust, sleet, hail, drizzle or fog, only you see it. The Weather window (World &gt; Environment &gt; Weather) has the same settings. Needs Advanced Lighting. Costs a few tenths of a millisecond on the graphics card while it shows."
+                             top="1110"
+                             width="475" />
+                            <text
+                             follows="left|top"
+                             height="18"
+                             layout="topleft"
+                             left="35"
+                             name="fs_fsweatherprecipitation_label"
+                             tool_tip="EXPERIMENTAL. What falls: rain, snow, dust (a sandstorm), sleet, hail or drizzle. Each costs about as much as rain."
+                             top="1140"
+                             width="285">
+                                What falls
+                            </text>
+                            <combo_box
+                             control_name="FSWeatherPrecipitation"
+                             follows="left|top"
+                             height="20"
+                             layout="topleft"
+                             left="330"
+                             name="fs_fsweatherprecipitation"
+                             tool_tip="EXPERIMENTAL. What falls: rain, snow, dust (a sandstorm), sleet, hail or drizzle. Each costs about as much as rain."
+                             top="1138"
+                             width="160">
+                                <combo_box.item
+                                 label="Rain"
+                                 name="fs_fsweatherprecipitation_rain"
+                                 value="0" />
+                                <combo_box.item
+                                 label="Snow"
+                                 name="fs_fsweatherprecipitation_snow"
+                                 value="1" />
+                                <combo_box.item
+                                 label="Dust"
+                                 name="fs_fsweatherprecipitation_dust"
+                                 value="2" />
+                                <combo_box.item
+                                 label="Sleet"
+                                 name="fs_fsweatherprecipitation_sleet"
+                                 value="3" />
+                                <combo_box.item
+                                 label="Hail"
+                                 name="fs_fsweatherprecipitation_hail"
+                                 value="4" />
+                                <combo_box.item
+                                 label="Drizzle"
+                                 name="fs_fsweatherprecipitation_drizzle"
+                                 value="5" />
+                            </combo_box>
+                            <text
+                             follows="left|top"
+                             height="18"
+                             layout="topleft"
+                             left="35"
+                             name="fs_fsweatheramount_label"
+                             tool_tip="EXPERIMENTAL. How heavy the weather is, from nothing falling (0) to a downpour, blizzard or sandstorm (1). Heavier draws more drops or flakes. 0 with some fog shows the fog alone."
+                             top="1168"
+                             width="285">
+                                Amount
+                            </text>
+                            <spinner
+                             control_name="FSWeatherAmount"
+                             decimal_digits="2"
+                             follows="left|top"
+                             height="20"
+                             increment="0.05"
+                             layout="topleft"
+                             left="330"
+                             max_val="1"
+                             min_val="0"
+                             name="fs_fsweatheramount"
+                             tool_tip="EXPERIMENTAL. How heavy the weather is, from nothing falling (0) to a downpour, blizzard or sandstorm (1). Heavier draws more drops or flakes. 0 with some fog shows the fog alone."
+                             top="1166"
+                             width="100" />
+                            <text
+                             follows="left|top"
+                             height="18"
+                             layout="topleft"
+                             left="35"
+                             name="fs_fsweatherfog_label"
+                             tool_tip="EXPERIMENTAL. Fog from none (0) to thick (1), with any weather or alone. It lies thick near the ground, thins higher up and drifts with the wind. Costs almost nothing."
+                             top="1196"
+                             width="285">
+                                Fog
+                            </text>
+                            <spinner
+                             control_name="FSWeatherFog"
+                             decimal_digits="2"
+                             follows="left|top"
+                             height="20"
+                             increment="0.05"
+                             layout="topleft"
+                             left="330"
+                             max_val="1"
+                             min_val="0"
+                             name="fs_fsweatherfog"
+                             tool_tip="EXPERIMENTAL. Fog from none (0) to thick (1), with any weather or alone. It lies thick near the ground, thins higher up and drifts with the wind. Costs almost nothing."
+                             top="1194"
+                             width="100" />
+                            <check_box
+                             control_name="FSWeatherThunder"
+                             follows="left|top"
+                             height="20"
+                             label="Thunder and lightning"
+                             layout="topleft"
+                             left="15"
+                             name="fs_fsweatherthunder"
+                             tool_tip="Lightning flashes and thunder in heavy rain, heavy hail or a heavy sandstorm. Not in snow, sleet or drizzle."
+                             top="1222"
+                             width="475" />
+                            <text
+                             follows="left|top"
+                             height="18"
+                             layout="topleft"
+                             left="35"
+                             name="fs_fsweatherthunderstrikes_label"
+                             tool_tip="How often lightning strikes, from seldom (0) to often (1). Needs Thunder and lightning."
+                             top="1252"
+                             width="285">
+                                Lightning strikes
+                            </text>
+                            <spinner
+                             control_name="FSWeatherThunderStrikes"
+                             decimal_digits="2"
+                             enabled_control="FSWeatherThunder"
+                             follows="left|top"
+                             height="20"
+                             increment="0.05"
+                             layout="topleft"
+                             left="330"
+                             max_val="1"
+                             min_val="0"
+                             name="fs_fsweatherthunderstrikes"
+                             tool_tip="How often lightning strikes, from seldom (0) to often (1). Needs Thunder and lightning."
+                             top="1250"
+                             width="100" />
+                            <check_box
+                             control_name="FSWeatherThunderShake"
+                             enabled_control="FSWeatherThunder"
+                             follows="left|top"
+                             height="20"
+                             label="Close strikes shake the view"
+                             layout="topleft"
+                             left="35"
+                             name="fs_fsweatherthundershake"
+                             tool_tip="A lightning strike close by gives the view a short, gentle shake when its thunder arrives: the closer, the stronger. Far thunder does not. Milder in mouselook; never in snapshots or while RLV limits the camera. Needs Thunder and lightning."
+                             top="1278"
+                             width="455" />
+                            <text
+                             follows="left|top"
+                             height="18"
+                             layout="topleft"
+                             left="35"
+                             name="fs_fsweatherwindmin_label"
+                             tool_tip="EXPERIMENTAL. The weakest the wind gets between gusts, 0 to 1. It blows the rain, snow, dust and fog sideways. Keep it at or below the gust."
+                             top="1308"
+                             width="285">
+                                Wind lull
+                            </text>
+                            <spinner
+                             control_name="FSWeatherWindMin"
+                             decimal_digits="2"
+                             follows="left|top"
+                             height="20"
+                             increment="0.05"
+                             layout="topleft"
+                             left="330"
+                             max_val="1"
+                             min_val="0"
+                             name="fs_fsweatherwindmin"
+                             tool_tip="EXPERIMENTAL. The weakest the wind gets between gusts, 0 to 1. It blows the rain, snow, dust and fog sideways. Keep it at or below the gust."
+                             top="1306"
+                             width="100" />
+                            <text
+                             follows="left|top"
+                             height="18"
+                             layout="topleft"
+                             left="35"
+                             name="fs_fsweatherwindmax_label"
+                             tool_tip="EXPERIMENTAL. The strongest the wind gets in a gust, 0 to 1."
+                             top="1336"
+                             width="285">
+                                Wind gust
+                            </text>
+                            <spinner
+                             control_name="FSWeatherWindMax"
+                             decimal_digits="2"
+                             follows="left|top"
+                             height="20"
+                             increment="0.05"
+                             layout="topleft"
+                             left="330"
+                             max_val="1"
+                             min_val="0"
+                             name="fs_fsweatherwindmax"
+                             tool_tip="EXPERIMENTAL. The strongest the wind gets in a gust, 0 to 1."
+                             top="1334"
+                             width="100" />
+                            <check_box
+                             control_name="FSWeatherWindFollowRegion"
+                             follows="left|top"
+                             height="20"
+                             label="Weather follows the region's wind direction"
+                             layout="topleft"
+                             left="15"
+                             name="fs_fsweatherwindfollowregion"
+                             tool_tip="EXPERIMENTAL. The weather blows the way the wind of the region you are in blows. Off: it blows from the direction set below."
+                             top="1362"
+                             width="475" />
+                            <text
+                             follows="left|top"
+                             height="18"
+                             layout="topleft"
+                             left="35"
+                             name="fs_fsweatherwindfrom_label"
+                             tool_tip="EXPERIMENTAL. Compass direction the wind blows from: 0 is north, 90 east, 180 south, 270 west. Only while the weather does not follow the region's wind."
+                             top="1392"
+                             width="285">
+                                Wind blows from (degrees)
+                            </text>
+                            <spinner
+                             control_name="FSWeatherWindFrom"
+                             decimal_digits="0"
+                             follows="left|top"
+                             height="20"
+                             increment="5"
+                             layout="topleft"
+                             left="330"
+                             max_val="359"
+                             min_val="0"
+                             name="fs_fsweatherwindfrom"
+                             tool_tip="EXPERIMENTAL. Compass direction the wind blows from: 0 is north, 90 east, 180 south, 270 west. Only while the weather does not follow the region's wind."
+                             top="1390"
+                             width="100" />
+                            <check_box
+                             control_name="FSWeatherSound"
+                             follows="left|top"
+                             height="20"
+                             label="Weather sound"
+                             layout="topleft"
+                             left="15"
+                             name="fs_fsweathersound"
+                             tool_tip="Hear the weather: rain, a soft hush while snow falls, footsteps in snow and puddles, and thunder in a storm. Plays on the Ambient volume."
+                             top="1418"
+                             width="475" />
+                            <text
+                             follows="left|top"
+                             height="18"
+                             layout="topleft"
+                             left="35"
+                             name="fs_fsweatherquality_label"
+                             tool_tip="EXPERIMENTAL. How many drops, flakes or dust motes are drawn. Lower is faster on the graphics card."
+                             top="1448"
+                             width="285">
+                                Weather quality
+                            </text>
+                            <combo_box
+                             control_name="FSWeatherQuality"
+                             follows="left|top"
+                             height="20"
+                             layout="topleft"
+                             left="330"
+                             name="fs_fsweatherquality"
+                             tool_tip="EXPERIMENTAL. How many drops, flakes or dust motes are drawn. Lower is faster on the graphics card."
+                             top="1446"
+                             width="160">
+                                <combo_box.item
+                                 label="Low"
+                                 name="fs_fsweatherquality_low"
+                                 value="0" />
+                                <combo_box.item
+                                 label="Medium"
+                                 name="fs_fsweatherquality_medium"
+                                 value="1" />
+                                <combo_box.item
+                                 label="High"
+                                 name="fs_fsweatherquality_high"
+                                 value="2" />
+                            </combo_box>
+                            <text
+                             follows="left|top"
+                             height="18"
+                             layout="topleft"
+                             left="35"
+                             name="fs_fsweatherflakesize_label"
+                             tool_tip="EXPERIMENTAL. How big the snowflakes are, times the default. Snow only."
+                             top="1476"
+                             width="285">
+                                Snowflake size
+                            </text>
+                            <spinner
+                             control_name="FSWeatherFlakeSize"
+                             decimal_digits="1"
+                             follows="left|top"
+                             height="20"
+                             increment="0.1"
+                             layout="topleft"
+                             left="330"
+                             max_val="3"
+                             min_val="0.5"
+                             name="fs_fsweatherflakesize"
+                             tool_tip="EXPERIMENTAL. How big the snowflakes are, times the default. Snow only."
+                             top="1474"
+                             width="100" />
+                            <text
+                             follows="left|top"
+                             height="18"
+                             layout="topleft"
+                             left="35"
+                             name="fs_fsweathersnowdensity_label"
+                             tool_tip="EXPERIMENTAL. How many snowflakes fall, times the default. More costs more on the graphics card. Snow only."
+                             top="1504"
+                             width="285">
+                                Snowflake count
+                            </text>
+                            <spinner
+                             control_name="FSWeatherSnowDensity"
+                             decimal_digits="1"
+                             follows="left|top"
+                             height="20"
+                             increment="0.1"
+                             layout="topleft"
+                             left="330"
+                             max_val="3"
+                             min_val="0.5"
+                             name="fs_fsweathersnowdensity"
+                             tool_tip="EXPERIMENTAL. How many snowflakes fall, times the default. More costs more on the graphics card. Snow only."
+                             top="1502"
+                             width="100" />
+                            <check_box
+                             control_name="FSWeatherKeepReady"
+                             follows="left|top"
+                             height="20"
+                             label="Keep weather ready while off"
+                             layout="topleft"
+                             left="15"
+                             name="fs_fsweatherkeepready"
+                             tool_tip="Keeps the weather shaders loaded while the weather is off, so turning it on, or an RLV script setting it, is instant instead of a short pause while the shaders reload. Costs a little GPU time while the weather is off."
+                             top="1530"
+                             width="475" />
+                            <text
+                             follows="left|top"
+                             font="SansSerifBold"
+                             height="18"
+                             layout="topleft"
+                             left="15"
+                             name="fs_heading_weather_ground"
+                             top="1572"
+                             width="340">
+                                Weather on the ground
+                            </text>
+                            <button
+                             follows="left|top"
+                             height="19"
+                             label="Reset to default"
+                             layout="topleft"
+                             left="370"
+                             name="reset_fs_heading_weather_ground"
+                             tool_tip="Set every option in &quot;Weather on the ground&quot; back to its default value."
+                             top="1571"
+                             width="120">
+                                <button.commit_callback
+                                 function="FSExperimental.ResetSection"
+                                 parameter="FSWeatherWetGround,FSWeatherPuddles,FSWeatherPuddleTrails,FSWeatherPuddleIce,FSWeatherRainRings,FSWeatherSplashes,FSWeatherLyingSnow,FSWeatherSnowTrails,FSWeatherSnowTrailRange,FSWeatherDeepSnow,FSWeatherDeepSnowRange,FSWeatherDeepSnowCarve,FSWeatherGroundReach" />
+                            </button>
+                            <check_box
+                             control_name="FSWeatherWetGround"
+                             follows="left|top"
+                             height="20"
+                             label="Wet ground"
+                             layout="topleft"
+                             left="15"
+                             name="fs_fsweatherwetground"
+                             tool_tip="EXPERIMENTAL. In rain, drizzle and sleet, surfaces out in the open darken and shine, and dry again after."
+                             top="1598"
+                             width="475" />
+                            <check_box
+                             control_name="FSWeatherPuddles"
+                             enabled_control="FSWeatherWetGround"
+                             follows="left|top"
+                             height="20"
+                             label="Puddles"
+                             layout="topleft"
+                             left="35"
+                             name="fs_fsweatherpuddles"
+                             tool_tip="EXPERIMENTAL. Long rain leaves puddles on the ground that dry slowly after. Needs Wet ground."
+                             top="1626"
+                             width="455" />
+                            <check_box
+                             control_name="FSWeatherPuddleTrails"
+                             enabled_control="FSWeatherPuddles"
+                             follows="left|top"
+                             height="20"
+                             label="Puddles ripple where avatars walk"
+                             layout="topleft"
+                             left="35"
+                             name="fs_fsweatherpuddletrails"
+                             tool_tip="EXPERIMENTAL. Puddles ripple and are pushed aside where avatars step and things move through them. Needs Puddles."
+                             top="1654"
+                             width="455" />
+                            <!-- Ice on puddles: ideas from i-doll's weather work (https://github.com/i-doll/phoenix-firestorm, feat/weather) -->
+                            <check_box
+                             control_name="FSWeatherPuddleIce"
+                             enabled_control="FSWeatherPuddles"
+                             follows="left|top"
+                             height="20"
+                             label="Puddles freeze in the cold"
+                             layout="topleft"
+                             left="35"
+                             name="fs_fsweatherpuddleice"
+                             tool_tip="EXPERIMENTAL. While snow, sleet or hail falls or snow lies, puddles slowly freeze over into smooth, shiny ice with faint cracks, from the edges in. Rain thaws them quickly; once the snow has gone they thaw slowly. Needs Puddles."
+                             top="1682"
+                             width="455" />
+                            <check_box
+                             control_name="FSWeatherRainRings"
+                             follows="left|top"
+                             height="20"
+                             label="Rain rings on water"
+                             layout="topleft"
+                             left="15"
+                             name="fs_fsweatherrainrings"
+                             tool_tip="EXPERIMENTAL. Rain, drizzle and sleet make expanding rings on water. Turning it on or off while water ripples are off reloads the shaders once."
+                             top="1710"
+                             width="475" />
+                            <check_box
+                             control_name="FSWeatherSplashes"
+                             follows="left|top"
+                             height="20"
+                             label="Splashes"
+                             layout="topleft"
+                             left="15"
+                             name="fs_fsweathersplashes"
+                             tool_tip="EXPERIMENTAL. Raindrops splash where they hit the ground, and hailstones bounce."
+                             top="1738"
+                             width="475" />
+                            <check_box
+                             control_name="FSWeatherLyingSnow"
+                             follows="left|top"
+                             height="20"
+                             label="Lying snow and sand"
+                             layout="topleft"
+                             left="15"
+                             name="fs_fsweatherlyingsnow"
+                             tool_tip="EXPERIMENTAL. Snow builds up on ground out in the open while it snows and melts after, leaving the ground wet. Sleet and hail leave a thin cover that melts quickly; a sandstorm leaves sand that blows away after."
+                             top="1766"
+                             width="475" />
+                            <check_box
+                             control_name="FSWeatherSnowTrails"
+                             enabled_control="FSWeatherLyingSnow"
+                             follows="left|top"
+                             height="20"
+                             label="Footprints"
+                             layout="topleft"
+                             left="35"
+                             name="fs_fsweathersnowtrails"
+                             tool_tip="Avatars leave footprints and trails in the lying snow or sand. Needs Lying snow and sand."
+                             top="1794"
+                             width="455" />
+                            <text
+                             follows="left|top"
+                             height="18"
+                             layout="topleft"
+                             left="55"
+                             name="fs_fsweathersnowtrailrange_label"
+                             tool_tip="How far from the camera footprints and tracks show. Within 15 m they keep their full detail; further out a second, coarser map carries them, so trails stay visible across a field. Set it to the deep snow range to see trails as far as the deep snow goes. 15 is as before and the lightest. Needs Footprints."
+                             top="1824"
+                             width="265">
+                                Footprint range (m)
+                            </text>
+                            <spinner
+                             control_name="FSWeatherSnowTrailRange"
+                             decimal_digits="0"
+                             enabled_control="FSWeatherSnowTrails"
+                             follows="left|top"
+                             height="20"
+                             increment="1"
+                             layout="topleft"
+                             left="330"
+                             max_val="128"
+                             min_val="15"
+                             name="fs_fsweathersnowtrailrange"
+                             tool_tip="How far from the camera footprints and tracks show. Within 15 m they keep their full detail; further out a second, coarser map carries them, so trails stay visible across a field. Set it to the deep snow range to see trails as far as the deep snow goes. 15 is as before and the lightest. Needs Footprints."
+                             top="1822"
+                             width="100" />
+                            <check_box
+                             control_name="FSWeatherDeepSnow"
+                             enabled_control="FSWeatherLyingSnow"
+                             follows="left|top"
+                             height="20"
+                             label="Deep snow"
+                             layout="topleft"
+                             left="35"
+                             name="fs_fsweatherdeepsnow"
+                             tool_tip="EXPERIMENTAL. Snow has real depth around your avatar, so feet sink into it. Snow only. Needs Lying snow and sand, and HDR rendering. Costs more on the graphics card than the flat cover."
+                             top="1850"
+                             width="455" />
+                            <text
+                             follows="left|top"
+                             height="18"
+                             layout="topleft"
+                             left="35"
+                             name="fs_fsweatherdeepsnowrange_label"
+                             tool_tip="How far from the camera the deep snow reaches. Up to 35 m it spreads its finest detail (shorter is finer close up); past that the detail near you stays and the snow goes on in coarser steps out to this distance, fading into the flat cover before it ends. Past about 40 m it needs Weather reach to be at least as far. Needs Deep snow."
+                             top="1880"
+                             width="285">
+                                Deep snow range (m)
+                            </text>
+                            <spinner
+                             control_name="FSWeatherDeepSnowRange"
+                             decimal_digits="0"
+                             enabled_control="FSWeatherDeepSnow"
+                             follows="left|top"
+                             height="20"
+                             increment="1"
+                             layout="topleft"
+                             left="330"
+                             max_val="200"
+                             min_val="5"
+                             name="fs_fsweatherdeepsnowrange"
+                             tool_tip="How far from the camera the deep snow reaches. Up to 35 m it spreads its finest detail (shorter is finer close up); past that the detail near you stays and the snow goes on in coarser steps out to this distance, fading into the flat cover before it ends. Past about 40 m it needs Weather reach to be at least as far. Needs Deep snow."
+                             top="1878"
+                             width="100" />
+                            <check_box
+                             control_name="FSWeatherDeepSnowCarve"
+                             enabled_control="FSWeatherDeepSnow"
+                             follows="left|top"
+                             height="20"
+                             label="Carve footprints into deep snow"
+                             layout="topleft"
+                             left="55"
+                             name="fs_fsweatherdeepsnowcarve"
+                             tool_tip="EXPERIMENTAL. Footprints and tracks within about 10 m of the camera are cut into the deep snow sharply, pixel by pixel, with clean walls and floors, instead of only as fine as the deep snow's grid. Works at high weather quality only. Needs Deep snow and Footprints. Costs a little more on the graphics card near prints."
+                             top="1906"
+                             width="435" />
+                            <text
+                             follows="left|top"
+                             height="18"
+                             layout="topleft"
+                             left="35"
+                             name="fs_fsweathergroundreach_label"
+                             tool_tip="EXPERIMENTAL. How far from the camera the wet ground, puddles, their rings, the lying snow and the deep snow reach, with roofs still keeping them off. Past the first 40 m a second, coarser roof map is drawn every 25 m you move, about the cost of one sun shadow pass each time. 0 or 40 and below: they stop about 40 m out, as before."
+                             top="1936"
+                             width="285">
+                                Weather reach on the ground (m)
+                            </text>
+                            <spinner
+                             control_name="FSWeatherGroundReach"
+                             decimal_digits="0"
+                             follows="left|top"
+                             height="20"
+                             increment="10"
+                             layout="topleft"
+                             left="330"
+                             max_val="250"
+                             min_val="0"
+                             name="fs_fsweathergroundreach"
+                             tool_tip="EXPERIMENTAL. How far from the camera the wet ground, puddles, their rings, the lying snow and the deep snow reach, with roofs still keeping them off. Past the first 40 m a second, coarser roof map is drawn every 25 m you move, about the cost of one sun shadow pass each time. 0 or 40 and below: they stop about 40 m out, as before."
+                             top="1934"
+                             width="100" />
+                            <text
+                             follows="left|top"
+                             font="SansSerifBold"
+                             height="18"
+                             layout="topleft"
+                             left="15"
+                             name="fs_heading_weather_effects"
+                             top="1976"
+                             width="340">
+                                Weather effects
+                            </text>
+                            <button
+                             follows="left|top"
+                             height="19"
+                             label="Reset to default"
+                             layout="topleft"
+                             left="370"
+                             name="reset_fs_heading_weather_effects"
+                             tool_tip="Set every option in &quot;Weather effects&quot; back to its default value."
+                             top="1975"
+                             width="120">
+                                <button.commit_callback
+                                 function="FSExperimental.ResetSection"
+                                 parameter="FSWeatherOnAvatars,FSWeatherBreath,FSWeatherRainbow,FSWeatherMistAfterRain,FSWeatherStormWind,FSWeatherLensDrops,FSWeatherTint,FSWeatherTintStrength,FSWeatherFallSpeed,FSWeatherFlutter,FSWeatherNorthernLights,FSWeatherNorthernLightsStrength,FSWeatherDebris,FSWeatherDebrisAmount" />
+                            </button>
+                            <check_box
+                             control_name="FSWeatherOnAvatars"
+                             follows="left|top"
+                             height="20"
+                             label="Weather on avatars"
+                             layout="topleft"
+                             left="15"
+                             name="fs_fsweatheronavatars"
+                             tool_tip="Avatars out in the weather gather snow, or dust in a sandstorm, and get wet in rain, drizzle, sleet and hail. It melts, blows off and dries under cover."
+                             top="2002"
+                             width="475" />
+                            <check_box
+                             control_name="FSWeatherBreath"
+                             follows="left|top"
+                             height="20"
+                             label="Breath in the cold"
+                             layout="topleft"
+                             left="15"
+                             name="fs_fsweatherbreath"
+                             tool_tip="EXPERIMENTAL. In snow, sleet and hail, avatars near you breathe out small puffs of vapour that drift with the wind and fade."
+                             top="2030"
+                             width="475" />
+                            <check_box
+                             control_name="FSWeatherRainbow"
+                             follows="left|top"
+                             height="20"
+                             label="Rainbow"
+                             layout="topleft"
+                             left="15"
+                             name="fs_fsweatherrainbow"
+                             tool_tip="EXPERIMENTAL. A faint rainbow opposite the sun while it is low, in light rain or drizzle or for a minute after rain stops, when you are not under a roof."
+                             top="2058"
+                             width="475" />
+                            <check_box
+                             control_name="FSWeatherMistAfterRain"
+                             follows="left|top"
+                             height="20"
+                             label="Mist after rain"
+                             layout="topleft"
+                             left="15"
+                             name="fs_fsweathermistafterrain"
+                             tool_tip="EXPERIMENTAL. After rain stops, a light mist rises from the wet ground and fades as it dries."
+                             top="2086"
+                             width="475" />
+                            <check_box
+                             control_name="FSWeatherStormWind"
+                             follows="left|top"
+                             height="20"
+                             label="Storm wind moves flexible prims"
+                             layout="topleft"
+                             left="15"
+                             name="fs_fsweatherstormwind"
+                             tool_tip="EXPERIMENTAL. Flexible prims such as hair, flags, cloth and many plants are blown by the weather's wind too, so they whip about in a storm and sway in a breeze."
+                             top="2114"
+                             width="475" />
+                            <check_box
+                             control_name="FSWeatherLensDrops"
+                             follows="left|top"
+                             height="20"
+                             label="Lens effects"
+                             layout="topleft"
+                             left="15"
+                             name="fs_fsweatherlensdrops"
+                             tool_tip="EXPERIMENTAL. The camera lens reacts to the weather when the camera is out in it. Rain leaves uneven drops that slide down with short wet trails, a wet sheen and a few streaks; snow frosts the edges of the screen; a sandstorm leaves a dusty film and specks. It all clears under cover or after the weather stops. One full screen pass while anything is on the lens. Not in snapshots."
+                             top="2142"
+                             width="475" />
+                            <text
+                             follows="left|top"
+                             height="18"
+                             layout="topleft"
+                             left="35"
+                             name="fs_fsweathertint_label"
+                             tool_tip="EXPERIMENTAL. A colour laid over whatever falls, like an environment's tint: drops, flakes and splashes take it, the lying snow or sand a gentler version and puddles a faint film. White, or a strength of 0, changes nothing. Costs nothing."
+                             top="2172"
+                             width="285">
+                                Tint of what falls
+                            </text>
+                            <color_swatch
+                             border.border_thickness="0"
+                             can_apply_immediately="true"
+                             control_name="FSWeatherTint"
+                             follows="left|top"
+                             height="20"
+                             label_height="0"
+                             layout="topleft"
+                             left="330"
+                             name="fs_fsweathertint"
+                             tool_tip="EXPERIMENTAL. A colour laid over whatever falls, like an environment's tint: drops, flakes and splashes take it, the lying snow or sand a gentler version and puddles a faint film. White, or a strength of 0, changes nothing. Costs nothing."
+                             top="2170"
+                             width="44" />
+                            <text
+                             follows="left|top"
+                             height="18"
+                             layout="topleft"
+                             left="35"
+                             name="fs_fsweathertintstrength_label"
+                             tool_tip="EXPERIMENTAL. How strongly the tint colours what falls, the lying cover and the puddles. 0 changes nothing."
+                             top="2200"
+                             width="285">
+                                Tint strength
+                            </text>
+                            <spinner
+                             control_name="FSWeatherTintStrength"
+                             decimal_digits="2"
+                             follows="left|top"
+                             height="20"
+                             increment="0.05"
+                             layout="topleft"
+                             left="330"
+                             max_val="1"
+                             min_val="0"
+                             name="fs_fsweathertintstrength"
+                             tool_tip="EXPERIMENTAL. How strongly the tint colours what falls, the lying cover and the puddles. 0 changes nothing."
+                             top="2198"
+                             width="100" />
+                            <text
+                             follows="left|top"
+                             height="18"
+                             layout="topleft"
+                             left="35"
+                             name="fs_fsweatherfallspeed_label"
+                             tool_tip="EXPERIMENTAL. How fast rain, snow and the other kinds fall, times their natural speed: slow drifting flakes below 1, a driving downpour above. 1 is as before."
+                             top="2228"
+                             width="285">
+                                Fall speed
+                            </text>
+                            <spinner
+                             control_name="FSWeatherFallSpeed"
+                             decimal_digits="2"
+                             follows="left|top"
+                             height="20"
+                             increment="0.05"
+                             layout="topleft"
+                             left="330"
+                             max_val="4"
+                             min_val="0.25"
+                             name="fs_fsweatherfallspeed"
+                             tool_tip="EXPERIMENTAL. How fast rain, snow and the other kinds fall, times their natural speed: slow drifting flakes below 1, a driving downpour above. 1 is as before."
+                             top="2226"
+                             width="100" />
+                            <text
+                             follows="left|top"
+                             height="18"
+                             layout="topleft"
+                             left="35"
+                             name="fs_fsweatherflutter_label"
+                             tool_tip="EXPERIMENTAL. A side to side flutter added to every drop or flake as it falls, like ash or falling leaves. 0 is as before."
+                             top="2256"
+                             width="285">
+                                Flutter
+                            </text>
+                            <spinner
+                             control_name="FSWeatherFlutter"
+                             decimal_digits="2"
+                             follows="left|top"
+                             height="20"
+                             increment="0.05"
+                             layout="topleft"
+                             left="330"
+                             max_val="1"
+                             min_val="0"
+                             name="fs_fsweatherflutter"
+                             tool_tip="EXPERIMENTAL. A side to side flutter added to every drop or flake as it falls, like ash or falling leaves. 0 is as before."
+                             top="2254"
+                             width="100" />
+                            <text
+                             follows="left|top"
+                             height="18"
+                             layout="topleft"
+                             left="35"
+                             name="fs_fsweathernorthernlights_label"
+                             tool_tip="EXPERIMENTAL. Soft curtains of green and violet light drifting slowly over the northern sky at night, behind the clouds. When the sky is clear: they fade out under cloud, with anything falling and in fog. Every night: whatever the weather. A little extra work for the sky at night only."
+                             top="2284"
+                             width="285">
+                                Northern lights
+                            </text>
+                            <combo_box
+                             control_name="FSWeatherNorthernLights"
+                             follows="left|top"
+                             height="20"
+                             layout="topleft"
+                             left="330"
+                             name="fs_fsweathernorthernlights"
+                             tool_tip="EXPERIMENTAL. Soft curtains of green and violet light drifting slowly over the northern sky at night, behind the clouds. When the sky is clear: they fade out under cloud, with anything falling and in fog. Every night: whatever the weather. A little extra work for the sky at night only."
+                             top="2282"
+                             width="160">
+                                <combo_box.item
+                                 label="Off"
+                                 name="fs_fsweathernorthernlights_off"
+                                 value="0" />
+                                <combo_box.item
+                                 label="When the sky is clear"
+                                 name="fs_fsweathernorthernlights_clear"
+                                 value="1" />
+                                <combo_box.item
+                                 label="Every night"
+                                 name="fs_fsweathernorthernlights_always"
+                                 value="2" />
+                            </combo_box>
+                            <text
+                             follows="left|top"
+                             height="18"
+                             layout="topleft"
+                             left="35"
+                             name="fs_fsweathernorthernlightsstrength_label"
+                             tool_tip="EXPERIMENTAL. How bright the northern lights are, 1 is the default. Needs Northern lights."
+                             top="2312"
+                             width="285">
+                                Northern lights brightness
+                            </text>
+                            <spinner
+                             control_name="FSWeatherNorthernLightsStrength"
+                             decimal_digits="2"
+                             follows="left|top"
+                             height="20"
+                             increment="0.05"
+                             layout="topleft"
+                             left="330"
+                             max_val="2"
+                             min_val="0"
+                             name="fs_fsweathernorthernlightsstrength"
+                             tool_tip="EXPERIMENTAL. How bright the northern lights are, 1 is the default. Needs Northern lights."
+                             top="2310"
+                             width="100" />
+                            <check_box
+                             control_name="FSWeatherDebris"
+                             follows="left|top"
+                             height="20"
+                             label="Leaves and tumbleweeds"
+                             layout="topleft"
+                             left="15"
+                             name="fs_fsweatherdebris"
+                             tool_tip="EXPERIMENTAL. Autumn leaves fall and blow around you, tumbling as they go, land on the ground or on roofs (never under them), lie a few seconds and fade. In a strong wind, a dust storm especially, a few tumbleweeds roll and bounce along the ground. Costs little."
+                             top="2338"
+                             width="475" />
+                            <text
+                             follows="left|top"
+                             height="18"
+                             layout="topleft"
+                             left="35"
+                             name="fs_fsweatherdebrisamount_label"
+                             tool_tip="EXPERIMENTAL. How many leaves fall, from none (0) to 512 (1); fewer in a calm. 0 also hides the tumbleweeds. Needs Leaves and tumbleweeds."
+                             top="2368"
+                             width="285">
+                                Leaves amount
+                            </text>
+                            <spinner
+                             control_name="FSWeatherDebrisAmount"
+                             decimal_digits="2"
+                             enabled_control="FSWeatherDebris"
+                             follows="left|top"
+                             height="20"
+                             increment="0.05"
+                             layout="topleft"
+                             left="330"
+                             max_val="1"
+                             min_val="0"
+                             name="fs_fsweatherdebrisamount"
+                             tool_tip="EXPERIMENTAL. How many leaves fall, from none (0) to 512 (1); fewer in a calm. 0 also hides the tumbleweeds. Needs Leaves and tumbleweeds."
+                             top="2366"
+                             width="100" />
                         </panel>
                     </scroll_container>
                 </panel>

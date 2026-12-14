@@ -128,6 +128,8 @@
 #include "fsdata.h"
 #include "fsdiscordconnect.h" // <FS:LO> tapping a place that happens on landing in world to start up discord
 #include "fslslbridge.h" // <FS:PP> Movelock position refresh
+#include "fsweathersound.h" // <FS:Trish/> Weather: footsteps
+#include "fsweather.h" // <FS:Trish/> Weather: footsteps follow the feet more closely while it shows
 #include "lfsimfeaturehandler.h"    // <FS:CR> Opensim
 #include "lggcontactsets.h"
 #include "llcontrol.h"
@@ -5398,18 +5400,31 @@ void LLVOAvatar::updateFootstepSounds()
         bool playSound = false;
         LLVector3 foot_pos_agent;
 
+        // <FS:Trish> Weather: while it shows, a landing relative to each foot's own lowest recent elevation, so heels,
+        // a hover height or an AO that keeps the ankles off the ground still step in snow and puddles
+        // (fsweather::FootfallDetector); otherwise the stock edge test. A flag set once a frame: no singleton per avatar.
         bool onGroundLeft = (leftElev <= 0.05f);
         bool onGroundRight = (rightElev <= 0.05f);
+        bool landedLeft = onGroundLeft && !mWasOnGroundLeft;
+        bool landedRight = onGroundRight && !mWasOnGroundRight;
+        if (FSWeather::activeThisFrame())
+        {
+            const F64 now = LLFrameTimer::getElapsedSeconds();
+            landedLeft = mFootfallLeft.update(leftElev, now);
+            landedRight = mFootfallRight.update(rightElev, now);
+        }
 
         // did left foot hit the ground?
-        if ( onGroundLeft && !mWasOnGroundLeft )
+        //if ( onGroundLeft && !mWasOnGroundLeft )
+        if (landedLeft)
         {
             foot_pos_agent = ankle_left_pos_agent;
             playSound = true;
         }
 
         // did right foot hit the ground?
-        if ( onGroundRight && !mWasOnGroundRight )
+        //if ( onGroundRight && !mWasOnGroundRight )
+        if (landedRight)
     {
             foot_pos_agent = ankle_right_pos_agent;
             playSound = true;
@@ -5417,6 +5432,7 @@ void LLVOAvatar::updateFootstepSounds()
 
         mWasOnGroundLeft = onGroundLeft;
         mWasOnGroundRight = onGroundRight;
+        // </FS:Trish>
 
         // <FS:PP> FIRE-3169: Option to change the default footsteps sound
         // if ( playSound )
@@ -5436,7 +5452,13 @@ void LLVOAvatar::updateFootstepSounds()
                 && RlvActions::canPlayAvatarSound(getID()))
                 // </FS:Trish>
             {
-                gAudiop->triggerSound(step_sound_id, getID(), STEP_VOLUME, LLAudioEngine::AUDIO_TYPE_AMBIENT, foot_pos_global);
+                // <FS:Trish> Weather: a snow, puddle or wet step instead, when the weather has one here
+                //gAudiop->triggerSound(step_sound_id, getID(), STEP_VOLUME, LLAudioEngine::AUDIO_TYPE_AMBIENT, foot_pos_global);
+                if (!FSWeatherSound::instance().step(this, foot_pos_agent))
+                {
+                    gAudiop->triggerSound(step_sound_id, getID(), STEP_VOLUME, LLAudioEngine::AUDIO_TYPE_AMBIENT, foot_pos_global);
+                }
+                // </FS:Trish>
             }
         }
     }
@@ -6131,6 +6153,12 @@ bool LLVOAvatar::updateCharacter(LLAgent &agent)
         // System avatar mesh vertices need to be reskinned.
         mNeedsSkin = true;
     }
+    // <FS:Trish> Weather: a full pose this frame (self gets one out of view too)
+    if (visible || isSelf())
+    {
+        mFSPosedFrame = LLFrameTimer::getFrameCount();
+    }
+    // </FS:Trish>
 
     return visible;
 }
@@ -6552,7 +6580,21 @@ U32 LLVOAvatar::renderSkinned()
                     LLViewerJoint* head_mesh = getViewerJoint(MESH_ID_HEAD);
                     if (head_mesh)
                     {
+                        // <FS:Trish> Weather: no snow on the face (the head mesh; the eyelashes are their own mesh
+                        // and keep theirs). The shadow programs have no weather.
+                        const bool weather_face = !LLPipeline::sShadowRender;
+                        if (weather_face)
+                        {
+                            LLRenderPass::fsApplyAvatarWeather(this, true);
+                        }
+                        // </FS:Trish>
                         num_indices += head_mesh->render(mAdjustedPixelArea, first_pass, mIsDummy);
+                        // <FS:Trish> Weather: the rest of the body takes snow again
+                        if (weather_face)
+                        {
+                            LLRenderPass::fsApplyAvatarWeather(this, false);
+                        }
+                        // </FS:Trish>
                     }
                     first_pass = false;
                 }

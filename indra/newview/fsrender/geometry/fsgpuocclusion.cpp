@@ -1584,8 +1584,9 @@ bool FSGPUOcclusion::refreshPalettes(S32 pass, const std::vector<LLDrawInfo*>& p
     }
     for (size_t c = 0; c < params.size(); ++c)
     {
-        // the top bit is no part of the offset: skin SSS's exclusion (FS_GDD_SKIN_EXCLUDE_BIT), kept
-        records[c * stride + field] = (records[c * stride + field] & FS_GDD_SKIN_EXCLUDE_BIT) | offsets[c];
+        // the top bits are no part of the offset: skin SSS's exclusion (FS_GDD_SKIN_EXCLUDE_BIT) and the weather slot
+        // (bits 24-29), kept
+        records[c * stride + field] = (records[c * stride + field] & FS_GDD_SKIN_KEPT_BITS) | offsets[c];
     }
     sPasses[pass].mRecords.mBuffer->upload(0, records.size() * sizeof(U32), records.data());
     return true;

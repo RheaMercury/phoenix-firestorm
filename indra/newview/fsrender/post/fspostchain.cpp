@@ -93,6 +93,11 @@ void FSPostChain::run()
     }
     else
     {
+        // Weather: without HDR (and so without TAA), before the gamma correction
+        if (!mAvatarsOnly)
+        {
+            FSPrecipitation::render();
+        }
         mPipe.gammaCorrect(&mPipe.mRT->screen, &mPipe.mPostPingMap);
     }
 
@@ -101,6 +106,11 @@ void FSPostChain::run()
     glowAndDepthOfField();
     antiAlias();
     FSFrameHooks::run(FSFramePoint::PostAfterAntiAlias, mPipe, FSFrameData::get().mActive && !mAvatarsOnly, &mSource, &mTarget);
+    // Weather under FSR: the drops, sharp at window size and outside its history (prepareHDRScene drew the rest)
+    if (mHDR && !mAvatarsOnly && mSource && FSFSR::frameActive() && gFSPrecipitationDisplayProgram.isComplete())
+    {
+        FSPrecipitation::render_display(*mSource);
+    }
     finishingEffects();
     FSFrameHooks::run(FSFramePoint::PostAfterFinishing, mPipe, FSFrameData::get().mActive && !mAvatarsOnly, &mSource, &mTarget);
     visualize();
@@ -149,6 +159,23 @@ void FSPostChain::prepareHDRScene()
     // FSRenderTAA: on the HDR scene, before anything reads it (the SSR copy, bloom,
     // exposure, tone mapping); the rays and dust motes added below need no anti-aliasing
     mTAADone = FSTAA::resolve(pipe.mRT->screen, pipe.mRT->deferredScreen, &pipe.mFSTagDepth, &pipe.mExposureMap, pipe.mScreenTriangleVB);
+    // Weather under FSR: the bolts before the reactive mask, so FSR takes them from this frame instead of blending
+    // them into its history, and with the jitter FSR takes back out of every pixel. The drops follow after FSR
+    // (run(), below the upscale): thin streaks still faded in its history. Without FSR both stay after the SSR copy,
+    // below. The haze is in the scene already, drawn before the alpha (FSPrecipitation::renderHaze).
+    const bool fs_weather_before_fsr = FSFSR::frameActive();
+    if (fs_weather_before_fsr)
+    {
+        FSTAA::JitterScope fs_weather_jitter(true);
+        if (gFSPrecipitationDisplayProgram.isComplete())
+        {
+            FSPrecipitation::render_scene();
+        }
+        else
+        {
+            FSPrecipitation::render();
+        }
+    }
     {
         // render-architecture: the HDR scene with its alpha (FSR's reactive mask); the screen target stays the source
         LLRenderTarget* hdr_source = &pipe.mRT->screen;
@@ -203,6 +230,12 @@ void FSPostChain::prepareHDRScene()
         sFSPendingRayMap = nullptr;
     }
     pipe.renderDustMotes(); // Dust motes, lit by the two passes above
+    // Weather: rain and snow, after the TAA resolve (thin fast streaks would smear or
+    // flicker in its history) and the SSR copy, before bloom, exposure and tone mapping
+    if (!fs_weather_before_fsr)
+    {
+        FSPrecipitation::render();
+    }
     pipe.renderBloom();
 
     // With a fixed exposure range the exposure shader's target doesn't depend on luminance
@@ -432,6 +465,7 @@ void FSPostChain::visualize()
     }
 
     gFSPointLightShadows.drawDebugAtlas(mSource, pipe.mScreenTriangleVB); // FSRenderLocalLightShadowDebug 2 and up
+    FSShelterMap::instance().drawDebug(mSource, pipe.mScreenTriangleVB); // Weather: FSWeatherShelterDebug
 }
 
 void FSPostChain::present()
