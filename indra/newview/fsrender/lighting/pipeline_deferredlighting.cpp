@@ -595,7 +595,10 @@ void LLPipeline::fsLightSoften(FSLightingFrame& f)
         for (U32 fs_pass = 0; fs_pass < fs_soften_passes; ++fs_pass)
         {
         //LLGLSLShader* fs_tile_shader = fs_tiled ? FSTiledSoften::program(fs_pass) : nullptr;
-        LLGLSLShader* fs_tile_shader = fs_tiled ? FSTiledSoften::program(fs_pass, fs_cl_lit) : nullptr; // FSPerfTiledClusteredLights
+        // FSPerfTiledClusteredLights: not in the sky tiles, which hold only sky pixels, far past any light's reach. The
+        // merged program kept every G-buffer read there for the lights' code; the plain sky program drops them.
+        const bool fs_cl_merge = fs_cl_lit && fs_pass != FSTiledSoften::CLASS_SKY;
+        LLGLSLShader* fs_tile_shader = fs_tiled ? FSTiledSoften::program(fs_pass, fs_cl_merge) : nullptr;
         LLGLSLShader &soften_shader = fs_tile_shader ? *fs_tile_shader : gDeferredSoftenProgram;
         // </FS:Trish>
         bindDeferredShader(soften_shader);
@@ -619,7 +622,7 @@ void LLPipeline::fsLightSoften(FSLightingFrame& f)
         fs_bind_wet_shore(soften_shader); // <FS:Trish/>
         // <FS:Trish> Weather: the roof map past the clustered light buffers' two units when they are merged, and past
         // FSRenderLightCaustics' unit when the program has it
-        fs_bind_rain_ground(soften_shader, fs_weather_first_unit(soften_shader, fs_cl_lit && fs_tile_shader), fs_snow_units, fs_trail_units);
+        fs_bind_rain_ground(soften_shader, fs_weather_first_unit(soften_shader, fs_cl_merge && fs_tile_shader), fs_snow_units, fs_trail_units);
         // </FS:Trish>
         fs_bind_flash(soften_shader, true); // <FS:Trish/> Weather: thunder
         fs_bind_foliage(soften_shader); // <FS:Trish/>
@@ -627,7 +630,7 @@ void LLPipeline::fsLightSoften(FSLightingFrame& f)
         FSLightCaustics::bindSoften(soften_shader); // <FS:Trish/> FSRenderLightCaustics
         // <FS:Trish> FSPerfTiledClusteredLights: the point lights' data and cluster lists, on the two units past the
         // program's own samplers (the build checked they are free)
-        if (fs_cl_lit && fs_tile_shader)
+        if (fs_cl_merge && fs_tile_shader)
         {
             gFSClusteredLights.bindMerged(soften_shader);
         }
@@ -654,7 +657,7 @@ void LLPipeline::fsLightSoften(FSLightingFrame& f)
 
         // <FS:Trish> FSPerfTiledSoftenLight
         //unbindDeferredShader(gDeferredSoftenProgram);
-        if (fs_cl_lit && fs_tile_shader)
+        if (fs_cl_merge && fs_tile_shader)
         {
             gFSClusteredLights.unbindMerged(); // FSPerfTiledClusteredLights
         }

@@ -1148,7 +1148,11 @@ void sampleProbesAmbientAndGloss(vec3 pos, vec3 norm, vec3 refDir, float lod, ve
             float rr = refIndex[i].w < 1 ? 4096.0*4096.0 : r * r; // see tapRefMap on automatic probes
 
             vr = sphereIntersect(pos, refDir, c, rr);
-            vi = sphereIntersect(pos, norm, c, rr);
+            // <FS:Trish> An automatic probe's 4096 m sphere puts the irradiance direction within a degree of the
+            // normal: the normal itself, without the intersection (the irradiance is low frequency SH)
+            //vi = sphereIntersect(pos, norm, c, rr);
+            vi = refIndex[i].w < 1 ? c + norm : sphereIntersect(pos, norm, c, rr);
+            // </FS:Trish>
             // <FS:Trish> As tapRefMap
             if (fs_want_legacy)
             {
