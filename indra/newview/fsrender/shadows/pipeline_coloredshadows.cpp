@@ -192,6 +192,7 @@ bool LLPipeline::drawColoredShadowCasters(LLRenderTarget& target)
                 {
                     continue;
                 }
+                if (rigged && fsShadowSkipsAvatar(params->mAvatar)) continue; // <FS:Trish/> FSRenderAvatarShadowCascades: no tint where the avatar casts no depth
 
                 // Only plain source-over blending filters light: additive and other custom blends
                 // (glow, light beams) don't, and a legacy material in this pass for another reason

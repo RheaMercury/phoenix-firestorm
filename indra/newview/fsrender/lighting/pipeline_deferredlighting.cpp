@@ -72,7 +72,8 @@ namespace
         }
         const F64 f = (F64)llmax(st.mFrames, (U64)1);
         LL_INFOS("FSLights") << llformat("Local lights per frame over %llu frames: box point %.1f, box spot %.1f; "
-                                         "camera inside: point %.1f in %.1f full screen passes, spot %.1f (a full screen pass each); "
+                                         "camera inside: point %.1f in %.1f full screen passes, spot %.1f (with FSPerfBatchedSpotLights batched with the others and only shadowed ones a full screen pass each, "
+                                         "else a full screen pass each); "
                                          "of the spots, batched %.1f in %.1f groups, %.1f instanced draws",
                                          (unsigned long long)st.mFrames, st.mBoxPoint / f, st.mBoxSpot / f,
                                          st.mInsidePoint / f, st.mInsidePasses / f, st.mInsideSpot / f,

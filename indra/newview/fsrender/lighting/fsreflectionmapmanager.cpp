@@ -709,12 +709,24 @@ namespace
     }
 }
 
+namespace
+{
+    // fs_probe_light_signature's rounding
+    constexpr F32 LIGHT_SIG_POS_STEP_M = 0.1f;
+    constexpr F32 LIGHT_SIG_WORN_POS_STEP_M = 0.5f;
+    constexpr F32 LIGHT_SIG_ROT_STEP = 0.01f; // of a quaternion component: about a degree
+}
+
 // The local lights a probe's capture can see, as a hash: each light whose radius reaches into twice the probe's
 // radius (at least 8 m past it, as scene_changed_near), by drawable, position, colour, intensity, radius, falloff
 // and projector. A light switched, recoloured, moved or turned into a projector near the probe changes it; lights
 // elsewhere in the scene don't. Unchanged-probe skipping and irradiance reuse used to give up whenever any local
 // light existed anywhere, which in practice meant always: every probe in range was captured again on the refresh
 // schedule while nothing changed.
+// The values are rounded before they are hashed (position to 10 cm, 50 cm for a light worn by an avatar, colour,
+// intensity, radius and falloff to about 2 %, a projector's rotation to about a degree): a light that only drifts by
+// a hair, as worn lights do every frame while the avatar idles, no longer captures every probe near it again, and
+// a probe's blurred reflection can't show a change that small.
 U64 fs_probe_light_signature(const LLReflectionMap* probe)
 {
     U64 h = 0xcbf29ce484222325ULL;
@@ -747,10 +759,16 @@ U64 fs_probe_light_signature(const LLReflectionMap* probe)
         }
         const LLDrawable* id = drawable;
         mix(&id, sizeof(id));
-        mix(pos.mV, sizeof(pos.mV));
+        // a value in whole steps of step (a step of 0 for a value that isn't finite)
+        auto steps = [](F32 v, F32 step) -> S32 { return std::isfinite(v) ? (S32)std::floor(v / step + 0.5f) : 0; };
+        // a value in steps of about 2 % of itself (64 steps an octave), for colours, intensity and sizes
+        auto rel = [](F32 v) -> S32 { return v > 1.e-4f && std::isfinite(v) ? (S32)std::floor(std::log2(v) * 64.f + 0.5f) : -100000; };
+        const F32 pos_step = light->isAttachment() ? LIGHT_SIG_WORN_POS_STEP_M : LIGHT_SIG_POS_STEP_M;
+        const S32 at[3] = { steps(pos.mV[VX], pos_step), steps(pos.mV[VY], pos_step), steps(pos.mV[VZ], pos_step) };
+        mix(at, sizeof(at));
         const LLColor3 color = light->getLightLinearColor();
-        mix(color.mV, sizeof(color.mV));
-        const F32 values[] = { light->getLightIntensity(), radius, light->getLightFalloff() };
+        const S32 values[] = { rel(color.mV[VRED]), rel(color.mV[VGREEN]), rel(color.mV[VBLUE]), rel(light->getLightIntensity()),
+                               rel(radius), rel(light->getLightFalloff()) };
         mix(values, sizeof(values));
         const bool spot = light->isLightSpotlight();
         mix(&spot, sizeof(spot));
@@ -758,9 +776,12 @@ U64 fs_probe_light_signature(const LLReflectionMap* probe)
         {
             mix(light->getLightTextureID().mData, UUID_BYTES);
             const LLVector3& params = light->getSpotLightParams();
-            mix(params.mV, sizeof(params.mV));
+            const S32 spot_values[3] = { rel(params.mV[0]), rel(params.mV[1]), rel(params.mV[2]) };
+            mix(spot_values, sizeof(spot_values));
             const LLQuaternion rot = drawable->getWorldRotation();
-            mix(rot.mQ, sizeof(rot.mQ));
+            const S32 turn[4] = { steps(rot.mQ[0], LIGHT_SIG_ROT_STEP), steps(rot.mQ[1], LIGHT_SIG_ROT_STEP),
+                                  steps(rot.mQ[2], LIGHT_SIG_ROT_STEP), steps(rot.mQ[3], LIGHT_SIG_ROT_STEP) };
+            mix(turn, sizeof(turn));
         }
     }
     return h;
