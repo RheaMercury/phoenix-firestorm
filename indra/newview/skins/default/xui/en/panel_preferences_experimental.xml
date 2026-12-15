@@ -7067,7 +7067,7 @@
                      bottom="-1">
                         <panel
                          follows="left|top"
-                         height="2424"
+                         height="2452"
                          layout="topleft"
                          left="0"
                          name="experimental_effects_sky_settings"
@@ -8252,7 +8252,7 @@
                              width="120">
                                 <button.commit_callback
                                  function="FSExperimental.ResetSection"
-                                 parameter="FSWeatherWetGround,FSWeatherPuddles,FSWeatherPuddleTrails,FSWeatherPuddleIce,FSWeatherRainRings,FSWeatherSplashes,FSWeatherLyingSnow,FSWeatherSnowTrails,FSWeatherSnowTrailRange,FSWeatherSnowLightMelt,FSWeatherDeepSnow,FSWeatherDeepSnowRange,FSWeatherDeepSnowCarve,FSWeatherGroundReach" />
+                                 parameter="FSWeatherWetGround,FSWeatherPuddles,FSWeatherPuddleTrails,FSWeatherPuddleIce,FSWeatherRainRings,FSWeatherSplashes,FSWeatherLyingSnow,FSWeatherSnowTrails,FSWeatherSnowTrailRange,FSWeatherSnowLightMelt,FSWeatherDeepSnow,FSWeatherDeepSnowRange,FSWeatherDeepSnowCarve,FSPerfDeepSnowNodeRate,FSWeatherGroundReach" />
                             </button>
                             <check_box
                              control_name="FSWeatherWetGround"
@@ -8440,9 +8440,35 @@
                              height="18"
                              layout="topleft"
                              left="35"
+                             name="fs_fsperfdeepsnownoderate_label"
+                             tool_tip="How many times a second the deep snow's shape is worked out again while you stand still (0: every frame). Moving, footprints and roofs still update it at once; only snow building up or melting can show a tenth of a second late at 10. Lower costs less on the graphics card. Needs Deep snow."
+                             top="1962"
+                             width="285">
+                                Deep snow updates per second
+                            </text>
+                            <spinner
+                             control_name="FSPerfDeepSnowNodeRate"
+                             decimal_digits="0"
+                             enabled_control="FSWeatherDeepSnow"
+                             follows="left|top"
+                             height="20"
+                             increment="1"
+                             layout="topleft"
+                             left="330"
+                             max_val="60"
+                             min_val="0"
+                             name="fs_fsperfdeepsnownoderate"
+                             tool_tip="How many times a second the deep snow's shape is worked out again while you stand still (0: every frame). Moving, footprints and roofs still update it at once; only snow building up or melting can show a tenth of a second late at 10. Lower costs less on the graphics card. Needs Deep snow."
+                             top="1960"
+                             width="100" />
+                            <text
+                             follows="left|top"
+                             height="18"
+                             layout="topleft"
+                             left="35"
                              name="fs_fsweathergroundreach_label"
                              tool_tip="EXPERIMENTAL. How far from the camera the wet ground, puddles, their rings, the lying snow and the deep snow reach, with roofs still keeping them off. Past the first 40 m a second, coarser roof map is drawn every 25 m you move, about the cost of one sun shadow pass each time. 0 or 40 and below: they stop about 40 m out, as before."
-                             top="1964"
+                             top="1992"
                              width="285">
                                 Weather reach on the ground (m)
                             </text>
@@ -8458,7 +8484,7 @@
                              min_val="0"
                              name="fs_fsweathergroundreach"
                              tool_tip="EXPERIMENTAL. How far from the camera the wet ground, puddles, their rings, the lying snow and the deep snow reach, with roofs still keeping them off. Past the first 40 m a second, coarser roof map is drawn every 25 m you move, about the cost of one sun shadow pass each time. 0 or 40 and below: they stop about 40 m out, as before."
-                             top="1962"
+                             top="1990"
                              width="100" />
                             <text
                              follows="left|top"
@@ -8467,7 +8493,7 @@
                              layout="topleft"
                              left="15"
                              name="fs_heading_weather_effects"
-                             top="2004"
+                             top="2032"
                              width="340">
                                 Weather effects
                             </text>
@@ -8479,7 +8505,7 @@
                              left="370"
                              name="reset_fs_heading_weather_effects"
                              tool_tip="Set every option in &quot;Weather effects&quot; back to its default value."
-                             top="2003"
+                             top="2031"
                              width="120">
                                 <button.commit_callback
                                  function="FSExperimental.ResetSection"
@@ -8494,7 +8520,7 @@
                              left="15"
                              name="fs_fsweatheronavatars"
                              tool_tip="Avatars out in the weather gather snow, or dust in a sandstorm, and get wet in rain, drizzle, sleet and hail. It melts, blows off and dries under cover."
-                             top="2030"
+                             top="2058"
                              width="475" />
                             <check_box
                              control_name="FSWeatherBreath"
@@ -8505,7 +8531,7 @@
                              left="15"
                              name="fs_fsweatherbreath"
                              tool_tip="EXPERIMENTAL. In snow, sleet and hail, avatars near you breathe out small puffs of vapour that drift with the wind and fade."
-                             top="2058"
+                             top="2086"
                              width="475" />
                             <check_box
                              control_name="FSWeatherRainbow"
@@ -8516,7 +8542,7 @@
                              left="15"
                              name="fs_fsweatherrainbow"
                              tool_tip="EXPERIMENTAL. A faint rainbow opposite the sun while it is low, in light rain or drizzle or for a minute after rain stops, when you are not under a roof."
-                             top="2086"
+                             top="2114"
                              width="475" />
                             <check_box
                              control_name="FSWeatherMistAfterRain"
@@ -8527,7 +8553,7 @@
                              left="15"
                              name="fs_fsweathermistafterrain"
                              tool_tip="EXPERIMENTAL. After rain stops, a light mist rises from the wet ground and fades as it dries."
-                             top="2114"
+                             top="2142"
                              width="475" />
                             <check_box
                              control_name="FSWeatherStormWind"
@@ -8538,7 +8564,7 @@
                              left="15"
                              name="fs_fsweatherstormwind"
                              tool_tip="EXPERIMENTAL. Flexible prims such as hair, flags, cloth and many plants are blown by the weather's wind too, so they whip about in a storm and sway in a breeze."
-                             top="2142"
+                             top="2170"
                              width="475" />
                             <check_box
                              control_name="FSWeatherLensDrops"
@@ -8549,7 +8575,7 @@
                              left="15"
                              name="fs_fsweatherlensdrops"
                              tool_tip="EXPERIMENTAL. The camera lens reacts to the weather when the camera is out in it. Rain leaves uneven drops that slide down with short wet trails, a wet sheen and a few streaks; snow frosts the edges of the screen; a sandstorm leaves a dusty film and specks. It all clears under cover or after the weather stops. One full screen pass while anything is on the lens. Not in snapshots."
-                             top="2170"
+                             top="2198"
                              width="475" />
                             <text
                              follows="left|top"
@@ -8558,7 +8584,7 @@
                              left="35"
                              name="fs_fsweathertint_label"
                              tool_tip="EXPERIMENTAL. A colour laid over whatever falls, like an environment's tint: drops, flakes and splashes take it, the lying snow or sand a gentler version and puddles a faint film. White, or a strength of 0, changes nothing. Costs nothing."
-                             top="2200"
+                             top="2228"
                              width="285">
                                 Tint of what falls
                             </text>
@@ -8573,7 +8599,7 @@
                              left="330"
                              name="fs_fsweathertint"
                              tool_tip="EXPERIMENTAL. A colour laid over whatever falls, like an environment's tint: drops, flakes and splashes take it, the lying snow or sand a gentler version and puddles a faint film. White, or a strength of 0, changes nothing. Costs nothing."
-                             top="2198"
+                             top="2226"
                              width="44" />
                             <text
                              follows="left|top"
@@ -8582,7 +8608,7 @@
                              left="35"
                              name="fs_fsweathertintstrength_label"
                              tool_tip="EXPERIMENTAL. How strongly the tint colours what falls, the lying cover and the puddles. 0 changes nothing."
-                             top="2228"
+                             top="2256"
                              width="285">
                                 Tint strength
                             </text>
@@ -8598,7 +8624,7 @@
                              min_val="0"
                              name="fs_fsweathertintstrength"
                              tool_tip="EXPERIMENTAL. How strongly the tint colours what falls, the lying cover and the puddles. 0 changes nothing."
-                             top="2226"
+                             top="2254"
                              width="100" />
                             <text
                              follows="left|top"
@@ -8607,7 +8633,7 @@
                              left="35"
                              name="fs_fsweatherfallspeed_label"
                              tool_tip="EXPERIMENTAL. How fast rain, snow and the other kinds fall, times their natural speed: slow drifting flakes below 1, a driving downpour above. 1 is as before."
-                             top="2256"
+                             top="2284"
                              width="285">
                                 Fall speed
                             </text>
@@ -8623,7 +8649,7 @@
                              min_val="0.25"
                              name="fs_fsweatherfallspeed"
                              tool_tip="EXPERIMENTAL. How fast rain, snow and the other kinds fall, times their natural speed: slow drifting flakes below 1, a driving downpour above. 1 is as before."
-                             top="2254"
+                             top="2282"
                              width="100" />
                             <text
                              follows="left|top"
@@ -8632,7 +8658,7 @@
                              left="35"
                              name="fs_fsweatherflutter_label"
                              tool_tip="EXPERIMENTAL. A side to side flutter added to every drop or flake as it falls, like ash or falling leaves. 0 is as before."
-                             top="2284"
+                             top="2312"
                              width="285">
                                 Flutter
                             </text>
@@ -8648,7 +8674,7 @@
                              min_val="0"
                              name="fs_fsweatherflutter"
                              tool_tip="EXPERIMENTAL. A side to side flutter added to every drop or flake as it falls, like ash or falling leaves. 0 is as before."
-                             top="2282"
+                             top="2310"
                              width="100" />
                             <text
                              follows="left|top"
@@ -8657,7 +8683,7 @@
                              left="35"
                              name="fs_fsweathernorthernlights_label"
                              tool_tip="EXPERIMENTAL. Soft curtains of green and violet light drifting slowly over the northern sky at night, behind the clouds. When the sky is clear: they fade out under cloud, with anything falling and in fog. Every night: whatever the weather. A little extra work for the sky at night only."
-                             top="2312"
+                             top="2340"
                              width="285">
                                 Northern lights
                             </text>
@@ -8669,7 +8695,7 @@
                              left="330"
                              name="fs_fsweathernorthernlights"
                              tool_tip="EXPERIMENTAL. Soft curtains of green and violet light drifting slowly over the northern sky at night, behind the clouds. When the sky is clear: they fade out under cloud, with anything falling and in fog. Every night: whatever the weather. A little extra work for the sky at night only."
-                             top="2310"
+                             top="2338"
                              width="160">
                                 <combo_box.item
                                  label="Off"
@@ -8691,7 +8717,7 @@
                              left="35"
                              name="fs_fsweathernorthernlightsstrength_label"
                              tool_tip="EXPERIMENTAL. How bright the northern lights are, 1 is the default. Needs Northern lights."
-                             top="2340"
+                             top="2368"
                              width="285">
                                 Northern lights brightness
                             </text>
@@ -8707,7 +8733,7 @@
                              min_val="0"
                              name="fs_fsweathernorthernlightsstrength"
                              tool_tip="EXPERIMENTAL. How bright the northern lights are, 1 is the default. Needs Northern lights."
-                             top="2338"
+                             top="2366"
                              width="100" />
                             <check_box
                              control_name="FSWeatherDebris"
@@ -8718,7 +8744,7 @@
                              left="15"
                              name="fs_fsweatherdebris"
                              tool_tip="EXPERIMENTAL. Autumn leaves fall and blow around you, tumbling as they go, land on the ground or on roofs (never under them), lie a few seconds and fade. In a strong wind, a dust storm especially, a few tumbleweeds roll and bounce along the ground. Costs little."
-                             top="2366"
+                             top="2394"
                              width="475" />
                             <text
                              follows="left|top"
@@ -8727,7 +8753,7 @@
                              left="35"
                              name="fs_fsweatherdebrisamount_label"
                              tool_tip="EXPERIMENTAL. How many leaves fall, from none (0) to 512 (1); fewer in a calm. 0 also hides the tumbleweeds. Needs Leaves and tumbleweeds."
-                             top="2396"
+                             top="2424"
                              width="285">
                                 Leaves amount
                             </text>
@@ -8744,7 +8770,7 @@
                              min_val="0"
                              name="fs_fsweatherdebrisamount"
                              tool_tip="EXPERIMENTAL. How many leaves fall, from none (0) to 512 (1); fewer in a calm. 0 also hides the tumbleweeds. Needs Leaves and tumbleweeds."
-                             top="2394"
+                             top="2422"
                              width="100" />
                         </panel>
                     </scroll_container>
@@ -13705,7 +13731,7 @@
                      bottom="-1">
                         <panel
                          follows="left|top"
-                         height="710"
+                         height="736"
                          layout="topleft"
                          left="0"
                          name="experimental_shadows_perf_settings"
@@ -13880,7 +13906,7 @@
                              width="120">
                                 <button.commit_callback
                                  function="FSExperimental.ResetSection"
-                                 parameter="FSPerfShadowMergedBatches,FSPerfShadowSinglePass,FSPerfShadowSinglePassAlpha,FSPerfShadowStaticCache,FSPerfShadowStaticCacheSunAngle,FSPerfShadowStaticCacheStable,FSPerfShadowStaticCacheFilter,FSPerfShadowStaticCacheDemote,FSPerfShadowCacheScroll,FSPerfShadowCachePartial" />
+                                 parameter="FSPerfShadowMergedBatches,FSPerfShadowSinglePass,FSPerfShadowSinglePassAlpha,FSPerfShadowStaticCache,FSPerfShadowStaticCacheSunAngle,FSPerfShadowStaticCacheStable,FSPerfShadowStaticCacheGLTF,FSPerfShadowStaticCacheFilter,FSPerfShadowStaticCacheDemote,FSPerfShadowCacheScroll,FSPerfShadowCachePartial" />
                             </button>
                             <check_box
                              control_name="FSPerfShadowMergedBatches"
@@ -13969,6 +13995,18 @@
                              top="398"
                              width="455" />
                             <check_box
+                             control_name="FSPerfShadowStaticCacheGLTF"
+                             enabled_control="FSPerfShadowStaticCache"
+                             follows="left|top"
+                             height="20"
+                             label="Cache PBR objects in the far shadows too"
+                             layout="topleft"
+                             left="35"
+                             name="fs_fsperfshadowstaticcachegltf"
+                             tool_tip="Needs Cache static far shadows. Objects with PBR materials that don't move are kept in the far shadow cache like other objects, instead of being drawn into the far shadow maps at every update. Shadows look the same."
+                             top="424"
+                             width="455" />
+                            <check_box
                              control_name="FSPerfShadowStaticCacheFilter"
                              enabled_control="FSPerfShadowStaticCache"
                              follows="left|top"
@@ -13978,7 +14016,7 @@
                              left="35"
                              name="fs_fsperfshadowstaticcachefilter"
                              tool_tip="EXPERIMENTAL. Needs Cache static far shadows. The far shadow cache is no longer redrawn when a moving object only passes through a part of the scene, or when an object too small to cast into the far shadow maps changes. Shadows look the same."
-                             top="424"
+                             top="450"
                              width="455" />
                             <check_box
                              control_name="FSPerfShadowStaticCacheDemote"
@@ -13990,7 +14028,7 @@
                              left="35"
                              name="fs_fsperfshadowstaticcachedemote"
                              tool_tip="EXPERIMENTAL. Needs Cache static far shadows. An object that makes the far shadow cache redraw again and again (3 times in 10 seconds while the camera is still), or that spins or is flexible, is drawn with the moving objects instead, as the viewer does for objects that move. After it has been still for a minute (longer each time it starts again) it goes back into the cache. Shadows look the same."
-                             top="450"
+                             top="476"
                              width="455" />
                             <check_box
                              control_name="FSPerfShadowCacheScroll"
@@ -14002,7 +14040,7 @@
                              left="35"
                              name="fs_fsperfshadowcachescroll"
                              tool_tip="EXPERIMENTAL. When a far shadow map only slid across the world by whole texels (walking, flying, driving), its cached part is copied in shifted and only the uncovered strip is drawn, instead of the whole map (Acton, CSM Scrolling, SIGGRAPH 2012). Shadows look the same."
-                             top="476"
+                             top="502"
                              width="455" />
                             <check_box
                              control_name="FSPerfShadowCachePartial"
@@ -14014,7 +14052,7 @@
                              left="35"
                              name="fs_fsperfshadowcachepartial"
                              tool_tip="EXPERIMENTAL. An object added, removed or rebuilt inside a far shadow map clears and redraws only the area it covers, instead of the whole map. Changes covering more than a quarter of the map still redraw it in full. Shadows look the same."
-                             top="502"
+                             top="528"
                              width="455" />
                             <text
                              follows="left|top"
@@ -14023,7 +14061,7 @@
                              layout="topleft"
                              left="15"
                              name="fs_heading_projector_shadow_caching"
-                             top="544"
+                             top="570"
                              width="340">
                                 Projector shadow caching
                             </text>
@@ -14035,7 +14073,7 @@
                              left="370"
                              name="reset_fs_heading_projector_shadow_caching"
                              tool_tip="Set every option in &quot;Projector shadow caching&quot; back to its default value."
-                             top="543"
+                             top="569"
                              width="120">
                                 <button.commit_callback
                                  function="FSExperimental.ResetSection"
@@ -14050,7 +14088,7 @@
                              left="15"
                              name="fs_fsperfspotshadowcache"
                              tool_tip="EXPERIMENTAL. A projector's shadow is only redrawn when something it shows can have changed: the light moved or changed, objects in its cone were added, removed or changed detail, or an avatar or moving object is inside its cone. Otherwise the last shadow is kept, and it is redrawn at least once a second anyway. Saves the culling and drawing of every shadowed projector that only lights static scenery."
-                             top="570"
+                             top="596"
                              width="475" />
                             <check_box
                              control_name="FSPerfSpotShadowSplit"
@@ -14062,7 +14100,7 @@
                              left="35"
                              name="fs_fsperfspotshadowsplit"
                              tool_tip="EXPERIMENTAL. Needs Keep still projector shadows. A projector with avatars or moving objects in its cone keeps the shadow of its static objects and terrain, and each frame only culls and draws the avatars, attachments, animesh, moving objects, trees and grass over it. Saves most of the main thread time of projectors lighting people. Uses one extra depth buffer per shadowed projector. Translucent parts of avatars stay grey in coloured projector shadows."
-                             top="596"
+                             top="622"
                              width="455" />
                             <text
                              follows="left|top"
@@ -14071,7 +14109,7 @@
                              left="55"
                              name="fs_fsrenderprojectorshadowavatarinterval_label"
                              tool_tip="EXPERIMENTAL. Needs Keep projector shadows of static objects. While a projector's static shadow is kept, redraw the avatars and moving objects in it only every this many frames, the projectors taking turns; in between their last shadow is kept, so it lags by up to that many frames minus one. Projectors with an avatar near the camera that is large in their light still redraw every frame. 1 redraws every frame."
-                             top="624"
+                             top="650"
                              width="265">
                                 Redraw avatars in projector shadows every N frames
                             </text>
@@ -14088,7 +14126,7 @@
                              min_val="1"
                              name="fs_fsrenderprojectorshadowavatarinterval"
                              tool_tip="EXPERIMENTAL. Needs Keep projector shadows of static objects. While a projector's static shadow is kept, redraw the avatars and moving objects in it only every this many frames, the projectors taking turns; in between their last shadow is kept, so it lags by up to that many frames minus one. Projectors with an avatar near the camera that is large in their light still redraw every frame. 1 redraws every frame."
-                             top="622"
+                             top="648"
                              width="100" />
                             <text
                              follows="left|top"
@@ -14097,7 +14135,7 @@
                              left="55"
                              name="fs_fsrenderprojectorshadowavatarnearcamera_label"
                              tool_tip="EXPERIMENTAL. With the interval above 1: a projector still redraws its avatars every frame while an avatar within this many metres of the camera, your own included, is in its light, large in its shadow map and casting a shadow into view. 0: every projector keeps to the interval."
-                             top="652"
+                             top="678"
                              width="265">
                                 Every frame for avatars this near (m)
                             </text>
@@ -14114,7 +14152,7 @@
                              min_val="0"
                              name="fs_fsrenderprojectorshadowavatarnearcamera"
                              tool_tip="EXPERIMENTAL. With the interval above 1: a projector still redraws its avatars every frame while an avatar within this many metres of the camera, your own included, is in its light, large in its shadow map and casting a shadow into view. 0: every projector keeps to the interval."
-                             top="650"
+                             top="676"
                              width="100" />
                             <check_box
                              control_name="FSPerfProjectorShadowAvatarCull"
@@ -14125,7 +14163,7 @@
                              left="15"
                              name="fs_fsperfprojectorshadowavatarcull"
                              tool_tip="EXPERIMENTAL. Other avatars, with their attachments and rigged meshes, are left out of a projector's shadow when they are too small in its shadow map to show, or when the shadow they cast from that light can't fall on anything in view. The shadow is drawn the same frame it is shown, so the picture doesn't change; saves the culling and drawing of avatars behind or beside the camera. Off while a mirror is in use. Your own avatar always casts."
-                             top="678"
+                             top="704"
                              width="475" />
                         </panel>
                     </scroll_container>

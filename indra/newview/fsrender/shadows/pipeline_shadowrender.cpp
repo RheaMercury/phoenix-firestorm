@@ -448,6 +448,17 @@ void LLPipeline::renderShadow(const glm::mat4& view, const glm::mat4& proj, LLCa
     LLPipeline::sShadowRender = false;
 }
 
+// <FS:Trish> FSPerfShadowStaticCacheGLTF: the static opaque GLTF casters are part of the far cascades' static cache
+namespace
+{
+    bool fs_shadow_cache_gltf()
+    {
+        static LLCachedControl<bool> gltf(gSavedSettings, "FSPerfShadowStaticCacheGLTF", true);
+        return gltf;
+    }
+}
+// </FS:Trish>
+
 // <FS:Trish> FSPerfShadowMergedBatches
 // The untextured opaque shadow batches are drawn by the depth only gDeferredShadowProgram, which takes
 // nothing per batch but the model matrix. A spatial group puts the faces of all its pass types in one
@@ -518,13 +529,15 @@ bool LLPipeline::fsRenderShadowOpaqueBatches(const U32* types, U32 type_count)
 // The opaque GLTF casters of a shadow pass that doesn't record them (projectors, or the sun without
 // FSPerfShadowSinglePass), through the same merged and GPU-driven path as the legacy opaque casters:
 // they take the same depth only program. Double sided materials go in a second list drawn without
-// face culling. Every batch is drawn: the static caster cache doesn't hold GLTF.
+// face culling. FSPerfShadowStaticCacheGLTF: in a cached far cascade the static ones are drawn with the
+// cache's static casters (mFSShadowCasterFilter FS_SHADOW_STATIC) and left out of the dynamic draw.
 bool LLPipeline::fsRenderShadowGLTFOpaque()
 {
     LL_PROFILE_ZONE_SCOPED_CATEGORY_PIPELINE;
     static LLCachedControl<bool> merged_batches(gSavedSettings, "FSPerfShadowMergedBatches", false);
     const bool gpu_driven = fsGDDShadowEnabled(false);
-    if (!merged_batches && !gpu_driven)
+    const U32 filter = fs_shadow_cache_gltf() ? mFSShadowCasterFilter : (U32)FS_SHADOW_ALL;
+    if (!merged_batches && !gpu_driven && filter == FS_SHADOW_ALL)
     {
         return false;
     }
@@ -539,7 +552,9 @@ bool LLPipeline::fsRenderShadowGLTFOpaque()
     {
         LLDrawInfo* params = *i;
         LLCullResult::increment_iterator(i, end);
-        if (params && params->mCount && params->mVertexBuffer.notNull())
+        if (params && params->mCount && params->mVertexBuffer.notNull() &&
+            (filter == FS_SHADOW_ALL || fsIsStaticShadowBatch(params) == (filter == FS_SHADOW_STATIC)) &&
+            (filter != FS_SHADOW_STATIC || fsShadowBatchInStrip(params)))
         {
             const bool two_sided = params->mGLTFMaterial.notNull() && params->mGLTFMaterial->mDoubleSided;
             (two_sided ? double_sided : single_sided).push_back(params);
@@ -719,8 +734,9 @@ void LLPipeline::fsCountShadowDraws(U32 batches, U32 draws)
 // The far sun cascades (2 and 3) keep the depth of their static casters in a target of their own. Static
 // means an opaque, non-rigged volume batch drawn with its region's render matrix (a drawable that isn't
 // active, so it sits in the region octree in agent space) and terrain. Everything else, avatars, rigged
-// and animesh, active (moving or recently moved) objects, alpha masked and alpha blended surfaces, GLTF,
-// trees and grass, is dynamic and drawn every update as before.
+// and animesh, active (moving or recently moved) objects, alpha masked and alpha blended surfaces, the GLTF
+// scene manager's objects, trees and grass, is dynamic and drawn every update as before. Opaque GLTF material
+// batches count as static by the same test (FSPerfShadowStaticCacheGLTF; with it off, they are dynamic).
 // The cached depth is reused while all of these hold:
 //  - FSRenderShadowTexelSnap is on: without it the cascade projection follows every camera move and turn,
 //    so it never matches and the cache is not used at all,
@@ -1428,6 +1444,30 @@ void LLPipeline::fsShadowCacheRenderStatic(LLCamera& shadow_cam, const U32* type
             }
         }
     }
+    // FSPerfShadowStaticCacheGLTF: the static opaque GLTF casters too; a double sided one hashes apart, since a
+    // material switching it changes the depth without moving a vertex
+    const bool gltf_static = fs_shadow_cache_gltf();
+    for (LLCullResult::drawinfo_iterator i = beginRenderMap(LLRenderPass::PASS_GLTF_PBR), end = endRenderMap(LLRenderPass::PASS_GLTF_PBR);
+         keep && gltf_static && i != end; ++i)
+    {
+        const LLDrawInfo* params = *i;
+        if (params && params->mCount && params->mVertexBuffer.notNull() && fsIsStaticShadowBatch(params))
+        {
+            const U64 two_sided = (params->mGLTFMaterial.notNull() && params->mGLTFMaterial->mDoubleSided) ? 0x5bd1e995ULL : 0ULL;
+            if (stable)
+            {
+                hash += mix((U64)(uintptr_t)params->mModelMatrix ^ two_sided ^ 0x2545f4914f6cdd1dULL) * (U64)params->mCount;
+            }
+            else
+            {
+                hash += mix((U64)(uintptr_t)params ^ mix((U64)(uintptr_t)params->mVertexBuffer.get()) ^
+                            mix(((U64)params->mOffset << 32) | params->mCount) ^ mix(two_sided) ^
+                            mix(((U64)params->mStart << 16) | params->mEnd) ^ mix((U64)(uintptr_t)params->mModelMatrix));
+                ++items;
+            }
+            indices += params->mCount;
+        }
+    }
     if (keep && hasRenderType(LLDrawPool::POOL_TERRAIN))
     {
         for (LLDrawPool* poolp : mPools)
@@ -1504,6 +1544,10 @@ void LLPipeline::fsShadowCacheRenderStatic(LLCamera& shadow_cam, const U32* type
         if (!fsRenderShadowOpaqueBatches(types, type_count))
         {
             cache.mValid = false;
+        }
+        if (gltf_static)
+        {
+            fsRenderShadowGLTFOpaque(); // FSPerfShadowStaticCacheGLTF: the static ones, in the rectangle
         }
         gGL.getTexUnit(0)->enable(LLTexUnit::TT_TEXTURE);
         renderGeomShadow(shadow_cam); // terrain only under FS_SHADOW_STATIC
@@ -1641,6 +1685,10 @@ void LLPipeline::fsShadowCacheRenderStatic(LLCamera& shadow_cam, const U32* type
         if (!fsRenderShadowOpaqueBatches(types, type_count))
         {   // can't happen with the filter set, but keep the cache honest if it does
             cache.mValid = false;
+        }
+        if (gltf_static)
+        {
+            fsRenderShadowGLTFOpaque(); // FSPerfShadowStaticCacheGLTF: the static ones
         }
         gGL.getTexUnit(0)->enable(LLTexUnit::TT_TEXTURE);
 

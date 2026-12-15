@@ -104,6 +104,8 @@ public:
     void render();
     // The latest trail map, nullptr until drawn
     LLRenderTarget* target();
+    // Counts the trail map's draws (near or far): a consumer that bakes from it (the deep snow nodes) bakes again when it changes
+    U32 drawSerial() const { return mDrawSerial; }
     // fs_trail_map on unit (its own), fs_trail_rect. Without a map, or with no unit left (logged once), w is 0.
     void bindUniforms(LLGLSLShader& shader, S32 unit);
     // The GL buffers (trails off, context loss, shader reload: FSSnowMemory::release); allocated when next drawn.
@@ -175,6 +177,7 @@ private:
     // again only when this, the camera or the regions changed since it last built them.
     U32 mStoreSerial = 0;
     U32 mBuiltSerial = 0;
+    U32 mDrawSerial = 0; // see drawSerial()
     F32 mBuiltCamX = 0.f;
     F32 mBuiltCamY = 0.f;
     size_t mBuiltRegions = 0;

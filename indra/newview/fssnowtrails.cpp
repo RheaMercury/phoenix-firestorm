@@ -1093,6 +1093,7 @@ void FSSnowTrails::render()
     {
         return;
     }
+    ++mDrawSerial;
 
     LL_PROFILE_ZONE_SCOPED_CATEGORY_PIPELINE;
     LL_PROFILE_GPU_ZONE("snow trails");

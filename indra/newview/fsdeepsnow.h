@@ -112,6 +112,14 @@ private:
     U32 mNodesFrame = 0;       // gFrameCount of the last node pass, 0 for none
     U32 mDrawnFrame = 0;       // gFrameCount of the last grid draw, 0 for none
     bool mCarve = false;       // the last node pass left the near prints to the carving grid draw
+    // FSPerfDeepSnowNodeRate: what the last bake was placed by (all bytes set: compared whole), and when it ran
+    struct NodeKey
+    {
+        F32 mGeom[16] {};
+        U32 mSerial[4] {};
+    };
+    NodeKey mNodesKey;
+    F64 mNodesBaked = 0.0;
 };
 
 #endif // FS_DEEPSNOW_H

@@ -317,6 +317,19 @@
     <key>description</key><string>Keeps the shadows of static objects and terrain in the far sun shadow maps in a cache, so far fewer objects are sorted and drawn into them each update.</string>
   </map>
   <map>
+    <key>id</key><string>shadow_static_cache_gltf</string>
+    <key>bound</key><string>gpu</string>
+    <key>zones</key><array><string>gpu:generateSunShadow</string><string>-gpu:local light shadows</string></array>
+    <key>min_ms</key><real>0.8</real>
+    <key>fraction</key><real>0.1</real>
+    <key>when</key><array><string>RenderShadowDetail ge 1</string><string>FSPerfShadowStaticCache eq 1</string><string>FSPerfShadowStaticCacheGLTF eq 0</string></array>
+    <key>set</key><array>
+      <map><key>setting</key><string>FSPerfShadowStaticCacheGLTF</string><key>value</key><string>1</string></map>
+    </array>
+    <key>looks</key><string>None expected</string>
+    <key>description</key><string>Objects with PBR materials that don't move are kept in the far sun shadow cache too, instead of being drawn into the far shadow maps at every update.</string>
+  </map>
+  <map>
     <key>id</key><string>shadow_resolution</string>
     <key>bound</key><string>gpu</string>
     <key>zones</key><array><string>gpu:generateSunShadow</string><string>-gpu:local light shadows</string><string>gpu:soften shadow</string></array>
@@ -1225,6 +1238,19 @@
     </array>
     <key>looks</key><string>Wet ground, puddles and lying snow end closer to you</string>
     <key>description</key><string>The weather on the ground (wet ground, puddles, rain rings, lying snow) reaches half as far from the camera, so the ground layer and the far roof map cover less.</string>
+  </map>
+  <map>
+    <key>id</key><string>deep_snow_node_rate</string>
+    <key>bound</key><string>gpu</string>
+    <key>zones</key><array><string>gpu:deep snow nodes</string></array>
+    <key>min_ms</key><real>0.2</real>
+    <key>fraction</key><real>0.8</real>
+    <key>when</key><array><string>FSWeatherDeepSnow eq 1</string><string>FSPerfDeepSnowNodeRate eq 0</string></array>
+    <key>set</key><array>
+      <map><key>setting</key><string>FSPerfDeepSnowNodeRate</string><key>value</key><string>10</string></map>
+    </array>
+    <key>looks</key><string>None expected</string>
+    <key>description</key><string>The deep snow's shape is worked out again 10 times a second instead of every frame while you stand still; moving, footprints and roof changes still update it at once.</string>
   </map>
   <map>
     <key>id</key><string>deep_snow_range</string>

@@ -357,6 +357,7 @@ namespace
         { "FSWeatherSnowLightMelt", CL, VL },
         { "FSWeatherDeepSnow", CM, VL },
         { "FSWeatherDeepSnowRange", CL, VN },
+        { "FSPerfDeepSnowNodeRate", CS, VN },
         { "FSWeatherDeepSnowCarve", CL, VM }, // carved prints: ideas from i-doll's weather work (https://github.com/i-doll/phoenix-firestorm, feat/weather)
         { "FSWeatherGroundReach", CM, VM },
         { "FSWeatherOnAvatars", CL, VM },
@@ -622,6 +623,7 @@ namespace
         { "FSPerfShadowStaticCache", CS, VN },
         { "FSPerfShadowStaticCacheSunAngle", CS, VN },
         { "FSPerfShadowStaticCacheStable", CS, VN },
+        { "FSPerfShadowStaticCacheGLTF", CS, VN },
         { "FSPerfShadowStaticCacheFilter", CS, VN },
         { "FSPerfShadowStaticCacheDemote", CS, VN },
         { "FSPerfShadowSinglePass", CS, VN },
