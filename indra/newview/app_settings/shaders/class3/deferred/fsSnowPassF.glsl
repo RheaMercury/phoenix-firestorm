@@ -66,7 +66,7 @@ vec3 fs_weather_step_normal(vec3 geo_n, vec3 gb_n, vec3 pos);
 void fs_snow_derivs(vec3 pos);
 void fs_snow_surface(vec3 pos, GBufferInfo gb, out vec3 pos_agent, out vec3 rain_geo_n, out vec3 snow_geo_n, out bool foliage, out bool deep);
 void fs_snow_layer(vec3 pos, vec3 geo_n, float lie_z, bool foliage, bool deep, out vec3 snow_base, out float snow_rough, out vec3 snow_n,
-                   out float cover, out float cover_bare);
+                   out float cover, out float cover_bare, out float ground_pattern);
 
 // The up component the weather's slope decisions take (how much rain stands, how much snow lies): the geometric normal
 // from the depths, which is faceted (every triangle of low-poly mesh or terrain its own flat plane, so a threshold on
@@ -320,7 +320,8 @@ vec2 fs_far_fade_warp(vec2 g)
 // foliage: an alpha masked pixel (leaves, grass, moss and ground cover cards and shells). Water does not stand on a
 // card, and stacked shells a few centimetres apart all pass the roof test, so each one became its own smooth mirror
 // of the sky: a stack of white sheets with every layer's edge showing. They only get damp: no puddle, halo or ice.
-void fs_pass_rain(vec3 pos, vec3 geo_n, float lie_z, bool foliage, out float wet, out float puddle, out float crest,
+// known_pattern: fs_ground_pattern at this point if the snow already worked it out (fs_snow_layer), else below 0
+void fs_pass_rain(vec3 pos, vec3 geo_n, float lie_z, bool foliage, float known_pattern, out float wet, out float puddle, out float crest,
                   out vec3 up_eye, out float ice, out vec3 ice_base, out float ice_rough, out vec3 ice_n)
 {
     wet = 0.0;
@@ -378,7 +379,8 @@ void fs_pass_rain(vec3 pos, vec3 geo_n, float lie_z, bool foliage, out float wet
     {
         return;
     }
-    float pattern = fs_ground_pattern(g) + bias; // round blobs, no grid (fsRainNoiseF.glsl), lowered on a slope
+    // round blobs, no grid (fsRainNoiseF.glsl), lowered on a slope; the snow's patches took the same field here
+    float pattern = (known_pattern >= 0.0 ? known_pattern : fs_ground_pattern(g)) + bias;
     // the damp halo: a darker, wetter ring around each puddle, fading out over about 0.4 m, which stays while the
     // ground dries (the puddles outlast the wetness), so a puddle never sits on dry ground with a hard outline
     float halo = smoothstep(th - 0.16, th - 0.02, pattern) * reach * min(fs_rain_puddle * 4.0, 1.0) * 0.85;
@@ -475,10 +477,11 @@ void main()
     float snow_rough = 1.0;
     vec3 snow_n = vec3(0.0, 0.0, 1.0);
     float cover = 0.0;
+    float ground_pattern = -1.0; // the patch field, when the snow worked it out at this point (else -1)
     if (snow)
     {
         float cover_bare;
-        fs_snow_layer(pos_agent, geo_n, snow_lie_z, foliage, deep, snow_base, snow_rough, snow_n, cover, cover_bare);
+        fs_snow_layer(pos_agent, geo_n, snow_lie_z, foliage, deep, snow_base, snow_rough, snow_n, cover, cover_bare, ground_pattern);
         if (fs_tint_cover.a > 0.0)
         {
             snow_base = mix(snow_base, snow_base * fs_tint_cover.rgb, fs_tint_cover.a); // the tint's colour on the cover
@@ -494,7 +497,7 @@ void main()
     vec3 ice_n = up_eye;
     if (rain && cover < 1.0) // whole cover hides the rain
     {
-        fs_pass_rain(pos_agent, rain_geo_n, rain_lie_z, foliage, wet, puddle, crest, up_eye, ice, ice_base, ice_rough, ice_n);
+        fs_pass_rain(pos_agent, rain_geo_n, rain_lie_z, foliage, ground_pattern, wet, puddle, crest, up_eye, ice, ice_base, ice_rough, ice_n);
     }
     // Ice on puddles: frozen water goes out as cover too, under the snow (lying snow covers the ice). The layer has one
     // cover, so the two materials are mixed by their shares: the snow's cover, then the ice on what the snow leaves.

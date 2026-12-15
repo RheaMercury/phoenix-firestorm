@@ -25,7 +25,7 @@ vec3 fsATHash32(vec2 p)
 const float FS_AT_HEX_CONTRAST = 0.6;   // how much the steering value (luminance, height) steers the cell weights
 const float FS_AT_HEX_SHARPNESS = 7.0;  // exponent on the barycentric weights
 
-// Fetch tex in the three hex cells around uv. ddx, ddy: uv's screen derivatives, taken by the caller in uniform
+// fsHexFetch (after fsHexCells below): fetch tex in the three hex cells around uv. ddx, ddy: uv's screen derivatives, taken by the caller in uniform
 // control flow. strength 0-1: 0 samples the original coordinate in every cell (the plain fetch). rotate: 1 turns the
 // cells at random (0 for textures with a direction, such as paving or planks). st_scale: uv to the lattice's
 // coordinate per axis; Mikkelsen's regular cells are vec2(2 sqrt 3), about 3.5 cell centres per texture tile, and a
@@ -34,8 +34,11 @@ const float FS_AT_HEX_SHARPNESS = 7.0;  // exponent on the barycentric weights
 // a uv period whole in skewed x, st_scale.y in skewed y; see the snow's caller), so the hashes, and with them the
 // cells, repeat with the texture. c0-c2: the raw fetches; rot0-rot2: the cells' rotations (turn a fetched tangent
 // space xy back with xy * rot); bary: the cells' barycentric weights for fsHexWeights.
-void fsHexFetch(sampler2D tex, vec2 uv, vec2 ddx, vec2 ddy, float strength, float rotate, vec2 st_scale, vec2 period,
-                out vec4 c0, out vec4 c1, out vec4 c2, out mat2 rot0, out mat2 rot1, out mat2 rot2, out vec3 bary)
+// fsHexCells: the cells alone, without the fetches (the same arguments as fsHexFetch): uv0-uv2 each cell's coordinate
+// for textureGrad, with rot0-rot2 turning the derivatives (rot * ddx). A caller fetching two textures at the same uv
+// (the snow's normal and colour) works the cells out once and fetches both with fsHexFetchCells.
+void fsHexCells(vec2 uv, float strength, float rotate, vec2 st_scale, vec2 period,
+                out vec2 uv0, out vec2 uv1, out vec2 uv2, out mat2 rot0, out mat2 rot1, out mat2 rot2, out vec3 bary)
 {
     // The triangle grid whose vertices are the hex cell centres (Mikkelsen's TriangleGrid)
     vec2 st = uv * st_scale;
@@ -70,12 +73,29 @@ void fsHexFetch(sampler2D tex, vec2 uv, vec2 ddx, vec2 ddy, float strength, floa
         cell_uv[i] = rot * (uv - centre) + centre + fsATHash32(id).xy * 4.0 * strength;
         cell_rot[i] = rot;
     }
-    c0 = textureGrad(tex, cell_uv[0], cell_rot[0] * ddx, cell_rot[0] * ddy);
-    c1 = textureGrad(tex, cell_uv[1], cell_rot[1] * ddx, cell_rot[1] * ddy);
-    c2 = textureGrad(tex, cell_uv[2], cell_rot[2] * ddx, cell_rot[2] * ddy);
+    uv0 = cell_uv[0];
+    uv1 = cell_uv[1];
+    uv2 = cell_uv[2];
     rot0 = cell_rot[0];
     rot1 = cell_rot[1];
     rot2 = cell_rot[2];
+}
+
+// Fetch tex in the three cells fsHexCells worked out; ddx, ddy as for fsHexFetch
+void fsHexFetchCells(sampler2D tex, vec2 ddx, vec2 ddy, vec2 uv0, vec2 uv1, vec2 uv2, mat2 rot0, mat2 rot1, mat2 rot2,
+                     out vec4 c0, out vec4 c1, out vec4 c2)
+{
+    c0 = textureGrad(tex, uv0, rot0 * ddx, rot0 * ddy);
+    c1 = textureGrad(tex, uv1, rot1 * ddx, rot1 * ddy);
+    c2 = textureGrad(tex, uv2, rot2 * ddx, rot2 * ddy);
+}
+
+void fsHexFetch(sampler2D tex, vec2 uv, vec2 ddx, vec2 ddy, float strength, float rotate, vec2 st_scale, vec2 period,
+                out vec4 c0, out vec4 c1, out vec4 c2, out mat2 rot0, out mat2 rot1, out mat2 rot2, out vec3 bary)
+{
+    vec2 uv0, uv1, uv2;
+    fsHexCells(uv, strength, rotate, st_scale, period, uv0, uv1, uv2, rot0, rot1, rot2, bary);
+    fsHexFetchCells(tex, ddx, ddy, uv0, uv1, uv2, rot0, rot1, rot2, c0, c1, c2);
 }
 
 // The three cells' blend weights (sum 1): the barycentric weights sharpened, steered by a value per cell (higher wins)

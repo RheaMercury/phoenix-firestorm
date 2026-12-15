@@ -110,8 +110,11 @@ const float FS_SNOW_PATCH_SLOPE = 0.5; // the patch field's typical change per m
 const float FS_SNOW_HEX_STRENGTH = 1.0;
 const vec2 FS_SNOW_HEX_SCALE = vec2(1.75, 1.7320508);
 const vec2 FS_SNOW_HEX_PERIOD = vec2(896.0, 1024.0);
-void fsHexFetch(sampler2D tex, vec2 uv, vec2 ddx, vec2 ddy, float strength, float rotate, vec2 st_scale, vec2 period,
-                out vec4 c0, out vec4 c1, out vec4 c2, out mat2 rot0, out mat2 rot1, out mat2 rot2, out vec3 bary);
+// the cells once for the normal and the colour map (the same coordinate), then a fetch of each
+void fsHexCells(vec2 uv, float strength, float rotate, vec2 st_scale, vec2 period,
+                out vec2 uv0, out vec2 uv1, out vec2 uv2, out mat2 rot0, out mat2 rot1, out mat2 rot2, out vec3 bary);
+void fsHexFetchCells(sampler2D tex, vec2 ddx, vec2 ddy, vec2 uv0, vec2 uv1, vec2 uv2, mat2 rot0, mat2 rot1, mat2 rot2,
+                     out vec4 c0, out vec4 c1, out vec4 c2);
 vec3 fsHexWeights(vec3 bary, vec3 steer);
 const float FS_SNOW_BAND_BELOW = 0.3;  // FS_RAIN_BAND_BELOW (fsShelterF.glsl); fs_rain_band_soft fades it out by 0.5 m
 const float FS_SNOW_BAND_ABOVE = 0.05; // narrower than the rain's 0.15 m: a seated avatar's lap stays above it
@@ -413,9 +416,12 @@ vec3 fs_snow_tri_weights(vec3 n)
 // toward the G-buffer's smooth one, so the cover does not step at every triangle edge of low-poly mesh or terrain.
 // The facing is a wide ramp (full to about 23 degrees, gone past about 68) whose edge wanders with world-fixed noise, so
 // on a slope the snow thins into patches and a dusting rather than ending in a line along the slope's change.
+// ground_pattern: fs_ground_pattern at pos.xy + fs_rain_offset when it was worked out here (the top-down patches),
+// else -1; the rain's puddles take the same field at the same point (fsSnowPassF.glsl fs_pass_rain)
 void fs_snow_layer(vec3 pos, vec3 geo_n, float lie_z, bool foliage, bool deep, out vec3 snow_base, out float snow_rough, out vec3 snow_n,
-                   out float cover, out float cover_bare)
+                   out float cover, out float cover_bare, out float ground_pattern)
 {
+    ground_pattern = -1.0;
     cover = 0.0;
     cover_bare = 0.0;
     snow_base = vec3(0.0);
@@ -533,16 +539,20 @@ void fs_snow_layer(vec3 pos, vec3 geo_n, float lie_z, bool foliage, bool deep, o
     // hardly change over a sway of a few centimetres.
     bool fs_still = foliage && !deep;
     vec3 tw_patch = fs_still ? vec3(0.0, 0.0, 1.0) : tw;
+    // Deep enough that every pixel is covered (t + 0.12 <= 0, and t_bare <= t): both covers come out 1 whatever the
+    // field, so the patch noise (four gradient noises a projection) is skipped there; the result is the same
+    bool full = t + 0.12 <= 0.0;
     float patches = 0.0;
-    if (tw_patch.z > 0.0)
+    if (tw_patch.z > 0.0 && !full)
     {
-        patches += tw_patch.z * fs_ground_pattern(w);
+        ground_pattern = fs_ground_pattern(w); // the puddles' field at the same point: handed to the rain
+        patches += tw_patch.z * ground_pattern;
     }
-    if (tw_patch.x > 0.0)
+    if (tw_patch.x > 0.0 && !full)
     {
         patches += tw_patch.x * fs_ground_pattern(vec2(w.y, pos.z + 311.0));
     }
-    if (tw_patch.y > 0.0)
+    if (tw_patch.y > 0.0 && !full)
     {
         patches += tw_patch.y * fs_ground_pattern(vec2(w.x, pos.z + 577.0));
     }
@@ -568,10 +578,14 @@ void fs_snow_layer(vec3 pos, vec3 geo_n, float lie_z, bool foliage, bool deep, o
     mat2 hr2 = mat2(1.0);
     vec3 bary = vec3(1.0, 0.0, 0.0);
     vec3 hw = vec3(1.0, 0.0, 0.0);
+    vec2 huv0 = g;
+    vec2 huv1 = g;
+    vec2 huv2 = g;
     if (tw.z > 0.0)
     {
-        fsHexFetch(fs_snow_normal, g, fs_snow_dx, fs_snow_dy, FS_SNOW_HEX_STRENGTH, 1.0, FS_SNOW_HEX_SCALE, FS_SNOW_HEX_PERIOD,
-                   nh0, nh1, nh2, hr0, hr1, hr2, bary);
+        // the cells once: the colour map below is fetched in the same ones
+        fsHexCells(g, FS_SNOW_HEX_STRENGTH, 1.0, FS_SNOW_HEX_SCALE, FS_SNOW_HEX_PERIOD, huv0, huv1, huv2, hr0, hr1, hr2, bary);
+        fsHexFetchCells(fs_snow_normal, fs_snow_dx, fs_snow_dy, huv0, huv1, huv2, hr0, hr1, hr2, nh0, nh1, nh2);
         hw = fsHexWeights(bary, vec3(nh0.a, nh1.a, nh2.a));
     }
     // the side projections: one plain fetch each (the snow's grain shows no tiling on a face a few metres high)
@@ -767,8 +781,7 @@ void fs_snow_layer(vec3 pos, vec3 geo_n, float lie_z, bool foliage, bool deep, o
     if (tw.z > 0.0)
     {
         vec4 cr0, cr1, cr2;
-        fsHexFetch(fs_snow_color, g, fs_snow_dx, fs_snow_dy, FS_SNOW_HEX_STRENGTH, 1.0, FS_SNOW_HEX_SCALE, FS_SNOW_HEX_PERIOD,
-                   cr0, cr1, cr2, hr0, hr1, hr2, bary);
+        fsHexFetchCells(fs_snow_color, fs_snow_dx, fs_snow_dy, huv0, huv1, huv2, hr0, hr1, hr2, cr0, cr1, cr2);
         cr = (cr0 * hw.x + cr1 * hw.y + cr2 * hw.z) * tw.z;
     }
     if (tw.x > 0.0)
@@ -880,10 +893,15 @@ vec3 fs_snow_side(ivec2 p, ivec2 dir, vec3 pos, ivec2 size)
     bool has_m = all(greaterThanEqual(p - dir, ivec2(0)));
     // the sky's depth gives no usable position: that side is not taken. Tested on the depth itself (isFarDepth), so a
     // one pixel feature against the sky (a twig, a rail's edge) never takes a tangent toward a far but finite position
-    has_p = has_p && !isFarDepth(texelFetch(depthMap, p + dir, 0).r);
-    has_m = has_m && !isFarDepth(texelFetch(depthMap, p - dir, 0).r);
-    vec3 dp = has_p ? fs_deep_pos_at(p + dir, size) - pos : vec3(0.0);
-    vec3 dm = has_m ? pos - fs_deep_pos_at(p - dir, size) : vec3(0.0);
+    // each neighbour's depth read once, for the sky test and its position
+    ivec2 qp = p + dir;
+    ivec2 qm = p - dir;
+    float zp = has_p ? texelFetch(depthMap, qp, 0).r : 0.0;
+    float zm = has_m ? texelFetch(depthMap, qm, 0).r : 0.0;
+    has_p = has_p && !isFarDepth(zp);
+    has_m = has_m && !isFarDepth(zm);
+    vec3 dp = has_p ? getPositionWithDepth((vec2(qp) + 0.5) / vec2(size), zp).xyz - pos : vec3(0.0);
+    vec3 dm = has_m ? pos - getPositionWithDepth((vec2(qm) + 0.5) / vec2(size), zm).xyz : vec3(0.0);
     // and a position that still comes out infinite or not a number is not taken either
     has_p = has_p && !any(isnan(dp)) && !any(isinf(dp));
     has_m = has_m && !any(isnan(dm)) && !any(isinf(dm));
