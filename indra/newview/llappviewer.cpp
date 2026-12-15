@@ -2420,7 +2420,8 @@ bool LLAppViewer::doFrame()
                 //    FSSettingsTuner::addCapSleep(milliseconds_to_sleep); // <FS:Trish/> Suggest settings: time the frame limit leaves spare
                 //    ms_sleep(milliseconds_to_sleep);
                 //}
-                const F64 wait_s = llclamp((F64)min_frame_time - frameTimer.getElapsedTimeF64(), 0.0, 1.0);
+                const F64 elapsed_s = frameTimer.getElapsedTimeF64(); // plain seconds: llclamp can't mix F64Seconds and F64
+                const F64 wait_s = llclamp((F64)min_frame_time - elapsed_s, 0.0, 1.0);
                 const S32 milliseconds_to_sleep = (S32)ll_round(wait_s * 1000.0);
                 FSMoving::noteLimiterSleep(milliseconds_to_sleep);
                 if (wait_s > 0.0)
@@ -2441,10 +2442,11 @@ bool LLAppViewer::doFrame()
                 if (menu_fps > 0)
                 {
                     const F64 min_frame_time = 1.0 / (F64)llmax((U32)menu_fps, 5u);
-                    if (frameTimer.getElapsedTimeF64() < min_frame_time)
+                    const F64 elapsed_s = frameTimer.getElapsedTimeF64(); // plain seconds: llmin can't mix F64Seconds and F64
+                    if (elapsed_s < min_frame_time)
                     {
                         LL_PROFILE_ZONE_NAMED_CATEGORY_APP("sleep menu fps");
-                        fs_wait_frame(frameTimer, llmin(min_frame_time, frameTimer.getElapsedTimeF64() + 0.2));
+                        fs_wait_frame(frameTimer, llmin(min_frame_time, elapsed_s + 0.2));
                     }
                 }
             }
