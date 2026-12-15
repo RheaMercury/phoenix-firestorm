@@ -166,6 +166,9 @@ namespace fsweather
     constexpr F32 PRINT_ALLOW_FOOT = 0.1f;
     constexpr F32 PRINT_ALLOW_BODY = 0.15f;
     constexpr F32 PRINT_ALLOW_OBJECT = 0.3f;
+    // A light's melt (FSWeatherSnowLightMelt): not a press but a round bowl under a light, its fields read differently
+    // (heading: depth share, width ratio: reach above the snow, underside: the light's height; fsSnowTrailF.glsl)
+    constexpr F32 PRINT_ALLOW_MELT = 0.5f;
     // A foot print's underside: the avatar's physical ground (its root less the pelvis-to-foot height) when the foot
     // volume's low point stands on or up to 0.35 m above it, so a skeleton whose feet float over the floor (a mesh body,
     // an animation, a shape) prints where the avatar stands; the volume's own low point otherwise (a foot below the

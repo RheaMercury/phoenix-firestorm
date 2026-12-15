@@ -26,7 +26,7 @@
     <string name="indicator_visual_none">none</string>
     <string name="indicator_tooltip">Performance cost: [COST]. Visual impact: [VISUAL].</string>
     <!-- Settings on the preset tabs that presets leave alone: driver workarounds and skinning tests that need a restart, video memory and cache settings that depend on the graphics card, and what a snapshot or paper cutout contains -->
-    <string name="preset_excluded_settings">FSDecodedTextureCacheMode,FSDecodedTextureCacheRegions,FSDecodedTextureCacheSizeMB,FSDecodedTextureCacheMinSize,FSDecodedTextureCacheUncompressed,FSLowPriorityTextureThreads,FSTextureUseLiveVRAM,FSTextureBiasSoftZone,FSTextureVRAMTargetFraction,RenderTextureMemoryUsageBias,TextureFetchPipelineDiagnostics,FSTextureFetchSelfHeal,FSExperimentalRepairAnimations,FSExperimentalSyncAnimationClock,FSAvatarDropStaleAppearance,FSSnapshotAvatarsOnlyAnimesh,FSSnapshotAvatarsOnlySitObjects,FSSnapshotAvatarsOnlyParticles,FSSnapshotAvatarsOnlySelectedObjects,FSCutoutThickness,FSCutoutMarginPercent,FSCutoutSimplifyPx,FSCutoutCutHoles,FSCutoutMinHolePercent,FSCutoutPaperColor,FSCutoutEdgeTileM,FSCutoutEdgeMaterial,FSCutoutPaperNormal,FSCutoutPaperORM,FSDecodedTextureCacheSkipAvatars,FSTextureUseDXGIVRAM,FSTextureVRAMReserveMB,FSTextureVRAMPagingFloorMB,FSWeatherEnabled,FSWeatherPrecipitation,FSWeatherAmount,FSWeatherFog,FSWeatherThunder,FSWeatherThunderStrikes,FSWeatherThunderShake,FSWeatherWindMin,FSWeatherWindMax,FSWeatherWindFollowRegion,FSWeatherWindFrom,FSWeatherSound,FSWeatherQuality,FSWeatherFlakeSize,FSWeatherSnowDensity,FSWeatherKeepReady,FSWeatherWetGround,FSWeatherPuddles,FSWeatherPuddleTrails,FSWeatherPuddleIce,FSWeatherRainRings,FSWeatherSplashes,FSWeatherLyingSnow,FSWeatherSnowTrails,FSWeatherSnowTrailRange,FSWeatherDeepSnow,FSWeatherDeepSnowRange,FSWeatherDeepSnowCarve,FSWeatherGroundReach,FSWeatherOnAvatars,FSWeatherBreath,FSWeatherRainbow,FSWeatherMistAfterRain,FSWeatherStormWind,FSWeatherLensDrops,FSWeatherTint,FSWeatherTintStrength,FSWeatherFallSpeed,FSWeatherFlutter,FSWeatherNorthernLights,FSWeatherNorthernLightsStrength,FSWeatherDebris,FSWeatherDebrisAmount</string>
+    <string name="preset_excluded_settings">FSDecodedTextureCacheMode,FSDecodedTextureCacheRegions,FSDecodedTextureCacheSizeMB,FSDecodedTextureCacheMinSize,FSDecodedTextureCacheUncompressed,FSLowPriorityTextureThreads,FSTextureUseLiveVRAM,FSTextureBiasSoftZone,FSTextureVRAMTargetFraction,RenderTextureMemoryUsageBias,TextureFetchPipelineDiagnostics,FSTextureFetchSelfHeal,FSExperimentalRepairAnimations,FSExperimentalSyncAnimationClock,FSAvatarDropStaleAppearance,FSSnapshotAvatarsOnlyAnimesh,FSSnapshotAvatarsOnlySitObjects,FSSnapshotAvatarsOnlyParticles,FSSnapshotAvatarsOnlySelectedObjects,FSCutoutThickness,FSCutoutMarginPercent,FSCutoutSimplifyPx,FSCutoutCutHoles,FSCutoutMinHolePercent,FSCutoutPaperColor,FSCutoutEdgeTileM,FSCutoutEdgeMaterial,FSCutoutPaperNormal,FSCutoutPaperORM,FSDecodedTextureCacheSkipAvatars,FSTextureUseDXGIVRAM,FSTextureVRAMReserveMB,FSTextureVRAMPagingFloorMB,FSWeatherEnabled,FSWeatherPrecipitation,FSWeatherAmount,FSWeatherFog,FSWeatherThunder,FSWeatherThunderStrikes,FSWeatherThunderShake,FSWeatherWindMin,FSWeatherWindMax,FSWeatherWindFollowRegion,FSWeatherWindFrom,FSWeatherSound,FSWeatherQuality,FSWeatherFlakeSize,FSWeatherSnowDensity,FSWeatherKeepReady,FSWeatherWetGround,FSWeatherPuddles,FSWeatherPuddleTrails,FSWeatherPuddleIce,FSWeatherRainRings,FSWeatherSplashes,FSWeatherLyingSnow,FSWeatherSnowTrails,FSWeatherSnowTrailRange,FSWeatherSnowLightMelt,FSWeatherDeepSnow,FSWeatherDeepSnowRange,FSWeatherDeepSnowCarve,FSWeatherGroundReach,FSWeatherOnAvatars,FSWeatherBreath,FSWeatherRainbow,FSWeatherMistAfterRain,FSWeatherStormWind,FSWeatherLensDrops,FSWeatherTint,FSWeatherTintStrength,FSWeatherFallSpeed,FSWeatherFlutter,FSWeatherNorthernLights,FSWeatherNorthernLightsStrength,FSWeatherDebris,FSWeatherDebrisAmount</string>
     <string name="preset_extra_settings">FSFetchOfflineIMsWhileOnline,FSBuildClientUndo,FSChatHistoryLinesShown,RenderShadowDetail,RenderDeferredSSAO</string>
     <text
      follows="left|top|right"
@@ -7067,7 +7067,7 @@
                      bottom="-1">
                         <panel
                          follows="left|top"
-                         height="2396"
+                         height="2424"
                          layout="topleft"
                          left="0"
                          name="experimental_effects_sky_settings"
@@ -8252,7 +8252,7 @@
                              width="120">
                                 <button.commit_callback
                                  function="FSExperimental.ResetSection"
-                                 parameter="FSWeatherWetGround,FSWeatherPuddles,FSWeatherPuddleTrails,FSWeatherPuddleIce,FSWeatherRainRings,FSWeatherSplashes,FSWeatherLyingSnow,FSWeatherSnowTrails,FSWeatherSnowTrailRange,FSWeatherDeepSnow,FSWeatherDeepSnowRange,FSWeatherDeepSnowCarve,FSWeatherGroundReach" />
+                                 parameter="FSWeatherWetGround,FSWeatherPuddles,FSWeatherPuddleTrails,FSWeatherPuddleIce,FSWeatherRainRings,FSWeatherSplashes,FSWeatherLyingSnow,FSWeatherSnowTrails,FSWeatherSnowTrailRange,FSWeatherSnowLightMelt,FSWeatherDeepSnow,FSWeatherDeepSnowRange,FSWeatherDeepSnowCarve,FSWeatherGroundReach" />
                             </button>
                             <check_box
                              control_name="FSWeatherWetGround"
@@ -8374,6 +8374,18 @@
                              top="1822"
                              width="100" />
                             <check_box
+                             control_name="FSWeatherSnowLightMelt"
+                             enabled_control="FSWeatherSnowTrails"
+                             follows="left|top"
+                             height="20"
+                             label="Lights melt the snow a little"
+                             layout="topleft"
+                             left="55"
+                             name="fs_fsweathersnowlightmelt"
+                             tool_tip="EXPERIMENTAL. A bright light close above the snow melts a shallow hollow in it, deepest under the light and fading out around it. Dimmer or higher lights melt less; lights worn by avatars and moving lights don't melt it. New snow slowly fills the hollow while the light keeps it open. Costs almost nothing. Needs Footprints."
+                             top="1850"
+                             width="435" />
+                            <check_box
                              control_name="FSWeatherDeepSnow"
                              enabled_control="FSWeatherLyingSnow"
                              follows="left|top"
@@ -8383,7 +8395,7 @@
                              left="35"
                              name="fs_fsweatherdeepsnow"
                              tool_tip="EXPERIMENTAL. Snow has real depth around your avatar, so feet sink into it. Snow only. Needs Lying snow and sand, and HDR rendering. Costs more on the graphics card than the flat cover."
-                             top="1850"
+                             top="1878"
                              width="455" />
                             <text
                              follows="left|top"
@@ -8392,7 +8404,7 @@
                              left="35"
                              name="fs_fsweatherdeepsnowrange_label"
                              tool_tip="How far from the camera the deep snow reaches. Up to 35 m it spreads its finest detail (shorter is finer close up); past that the detail near you stays and the snow goes on in coarser steps out to this distance, fading into the flat cover before it ends. Past about 40 m it needs Weather reach to be at least as far. Needs Deep snow."
-                             top="1880"
+                             top="1908"
                              width="285">
                                 Deep snow range (m)
                             </text>
@@ -8409,7 +8421,7 @@
                              min_val="5"
                              name="fs_fsweatherdeepsnowrange"
                              tool_tip="How far from the camera the deep snow reaches. Up to 35 m it spreads its finest detail (shorter is finer close up); past that the detail near you stays and the snow goes on in coarser steps out to this distance, fading into the flat cover before it ends. Past about 40 m it needs Weather reach to be at least as far. Needs Deep snow."
-                             top="1878"
+                             top="1906"
                              width="100" />
                             <check_box
                              control_name="FSWeatherDeepSnowCarve"
@@ -8421,7 +8433,7 @@
                              left="55"
                              name="fs_fsweatherdeepsnowcarve"
                              tool_tip="EXPERIMENTAL. Footprints and tracks within about 10 m of the camera are cut into the deep snow sharply, pixel by pixel, with clean walls and floors, instead of only as fine as the deep snow's grid. Works at high weather quality only. Needs Deep snow and Footprints. Costs a little more on the graphics card near prints."
-                             top="1906"
+                             top="1934"
                              width="435" />
                             <text
                              follows="left|top"
@@ -8430,7 +8442,7 @@
                              left="35"
                              name="fs_fsweathergroundreach_label"
                              tool_tip="EXPERIMENTAL. How far from the camera the wet ground, puddles, their rings, the lying snow and the deep snow reach, with roofs still keeping them off. Past the first 40 m a second, coarser roof map is drawn every 25 m you move, about the cost of one sun shadow pass each time. 0 or 40 and below: they stop about 40 m out, as before."
-                             top="1936"
+                             top="1964"
                              width="285">
                                 Weather reach on the ground (m)
                             </text>
@@ -8446,7 +8458,7 @@
                              min_val="0"
                              name="fs_fsweathergroundreach"
                              tool_tip="EXPERIMENTAL. How far from the camera the wet ground, puddles, their rings, the lying snow and the deep snow reach, with roofs still keeping them off. Past the first 40 m a second, coarser roof map is drawn every 25 m you move, about the cost of one sun shadow pass each time. 0 or 40 and below: they stop about 40 m out, as before."
-                             top="1934"
+                             top="1962"
                              width="100" />
                             <text
                              follows="left|top"
@@ -8455,7 +8467,7 @@
                              layout="topleft"
                              left="15"
                              name="fs_heading_weather_effects"
-                             top="1976"
+                             top="2004"
                              width="340">
                                 Weather effects
                             </text>
@@ -8467,7 +8479,7 @@
                              left="370"
                              name="reset_fs_heading_weather_effects"
                              tool_tip="Set every option in &quot;Weather effects&quot; back to its default value."
-                             top="1975"
+                             top="2003"
                              width="120">
                                 <button.commit_callback
                                  function="FSExperimental.ResetSection"
@@ -8482,7 +8494,7 @@
                              left="15"
                              name="fs_fsweatheronavatars"
                              tool_tip="Avatars out in the weather gather snow, or dust in a sandstorm, and get wet in rain, drizzle, sleet and hail. It melts, blows off and dries under cover."
-                             top="2002"
+                             top="2030"
                              width="475" />
                             <check_box
                              control_name="FSWeatherBreath"
@@ -8493,7 +8505,7 @@
                              left="15"
                              name="fs_fsweatherbreath"
                              tool_tip="EXPERIMENTAL. In snow, sleet and hail, avatars near you breathe out small puffs of vapour that drift with the wind and fade."
-                             top="2030"
+                             top="2058"
                              width="475" />
                             <check_box
                              control_name="FSWeatherRainbow"
@@ -8504,7 +8516,7 @@
                              left="15"
                              name="fs_fsweatherrainbow"
                              tool_tip="EXPERIMENTAL. A faint rainbow opposite the sun while it is low, in light rain or drizzle or for a minute after rain stops, when you are not under a roof."
-                             top="2058"
+                             top="2086"
                              width="475" />
                             <check_box
                              control_name="FSWeatherMistAfterRain"
@@ -8515,7 +8527,7 @@
                              left="15"
                              name="fs_fsweathermistafterrain"
                              tool_tip="EXPERIMENTAL. After rain stops, a light mist rises from the wet ground and fades as it dries."
-                             top="2086"
+                             top="2114"
                              width="475" />
                             <check_box
                              control_name="FSWeatherStormWind"
@@ -8526,7 +8538,7 @@
                              left="15"
                              name="fs_fsweatherstormwind"
                              tool_tip="EXPERIMENTAL. Flexible prims such as hair, flags, cloth and many plants are blown by the weather's wind too, so they whip about in a storm and sway in a breeze."
-                             top="2114"
+                             top="2142"
                              width="475" />
                             <check_box
                              control_name="FSWeatherLensDrops"
@@ -8537,7 +8549,7 @@
                              left="15"
                              name="fs_fsweatherlensdrops"
                              tool_tip="EXPERIMENTAL. The camera lens reacts to the weather when the camera is out in it. Rain leaves uneven drops that slide down with short wet trails, a wet sheen and a few streaks; snow frosts the edges of the screen; a sandstorm leaves a dusty film and specks. It all clears under cover or after the weather stops. One full screen pass while anything is on the lens. Not in snapshots."
-                             top="2142"
+                             top="2170"
                              width="475" />
                             <text
                              follows="left|top"
@@ -8546,7 +8558,7 @@
                              left="35"
                              name="fs_fsweathertint_label"
                              tool_tip="EXPERIMENTAL. A colour laid over whatever falls, like an environment's tint: drops, flakes and splashes take it, the lying snow or sand a gentler version and puddles a faint film. White, or a strength of 0, changes nothing. Costs nothing."
-                             top="2172"
+                             top="2200"
                              width="285">
                                 Tint of what falls
                             </text>
@@ -8561,7 +8573,7 @@
                              left="330"
                              name="fs_fsweathertint"
                              tool_tip="EXPERIMENTAL. A colour laid over whatever falls, like an environment's tint: drops, flakes and splashes take it, the lying snow or sand a gentler version and puddles a faint film. White, or a strength of 0, changes nothing. Costs nothing."
-                             top="2170"
+                             top="2198"
                              width="44" />
                             <text
                              follows="left|top"
@@ -8570,7 +8582,7 @@
                              left="35"
                              name="fs_fsweathertintstrength_label"
                              tool_tip="EXPERIMENTAL. How strongly the tint colours what falls, the lying cover and the puddles. 0 changes nothing."
-                             top="2200"
+                             top="2228"
                              width="285">
                                 Tint strength
                             </text>
@@ -8586,7 +8598,7 @@
                              min_val="0"
                              name="fs_fsweathertintstrength"
                              tool_tip="EXPERIMENTAL. How strongly the tint colours what falls, the lying cover and the puddles. 0 changes nothing."
-                             top="2198"
+                             top="2226"
                              width="100" />
                             <text
                              follows="left|top"
@@ -8595,7 +8607,7 @@
                              left="35"
                              name="fs_fsweatherfallspeed_label"
                              tool_tip="EXPERIMENTAL. How fast rain, snow and the other kinds fall, times their natural speed: slow drifting flakes below 1, a driving downpour above. 1 is as before."
-                             top="2228"
+                             top="2256"
                              width="285">
                                 Fall speed
                             </text>
@@ -8611,7 +8623,7 @@
                              min_val="0.25"
                              name="fs_fsweatherfallspeed"
                              tool_tip="EXPERIMENTAL. How fast rain, snow and the other kinds fall, times their natural speed: slow drifting flakes below 1, a driving downpour above. 1 is as before."
-                             top="2226"
+                             top="2254"
                              width="100" />
                             <text
                              follows="left|top"
@@ -8620,7 +8632,7 @@
                              left="35"
                              name="fs_fsweatherflutter_label"
                              tool_tip="EXPERIMENTAL. A side to side flutter added to every drop or flake as it falls, like ash or falling leaves. 0 is as before."
-                             top="2256"
+                             top="2284"
                              width="285">
                                 Flutter
                             </text>
@@ -8636,7 +8648,7 @@
                              min_val="0"
                              name="fs_fsweatherflutter"
                              tool_tip="EXPERIMENTAL. A side to side flutter added to every drop or flake as it falls, like ash or falling leaves. 0 is as before."
-                             top="2254"
+                             top="2282"
                              width="100" />
                             <text
                              follows="left|top"
@@ -8645,7 +8657,7 @@
                              left="35"
                              name="fs_fsweathernorthernlights_label"
                              tool_tip="EXPERIMENTAL. Soft curtains of green and violet light drifting slowly over the northern sky at night, behind the clouds. When the sky is clear: they fade out under cloud, with anything falling and in fog. Every night: whatever the weather. A little extra work for the sky at night only."
-                             top="2284"
+                             top="2312"
                              width="285">
                                 Northern lights
                             </text>
@@ -8657,7 +8669,7 @@
                              left="330"
                              name="fs_fsweathernorthernlights"
                              tool_tip="EXPERIMENTAL. Soft curtains of green and violet light drifting slowly over the northern sky at night, behind the clouds. When the sky is clear: they fade out under cloud, with anything falling and in fog. Every night: whatever the weather. A little extra work for the sky at night only."
-                             top="2282"
+                             top="2310"
                              width="160">
                                 <combo_box.item
                                  label="Off"
@@ -8679,7 +8691,7 @@
                              left="35"
                              name="fs_fsweathernorthernlightsstrength_label"
                              tool_tip="EXPERIMENTAL. How bright the northern lights are, 1 is the default. Needs Northern lights."
-                             top="2312"
+                             top="2340"
                              width="285">
                                 Northern lights brightness
                             </text>
@@ -8695,7 +8707,7 @@
                              min_val="0"
                              name="fs_fsweathernorthernlightsstrength"
                              tool_tip="EXPERIMENTAL. How bright the northern lights are, 1 is the default. Needs Northern lights."
-                             top="2310"
+                             top="2338"
                              width="100" />
                             <check_box
                              control_name="FSWeatherDebris"
@@ -8706,7 +8718,7 @@
                              left="15"
                              name="fs_fsweatherdebris"
                              tool_tip="EXPERIMENTAL. Autumn leaves fall and blow around you, tumbling as they go, land on the ground or on roofs (never under them), lie a few seconds and fade. In a strong wind, a dust storm especially, a few tumbleweeds roll and bounce along the ground. Costs little."
-                             top="2338"
+                             top="2366"
                              width="475" />
                             <text
                              follows="left|top"
@@ -8715,7 +8727,7 @@
                              left="35"
                              name="fs_fsweatherdebrisamount_label"
                              tool_tip="EXPERIMENTAL. How many leaves fall, from none (0) to 512 (1); fewer in a calm. 0 also hides the tumbleweeds. Needs Leaves and tumbleweeds."
-                             top="2368"
+                             top="2396"
                              width="285">
                                 Leaves amount
                             </text>
@@ -8732,7 +8744,7 @@
                              min_val="0"
                              name="fs_fsweatherdebrisamount"
                              tool_tip="EXPERIMENTAL. How many leaves fall, from none (0) to 512 (1); fewer in a calm. 0 also hides the tumbleweeds. Needs Leaves and tumbleweeds."
-                             top="2366"
+                             top="2394"
                              width="100" />
                         </panel>
                     </scroll_container>

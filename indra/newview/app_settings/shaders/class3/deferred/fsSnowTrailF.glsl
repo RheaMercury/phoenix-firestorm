@@ -31,6 +31,7 @@ flat in vec4 vary_print;
 flat in float vary_strength;
 flat in float vary_rim_width;
 flat in float vary_wall;
+flat in vec2 vary_melt; // a light's melt: x its depth share, y its reach above the snow (m); 0 for other prints
 
 // fsShelterF.glsl
 uniform sampler2D fs_shelter_map;
@@ -117,8 +118,48 @@ float fs_trail_noise(vec2 p, float period)
     return mix(mix(a, b, f.x), mix(c, d, f.x), f.y);
 }
 
+// A light's melt (FSWeatherSnowLightMelt, FSSnowTrails::updateLightMelts): a shallow bowl in the topmost surface the
+// roof map sees under the light, no rim. h, the light's height over that surface, sets it: the bowl spreads wider
+// (FS_TRAIL_MELT_SPREAD + FS_TRAIL_MELT_SPREAD_PER_M x h, twins of the C++ constants) and grows shallower, down to
+// nothing at the reach, with the square of (1 - h / reach). Where the surface is at or over the light (the lamp's own
+// head right above it), or the roof map sees none, nothing is written; under a lamp's head there is no lying snow.
+// The b channel takes the surface's own height, so the readers' level rule applies the bowl to that surface alone.
+const float FS_TRAIL_MELT_ALLOW = 0.4;       // fsweather::PRINT_ALLOW_MELT (0.5) and over
+const float FS_TRAIL_MELT_SPREAD = 0.3;      // m
+const float FS_TRAIL_MELT_SPREAD_PER_M = 0.35;
+const float FS_TRAIL_MELT_MIN_H = 0.02;      // m: a light this close to the surface or under it melts nothing
+
+vec4 fs_trail_melt()
+{
+    vec2 roof_uv = fs_shelter_uv(vary_xy);
+    if (any(lessThan(roof_uv, vec2(0.0))) || any(greaterThan(roof_uv, vec2(1.0))))
+    {
+        discard;
+    }
+    float top = fs_shelter_texel_height(ivec2(floor(roof_uv * vec2(textureSize(fs_shelter_map, 0)))));
+    float h = vary_print.z - top; // huge where the roof map sees no surface (FS_SHELTER_NONE)
+    if (!(h > FS_TRAIL_MELT_MIN_H && h < vary_melt.y))
+    {
+        discard;
+    }
+    float spread = FS_TRAIL_MELT_SPREAD + FS_TRAIL_MELT_SPREAD_PER_M * h;
+    float q = clamp(1.0 - dot(vary_local, vary_local) / (spread * spread), 0.0, 1.0);
+    float fade = 1.0 - h / vary_melt.y;
+    float melt = vary_strength * vary_melt.x * fade * fade * q * q;
+    if (!(melt > 0.0))
+    {
+        discard;
+    }
+    return vec4(melt, 0.0, top - fs_trail_draw.w, 0.0);
+}
+
 void main()
 {
+    if (vary_print.w >= FS_TRAIL_MELT_ALLOW)
+    {
+        frag_color = fs_trail_melt();
+        return;
+    }
     vec2 r = vary_print.xy;
     float allowance = vary_print.w;
     bool foot = allowance < FS_TRAIL_FOOT_BELOW;

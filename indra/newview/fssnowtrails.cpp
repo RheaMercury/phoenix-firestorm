@@ -34,6 +34,7 @@
 #include "fsweather.h"
 #include "llagent.h"
 #include "llavatarjoint.h"
+#include "lldrawable.h"
 #include "llframetimer.h"
 #include "llgl.h"
 #include "llglheaders.h"
@@ -46,7 +47,9 @@
 #include "llviewerregion.h"
 #include "llviewershadermgr.h"
 #include "llvoavatar.h"
+#include "llvovolume.h"
 #include "llworld.h"
+#include "pipeline.h"
 
 #include <algorithm>
 #include <cmath>
@@ -103,6 +106,21 @@ namespace
     // 65536 texels, the least GL_MAX_TEXTURE_BUFFER_SIZE allowed
     // shortcut: past it the rest are dropped in region order, not by distance; sort by distance if crowds fill it
     constexpr size_t MAX_TRAIL_PRINTS = 32768;
+
+    // FSWeatherSnowLightMelt (FSSnowTrails::updateLightMelts, fsSnowTrailF.glsl)
+    constexpr F32 LIGHT_SCAN_S = 0.5f;
+    constexpr F32 LIGHT_MELT_FULL_RADIUS_M = 10.f;   // a light reaching this far counts in full
+    constexpr F32 LIGHT_MELT_MIN_POWER = 0.15f;      // dimmer melts nothing
+    constexpr F32 LIGHT_MELT_MAX_DEPTH = 0.3f;       // the brightest light's bowl: this share of a full print's depth
+    constexpr F32 LIGHT_MELT_REACH_BASE_M = 0.4f;    // how high over the snow a light still melts it: base plus
+    constexpr F32 LIGHT_MELT_REACH_PER_POWER_M = 1.6f; // this times the brightness (up to 2 m)
+    constexpr F32 LIGHT_MELT_SPREAD_M = 0.3f;        // the bowl's radius: this plus the next times the light's height,
+    constexpr F32 LIGHT_MELT_SPREAD_PER_M = 0.35f;   // twins of FS_TRAIL_MELT_SPREAD(_PER_M) in fsSnowTrailF.glsl
+    constexpr F32 LIGHT_MELT_STILL_M = 0.1f;         // moved further between scans: moving
+    constexpr U8 LIGHT_MELT_STILL_SCANS = 2;         // scans at rest before it melts
+    constexpr F32 LIGHT_MELT_POWER_STEP = 0.1f;      // a brightness change this large stamps again
+    constexpr F32 LIGHT_MELT_RESTAMP_STRENGTH = 0.75f; // new snow filled the bowl to this strength: stamped again
+    constexpr U32 LIGHT_MELT_FORGET_SCANS = 20;      // not found for 10 s: forgotten
 
     const char* const BODY_VOLUMES[] = { "PELVIS", "BELLY", "CHEST", "L_UPPER_LEG", "R_UPPER_LEG", "L_LOWER_LEG", "R_LOWER_LEG",
                                          "L_UPPER_ARM", "R_UPPER_ARM", "L_LOWER_ARM", "R_LOWER_ARM", "L_HAND", "R_HAND", "HEAD",
@@ -225,6 +243,110 @@ void FSSnowTrails::resetTrackers()
 {
     mAvatars.clear();
     mObjects.clear();
+    mLightMelts.clear();
+}
+
+void FSSnowTrails::updateLightMelts(F32 dt)
+{
+    static LLCachedControl<bool> melt_on(gSavedSettings, "FSWeatherSnowLightMelt", true);
+    if (!melt_on)
+    {
+        // the bowls already stamped stay until new snow fills them, like footprints
+        mLightMelts.clear();
+        return;
+    }
+    mLightScanTimer += dt > 0.f ? dt : 0.f;
+    if (mLightScanTimer < LIGHT_SCAN_S)
+    {
+        return;
+    }
+    mLightScanTimer = 0.f;
+    ++mLightScanSerial;
+
+    const LLVector3 camera = LLViewerCamera::getInstance()->getOrigin();
+    const F32 reach = llmax(AVATAR_RANGE_M, range() + 2.f);
+    for (LLDrawable* drawable : gPipeline.getLights())
+    {
+        if (!drawable || drawable->isDead())
+        {
+            continue;
+        }
+        LLVOVolume* light = drawable->getVOVolume();
+        // worn lights (face lights, torches carried about) never melt a trail
+        if (!light || !light->getIsLight() || light->isAttachment())
+        {
+            continue;
+        }
+        const LLVector3 pos = drawable->getPositionAgent();
+        if (!pos.isFinite() || dist_vec_squared(pos, camera) > reach * reach)
+        {
+            continue;
+        }
+        // Brightness 0..1: the light's linear colour (intensity included) as luminance, times how far it reaches, full
+        // at LIGHT_MELT_FULL_RADIUS_M; a spotlight by how far down it points
+        const LLColor3 colour = light->getLightLinearColor();
+        F32 power = llclamp(0.2126f * colour.mV[VRED] + 0.7152f * colour.mV[VGREEN] + 0.0722f * colour.mV[VBLUE], 0.f, 1.f) *
+                    llclamp(light->getLightRadius() / LIGHT_MELT_FULL_RADIUS_M, 0.f, 1.f);
+        if (light->isLightSpotlight())
+        {
+            const LLVector3 dir = LLVector3(0.f, 0.f, -1.f) * drawable->getWorldRotation();
+            power *= llclamp(-dir.mV[VZ], 0.f, 1.f);
+        }
+        if (!(power >= LIGHT_MELT_MIN_POWER))
+        {
+            continue;
+        }
+
+        LightMelt& melt = mLightMelts[light->getID()];
+        melt.mSeen = mLightScanSerial;
+        // a light that moves (a vehicle's lamp, a door's) melts nothing until it comes to rest
+        if (dist_vec_squared(pos, melt.mPos) > LIGHT_MELT_STILL_M * LIGHT_MELT_STILL_M)
+        {
+            melt.mPos = pos;
+            melt.mStill = 0;
+            melt.mStamped = false;
+            continue;
+        }
+        if (melt.mStill < LIGHT_MELT_STILL_SCANS)
+        {
+            ++melt.mStill;
+            continue;
+        }
+        LLViewerRegion* region = LLWorld::getInstance()->getRegionFromPosAgent(pos);
+        if (!region)
+        {
+            continue;
+        }
+        const U64 handle = region->getHandle();
+        if (melt.mStamped && melt.mRegion == handle && fabsf(power - melt.mPower) < LIGHT_MELT_POWER_STEP &&
+            fsweather::printStrength(fallen(handle), melt.mFallenAt) >= LIGHT_MELT_RESTAMP_STRENGTH)
+        {
+            continue; // the bowl it melted is still there
+        }
+        // depth share and reach from the brightness; the quad's radius covers the widest bowl, at the reach
+        const F32 depth = LIGHT_MELT_MAX_DEPTH * power;
+        const F32 high = LIGHT_MELT_REACH_BASE_M + LIGHT_MELT_REACH_PER_POWER_M * power;
+        const F32 radius = LIGHT_MELT_SPREAD_M + LIGHT_MELT_SPREAD_PER_M * high;
+        const LLVector3 local = region->getPosRegionFromAgent(pos);
+        mStore.add(handle, { local.mV[VX], local.mV[VY], depth, radius, high, pos.mV[VZ], fsweather::PRINT_ALLOW_MELT, fallen(handle) });
+        ++mStoreSerial;
+        melt.mStamped = true;
+        melt.mRegion = handle;
+        melt.mFallenAt = fallen(handle);
+        melt.mPower = power;
+    }
+    // lights not found for a while (gone, out of reach) are forgotten; found again, they stamp again
+    for (auto it = mLightMelts.begin(); it != mLightMelts.end();)
+    {
+        if (mLightScanSerial - it->second.mSeen > LIGHT_MELT_FORGET_SCANS)
+        {
+            it = mLightMelts.erase(it);
+        }
+        else
+        {
+            ++it;
+        }
+    }
 }
 
 void FSSnowTrails::clear()
@@ -340,7 +462,9 @@ void FSSnowTrails::update(F32 dt)
     }
     mLastNow = now;
 
-    auto add_print = [this](const LLVector3& pos_agent, F32 heading, F32 half_len, F32 width_ratio, F32 underside, F32 allowance)
+    updateLightMelts(dt); // FSWeatherSnowLightMelt
+
+    auto add_print =[this](const LLVector3& pos_agent, F32 heading, F32 half_len, F32 width_ratio, F32 underside, F32 allowance)
     {
         LLViewerRegion* region = LLWorld::getInstance()->getRegionFromPosAgent(pos_agent);
         if (!region || !(half_len > 0.01f))

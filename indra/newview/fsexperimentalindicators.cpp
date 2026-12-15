@@ -354,6 +354,7 @@ namespace
         { "FSWeatherLyingSnow", CM, VL },
         { "FSWeatherSnowTrails", CL, VM },
         { "FSWeatherSnowTrailRange", CL, VM },
+        { "FSWeatherSnowLightMelt", CL, VL },
         { "FSWeatherDeepSnow", CM, VL },
         { "FSWeatherDeepSnowRange", CL, VN },
         { "FSWeatherDeepSnowCarve", CL, VM }, // carved prints: ideas from i-doll's weather work (https://github.com/i-doll/phoenix-firestorm, feat/weather)
@@ -401,9 +402,9 @@ namespace
         { "FSRenderSoftParticles", CL, VM },
         { "FSRenderSoftParticlesDistance", CL, VN },
         { "FSRenderBicubicUpsample", CL, VN },
-
         { "FSRenderAerialPerspectiveLUTResolution", CL, VN },
         { "FSRenderAerialPerspectiveLUTSlices", CL, VN },
+
         // Rendering
         { "FSRenderSpecularAA", CL, VM },
         { "FSRenderSpecularAAStrength", CL, VM },
@@ -538,7 +539,6 @@ namespace
         { "FSRenderTAAReactive", CL, VN },
         { "FSRenderTAASharpness", CL, VN },
         { "FSRenderTAATextureBias", CL, VM },
-
         { "FSRenderPhysicalLights", CL, VM },
         { "FSRenderLightCausticsStrength", CL, VM },
         { "FSRenderLightCausticsDistance", CL, VN },
@@ -578,6 +578,7 @@ namespace
         { "FSObjectRetentionFollowsFreeMemory", CL, VN },
         { "SceneLoadLowMemoryBound", CL, VN },
         { "SceneLoadHighMemoryBound", CL, VN },
+
         // Shadows
         { "RenderShadowCullMode", CS, VN },
         { "RenderShadowMinCasterTexels", CS, VN },
@@ -650,7 +651,6 @@ namespace
         { "FSRenderColoredShadowsProjectors", CM, VM },
         { "FSRenderSpotShadowCount", CH, VM },
         { "RenderSpotShadowMaxResolution", CS, VN },
-
         { "RenderAvatarShadowDetail", CM, VM },
         { "FSRenderShadowSmoothPCF", CL, VM },
         { "FSRenderLocalLightShadowAvatarDistance", CS, VN },
@@ -660,6 +660,7 @@ namespace
         { "FSPerfShadowSinglePassAlpha", CS, VN },
         { "FSPerfShadowCacheScroll", CS, VN },
         { "FSPerfShadowCachePartial", CS, VN },
+
         // Textures
         { "FSDecodedTextureCache", CS, VN },
         { "FSDecodedTextureCacheMode", CL, VN },
@@ -690,7 +691,6 @@ namespace
         { "FSTextureReleaseFacelessDelay", CS, VN },
         { "FSRenderTextureCompress", CS, VN },
         { "FSRenderTextureCompressNormals", CS, VN },
-
         { "FSDecodedTextureCacheSkipAvatars", CS, VN },
         { "FSTextureNewlyVisibleFirst", CL, VN },
         { "FSTextureVisibleFirstMax", CL, VN },
@@ -713,6 +713,7 @@ namespace
         { "FSRenderTextureCompressMetallicRoughness", CS, VN },
         { "FSRenderTextureCompressMinSize", CL, VN },
         { "FSRenderTextureCompressPerFrame", CL, VN },
+
         // Avatar
         { "FSExperimentalRepairAnimations", CL, VN },
         { "FSExperimentalSyncAnimationClock", CL, VN },
@@ -750,7 +751,6 @@ namespace
         { "FSRenderHairTwoPass", CM, VL },
         { "FSRenderAlphaHybridOIT", CM, VL },
         { "FSRenderHairAlphaThreshold", CL, VM },
-
         { "FSRenderAvatarTriangleBudget", CS, VN },
         { "FSRenderRiggedLODFactor", CS, VN },
         { "FSRenderCheapAvatarAlphaCrowd", CS, VN },
@@ -760,6 +760,7 @@ namespace
         { "FSRenderAutoMaskRiggedAlpha", CS, VN },
         { "FSRenderAlphaRiggedNoDiscard", CS, VN },
         { "FSRenderAlphaCorePrepass", CS, VN },
+
         // Performance
         { "FSPerfAlphaResortOnly", CS, VN },
         { "FSPerfRebuildTimeBudget", CS, VN },
@@ -872,7 +873,6 @@ namespace
         { "FSRenderMovingShadowCache", CS, VN },
         { "FSRenderMovingProbeHold", CS, VN },
         { "FSRenderAsyncOcclusionReadback", CS, VN },
-
         { "FSRenderMaxFramesQueued", CL, VN },
         { "FSPerfTiledClusteredLights", CS, VN },
         { "FSPerfGroupRebuildBudgetMs", CS, VN },
@@ -886,6 +886,7 @@ namespace
         { "FSPerfPooledAllocator", CS, VN },
         { "FSPerfPooledAllocatorMB", CL, VN },
         { "FSMenuFPSLimit", CS, VN },
+
         // Logging
         { "FSHitchLogThresholdMs", CL, VN },
         { "FSHitchStackMs", CL, VN },
@@ -907,7 +908,6 @@ namespace
         { "FSDiagnosticsGPUWork", CL, VN },
         { "FSRenderUICapStats", CL, VN },
         { "FSRenderMotionStats", CL, VN },
-    };
         { "FSPerfGPUDrivenAlphaStats", CL, VN },
         { "FSRenderWaterRippleStats", CM, VN },
         { "FSLogNewObjectJumps", CL, VN },
@@ -916,6 +916,7 @@ namespace
         { "FSRenderJitterDebug", CL, VN },
         { "FSRenderLocalLightShadowDebug", CL, VN },
         { "FSDebugDuplicateSeedCaps", CL, VN },
+    };
 
     const LLColor4& costColor(Cost cost)
     {

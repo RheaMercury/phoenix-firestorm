@@ -142,6 +142,24 @@ private:
         U32 mSeen = 0;
     };
 
+    // FSWeatherSnowLightMelt: a light's melt is a print (fsweather::PRINT_ALLOW_MELT) stamped once for a still light
+    // near the camera, and again only when new snow has filled it partway, the light moved and came to rest, or its
+    // brightness changed. Scanned twice a second.
+    struct LightMelt
+    {
+        LLVector3 mPos;          // agent space, at the last scan
+        U64 mRegion = 0;         // of the last stamp
+        F32 mFallenAt = 0.f;     // the region's snowfall counter at the last stamp
+        F32 mPower = 0.f;        // the brightness it was stamped with
+        U32 mSeen = 0;           // mLightScanSerial of the last scan that found it
+        U8 mStill = 0;           // scans in a row it has not moved
+        bool mStamped = false;
+    };
+    void updateLightMelts(F32 dt);
+    std::map<LLUUID, LightMelt> mLightMelts;
+    F32 mLightScanTimer = 0.f;
+    U32 mLightScanSerial = 0;
+
     void resetTrackers();
     // One level's prints into its part of the texture (x0: its left texel column, res: its texels across)
     void drawLevel(const std::vector<LLVector4>& instances, S32 x0, S32 res, const LLVector3& corner, F32 side, S64 corner_x,
