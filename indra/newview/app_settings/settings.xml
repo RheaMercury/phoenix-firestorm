@@ -34917,13 +34917,24 @@ Change of this parameter will affect the layout of buttons in notification toast
     <key>FSVRAMPagingRecovery</key>
     <map>
       <key>Comment</key>
-      <string>When the viewer goes over the video memory budget Windows grants it (supersampling, a crowd, another program taking video memory), the OS moves some of its allocations to system memory, and the driver doesn't move them back: the frame stays several times slower until a relog. With this on, once some has stayed in system memory for 10 s and video memory has room for it again, the render targets, shadow maps, reflection probes and GPU-driven vertex arenas are recreated, as a graphics setting change does, and the geometry store's content is rebuilt into new chunks, so they are allocated in video memory again. One short hitch; at most once a minute, less often when a recovery didn't help (then what is left is textures or buffers it doesn't recreate). Windows only (DXGI). Logged as FSVRAMPaging.</string>
+      <string>When the viewer goes over the video memory budget Windows grants it (supersampling, a crowd, another program taking video memory), the OS moves some of its allocations to system memory, and the driver doesn't move them back: the frame stays several times slower until a relog. With this on, once some has stayed in system memory for 10 s and video memory has room for it again (only growth while video memory was near the budget counts: below it, the driver keeps some buffers in system memory on purpose, which AMD does a lot), the render targets, shadow maps, reflection probes and GPU-driven vertex arenas are recreated, as a graphics setting change does, and the geometry store's content is rebuilt into new chunks, so they are allocated in video memory again. One short hitch; at most once a minute, less often when a recovery didn't help (then what is left is textures or buffers it doesn't recreate). Windows only (DXGI). Logged as FSVRAMPaging.</string>
       <key>Persist</key>
       <integer>1</integer>
       <key>Type</key>
       <string>Boolean</string>
       <key>Value</key>
       <integer>1</integer>
+    </map>
+    <key>FSLogMemoryCommit</key>
+    <map>
+      <key>Comment</key>
+      <string>Logs the viewer's memory commit every minute next to what it counts (textures, vertex buffers, render targets, images), and every 5 minutes or when the commit jumps by 2 GB a walk of its address space on a worker thread, by kind of memory and allocation size. For finding why the viewer commits far more memory than it uses. No visible change, and nothing waits on it. Off (the default): no FSMemoryCommit lines. Windows only.</string>
+      <key>Persist</key>
+      <integer>1</integer>
+      <key>Type</key>
+      <string>Boolean</string>
+      <key>Value</key>
+      <integer>0</integer>
     </map>
     <key>FSVRAMPagingRecoverTextures</key>
     <map>
