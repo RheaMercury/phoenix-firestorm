@@ -63,6 +63,8 @@ extern bool gCubeSnapshot;
 // stop their rays.
 static LLRenderTarget* sFSFoamDepth = nullptr; // never destroyed at exit: released with the GL buffers
 static bool sFSFoamDepthValid = false;         // captured for the view being rendered
+static bool sFSFoamDepthShared = false;        // the pre-alpha depth snapshot is that capture (pipeline_gbuffer.cpp)
+extern U32 sFSTagDepthHazeFrame;               // the frame fs_take_tag_depth took it in, this pass only
 
 static bool fs_water_foam_enabled()
 {
@@ -80,6 +82,10 @@ static bool fs_water_opaque_depth_wanted()
 // copy (probes, mirrors: as before). Same size as the screen either way.
 static LLRenderTarget* fs_water_opaque_depth(LLRenderTarget& water_dis)
 {
+    if (sFSFoamDepthValid && sFSFoamDepthShared)
+    {
+        return &gPipeline.mFSTagDepth;
+    }
     return (sFSFoamDepthValid && sFSFoamDepth) ? sFSFoamDepth : &water_dis;
 }
 
@@ -117,6 +123,7 @@ static bool fs_water_will_draw()
 void LLDrawPoolWater::fsCaptureFoamDepth(LLRenderTarget& src)
 {
     sFSFoamDepthValid = false;
+    sFSFoamDepthShared = false;
     if (!fs_water_opaque_depth_wanted())
     {
         if (sFSFoamDepth && sFSFoamDepth->isComplete())
@@ -127,6 +134,20 @@ void LLDrawPoolWater::fsCaptureFoamDepth(LLRenderTarget& src)
     }
     if (gCubeSnapshot || LLPipeline::sRenderingHUDs || !src.isComplete() || !fs_water_will_draw())
     {
+        return;
+    }
+    // The same depth at the same point of the frame was just taken for the pre-alpha snapshot (name tags, soft
+    // particles, the reactive mask): read that one, and let this copy go
+    LLRenderTarget& snapshot = gPipeline.mFSTagDepth;
+    if (sFSTagDepthHazeFrame == LLFrameTimer::getFrameCount() && snapshot.isComplete() &&
+        snapshot.getWidth() == src.getWidth() && snapshot.getHeight() == src.getHeight())
+    {
+        if (sFSFoamDepth && sFSFoamDepth->isComplete())
+        {
+            sFSFoamDepth->release();
+        }
+        sFSFoamDepthShared = true;
+        sFSFoamDepthValid = true;
         return;
     }
     LL_PROFILE_GPU_ZONE("fs foam depth copy");

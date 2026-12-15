@@ -278,7 +278,21 @@ bool LLDrawPoolAlpha::renderOITAccumulation(bool with_rigged)
     }
     if (with_rigged)
     {
+        // The rigged programs are never glass (HAS_SKIN): their zeros for the glass attachment blend to exactly what
+        // was there, yet every hair layer paid a third blended RGBA16F write for them. Left out of their pass (draw
+        // buffers are the framebuffer's: a target bound and flushed inside puts all three back, which is harmless).
+        const bool fs_two_buffers = glass && LLRenderTarget::getCurrentBoundTarget() == &gPipeline.mWBOITTarget;
+        if (fs_two_buffers)
+        {
+            static const GLenum two_buffers[] = { GL_COLOR_ATTACHMENT0, GL_COLOR_ATTACHMENT1 };
+            glDrawBuffers(2, two_buffers);
+        }
         forwardRender(true, WBOIT_ACCUMULATE);
+        if (fs_two_buffers && LLRenderTarget::getCurrentBoundTarget() == &gPipeline.mWBOITTarget)
+        {
+            static const GLenum three_buffers[] = { GL_COLOR_ATTACHMENT0, GL_COLOR_ATTACHMENT1, GL_COLOR_ATTACHMENT2 };
+            glDrawBuffers(3, three_buffers);
+        }
     }
     forwardRender(false, WBOIT_ACCUMULATE);
     if (glass)

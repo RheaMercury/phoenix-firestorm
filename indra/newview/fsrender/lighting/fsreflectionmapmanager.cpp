@@ -47,6 +47,7 @@
 #include "lltexturefetch.h" // FSPerfProbeSkipUnchanged: the pending texture requests
 #include "lldrawable.h"
 #include "llenvironment.h"
+#include "llformat.h"
 #include "llglslshader.h"
 #include "llrender.h"
 #include "llshadermgr.h"
@@ -1116,9 +1117,74 @@ void LLReflectionMapManager::fsFinalizeOldestProbe(LLReflectionMap*& oldestProbe
     }
 }
 
+// Why probe captures start, counted per capture and logged every 30 s (FSProbes), so a scene that keeps
+// capturing while nothing visibly changes shows which test lets it
+namespace
+{
+    enum : U32 { FS_PCR_SKY = 0, FS_PCR_NEW, FS_PCR_DYNAMIC, FS_PCR_ENV, FS_PCR_LIGHTS, FS_PCR_SCENE, FS_PCR_STALE_TEXTURES,
+                 FS_PCR_STALE, FS_PCR_OTHER, FS_PCR_COUNT };
+    const char* const FS_PCR_NAMES[FS_PCR_COUNT] = { "sky probe", "new or incomplete", "dynamic", "sun or sky changed",
+        "lights near it changed", "geometry near it rebuilt", "aged out while textures download (30 s)", "aged out",
+        "other (not checked yet, or skipping unchanged probes is off)" };
+    U32 sFSCaptureReasons[FS_PCR_COUNT] = {};
+    U32 sFSCaptures = 0;
+    LLFrameTimer sFSCaptureLogTimer;
+}
+
 // A probe update starts (update())
 void LLReflectionMapManager::fsBeginProbeCapture(LLReflectionMap* probe, bool fs_reuse_irradiance)
 {
+        // why it is captured again, from what the last capture remembered (before it is overwritten below)
+        {
+            const F32 age = gFrameTimeSeconds - probe->mLastUpdateTime;
+            U32 reason = FS_PCR_OTHER;
+            if (probe == mDefaultProbe)
+            {
+                reason = FS_PCR_SKY;
+            }
+            else if (!probe->mComplete || probe->mFSUpdateStart < 0.f || probe->mLastUpdateTime <= 0.f)
+            {
+                reason = FS_PCR_NEW;
+            }
+            else if (probe->getIsDynamic())
+            {
+                reason = FS_PCR_DYNAMIC;
+            }
+            else if (probe->mFSEnvVersion != mEnvVersion)
+            {
+                reason = FS_PCR_ENV;
+            }
+            else if (probe->mFSSceneDirty)
+            {
+                reason = fs_probe_light_signature(probe) != probe->mFSLightSig ? FS_PCR_LIGHTS : FS_PCR_SCENE;
+            }
+            else if (mTexturesPending && age >= 30.f)
+            {
+                reason = FS_PCR_STALE_TEXTURES;
+            }
+            else if (age >= 30.f)
+            {
+                reason = FS_PCR_STALE;
+            }
+            ++sFSCaptureReasons[reason];
+            ++sFSCaptures;
+            if (sFSCaptureLogTimer.getElapsedTimeF32() >= 30.f)
+            {
+                std::string line;
+                for (U32 i = 0; i < FS_PCR_COUNT; ++i)
+                {
+                    if (sFSCaptureReasons[i])
+                    {
+                        line += llformat("%s%s %u", line.empty() ? "" : ", ", FS_PCR_NAMES[i], sFSCaptureReasons[i]);
+                    }
+                    sFSCaptureReasons[i] = 0;
+                }
+                LL_INFOS("FSProbes") << "Reflection probe captures, last " << llformat("%.0f", sFSCaptureLogTimer.getElapsedTimeF32())
+                                     << " s: " << sFSCaptures << ", why: " << line << LL_ENDL;
+                sFSCaptures = 0;
+                sFSCaptureLogTimer.reset();
+            }
+        }
         // Remember what the world looked like when this capture started
         probe->mFSUpdateStart = gFrameTimeSeconds;
         probe->mFSEnvVersion = mEnvVersion;

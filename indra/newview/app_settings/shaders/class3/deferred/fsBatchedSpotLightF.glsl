@@ -84,6 +84,7 @@ void fsPbrPunctualSphere(vec3 diffuseColor, vec3 specularColor, float perceptual
 #endif
 
 GBufferInfo getGBuffer(vec2 screenpos);
+vec4 getNormRaw(vec2 screenpos); // the frustum discard
 // <FS:Trish> Weather: the rain's wetness and puddles and the lying snow or sand, from the weather pass's layer
 // (fsWeatherLayerF.glsl, fssnowpass.cpp), applied to the G-buffer read: the surface as the sun pass lights it
 #ifdef FS_WEATHER
@@ -255,6 +256,15 @@ void main()
 
     float dist_atten = calcLegacyDistanceAttenuation(dist, fs_falloff);
     if (dist_atten <= 0.0)
+    {
+        discard;
+    }
+
+    // A PBR pixel outside the projector's frustum gets nothing from this light (every PBR term below is inside that
+    // test), yet read the whole G-buffer and the weather's layer first: discard it on the normal texel's flag alone.
+    // The weather can turn a legacy pixel PBR, never the reverse, so a pixel PBR here is PBR below too.
+    if (!(proj_tc.x > 0.0 && proj_tc.x < 1.0 && proj_tc.y > 0.0 && proj_tc.y < 1.0)
+        && GET_GBUFFER_FLAG(getNormRaw(tc).w, GBUFFER_FLAG_HAS_PBR))
     {
         discard;
     }

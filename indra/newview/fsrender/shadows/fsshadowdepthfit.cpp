@@ -380,6 +380,12 @@ void FSShadowDepthFit::reduce(LLRenderTarget& depth_target, LLVertexBuffer* scre
     {
         return;
     }
+    // The levels are only read by the read back below, which waits while the last one is still on its way: drawing
+    // them meanwhile was a full screen pass and a chain of smaller ones every frame for nothing
+    if (sState.load(std::memory_order_acquire) != RB_IDLE)
+    {
+        return;
+    }
 
     const U32 width = depth_target.getWidth();
     const U32 height = depth_target.getHeight();

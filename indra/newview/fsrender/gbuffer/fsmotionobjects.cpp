@@ -446,6 +446,10 @@ namespace
         {
             shader.addPermutation("FS_MVO_MASK", "1");
         }
+        else if (kind == KIND_ALPHA_RIGGED)
+        {
+            shader.addPermutation("FS_MVO_MASK_OUT", "1"); // the rigged alpha mask with the motion, when attached
+        }
         shader.mShaderLevel = LLViewerShaderMgr::instance()->getShaderLevel(LLViewerShaderMgr::SHADER_DEFERRED);
         if (!shader.createShader())
         {
@@ -1081,6 +1085,21 @@ namespace
         static std::vector<FlexiCopy> flexi_copies;
         flexi_copies.clear();
 
+        // The rigged alpha mask: the same draws, writing their coverage where they wrote motion. Read only by FSR's
+        // reactive mask and TAA's resolve: drawn only for them, and let go when neither runs. TAA's jitter-only mode
+        // under FSR has no resolve, so there only the reactive mask counts. Drawn with the rigged alpha motion, as its
+        // second attachment: a second pass over the same draws (the same cut and the same test against the depth)
+        // skinned every hair and clothing layer twice more for it.
+        const bool mask_wanted = FSFSR::reactiveWanted() || (FSTAA::frameActive() && !FSFSR::jitterWanted());
+        if (!mask_wanted && sAlphaMask)
+        {
+            fsDeleteTarget(sAlphaMask);
+            sAlphaMaskFrame = 0;
+        }
+        const bool draw_mask = mask_wanted && have_alpha_rigged &&
+                               fsEnsureTarget(sAlphaMask, motion->getWidth(), motion->getHeight(), GL_R8) != FSTargetResult::Failed &&
+                               sAlphaMask->getTexture();
+
         motion->bindTarget();
         {
             LLGLDepthTest depth(GL_FALSE, GL_FALSE);
@@ -1117,39 +1136,34 @@ namespace
             }
             if (have_alpha_rigged)
             {
+                if (draw_mask)
+                {
+                    // the mask on attachment 1, cleared, and blended there only (each layer's coverage into the
+                    // total: c + d (1 - c)); the motion on attachment 0 stays unblended
+                    gGL.flush();
+                    glFramebufferTexture2D(GL_FRAMEBUFFER, GL_COLOR_ATTACHMENT1, GL_TEXTURE_2D, sAlphaMask->getTexture(), 0);
+                    static const GLenum two_buffers[] = { GL_COLOR_ATTACHMENT0, GL_COLOR_ATTACHMENT1 };
+                    glDrawBuffers(2, two_buffers);
+                    static const GLfloat no_coverage[] = { 0.f, 0.f, 0.f, 0.f };
+                    glClearBufferfv(GL_COLOR, 1, no_coverage);
+                    gGL.blendFunc(LLRender::BF_ONE, LLRender::BF_ONE_MINUS_SOURCE_COLOR);
+                    glEnablei(GL_BLEND, 1);
+                }
                 draw_rigged(pipe, sAlphaRigged, true, mx, gbuffer, frame);
+                if (draw_mask)
+                {
+                    gGL.flush();
+                    glDisablei(GL_BLEND, 1);
+                    gGL.setSceneBlendType(LLRender::BT_ALPHA);
+                    static const GLenum one_buffer[] = { GL_COLOR_ATTACHMENT0 };
+                    glDrawBuffers(1, one_buffer);
+                    glFramebufferTexture2D(GL_FRAMEBUFFER, GL_COLOR_ATTACHMENT1, GL_TEXTURE_2D, 0, 0);
+                    sAlphaMaskFrame = frame;
+                }
             }
             LLGLSLShader::unbind();
         }
         motion->flush();
-        // the rigged alpha mask: the same draws, writing 1 where they wrote motion. Read only by FSR's reactive mask
-        // and TAA's resolve: drawn only for them, and let go when neither runs. TAA's jitter-only mode under FSR has no
-        // resolve, so there only the reactive mask counts.
-        const bool mask_wanted = FSFSR::reactiveWanted() || (FSTAA::frameActive() && !FSFSR::jitterWanted());
-        if (!mask_wanted && sAlphaMask)
-        {
-            fsDeleteTarget(sAlphaMask);
-            sAlphaMaskFrame = 0;
-        }
-        if (mask_wanted && have_alpha_rigged && ensure(sAlphaRiggedMask, KIND_ALPHA_RIGGED_MASK) &&
-            fsEnsureTarget(sAlphaMask, motion->getWidth(), motion->getHeight(), GL_R8) != FSTargetResult::Failed)
-        {
-            sAlphaMask->bindTarget();
-            glClearColor(0.f, 0.f, 0.f, 0.f);
-            glClear(GL_COLOR_BUFFER_BIT);
-            {
-                LLGLDepthTest depth(GL_FALSE, GL_FALSE);
-                LLGLDisable cull(GL_CULL_FACE);
-                // each layer's coverage into the total: c + d (1 - c)
-                LLGLEnable blend(GL_BLEND);
-                gGL.blendFunc(LLRender::BF_ONE, LLRender::BF_ONE_MINUS_SOURCE_COLOR);
-                draw_rigged(pipe, sAlphaRiggedMask, true, mx, gbuffer, frame);
-                LLGLSLShader::unbind();
-                gGL.setSceneBlendType(LLRender::BT_ALPHA);
-            }
-            sAlphaMask->flush();
-            sAlphaMaskFrame = frame;
-        }
         copy_flexis(flexi_copies, frame);
         prune(frame);
     }

@@ -72,6 +72,7 @@ float unpackRoughness(vec2 p);
 float calcLegacyDistanceAttenuation(float distance, float falloff);
 bool clipProjectedLightVars(vec3 center, vec3 pos, out float dist, out float l_dist, out vec3 lv, out vec4 proj_tc );
 vec4 getNorm(vec2 screenpos);
+vec4 getNormRaw(vec2 screenpos); // <FS:Trish/> the frustum discard
 vec3 getProjectedLightAmbiance(float amb_da, float attenuation, float lit, float nl, float noise, vec2 projected_uv);
 vec3 getProjectedLightDiffuseColor(float light_distance, vec2 projected_uv );
 vec2 getScreenCoord(vec4 clip);
@@ -163,6 +164,17 @@ void main()
     // discards before reading the G-buffer and the weather's layer
     float dist_atten = calcLegacyDistanceAttenuation(dist, falloff);
     if (dist_atten <= 0.0)
+    {
+        discard;
+    }
+    // </FS:Trish>
+
+    // <FS:Trish> A PBR pixel outside the projector's frustum gets nothing from this light (every PBR term below is
+    // inside that test), yet read the whole G-buffer, the weather's layer and an extra shadow map first: discard it
+    // on the normal texel's flag alone. The weather can turn a legacy pixel PBR, never the reverse, so a pixel PBR
+    // here is PBR below too.
+    if (!(proj_tc.x > 0.0 && proj_tc.x < 1.0 && proj_tc.y > 0.0 && proj_tc.y < 1.0)
+        && GET_GBUFFER_FLAG(getNormRaw(tc).w, GBUFFER_FLAG_HAS_PBR))
     {
         discard;
     }
