@@ -215,7 +215,15 @@ float ssrHitConfidence(vec3 hit, vec3 viewRay, bool crossed, float overshoot, ou
     float invC = 1.0 / max(-surface.z, 1e-4);
     float bendX = abs(1.0 / max(-posL.z, 1e-4) + 1.0 / max(-posR.z, 1e-4) - 2.0 * invC);
     float bendY = abs(1.0 / max(-posU.z, 1e-4) + 1.0 / max(-posD.z, 1e-4) - 2.0 * invC);
-    hitInfo.w = 1.0 - smoothstep(edgeFraction, 2.0 * edgeFraction, max(bendX, bendY) / invC);
+    // ...but only where the depth also jumps to one side: an inside corner (a floor meeting a wall, the shore under
+    // water) bends without a jump, and is one surface on both sides. Faded there, the reflection of a wall's foot
+    // dropped out along the line where it meets the floor, and the probe's (often the sky's) showed through as a
+    // thin light streak between the reflection and the edge.
+    float jumpX = max(abs(1.0 / max(-posL.z, 1e-4) - invC), abs(1.0 / max(-posR.z, 1e-4) - invC));
+    float jumpY = max(abs(1.0 / max(-posU.z, 1e-4) - invC), abs(1.0 / max(-posD.z, 1e-4) - invC));
+    float silhouette = smoothstep(2.0 * edgeFraction, 4.0 * edgeFraction, max(jumpX, jumpY) / invC);
+    //hitInfo.w = 1.0 - smoothstep(edgeFraction, 2.0 * edgeFraction, max(bendX, bendY) / invC);
+    hitInfo.w = 1.0 - smoothstep(edgeFraction, 2.0 * edgeFraction, max(bendX, bendY) / invC) * silhouette;
     hitInfo.xyz = normalize(cross(posR - posL, posD - posU));
     return confidence;
 }
