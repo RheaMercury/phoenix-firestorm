@@ -267,6 +267,7 @@ void LLDrawPoolAlpha::renderPostDeferred(S32 pass)
     if (fs_sorted_only || !renderHybridOIT())
     {
     // </FS:Trish>
+    renderPlainCorePrepass(); // <FS:Trish/> FSRenderAlphaPlainCorePrepass: fully opaque blended fragments as depth first (fsdrawpoolalpha.cpp)
     if (!LLPipeline::sRenderingHUDs)
     {
         // <FS:Trish> Two-pass rigged alpha (hair), when FSRenderHairTwoPass is on

@@ -579,6 +579,44 @@ void LLDrawPoolAlpha::renderCorePrepass(bool vboit_only)
     mHairPass = pass;
 }
 
+// FSRenderAlphaPlainCorePrepass: the core prepass for the plain sorted passes (neither the hybrid OIT nor VBOIT on its
+// own). Their non-rigged pass writes no depth, so a fully opaque blended fragment drawn first is painted over by a
+// layer behind it drawn later: another part of the same mesh, or a mesh the sort by object put after it. Here the
+// fully opaque fragments (coverage at least 0.998) of every plain source-over draw, rigged and not, go down as depth
+// first, a little behind the surface as in renderCorePrepass, so the passes after reject what they hide and still
+// draw the opaque fragment itself. Fragments below that coverage blend as before. Rigged layers already hide each
+// other (their pass writes depth): for them it only skips lighting the hidden layers. With FSRenderHairTwoPass, the
+// rigged draws are left to its own prepass (FSRenderAlphaCorePrepass). Draws whose program has no fs_hair_pass (built
+// without the setting) are skipped by fsHairSplit, so they put down no depth.
+void LLDrawPoolAlpha::renderPlainCorePrepass()
+{
+    static LLCachedControl<bool> plain(gSavedSettings, "FSRenderAlphaPlainCorePrepass", false);
+    static LLCachedControl<bool> two_pass(gSavedSettings, "FSRenderHairTwoPass", false);
+    static LLCachedControl<bool> vrs_rigged(gSavedSettings, "FSRenderVRSRiggedAlpha", false);
+    if (!plain || LLPipeline::sImpostorRender || gCubeSnapshot || LLPipeline::sRenderingHUDs || LLPipeline::sShadowRender)
+    {
+        return;
+    }
+    // FSRenderVRSRiggedAlpha: its coarse shading could reject a fragment this full rate pass found opaque
+    const bool rigged = !two_pass && !vrs_rigged && gPipeline.beginRiggedAlphaGroups() != gPipeline.endRiggedAlphaGroups();
+
+    LL_PROFILE_GPU_ZONE("alpha plain core prepass");
+    setHairUniforms(0.f, false); // the prepass's own cut, 0.998: the shaders take the larger of it and fs_hair_cut
+    {
+        LLGLEnable offset(GL_POLYGON_OFFSET_FILL);
+        FSReverseZ::polygonOffset(1.f, 2.f); // away from the camera under either depth convention
+        mHairPass = HAIR_OPAQUE;
+        if (rigged)
+        {
+            forwardRender(true);
+        }
+        forwardRender(false);
+        mHairPass = HAIR_OFF;
+    }
+    // fsHairSplit left the programs it drew with at the depth only pass: back to plain output for the passes after
+    setHairUniforms(0.f, true);
+}
+
 bool LLDrawPoolAlpha::renderRiggedAlphaTwoPass()
 {
     static LLCachedControl<bool> two_pass(gSavedSettings, "FSRenderHairTwoPass", false);

@@ -1753,6 +1753,7 @@ void settings_setup_listeners()
     // reloads while the weather is loaded. The lying snow links the avatar
     // capsules into the soften program (FSAvatarOcclusion::linked), so FSWeatherLyingSnow reloads it while the weather
     // is loaded and FSRenderAvatarOcclusion, which links them anyway, is off. FSWeatherPuddleTrails adds or drops the
+    setting_setup_signal_listener(gSavedSettings, "FSRenderAlphaPlainCorePrepass", handleSetShaderChanged); // <FS:Trish/> FS_HAIR on the alpha shaders
     // puddle ripple program while the weather is loaded
     FSWeather::instance().refreshLoaded(); // from the saved settings, so the first toggle compares right
     setting_setup_signal_listener(gSavedSettings, "FSWeatherEnabled", [](const LLSD& v)
