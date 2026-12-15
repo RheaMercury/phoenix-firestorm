@@ -30,6 +30,7 @@
 
 #include "llframetimer.h"
 #include "llglstates.h"
+#include "llquaternion.h"
 #include "llrendertarget.h"
 #include "llsingleton.h"
 #include "v2math.h"
@@ -83,11 +84,12 @@ class LLVertexBuffer;
 //
 // The far map: the same map, coarser and much wider, so the ground's weather (wet ground, puddles, their rings, the
 // lying cover and deep snow) reaches far past the near map's edge without a visible edge or a guess about roofs. A
-// square of 2 x (FSWeatherGroundReach + FAR_MOVE_M) metres at FAR_RES texels (about 0.44 m a texel at the default
-// 200 m reach), drawn only while the near map is wanted and the reach is past the near map's half side. Redrawn far
-// less often than the near map: when the camera moved FAR_MOVE_M, a region change, FAR_CHANGED_REDRAW_S after the
-// object count changed, else every FAR_SAFETY_REDRAW_S; never in the same frame as a near redraw (unless riding), so
-// the two draws never stack into one long frame. Each draw costs about what one sun shadow cascade does. No lee map.
+// square of 2 x (FSWeatherGroundReach + FAR_MOVE_M) metres at FAR_RES texels (about 0.44 m a texel at the default 200 m
+// reach), drawn only while the near map is wanted and the reach is past the near map's half side. Redrawn far less
+// often than the near map: when the camera moved FAR_MOVE_M, a region change, FAR_CHANGED_REDRAW_S after the object
+// count changed by enough (scene_changed), else every FAR_SAFETY_REDRAW_S; never in the same frame as a near redraw
+// (unless riding), so the two draws never stack into one long frame. Each draw costs about what one sun shadow cascade
+// does. No lee map.
 // Its shader side (fs_shelter_far_*) is in fsDeepSnowUtilF.glsl: the weather pass and the deep snow read it beyond the
 // near map, fading out over its last stretch.
 class FSShelterMap : public LLSingleton<FSShelterMap>
@@ -190,6 +192,9 @@ private:
     S32 mDrawnObjects = -1;
     LLFrameTimer mSinceDraw;
     bool mForce = true;
+    // riding: where the ridden linkset's root was, and how it was turned, at the last draw
+    LLVector3 mRiddenAt;
+    LLQuaternion mRiddenRot;
     // the lee map's bake: valid for the map as drawn, and the wind it was baked for
     bool mLeeValid = false;
     bool mLeeSnow = false;

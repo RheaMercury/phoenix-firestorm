@@ -110,6 +110,8 @@ vec4 applySkyAndWaterFog(vec3 pos, vec3 additive, vec3 atten, vec4 color);
 #ifdef FS_WEATHER
 bool fsWeatherHazeAbove(vec3 pos);
 void fsWeatherHazeLight(vec3 ray, out vec3 light_dir, out vec3 sunlit, out vec3 amblit);
+void fsWeatherHazeLightFrom(vec3 ray, vec3 sky_sunlit, vec3 amb_srgb, out vec3 light_dir, out vec3 sunlit, out vec3 amblit);
+vec3 fsWeatherSunlitLinear(vec3 sunlit_srgb);
 vec3 fsWeatherHazeOver(vec3 color, vec3 pos, vec3 light_dir, vec3 sunlit, vec3 amblit);
 #endif
 // </FS:Trish>
@@ -213,7 +215,8 @@ void main()
         vec3 fs_haze_light_dir;
         vec3 fs_haze_sunlit;
         vec3 fs_haze_amblit;
-        fsWeatherHazeLight(fs_haze_ray, fs_haze_light_dir, fs_haze_sunlit, fs_haze_amblit);
+        // calcAtmosphericVars above gave the sky's sunlight (sRGB) and its ambient before the normal's part
+        fsWeatherHazeLightFrom(fs_haze_ray, fsWeatherSunlitLinear(sunlit), amblit, fs_haze_light_dir, fs_haze_sunlit, fs_haze_amblit);
         color.rgb = fsWeatherHazeOver(color.rgb, pos.xyz, fs_haze_light_dir, fs_haze_sunlit, fs_haze_amblit);
     }
 #endif

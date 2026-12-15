@@ -125,7 +125,7 @@ void LLRenderPass::fsApplyAvatarWeather(const LLVOAvatar* avatar, bool face)
     S32 slot = 0;
     if (avatar)
     {
-        static const FSAvatarWeather& weather = FSAvatarWeather::instance();
+        const FSAvatarWeather& weather = FSAvatarWeather::fast();
         slot = weather.anyWeather() ? weather.slot(avatar) : 0;
         if (slot != 0)
         {
@@ -156,8 +156,7 @@ void LLRenderPass::fsApplyAvatarWeather(const LLVOAvatar* avatar, bool face)
     shader->uniform1i(s_av_slot, slot);
     if (slot == 0)
     {
-        static const FSAvatarWeather& weather = FSAvatarWeather::instance(); // once: no lock per call after
-        weather.bindSnow(*shader, false); // the snow's samplers on their own units, off
+        FSAvatarWeather::fast().bindSnow(*shader, false); // the snow's samplers on their own units, off
     }
     else
     {

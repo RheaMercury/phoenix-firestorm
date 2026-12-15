@@ -570,11 +570,11 @@ void LLPipeline::fsLightSoften(FSLightingFrame& f)
             LLGLSLShader* fs_tile_shader = fs_tiled ? FSTiledSoften::program(fs_pass) : nullptr;
             LLGLSLShader& fs_plain = fs_tile_shader ? *fs_tile_shader : gDeferredSoftenProgram;
             const S32 fs_plain_unit = fs_weather_first_unit(fs_plain, false);
-            fs_snow_units = fs_snow_units && fs_snow_has_units(fs_plain, fs_plain_unit, 3);
+            fs_snow_units = fs_snow_units && fs_snow_has_units(fs_plain, fs_plain_unit, fs_snow_units_needed(fs_plain));
             fs_trail_units = fs_trail_units && fs_snow_has_units(fs_plain, fs_plain_unit, 4);
             LLGLSLShader* fs_cl_shader = fs_tiled ? FSTiledSoften::program(fs_pass, true) : nullptr;
             const S32 fs_cl_unit = fs_cl_shader ? fs_weather_first_unit(*fs_cl_shader, true) : 0;
-            fs_snow_units = fs_snow_units && (!fs_cl_shader || fs_snow_has_units(*fs_cl_shader, fs_cl_unit, 3));
+            fs_snow_units = fs_snow_units && (!fs_cl_shader || fs_snow_has_units(*fs_cl_shader, fs_cl_unit, fs_snow_units_needed(*fs_cl_shader)));
             fs_trail_units = fs_trail_units && (!fs_cl_shader || fs_snow_has_units(*fs_cl_shader, fs_cl_unit, 4));
             // Once: why the footprints are off with the snow on (the trail map takes the unit after the snow's three)
             static bool s_trail_units_logged = false;

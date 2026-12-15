@@ -93,8 +93,9 @@ void FSPostChain::run()
     }
     else
     {
-        // Weather: without HDR (and so without TAA), before the gamma correction
-        if (!mAvatarsOnly)
+        // Weather: without HDR (and so without TAA), before the gamma correction; never in an avatars only render
+        // (mAvatarsOnly needs HDR, so it is asked of the pipeline here)
+        if (!LLPipeline::isAvatarOnlyRender())
         {
             FSPrecipitation::render();
         }

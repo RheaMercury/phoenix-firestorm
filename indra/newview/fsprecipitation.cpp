@@ -222,23 +222,38 @@ namespace
     bool sHazeCompiled = false; // FS_WEATHER among the global defines: the forward alpha has the haze's uniforms
     constexpr F32 HAZE_ROOF_CLEAR_M = 8.f; // FS_HAZE_ROOF_CLEAR in fsWeatherHazeF.glsl
 
-    // The main view's own passes: not a reflection probe, water reflection, shadow, impostor or HUD pass, and the
-    // camera above water (the haze pass does not run below it, the water fog stands in)
+    // The main view's own passes: not a reflection probe, water reflection, shadow, impostor or HUD pass, not an
+    // avatar-only snapshot (the haze pass skips those, so hazed hair over an unhazed body would show), and the camera
+    // above water (the haze pass does not run below it, the water fog stands in)
     bool haze_view()
     {
         return !(gCubeSnapshot || LLPipeline::sUnderWaterRender || LLPipeline::sReflectionRender || LLPipeline::sShadowRender ||
-                 LLPipeline::sImpostorRender || LLPipeline::sRenderingHUDs);
+                 LLPipeline::sImpostorRender || LLPipeline::sRenderingHUDs || LLPipeline::isAvatarOnlyRender());
     }
 
-    // How far the camera is under a roof 0..1, the same for the haze pass and the forward alpha: a ray straight up
-    // every quarter second (fs_weather_ray_hit, past the agent's own avatar), the value moving toward it at 2 per
-    // second so stepping under a roof edge fades the near haze away instead of snapping it
+    // The camera under a roof: one ray straight up (fs_weather_ray_hit, past the agent's own avatar), shared by the
+    // haze and the lens drops, cast again once it is a quarter second old or when asked afresh
+    bool camera_roof_hit(const LLVector3& cam, bool fresh)
+    {
+        static bool s_hit = false;
+        static bool s_valid = false;
+        static LLFrameTimer s_age;
+        if (fresh || !s_valid || s_age.getElapsedTimeF32() >= 0.25f)
+        {
+            s_hit = fs_weather_ray_hit(cam, cam + LLVector3(0.f, 0.f, FS_WEATHER_RAY_LENGTH_M), nullptr, true);
+            s_age.reset();
+            s_valid = true;
+        }
+        return s_hit;
+    }
+
+    // How far the camera is under a roof 0..1, the same for the haze pass and the forward alpha: the roof ray
+    // (camera_roof_hit), the value moving toward it at 2 per second so stepping under a roof edge fades the near haze
+    // away instead of snapping it
     F32 camera_sheltered(const LLVector3& cam)
     {
         static F32 s_value = 0.f;
-        static bool s_hit = false;
         static U32 s_frame = 0;
-        static LLFrameTimer s_ray;
         const U32 frame = LLFrameTimer::getFrameCount();
         if (frame == s_frame)
         {
@@ -246,12 +261,7 @@ namespace
         }
         const bool gap = s_frame == 0 || frame - s_frame > 30; // first use, or after a gap: no fading from a stale value
         s_frame = frame;
-        if (gap || s_ray.getElapsedTimeF32() >= 0.25f)
-        {
-            s_hit = fs_weather_ray_hit(cam, cam + LLVector3(0.f, 0.f, FS_WEATHER_RAY_LENGTH_M), nullptr, true);
-            s_ray.reset();
-        }
-        const F32 target = s_hit ? 1.f : 0.f;
+        const F32 target = camera_roof_hit(cam, gap) ? 1.f : 0.f;
         if (gap)
         {
             s_value = target;
@@ -594,9 +604,6 @@ namespace
     fsweather::LensDrops sLensDrops;
     fsweather::LensFilm sLensFilm;
     fsweather::ThunderRng sLensRng(0x1e45u);
-    LLFrameTimer sLensRayTimer;
-    bool sLensCovered = false;
-    bool sLensRayValid = false;
     U32 sLensFrame = 0;
 
     // How hard the weather strikes the lens, each 0..1, 0 under cover (straight up from the camera every 0.5 s) or
@@ -622,17 +629,9 @@ namespace
         const F32 dust = weather.dust() ? amount * (0.6f + 0.4f * llclamp(wind / 10.f, 0.f, 1.f)) : 0.f;
         if ((wet <= 0.f && snow <= 0.f && dust <= 0.f) || camera->cameraUnderWater())
         {
-            sLensRayValid = false;
             return e;
         }
-        const LLVector3 cam = camera->getOrigin();
-        if (!sLensRayValid || sLensRayTimer.getElapsedTimeF32() >= 0.5f)
-        {
-            sLensCovered = fs_weather_ray_hit(cam, cam + LLVector3(0.f, 0.f, FS_WEATHER_RAY_LENGTH_M), nullptr, true);
-            sLensRayTimer.reset();
-            sLensRayValid = true;
-        }
-        if (sLensCovered)
+        if (camera_roof_hit(camera->getOrigin(), false)) // the haze's ray, a quarter second old at most
         {
             return e;
         }
@@ -665,7 +664,6 @@ namespace
         {
             sLensDrops.clear();
             sLensFilm.clear();
-            sLensRayValid = false;
             return;
         }
         // A snapshot shows the lens as it stands (its drops step once a main frame, below), so the picture matches the
@@ -1115,6 +1113,17 @@ void render_part(Part part, LLRenderTarget* display_target)
     const bool debris = leaves > 0 || weeds > 0;
     // the scene part draws only the bolts: none lit (most frames of a storm), no pass, no FSR capture
     const bool bolts = !display && weather.thunder() && FSThunder::instanceExists() && FSThunder::instance().hasBolt();
+    if (part == Part::Scene)
+    {
+        // The display part (the drops after FSR) draws with the scene's camera, taken here. Unjittered: the jitter is
+        // only in the raster projection inside FSTAA::JitterScope, and the drops after FSR are at window size, where
+        // a jitter would make them wobble. Taken every frame, bolts or not: taken only with a bolt lit, the drops
+        // showed under FSR only during lightning.
+        const FSPrecipitation::SceneCameraScope scene_camera("scene camera");
+        sSceneView = get_current_modelview();
+        sSceneProj = get_current_projection();
+        sSceneFrame = LLFrameTimer::getFrameCount();
+    }
     if (part == Part::Scene ? !bolts : (count == 0 && puffs == 0 && blow == 0 && !debris && !bolts))
     {
         if (part != Part::Scene)
@@ -1163,13 +1172,7 @@ void render_part(Part part, LLRenderTarget* display_target)
     // the G-buffer's camera in the GL matrices for the bolts, the drops and their depth test, whatever the post
     // passes before this left there
     const FSPrecipitation::SceneCameraScope scene_camera(display ? "drops (display)" : part == Part::Scene ? "bolts" : "drops");
-    if (part == Part::Scene)
-    {
-        sSceneView = get_current_modelview();
-        sSceneProj = get_current_projection();
-        sSceneFrame = LLFrameTimer::getFrameCount();
-    }
-    else if (display && sSceneFrame != LLFrameTimer::getFrameCount())
+    if (display && sSceneFrame != LLFrameTimer::getFrameCount())
     {
         fsweathersnap::note(fsweathersnap::DROPS, "no scene camera for the display part", false);
         return; // no scene camera this frame

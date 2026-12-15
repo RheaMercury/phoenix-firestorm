@@ -43,6 +43,7 @@ uniform mat4 fs_shelter_mat;
 uniform vec2 fs_shelter_range;
 float fs_shelter_texel_height(ivec2 t);
 vec2 fs_shelter_uv(vec2 xy);
+vec2 fs_shelter_warp(vec2 xy, float texel); // fsShelterF.glsl: the flat cover's world-fixed wobble of the lookup
 
 uniform float fs_deep_pbr;        // 1: the region's terrain is PBR (pbrterrainF.glsl), 0: legacy (terrainF.glsl)
 uniform sampler2D fs_deep_below;  // the G-buffer's normal target as it was before the draw: a, the flag below
@@ -263,7 +264,10 @@ int fs_deep_below_type(vec2 pixel)
 }
 
 // Whether something stands above the layer's top at xy: the share of the four nearest roof map texels that do
-// (fs_deep_stands), weighted bilinearly as fs_rain_on_top weighs them for the rain, past one half
+// (fs_deep_stands), weighted bilinearly as fs_rain_on_top weighs them for the rain, past one half. Looked up a little
+// off the pixel by the world-fixed wobble the flat cover takes (fs_shelter_warp, fsSnowCoverF.glsl fs_snow_on_top):
+// straight on the texels, a wall or a block at an angle to the map cut the layer in a row of one texel teeth along it,
+// and the flat cover beside it ended on a different, wobbled line, a dark gap between the two.
 bool fs_deep_under(vec2 xy, float top, float slope)
 {
     if (fs_shelter_range.y <= 0.0)
@@ -271,11 +275,11 @@ bool fs_deep_under(vec2 xy, float top, float slope)
         return false;
     }
     vec2 size = vec2(textureSize(fs_shelter_map, 0));
-    vec2 st = fs_shelter_uv(xy) * size - 0.5;
+    float texel = 2.0 / (abs(fs_shelter_mat[0][0]) * size.x);
+    vec2 st = fs_shelter_uv(fs_shelter_warp(xy, texel)) * size - 0.5;
     vec2 base = floor(st);
     vec2 f = st - base;
     ivec2 b = ivec2(base);
-    float texel = 2.0 / (abs(fs_shelter_mat[0][0]) * size.x);
     float e00 = fs_deep_stands(fs_shelter_texel_height(b), top, slope, texel) ? 1.0 : 0.0;
     float e10 = fs_deep_stands(fs_shelter_texel_height(b + ivec2(1, 0)), top, slope, texel) ? 1.0 : 0.0;
     float e01 = fs_deep_stands(fs_shelter_texel_height(b + ivec2(0, 1)), top, slope, texel) ? 1.0 : 0.0;

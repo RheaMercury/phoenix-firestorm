@@ -117,7 +117,7 @@ LLVector2 FSWeather::rainOffset() const
 // Weather: fog. The agent region's global origin less the wind's drift of the fog, both wrapped at the pattern's period.
 LLVector2 FSWeather::fogOffset() const
 {
-    constexpr F64 PERIOD = 768.0; // FS_FOG_PERIOD in fsWhiteoutF.glsl
+    constexpr F64 PERIOD = 768.0; // FS_FOG_PERIOD in fsWeatherHazeF.glsl
     const LLVector3d origin = gAgent.getPosGlobalFromAgent(LLVector3::zero);
     F64 x = fmod(origin.mdV[VX] - (F64)mFogDrift.mV[VX], PERIOD);
     F64 y = fmod(origin.mdV[VY] - (F64)mFogDrift.mV[VY], PERIOD);
@@ -586,12 +586,8 @@ void FSWeather::update(F32 dt)
         mTargetHeading = std::atan2(d.mV[VY], d.mV[VX]);
     }
 
-    // Weather: tiled snapshots call display() once per tile; the wind moves once per frame
-    if (gFrameCount == mLastFrame)
-    {
-        return;
-    }
-    mLastFrame = gFrameCount;
+    // the wind moves once per frame: update() runs once per main frame, never per snapshot tile
+    // (FSViewerDisplay::updateWeather)
     const fsweather::WindParams p{ lull, std::max(lull, gust), follow_region };
     fsweather::advanceWind(mWind, p, dt, mTargetHeading);
     // Weather: storms push flexible prims harder, with the wind the rain shows

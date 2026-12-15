@@ -29,6 +29,7 @@
 
 #include "fsshelter.h"
 
+#include "fsblocktimer.h"
 #include "fsreversez.h"
 #include "fsweather.h"
 #include "fsweathermath.h"
@@ -55,9 +56,31 @@ extern bool gCubeSnapshot;
 
 namespace
 {
-    // When the scene under the map may have changed: a second after the object count changed, else this often
+    // When the scene under the map may have changed: a second after the object count changed by enough (see
+    // scene_changed), else this often
     constexpr F32 SCENE_CHANGED_REDRAW_S = 1.f;
     constexpr F32 SAFETY_REDRAW_S = 10.f;
+    // Riding a moving linkset: redrawn once its root moved this far or turned this much (cos of half of about 1
+    // degree: 0.5 m at the map's 30 m edge), at most RIDING_REDRAW_HZ times a second unless it moved RIDING_FAST_M
+    constexpr F32 RIDING_MOVE_M = 0.05f;
+    constexpr F32 RIDING_FAST_M = 0.5f;
+    constexpr F32 RIDING_TURN_COS = 0.99996f;
+    constexpr F32 RIDING_REDRAW_HZ = 15.f;
+
+    LLTrace::BlockTimerStatHandle FTM_FS_SHELTER_MAP("FS Weather Shelter Map");
+
+    // The object count moved far enough from the last draw's to count as a scene change: in a busy region objects
+    // come and go at the edge of the draw distance all the time, and any change at all kept the redraws at their
+    // short interval. A rez, a derez or a load after a teleport still counts.
+    bool scene_changed(S32 objects, S32 drawn)
+    {
+        if (drawn < 0)
+        {
+            return true;
+        }
+        const S32 step = llmax(16, drawn / 100);
+        return std::abs(objects - drawn) >= step;
+    }
     // The lee map is baked again when the wind turned more than this (cos of about 1 degree: 0.2 m at the snow's 12 m
     // reach) or its slope changed by more than this share, at most every LEE_MIN_GAP_S (the drops lag the wind by no
     // more than that); a redraw or a switch between rain and snow bakes it at once
@@ -200,22 +223,36 @@ void FSShelterMap::render()
     // changes the region (and moves the camera far past 4 m), so the old map is never used at the new place.
     const U64 region = gAgent.getRegion() ? gAgent.getRegion()->getHandle() : 0;
     // Riding a moving linkset (a bus, train, gondola): its roof moves with the camera, and a tall one stays in the
-    // map (lldrawable.cpp), so a held map would trail it by up to 4 m. Drawn every frame while it moves.
+    // map (lldrawable.cpp), so a held map would trail it by up to 4 m. Redrawn while it moves, once the root moved
+    // RIDING_MOVE_M or turned about a degree, at most RIDING_REDRAW_HZ times a second: a boat bobbing in place or an
+    // idling vehicle no longer costs a draw every frame.
     // shortcut: only a seated agent counts; standing in a moving lift or train still waits for 4 m or 1 s,
     // upgrade by taking the speed of the linkset under the agent's feet if rain is seen leaking in there.
     bool riding = false;
+    bool ride_due = false;
+    LLVector3 root_at;
+    LLQuaternion root_rot;
     if (isAgentAvatarValid() && gAgentAvatarp->isSitting())
     {
         const LLViewerObject* seat = dynamic_cast<const LLViewerObject*>(gAgentAvatarp->getParent());
         const LLViewerObject* root = seat ? seat->getRootEdit() : nullptr;
         riding = root && root->getVelocity().length() > fsweather::SHELTER_RIDDEN_MOVING_MPS;
+        if (riding)
+        {
+            root_at = root->getPositionAgent();
+            root_rot = root->getRotationRegion();
+            const F32 moved_m = dist_vec(root_at, mRiddenAt);
+            const bool moved = moved_m > RIDING_MOVE_M || std::fabs(dot(root_rot, mRiddenRot)) < RIDING_TURN_COS;
+            // a fast vehicle moves past RIDING_FAST_M between capped draws: drawn at once then, as every frame before
+            ride_due = moved && (moved_m > RIDING_FAST_M || mSinceDraw.getElapsedTimeF32() >= 1.f / RIDING_REDRAW_HZ);
+        }
     }
-    const bool changed = mForce || riding || region != mDrawnRegion; // params change only in want(), which forces
+    const bool changed = mForce || ride_due || region != mDrawnRegion; // params change only in want(), which forces
     // The scene under the map: there is no cheap signal for a prim that moved or changed, but objects arriving or
     // leaving (loading after a teleport, a rez, a derez) change the object count, which is free to read. After such
     // a change the map is a second old at most, as before; with none, a slow safety redraw catches the rest.
     const S32 objects = gObjectList.getNumObjects();
-    const F32 max_age = objects != mDrawnObjects ? SCENE_CHANGED_REDRAW_S : SAFETY_REDRAW_S;
+    const F32 max_age = scene_changed(objects, mDrawnObjects) ? SCENE_CHANGED_REDRAW_S : SAFETY_REDRAW_S;
     if (region != mFar.mDrawnRegion)
     {
         mFar.mValid = false; // agent space moved with the region: the far map is in the old one's until drawn again
@@ -232,6 +269,8 @@ void FSShelterMap::render()
     mDrawnRegion = region;
     mDrawnObjects = objects;
     mSinceDraw.reset();
+    mRiddenAt = root_at;
+    mRiddenRot = root_rot;
     mLeeValid = false; // baked again for the new map below
 
     const F32 size = llmax(mParams.size_m, 1.f);
@@ -244,15 +283,16 @@ void FSShelterMap::render()
     ++mDrawSerial;
     fsweathersnap::note(fsweathersnap::ROOF_MAP, "redrawn", true);
     updateLee();
-    if (riding)
+    if (ride_due)
     {
-        renderFar(origin, region, objects); // the near map is drawn every frame while riding: the far one may not wait
+        renderFar(origin, region, objects); // the near map may be redrawn every few frames while riding: the far one may not wait
     }
 }
 
 void FSShelterMap::drawMap(LLRenderTarget& target, LLRenderTarget& out, LLRenderTarget& rows, const LLVector3& eye_pos, F32 size,
                            F32 depth_m, glm::mat4& world_to_map)
 {
+    FS_RECORD_BLOCK_TIME(FTM_FS_SHELTER_MAP); // the near and far maps' draws, in the FSHitch and FSProfile lines
     LLViewerCamera& camera = *LLViewerCamera::getInstance();
     LLGLSLShader& combine = gFSShelterCombineProgram;
     LLVertexBuffer* screen_tri = gPipeline.mScreenTriangleVB;
@@ -425,7 +465,7 @@ void FSShelterMap::renderFar(const LLVector3& origin, U64 region, S32 objects)
     // covers reach from the camera wherever it moved since the draw (it is redrawn after FAR_MOVE_M)
     const F32 size = 2.f * (reach + FAR_MOVE_M);
     const bool changed = mFar.mForce || region != mFar.mDrawnRegion || size != mFar.mSize;
-    const F32 max_age = objects != mFar.mDrawnObjects ? FAR_CHANGED_REDRAW_S : FAR_SAFETY_REDRAW_S;
+    const F32 max_age = scene_changed(objects, mFar.mDrawnObjects) ? FAR_CHANGED_REDRAW_S : FAR_SAFETY_REDRAW_S;
     if (!fsweather::shelterNeedsRedraw(mFar.mValid, mFar.mDrawnAt, origin, mFar.mSinceDraw.getElapsedTimeF32(), changed,
                                        FAR_MOVE_M, max_age))
     {

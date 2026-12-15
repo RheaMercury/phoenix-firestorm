@@ -87,7 +87,15 @@ public:
     // keeps the flat snow colour (logged once).
     void bindSnow(LLGLSLShader& shader, bool with_slot) const;
 
+    // The instance without the singleton's lock, for callers on every draw (fs_bind_avatar_weather): made on first
+    // use, and never a reference left over from an instance deleted at shutdown
+    static const FSAvatarWeather& fast() { return sFast ? *sFast : instance(); }
+
 private:
+    void initSingleton() override { sFast = this; }
+    ~FSAvatarWeather() { sFast = nullptr; }
+    static FSAvatarWeather* sFast;
+
     struct Entry
     {
         F32 snow = 0.f;
@@ -105,7 +113,7 @@ private:
         bool up_set = false;
     };
     std::unordered_map<LLUUID, Entry> mEntries;
-    std::vector<LLVector4> mBlock;    // fs_av_up then fs_av_wet, 2 x (MAX_SLOTS + 1)
+    std::vector<LLVector4> mBlock;    // fs_av_up (xyz, w the snow), fs_av_wet (x wet, y sand), fs_av_rest_up: 3 x (MAX_SLOTS + 1)
     std::vector<LLVector4> mUploaded; // as the buffer holds it
     FSGPUBuffer mUBO;
     LLPointer<LLViewerFetchedTexture> mSnowColor;  // loaded while an avatar has snow

@@ -47,7 +47,8 @@
 //    puddles a little), "tintstrength <0-100>" says how much (full when a tint is named without it), "fallspeed
 //    <25-400>" is the percent of the natural fall speed and "flutter <0-100>" a side to side flutter; each one left out
 //    is the user's own. "look <normal|blood|ash|acid|autumn>" is shorthand for a tint, strength, fall speed and
-//    flutter (fsweather::tintPreset). "northernlights <0-100>" shows the northern lights at night at that
+//    flutter (fsweather::tintPreset). "fogtint" and "fogtintstrength" do the same for the fog and dust haze's colour.
+//    "northernlights <0-100>" shows the northern lights at night at that
 //    share of the default strength whatever the weather (0 none); without it the user's own setting.
 //    "snowdepth <0-100>" holds the lying snow (or sand) at that percent of a full cover, and "puddles <0-100>" the
 //    ground's wetness and puddles at that percent of full, while the weather stays set, whatever falls; the level
@@ -80,6 +81,8 @@ public:
 private:
     void apply();
     void release();
+    void dropHold(); // clear our override and hold now (also the end of a linger, see mHoldDropAt)
+    bool logNow();   // a change may be logged: at most one line every 10 s, so a script sending commands fast fills no log
 
     fsweather::ScriptWeather mWeather;
     LLUUID mSource;            // the object that set mWeather (null: none to watch)
@@ -89,6 +92,11 @@ private:
     bool mRestricted = false;  // an object holds @setweather=n
     bool mApplied = false;     // our override (and maybe hold) is set on FSWeather
     bool mHoldFailed = false;  // the weather shaders failed to load for a hold: the set weather only shows with the user's weather on
+    // Released while the hold alone kept the weather shaders loaded: nothing shows, but the hold stays a few seconds,
+    // so a script flipping clear and set does not unload and reload the shaders on every command (0: no linger)
+    F64 mHoldDropAt = 0.0;
+    F64 mLastLog = -1.0e9;     // when logNow() last allowed a line
+    U32 mUnlogged = 0;         // changes not logged since then
 };
 
 #endif // FS_WEATHERSCRIPT_H

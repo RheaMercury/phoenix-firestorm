@@ -81,18 +81,23 @@ private:
     {
         const LLRenderTarget* mKey = nullptr; // the G-buffer this layer goes with
         LLRenderTarget mLayer;                // attachment 0 the colour, 1 the rest
+        // the size this slot's allocation failed at (0 x 0: none): not tried again for this G-buffer until its size
+        // changes, so a short video memory does not allocate and free the layer every frame
+        U32 mFailedWidth = 0;
+        U32 mFailedHeight = 0;
     };
     Slot* slotFor(const LLRenderTarget& gbuffer);
 
     static constexpr U32 SLOTS = 3;
+    // Frames in a row the pass ran with nothing to draw (no roof map, the snow memory not ready) before the layers
+    // are released: they come back the first frame something draws
+    static constexpr U32 IDLE_RELEASE_FRAMES = 120;
     Slot mSlots[SLOTS];
     Slot* mActive = nullptr;         // drawn for this lighting pass
     const LLRenderTarget* mEarlyKey = nullptr; // renderBeforeSSR drew for this G-buffer ...
     U32 mEarlyFrame = 0;                       // ... in this frame
+    U32 mIdleFrames = 0;             // passes in a row with nothing to draw, see IDLE_RELEASE_FRAMES
     bool mAllocated = false;
-    bool mFailed = false;            // an allocation failed: not tried again at this size
-    U32 mFailedWidth = 0;            // the size it failed at; another size tries again
-    U32 mFailedHeight = 0;
 };
 
 #endif // FS_SNOWPASS_H

@@ -997,9 +997,11 @@ void FSVRS::prepareLighting()
     }
 
     // The rate image goes on the first unit past the program's own samplers (a usampler is not
-    // given a unit at link time); the weather's layer on the two after it
+    // given a unit at link time); the weather's layer, when there is one, on the two after it. Only the rate image's
+    // unit is required: without room for the layer the check goes on without it, as with the weather off.
     const S32 unit = sLightProgram.mActiveTextureChannels;
-    if (unit + 2 >= llmin(gGLManager.mNumTextureImageUnits, (S32)LL_NUM_TEXTURE_LAYERS))
+    const S32 unit_limit = llmin(gGLManager.mNumTextureImageUnits, (S32)LL_NUM_TEXTURE_LAYERS);
+    if (unit >= unit_limit)
     {
         return;
     }
@@ -1030,10 +1032,12 @@ void FSVRS::prepareLighting()
     sLightProgram.bindTexture(LLShaderMgr::NORMAL_MAP, &gbuffer, false, LLTexUnit::TFO_POINT, 2);
     // Weather and avatars: the albedo, and the weather pass's layer where it was drawn (FSSnowPass::renderEarly)
     sLightProgram.bindTexture(LLShaderMgr::DEFERRED_DIFFUSE, &gbuffer, false, LLTexUnit::TFO_POINT, 0);
-    const bool fs_wx_layer = FSSnowPass::instanceExists() && FSSnowPass::instance().bindLayer(sLightProgram, unit + 1);
+    const bool fs_wx_layer = unit + 2 < unit_limit && FSSnowPass::instanceExists() && FSSnowPass::instance().bindLayer(sLightProgram, unit + 1);
     if (!fs_wx_layer)
     {
-        FSSnowPass::unbindLayer(sLightProgram, unit + 1);
+        // no layer: its samplers on the albedo's unit, a 2D sampler of the program (never the rate image's usampler)
+        const S32 albedo_unit = sLightProgram.getTextureChannel(LLShaderMgr::DEFERRED_DIFFUSE);
+        FSSnowPass::unbindLayer(sLightProgram, albedo_unit >= 0 ? albedo_unit : 0);
     }
     gGL.getTexUnit(unit)->bindManual(LLTexUnit::TT_TEXTURE, sRateTex.name());
     sLightProgram.uniform1i(s_rate, unit);

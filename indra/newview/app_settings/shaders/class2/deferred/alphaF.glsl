@@ -120,6 +120,9 @@ vec4 fsApplySkyAndWaterFog(vec3 pos, vec3 additive, vec3 atten, vec4 color); // 
 #ifdef FS_WEATHER
 bool fsWeatherHazeAbove(vec3 pos);
 void fsWeatherHazeLight(vec3 ray, out vec3 light_dir, out vec3 sunlit, out vec3 amblit);
+void fsWeatherHazeLightFrom(vec3 ray, vec3 sky_sunlit, vec3 amb_srgb, out vec3 light_dir, out vec3 sunlit, out vec3 amblit);
+void fsCalcAtmosphericVarsLinear(vec3 inPositionEye, vec3 norm, vec3 light_dir, out vec3 sunlit, out vec3 amblit,
+                                 out vec3 additive, out vec3 atten, out vec3 amb_srgb); // atmosphericsFuncs.glsl
 vec3 fsWeatherHazeOver(vec3 color, vec3 pos, vec3 light_dir, vec3 sunlit, vec3 amblit);
 #endif
 // </FS:Trish>
@@ -395,7 +398,16 @@ void main()
     vec3 additive;
     vec3 atten;
 
+    // <FS:Trish> Weather: the sky's sunlight and its ambient before the normal's part kept for the haze below, which
+    // lights itself from them instead of working the sky's light out a second time (fsWeatherHazeLightFrom)
+#ifdef FS_WEATHER
+    vec3 fs_amb_srgb;
+    fsCalcAtmosphericVarsLinear(pos.xyz, norm, light_dir, sunlit, amblit, additive, atten, fs_amb_srgb);
+    vec3 fs_sky_sunlit = sunlit;
+#else
     calcAtmosphericVarsLinear(pos.xyz, norm, light_dir, sunlit, amblit, additive, atten);
+#endif
+    // </FS:Trish>
     if (classic_mode > 0)
         sunlit *= 1.35;
     vec3 sunlit_linear = sunlit;
@@ -527,7 +539,7 @@ void main()
         vec3 fs_haze_light_dir;
         vec3 fs_haze_sunlit;
         vec3 fs_haze_amblit;
-        fsWeatherHazeLight(fs_haze_ray, fs_haze_light_dir, fs_haze_sunlit, fs_haze_amblit);
+        fsWeatherHazeLightFrom(fs_haze_ray, fs_sky_sunlit, fs_amb_srgb, fs_haze_light_dir, fs_haze_sunlit, fs_haze_amblit);
         fs_haze_amblit = fsSampleProbeAmbientCheap(fs_haze_ray * 20.0, -fs_haze_ray, fs_haze_amblit);
         color.rgb = fsWeatherHazeOver(color.rgb, pos.xyz, fs_haze_light_dir, fs_haze_sunlit, fs_haze_amblit);
     }

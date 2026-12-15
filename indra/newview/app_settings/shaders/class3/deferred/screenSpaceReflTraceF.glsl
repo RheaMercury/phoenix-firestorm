@@ -44,6 +44,7 @@ float tapScreenSpaceReflection(int totalSamples, vec2 tc, vec3 viewPos, vec3 n, 
 
 // <FS:Trish> Weather: the weather pass's layer (fsWeatherLayerF.glsl, attached while FS_WEATHER)
 #ifdef FS_WEATHER
+// the same struct as in fsWeatherLayerF.glsl, member for member (shader files share no headers): change them together
 struct FSWeatherTexel
 {
     float cover;

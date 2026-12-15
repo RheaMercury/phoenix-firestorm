@@ -263,7 +263,6 @@ private:
     F32 mSnowLevel = 0.f; // Weather: lying snow
     Override mOverride;
     fsweather::WeatherTint mTint; // see tint()
-    U32 mLastFrame = 0; // gFrameCount of the last wind step
     mutable std::vector<NearbyAvatar> mNearby; // nearbyAvatars()
     mutable U32 mNearbyFrame = U32_MAX;
     bool mWantsShelter = false; // holds a FSShelterMap::want

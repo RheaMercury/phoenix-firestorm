@@ -402,17 +402,26 @@ void add_fs_vboit(LLGLSLShader& shader)
 // Hybrid order-independent transparency (FSRenderAlphaHybridOIT, see LLDrawPoolAlpha::renderHybridOIT)
 // needs both on every world alpha shader, rigged and not: FS_HAIR for the core and fringe split,
 // FS_WBOIT for the fringe accumulation.
+// FSRenderAlphaPlainCorePrepass (LLDrawPoolAlpha::renderPlainCorePrepass) needs FS_HAIR on every world alpha shader
+// too, rigged and not, for its depth only pass (fs_hair_pass 4).
+bool fs_plain_core_prepass_shaders()
+{
+    static LLCachedControl<bool> plain(gSavedSettings, "FSRenderAlphaPlainCorePrepass", false);
+    return plain;
+}
+
 bool fs_use_hair_two_pass()
 {
     static LLCachedControl<bool> two_pass(gSavedSettings, "FSRenderHairTwoPass", false);
     static LLCachedControl<bool> hybrid(gSavedSettings, "FSRenderAlphaHybridOIT", false);
-    return two_pass || hybrid || FSVBOIT::standalone(); // FSRenderAlphaVBOIT on its own: the hybrid's shaders
+    return two_pass || hybrid || FSVBOIT::standalone() || fs_plain_core_prepass_shaders(); // FSRenderAlphaVBOIT on its own: the hybrid's shaders
 }
 
 bool make_rigged_variant_fs_hair(LLGLSLShader& shader, LLGLSLShader& riggedShader)
 {
     const bool hair = fs_use_hair_two_pass();
     const bool hybrid = gFSAlphaHybridOITShaders;
+    const bool static_hair = hybrid || fs_plain_core_prepass_shaders(); // the static shader keeps FS_HAIR too
     if (hair)
     {
         shader.addPermutation("FS_HAIR", "1");
@@ -424,7 +433,7 @@ bool make_rigged_variant_fs_hair(LLGLSLShader& shader, LLGLSLShader& riggedShade
     }
     bool success = make_rigged_variant(shader, riggedShader);
     FSVBOIT::noteSplatSource(riggedShader); // FSRenderAlphaVBOIT: its splat copy, with the hybrid OIT
-    if (hair && !hybrid)
+    if (hair && !static_hair)
     {
         shader.removePermutation("FS_HAIR");
     }
@@ -1644,10 +1653,15 @@ void fsLoadPostPrograms(LLViewerShaderMgr& mgr, bool success, bool use_wboit)
         }
     }
 
+    // The weather's own programs build only while the weather shaders are loaded (FSWeather::loaded(): the weather
+    // on, kept ready, or held by a script). With the weather off and not kept ready, no compile time is spent on them
+    // at login or on a shader reload; turning it on reloads the shaders.
+    const bool weather = success && FSWeather::instance().loaded();
+
     // Weather: rain and snow (fsprecipitation.cpp). The shelter helpers are linked into the
     // vertex stage, where the drops are tested. Optional: without it there is no rain or snow.
     gFSPrecipitationProgram.unload();
-    if (success)
+    if (weather)
     {
         gFSPrecipitationProgram.mName = "FS Precipitation";
         gFSPrecipitationProgram.mFeatures.isDeferred = true; // sky lighting (atmosphericsFuncs), srgb
@@ -1668,7 +1682,7 @@ void fsLoadPostPrograms(LLViewerShaderMgr& mgr, bool success, bool use_wboit)
     // Weather under FSR: the same drops drawn after it into the tone mapped, window sized image, tone mapping
     // themselves. Optional: without it FSR gets them in the scene, as without FSR.
     gFSPrecipitationDisplayProgram.unload();
-    if (success && gFSPrecipitationProgram.isComplete())
+    if (weather && gFSPrecipitationProgram.isComplete())
     {
         gFSPrecipitationDisplayProgram.mName = "FS Precipitation Display";
         gFSPrecipitationDisplayProgram.mFeatures = gFSPrecipitationProgram.mFeatures;
@@ -1687,7 +1701,7 @@ void fsLoadPostPrograms(LLViewerShaderMgr& mgr, bool success, bool use_wboit)
     // Weather: lightning bolts, drawn in the rain pass (fsprecipitation.cpp). Optional: without it
     // there are no bolts (the flash still lights the world).
     gFSLightningProgram.unload();
-    if (success)
+    if (weather)
     {
         gFSLightningProgram.mName = "FS Lightning";
         gFSLightningProgram.mShaderFiles.clear();
@@ -1705,7 +1719,7 @@ void fsLoadPostPrograms(LLViewerShaderMgr& mgr, bool success, bool use_wboit)
     // Weather: the whiteout under the rain or snow (fsprecipitation.cpp). Optional: without it
     // the weather draws no haze.
     gFSWhiteoutProgram.unload();
-    if (success)
+    if (weather)
     {
         gFSWhiteoutProgram.mName = "FS Whiteout";
         gFSWhiteoutProgram.mFeatures.isDeferred = true; // sky lighting (atmosphericsFuncs), srgb
@@ -1725,7 +1739,7 @@ void fsLoadPostPrograms(LLViewerShaderMgr& mgr, bool success, bool use_wboit)
 
     // Weather: drops on the camera lens (fsprecipitation.cpp, FSWeatherLensDrops). Optional: without it no lens drops.
     gFSLensDropsProgram.unload();
-    if (success)
+    if (weather)
     {
         gFSLensDropsProgram.mName = "FS Lens Drops";
         gFSLensDropsProgram.mShaderFiles.clear();
@@ -1743,7 +1757,7 @@ void fsLoadPostPrograms(LLViewerShaderMgr& mgr, bool success, bool use_wboit)
     // Weather under FSR: where the puddles' rings and trails move, for its media mask (fsfsr.cpp). Without it FSR
     // blends them into its history as before.
     gFSPuddleMaskProgram.unload();
-    if (success)
+    if (weather)
     {
         gFSPuddleMaskProgram.mName = "FS Puddle Mask";
         gFSPuddleMaskProgram.mFeatures.isDeferred = true; // getPosition (deferredUtil)
@@ -1768,7 +1782,7 @@ void fsLoadPostPrograms(LLViewerShaderMgr& mgr, bool success, bool use_wboit)
         FSShelterMap::instance().release();
     }
     gFSShelterCombineProgram.unload();
-    if (success)
+    if (weather)
     {
         gFSShelterCombineProgram.mName = "FS Shelter Combine";
         gFSShelterCombineProgram.mShaderFiles.clear();
@@ -1786,7 +1800,7 @@ void fsLoadPostPrograms(LLViewerShaderMgr& mgr, bool success, bool use_wboit)
     // Weather: the roof map's lee pass (fsshelter.cpp FSShelterMap::updateLee), the slanted shelter baked per texel.
     // Optional: without it the drops and the snow memory march the roof map themselves, as before.
     gFSShelterLeeProgram.unload();
-    if (success)
+    if (weather)
     {
         gFSShelterLeeProgram.mName = "FS Shelter Lee";
         gFSShelterLeeProgram.mShaderFiles.clear();
@@ -1809,7 +1823,7 @@ void fsLoadPostPrograms(LLViewerShaderMgr& mgr, bool success, bool use_wboit)
         FSSnowMemory::instance().release();
     }
     gFSSnowMemoryProgram.unload();
-    if (success)
+    if (weather)
     {
         gFSSnowMemoryProgram.mName = "FS Snow Memory";
         gFSSnowMemoryProgram.mShaderFiles.clear();
@@ -1828,7 +1842,7 @@ void fsLoadPostPrograms(LLViewerShaderMgr& mgr, bool success, bool use_wboit)
     // Weather: snow trails, the trail map's draw (fssnowtrails.cpp). Its GL buffers went with
     // the snow memory's above. Optional: without it no prints are drawn.
     gFSSnowTrailProgram.unload();
-    if (success)
+    if (weather)
     {
         gFSSnowTrailProgram.mName = "FS Snow Trail";
         gFSSnowTrailProgram.mShaderFiles.clear();
@@ -1847,7 +1861,7 @@ void fsLoadPostPrograms(LLViewerShaderMgr& mgr, bool success, bool use_wboit)
     // Weather: lying snow, the cover worked out once before the lighting (fssnowpass.cpp, fsSnowPassF.glsl), with the
     // capsules the sun pass keeps it off when the sun pass has them. Optional: without it no snow lies.
     gFSSnowPassProgram.unload();
-    if (success)
+    if (weather)
     {
         gFSSnowPassProgram.mName = "FS Snow Pass";
         gFSSnowPassProgram.mFeatures.isDeferred = true;
@@ -1876,7 +1890,7 @@ void fsLoadPostPrograms(LLViewerShaderMgr& mgr, bool success, bool use_wboit)
     // is not drawn and the flat cover shows.
     gFSDeepSnowNodeProgram.unload();
     gFSDeepSnowProgram.unload();
-    if (success)
+    if (weather)
     {
         gFSDeepSnowNodeProgram.mName = "FS Deep Snow Nodes";
         gFSDeepSnowNodeProgram.mShaderFiles.clear();
@@ -2312,8 +2326,8 @@ void fs_add_material_permutations(LLGLSLShader& shader, U32 alpha_mode, bool use
                     shader.addPermutation("FS_WBOIT", "1");
                     add_fs_vboit(shader); // FSRenderAlphaVBOIT
                 }
-                // Hybrid OIT: in-world alpha gets the core and fringe split too
-                if (gFSAlphaHybridOITShaders && alpha_mode == LLMaterial::DIFFUSE_ALPHA_MODE_BLEND)
+                // Hybrid OIT: in-world alpha gets the core and fringe split too (and FSRenderAlphaPlainCorePrepass)
+                if ((gFSAlphaHybridOITShaders || fs_plain_core_prepass_shaders()) && alpha_mode == LLMaterial::DIFFUSE_ALPHA_MODE_BLEND)
                 {
                     shader.addPermutation("FS_HAIR", "1");
                 }
@@ -2335,8 +2349,8 @@ void fs_add_alpha_split_permutations(LLGLSLShader* shader, bool rigged, bool hud
                     shader->addPermutation("FS_HAIR", "1");
                 }
             }
-            // Hybrid OIT: in-world alpha gets the core and fringe split too
-            else if (gFSAlphaHybridOITShaders && !hud)
+            // Hybrid OIT: in-world alpha gets the core and fringe split too (and FSRenderAlphaPlainCorePrepass)
+            else if ((gFSAlphaHybridOITShaders || fs_plain_core_prepass_shaders()) && !hud)
             {
                 shader->addPermutation("FS_HAIR", "1");
             }

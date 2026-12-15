@@ -290,6 +290,7 @@ void fs_bind_water_caustics(LLGLSLShader& shader);
 glm::vec2 fs_agent_origin_wrapped();
 void fs_bind_wet_shore(LLGLSLShader& shader);
 bool fs_snow_has_units(const LLGLSLShader& shader, S32 shelter_unit, S32 units); // <FS:Trish/> Weather: lying snow
+S32 fs_snow_units_needed(LLGLSLShader& shader); // <FS:Trish/> Weather: the snow's units a lighting program takes
 bool fs_bind_rain_ground(LLGLSLShader& shader, S32 shelter_unit, bool snow_units, bool trail_units); // <FS:Trish/> Weather: true with the snow on (the weather pass: anything to draw)
 void fs_release_snow_textures(); // <FS:Trish/> Weather: lying snow
 S32 fs_weather_first_unit(LLGLSLShader& soften, bool clustered); // <FS:Trish/> Weather: the roof map's unit in a soften program

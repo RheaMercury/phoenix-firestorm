@@ -26228,7 +26228,7 @@ Change of this parameter will affect the layout of buttons in notification toast
     <key>FSWeatherEnabled</key>
       <map>
       <key>Comment</key>
-      <string>EXPERIMENTAL. Show rain or snow falling around you. Needs advanced lighting (deferred rendering).</string>
+      <string>EXPERIMENTAL. Show rain, snow and the weather's other kinds around you: what falls, the haze, the wet or covered ground and the sounds. Needs advanced lighting (deferred rendering). Costs GPU time while it shows, from little in light rain to a few milliseconds in a heavy storm with every ground effect on. Off: no weather, as in stock Firestorm (the shaders stay loaded while FSWeatherKeepReady is on).</string>
       <key>Persist</key>
       <integer>1</integer>
       <key>Type</key>
@@ -26261,7 +26261,7 @@ Change of this parameter will affect the layout of buttons in notification toast
     <key>FSWeatherAmount</key>
       <map>
       <key>Comment</key>
-      <string>EXPERIMENTAL. How heavy the rain, snow or dust is, from 0 (none) to 1 (downpour, blizzard or sandstorm).</string>
+      <string>EXPERIMENTAL. How heavy the rain, snow or dust is, from 0 (none) to 1 (downpour, blizzard or sandstorm). More falls and the haze thickens as it rises, so the drops pass costs more. 0: nothing falls.</string>
       <key>Persist</key>
       <integer>1</integer>
       <key>Type</key>
@@ -26419,7 +26419,7 @@ Change of this parameter will affect the layout of buttons in notification toast
     <key>FSWeatherDebrisAmount</key>
       <map>
       <key>Comment</key>
-      <string>EXPERIMENTAL. How many leaves fall with Debris on, from 0 to 1 (1 is 512, a third of that in a calm, times the weather quality's share). 0 draws no leaves and no tumbleweeds. Needs FSWeatherDebris.</string>
+      <string>EXPERIMENTAL. How many leaves fall with Debris on, from 0 to 1 (1 is 512, a third of that in a calm, times the weather quality's share). The drops pass costs a little more with more leaves. 0 draws no leaves and no tumbleweeds. Needs FSWeatherDebris.</string>
       <key>Persist</key>
       <integer>1</integer>
       <key>Type</key>
@@ -26430,7 +26430,7 @@ Change of this parameter will affect the layout of buttons in notification toast
     <key>FSWeatherWindMin</key>
       <map>
       <key>Comment</key>
-      <string>EXPERIMENTAL. How strong the wind is in its calm moments, from 0 to 1.</string>
+      <string>EXPERIMENTAL. How strong the weather's wind is in its calm moments, from 0 to 1. Costs nothing.</string>
       <key>Persist</key>
       <integer>1</integer>
       <key>Type</key>
@@ -26441,7 +26441,7 @@ Change of this parameter will affect the layout of buttons in notification toast
     <key>FSWeatherWindMax</key>
       <map>
       <key>Comment</key>
-      <string>EXPERIMENTAL. How strong the wind is in its strongest gusts, from 0 to 1.</string>
+      <string>EXPERIMENTAL. How strong the weather's wind is in its strongest gusts, from 0 to 1. Costs nothing.</string>
       <key>Persist</key>
       <integer>1</integer>
       <key>Type</key>
@@ -26452,7 +26452,7 @@ Change of this parameter will affect the layout of buttons in notification toast
     <key>FSWeatherWindFollowRegion</key>
       <map>
       <key>Comment</key>
-      <string>EXPERIMENTAL. Blow the rain or snow in the direction of the region wind instead of the fixed direction below.</string>
+      <string>EXPERIMENTAL. Blow the rain or snow in the direction of the region's wind instead of the fixed direction in FSWeatherWindFrom. Costs nothing. Off: the fixed direction.</string>
       <key>Persist</key>
       <integer>1</integer>
       <key>Type</key>
@@ -26463,7 +26463,7 @@ Change of this parameter will affect the layout of buttons in notification toast
     <key>FSWeatherWindFrom</key>
       <map>
       <key>Comment</key>
-      <string>EXPERIMENTAL. Compass direction the wind blows from, in degrees (0 = north, 90 = east, 270 = west). Used when not following the region wind.</string>
+      <string>EXPERIMENTAL. Compass direction the weather's wind blows from, in degrees (0 = north, 90 = east, 270 = west), when not following the region's wind. Costs nothing.</string>
       <key>Persist</key>
       <integer>1</integer>
       <key>Type</key>
@@ -26474,7 +26474,7 @@ Change of this parameter will affect the layout of buttons in notification toast
     <key>FSWeatherQuality</key>
       <map>
       <key>Comment</key>
-      <string>EXPERIMENTAL. How many drops or flakes are drawn: 0 = low, 1 = medium, 2 = high.</string>
+      <string>EXPERIMENTAL. How many drops or flakes are drawn: 0 = low, 1 = medium, 2 = high. The drops pass costs about in proportion; high also allows deep snow carving.</string>
       <key>Persist</key>
       <integer>1</integer>
       <key>Type</key>
@@ -26485,7 +26485,7 @@ Change of this parameter will affect the layout of buttons in notification toast
     <key>FSWeatherWetGround</key>
       <map>
       <key>Comment</key>
-      <string>EXPERIMENTAL. Rain darkens and shines up the ground it falls on.</string>
+      <string>EXPERIMENTAL. Rain darkens and shines up the ground it falls on. Worked out in the weather's ground pass, one full screen pass while the ground is wet or covered. Off: the ground stays dry.</string>
       <key>Persist</key>
       <integer>1</integer>
       <key>Type</key>
@@ -26496,7 +26496,7 @@ Change of this parameter will affect the layout of buttons in notification toast
     <key>FSWeatherPuddles</key>
       <map>
       <key>Comment</key>
-      <string>EXPERIMENTAL. Long rain leaves puddles on the ground.</string>
+      <string>EXPERIMENTAL. Long rain leaves puddles on the ground, reflecting the sky and the scene. A little more work per wet pixel in the ground pass. Off: no puddles.</string>
       <key>Persist</key>
       <integer>1</integer>
       <key>Type</key>
@@ -26507,7 +26507,7 @@ Change of this parameter will affect the layout of buttons in notification toast
     <key>FSWeatherPuddleTrails</key>
       <map>
       <key>Comment</key>
-      <string>EXPERIMENTAL. Puddles ripple and are pushed aside where avatars step and things move through them. Needs FSWeatherPuddles. Rebuilds the puddle ripple program when changed.</string>
+      <string>EXPERIMENTAL. Puddles ripple and are pushed aside where avatars step and things move through them. Needs FSWeatherPuddles. A small ripple map drawn while there are puddles; rebuilds the puddle ripple program when changed. Off: puddles stay still apart from the rain's rings.</string>
       <key>Persist</key>
       <integer>1</integer>
       <key>Type</key>
@@ -26529,7 +26529,7 @@ Change of this parameter will affect the layout of buttons in notification toast
     <key>FSWeatherSplashes</key>
       <map>
       <key>Comment</key>
-      <string>EXPERIMENTAL. Raindrops splash where they hit the ground.</string>
+      <string>EXPERIMENTAL. Raindrops splash where they hit the ground. A few more sprites in the drops pass. Off: no splashes.</string>
       <key>Persist</key>
       <integer>1</integer>
       <key>Type</key>
@@ -26540,7 +26540,7 @@ Change of this parameter will affect the layout of buttons in notification toast
     <key>FSWeatherRainRings</key>
       <map>
       <key>Comment</key>
-      <string>EXPERIMENTAL. Raindrops make expanding rings on the surface of water.</string>
+      <string>EXPERIMENTAL. Raindrops make expanding rings on the surface of water. Runs the water ripple simulation while it rains, even with water ripples off; rebuilds the water shaders when changed. Off: the water is as before.</string>
       <key>Persist</key>
       <integer>1</integer>
       <key>Type</key>
@@ -26551,7 +26551,7 @@ Change of this parameter will affect the layout of buttons in notification toast
     <key>FSWeatherLyingSnow</key>
       <map>
       <key>Comment</key>
-      <string>EXPERIMENTAL. Snow builds up on exposed ground.</string>
+      <string>EXPERIMENTAL. Snow (or a sandstorm's sand) builds up on exposed ground and melts away afterwards. Worked out in the weather's ground pass, plus a small snow memory map updated now and then. Off: no lying cover.</string>
       <key>Persist</key>
       <integer>1</integer>
       <key>Type</key>
@@ -26562,7 +26562,7 @@ Change of this parameter will affect the layout of buttons in notification toast
     <key>FSWeatherSnowTrails</key>
       <map>
       <key>Comment</key>
-      <string>Footprints and tracks in the lying snow.</string>
+      <string>EXPERIMENTAL. Footprints and tracks in the lying snow. A trail map around the camera, drawn while prints change. Needs FSWeatherLyingSnow. Off: the snow stays smooth.</string>
       <key>Persist</key>
       <integer>1</integer>
       <key>Type</key>
@@ -26573,7 +26573,7 @@ Change of this parameter will affect the layout of buttons in notification toast
     <key>FSWeatherSnowTrailRange</key>
       <map>
       <key>Comment</key>
-      <string>Footprints: how far from the camera footprints and tracks show, in metres (15 to 128). Within 15 m they keep their full 2 cm detail; past that a second, coarser map carries them out to this distance (about 10 cm detail at 100 m), so trails stay visible across a field instead of ending 15 m away. Avatars and vehicles leave prints out to this distance too. Cost: about 33 MB more video memory and an occasional redraw of the coarse map while it is past 15 m, and a little more work per snow pixel past 15 m. 15 is as before.</string>
+      <string>EXPERIMENTAL. Footprints: how far from the camera footprints and tracks show, in metres (15 to 128). Within 15 m they keep their full 2 cm detail; past that a second, coarser map carries them out to this distance (about 10 cm detail at 100 m), so trails stay visible across a field instead of ending 15 m away. Avatars and vehicles leave prints out to this distance too. Cost: about 40 MB more video memory (both maps share one texture, part of which goes unused), an occasional redraw of the coarse map while it is past 15 m, and a little more work per snow pixel past 15 m. 15 is as before.</string>
       <key>Persist</key>
       <integer>1</integer>
       <key>Type</key>
@@ -26584,7 +26584,7 @@ Change of this parameter will affect the layout of buttons in notification toast
     <key>FSWeatherDeepSnow</key>
       <map>
       <key>Comment</key>
-      <string>EXPERIMENTAL. Lying snow has real depth around your avatar.</string>
+      <string>EXPERIMENTAL. Lying snow has real depth around your avatar: a grid of snow that rises over the ground and parts around footprints. A small node pass and a grid draw while snow lies. Off: the lying snow is a flat cover.</string>
       <key>Persist</key>
       <integer>1</integer>
       <key>Type</key>
@@ -26606,7 +26606,7 @@ Change of this parameter will affect the layout of buttons in notification toast
     <key>FSWeatherDeepSnowRange</key>
       <map>
       <key>Comment</key>
-      <string>Deep snow: how far from the camera the deep snow reaches, in metres (5 to 200). Up to 35 m this also sets how widely its finest detail is spread (shorter is finer near the camera). Past 35 m the fine detail near the camera stays as at 35 and the deep snow goes on in coarser steps out to this distance, fading into the flat cover before it ends. Past about 40 m it also needs FSWeatherGroundReach to be at least this far, or it stops at the near roof map (about 40 m) as before. Cost: the deep snow grid adds coarse rings for the range, up to about 1.5 times the vertices at 200 m compared with 35 m.</string>
+      <string>EXPERIMENTAL. Deep snow: how far from the camera the deep snow reaches, in metres (5 to 200). Up to 35 m this also sets how widely its finest detail is spread (shorter is finer near the camera). Past 35 m the fine detail near the camera stays as at 35 and the deep snow goes on in coarser steps out to this distance, fading into the flat cover before it ends. Past about 40 m it also needs FSWeatherGroundReach to be at least this far, or it stops at the near roof map (about 40 m) as before. Cost: the deep snow grid adds coarse rings for the range, up to about 1.5 times the vertices at 200 m compared with 35 m. 15 is the default.</string>
       <key>Persist</key>
       <integer>1</integer>
       <key>Type</key>
@@ -26617,7 +26617,7 @@ Change of this parameter will affect the layout of buttons in notification toast
     <key>FSWeatherGroundReach</key>
       <map>
       <key>Comment</key>
-      <string>EXPERIMENTAL. How far from the camera, in metres, the weather on the ground reaches: wet ground, puddles, rain rings, lying snow and deep snow (0 to 250). Roofs still keep them off: past the near roof map (about 40 m) a second, coarser roof map (1024 texels, about 0.4 m each at 200 m) is drawn top down and the ground effects fade out softly over its last 40 m, so no edge shows. Cost: about 30 MB of video memory, and redrawing it costs about one sun shadow pass, done when you move 25 m, 5 s after objects change, and every 30 s; it is never drawn in the same frame as the near roof map. The ground pass reads a few more texels past 40 m. 0, or anything up to 40: the far map is off and the ground effects stop about 40 m out, as before.</string>
+      <string>EXPERIMENTAL. How far from the camera, in metres, the weather on the ground reaches: wet ground, puddles, rain rings, lying snow and deep snow (0 to 250). Only while the weather shows. Roofs still keep them off: past the near roof map (about 40 m) a second, coarser roof map (1024 texels, about 0.4 m each at 200 m) is drawn top down and the ground effects fade out softly over its last 40 m, so no edge shows. Cost: about 30 MB of video memory, and redrawing it costs about one sun shadow pass, done when you move 25 m, 5 s after many objects arrive or leave, and every 30 s; it is never drawn in the same frame as the near roof map. The ground pass reads a few more texels past 40 m. 0, or anything up to 40: the far map is off and the ground effects stop about 40 m out, as before.</string>
       <key>Persist</key>
       <integer>1</integer>
       <key>Type</key>
@@ -26628,7 +26628,7 @@ Change of this parameter will affect the layout of buttons in notification toast
     <key>FSWeatherOnAvatars</key>
       <map>
       <key>Comment</key>
-      <string>Avatars out in the weather gather snow and get wet in rain; it melts and dries under cover.</string>
+      <string>EXPERIMENTAL. Avatars out in the weather gather snow and get wet in rain; it melts and dries under cover. A small per-avatar table read by the avatar shaders, for the nearest 32 avatars. Off: avatars stay dry.</string>
       <key>Persist</key>
       <integer>1</integer>
       <key>Type</key>
@@ -26639,7 +26639,7 @@ Change of this parameter will affect the layout of buttons in notification toast
     <key>FSWeatherThunder</key>
       <map>
       <key>Comment</key>
-      <string>Thunder and lightning in heavy rain.</string>
+      <string>EXPERIMENTAL. Thunder and lightning while it rains, hails or a sandstorm blows: bolts, a flash on the world and sky, and thunder after it. The bolts are drawn in the drops pass and the flash costs nothing between strikes. Off: no thunder or lightning.</string>
       <key>Persist</key>
       <integer>1</integer>
       <key>Type</key>
@@ -26650,7 +26650,7 @@ Change of this parameter will affect the layout of buttons in notification toast
     <key>FSWeatherThunderStrikes</key>
       <map>
       <key>Comment</key>
-      <string>How often lightning strikes: 0 seldom, 1 often.</string>
+      <string>EXPERIMENTAL. How often lightning strikes: 0 seldom, 1 often. Needs FSWeatherThunder. Costs nothing between strikes.</string>
       <key>Persist</key>
       <integer>1</integer>
       <key>Type</key>
@@ -26661,7 +26661,7 @@ Change of this parameter will affect the layout of buttons in notification toast
     <key>FSWeatherThunderShake</key>
       <map>
       <key>Comment</key>
-      <string>A lightning strike close by (within about a kilometre) gives the view a short, gentle shake when its thunder arrives, stronger the closer it struck; far thunder gives none. Milder in mouselook, never while a snapshot is being taken or the snapshot window is open, and never while RLV limits the camera distance. A small turn of the view only, so it costs nothing. Needs FSWeatherThunder. Off: the view never shakes, as before.</string>
+      <string>EXPERIMENTAL. A lightning strike close by (within about a kilometre) gives the view a short, gentle shake when its thunder arrives, stronger the closer it struck; far thunder gives none. Milder in mouselook, never while a snapshot is being taken or the snapshot window is open, and never while RLV limits the camera distance. A small turn of the view only, so it costs nothing. Needs FSWeatherThunder. Off: the view never shakes, as before.</string>
       <key>Persist</key>
       <integer>1</integer>
       <key>Type</key>
@@ -26672,7 +26672,7 @@ Change of this parameter will affect the layout of buttons in notification toast
     <key>FSWeatherSound</key>
       <map>
       <key>Comment</key>
-      <string>Hear the weather: rain, and thunder in a storm.</string>
+      <string>EXPERIMENTAL. Hear the weather: rain and thunder, and footsteps in snow and puddles. A few looping sounds. Off: the weather is silent.</string>
       <key>Persist</key>
       <integer>1</integer>
       <key>Type</key>
@@ -26727,7 +26727,7 @@ Change of this parameter will affect the layout of buttons in notification toast
     <key>FSWeatherFlakeSize</key>
       <map>
       <key>Comment</key>
-      <string>EXPERIMENTAL. Snowflake size, times the default, from 0.5 to 3.</string>
+      <string>EXPERIMENTAL. Snowflake size, times the default, from 0.5 to 3. Larger flakes cover more pixels, so the drops pass costs a little more. 1: as before.</string>
       <key>Persist</key>
       <integer>1</integer>
       <key>Type</key>
@@ -26738,7 +26738,7 @@ Change of this parameter will affect the layout of buttons in notification toast
     <key>FSWeatherSnowDensity</key>
       <map>
       <key>Comment</key>
-      <string>EXPERIMENTAL. How many snowflakes fall, times the default, from 0.5 to 3.</string>
+      <string>EXPERIMENTAL. How many snowflakes fall, times the default, from 0.5 to 3. The drops pass costs about in proportion. 1: as before.</string>
       <key>Persist</key>
       <integer>1</integer>
       <key>Type</key>

@@ -37,9 +37,10 @@
 // clear: from a camera under a roof both start FS_HAZE_ROOF_CLEAR metres out (times fs_cam_sheltered, eased on the
 // CPU), so a room stays clear and the view out of it is still hazy, with no edge at the roof line.
 // Every uniform 0 (a program the weather never set up) is no haze. Attached next to waterFogF.glsl while the weather
-// is loaded (fsAttachFogFails), and to the haze pass's program. Calls only calcAtmosphericVarsLinear
+// is loaded (fsAttachFogFails), and to the haze pass's program. Calls only calcAtmosphericVarsLinear and fsAmblitLinear
 // (atmosphericsFuncs.glsl) and srgb_to_linear, which every program it is attached to has; the caller adds the sky
-// probe's ambient (fsSampleProbeAmbientCheap) between fsWeatherHazeLight and fsWeatherHazeColor.
+// probe's ambient (fsSampleProbeAmbientCheap) between fsWeatherHazeLight (or fsWeatherHazeLightFrom) and
+// fsWeatherHazeColor.
 
 uniform float fs_white_k;       // 1 / the whiteout's visibility, per metre; 0 for none
 uniform float fs_cam_sheltered; // how far the camera is under a roof 0..1 (eased on the CPU)
@@ -60,7 +61,9 @@ uniform vec4 waterPlane;
 
 void calcAtmosphericVarsLinear(vec3 inPositionEye, vec3 norm, vec3 light_dir, out vec3 sunlit, out vec3 amblit,
                                out vec3 additive, out vec3 atten);
+vec3 fsAmblitLinear(vec3 amb_srgb, vec3 norm, vec3 light_dir);
 vec3 srgb_to_linear(vec3 col);
+uniform float sky_sunlight_scale;
 
 const float FS_FOG_PERIOD = 768.0;     // metres, FSWeather::fogOffset
 const float FS_FOG_CELL = 48.0;        // metres, the pattern's large cells (16 to the period)
@@ -157,6 +160,23 @@ void fsWeatherHazeLight(vec3 ray, out vec3 light_dir, out vec3 sunlit, out vec3 
     vec3 additive;
     vec3 atten;
     calcAtmosphericVarsLinear(ray * 20.0, -ray, light_dir, sunlit, amblit, additive, atten);
+}
+
+// The same light as fsWeatherHazeLight, from what a blended surface's own atmospherics already worked out: the sky's
+// sunlight (calcAtmosphericVarsLinear's sunlit) and its ambient before the normal's part (fsCalcAtmosphericVarsLinear's
+// amb_srgb) do not depend on the direction, so only the ambient's facing (toward -ray) is taken again. Saves a second
+// full sky light on every hazed blended fragment (particles, layered hair, glass).
+void fsWeatherHazeLightFrom(vec3 ray, vec3 sky_sunlit, vec3 amb_srgb, out vec3 light_dir, out vec3 sunlit, out vec3 amblit)
+{
+    light_dir = normalize(sun_up_factor == 1 ? sun_dir : moon_dir);
+    sunlit = sky_sunlit;
+    amblit = fsAmblitLinear(amb_srgb, -ray, light_dir);
+}
+
+// calcAtmosphericVars' sunlit (sRGB) as calcAtmosphericVarsLinear gives it, for fsWeatherHazeLightFrom
+vec3 fsWeatherSunlitLinear(vec3 sunlit_srgb)
+{
+    return (classic_mode < 1 ? srgb_to_linear(sunlit_srgb) : sunlit_srgb) * sky_sunlight_scale;
 }
 
 // The haze's colour for the shares, from the light above (amblit with the probe's ambient). sunlit comes back as

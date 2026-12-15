@@ -36,6 +36,7 @@
 #include "fssnowtrails.h"
 #include "fsweather.h"
 #include "llagent.h"
+#include "llagentcamera.h"
 #include "llappviewer.h"
 #include "llgl.h"
 #include "llglheaders.h"
@@ -101,7 +102,7 @@ void FSDeepSnow::update()
     const fsweather::DeepSnowGrid grid = fsweather::deepSnowGrid(weather.quality(), weather.deepSnowRange());
     // Inside both the roof map and the snow memory: the memory's square is the roof map's with its corner floored to
     // whole cells, so the roof map's square less one cell each side lies inside both. The grid reaches that far from
-    // the camera (the map is centred on it), on the extension rings past the detail range.
+    // its centre (near the camera, on which the map is centred; see below), on the extension rings past the detail range.
     const F32 half = 0.5f * shelter.size() - shelter.size() / (F32)FSSnowMemory::RES;
     // Past it, the far roof map, when drawn, carries the layer on out to the range (it reaches that far from the camera
     // wherever the camera moved since its draw); without it the near maps' edge is as far as anything may lie
@@ -126,14 +127,31 @@ void FSDeepSnow::update()
         }
     }
 
-    // The centre follows the camera, so the layer covers what the user looks at wherever the camera goes, and snaps in
-    // global coordinates, so moving steps the whole grid one fine cell at a time. The grid draw and soften take this
-    // same agent space centre.
+    // The centre follows what the camera looks at, its focus (the avatar, or what the user cams to), and snaps in
+    // global coordinates, so moving steps the whole grid one fine cell at a time. On the camera itself, orbiting around
+    // the avatar slid the grid under the snow by metres and its edges along walls and drops shifted as they were
+    // sampled again; around the focus the grid stays put while the camera orbits, and still follows a camera that
+    // moves away. A far focus is held inside a square around the roof map's centre (DEEP_FOCUS_MAX m, or less for a
+    // short reach or a small map), not a circle around the camera: the map's centre moves only when the map is
+    // redrawn, so orbiting a far focus no longer swings the grid around. In mouselook the focus is a metre in front of
+    // the camera and turns with it, so the camera itself is the centre there. The grid's far side may reach past the
+    // roof map, where the nodes fade out before the maps end as everywhere. The grid draw and soften take this same
+    // agent space centre.
     mGrid = grid;
     mExtension = extension;
     mOuter = outer;
     const LLVector3d camera_global = gAgent.getPosGlobalFromAgent(LLViewerCamera::getInstance()->getOrigin());
-    const LLVector3d centre_global = fsweather::deepSnowCentre(camera_global, grid);
+    LLVector3d target = gAgentCamera.cameraMouselook() ? camera_global : gAgentCamera.getFocusGlobal();
+    {
+        constexpr F64 DEEP_FOCUS_MAX = 10.0;
+        const F64 box = llmin(DEEP_FOCUS_MAX, llmin(0.5 * (F64)grid.reach, 0.5 * (F64)half));
+        const LLVector2& map_centre = shelter.centre();
+        const LLVector3d map_global = gAgent.getPosGlobalFromAgent(LLVector3(map_centre.mV[VX], map_centre.mV[VY], 0.f));
+        target.mdV[VX] = llclamp(target.mdV[VX], map_global.mdV[VX] - box, map_global.mdV[VX] + box);
+        target.mdV[VY] = llclamp(target.mdV[VY], map_global.mdV[VY] - box, map_global.mdV[VY] + box);
+        target.mdV[VZ] = camera_global.mdV[VZ]; // horizontally: the grid lies in xy
+    }
+    const LLVector3d centre_global = fsweather::deepSnowCentre(target, grid);
     mCentre = gAgent.getPosAgentFromGlobal(centre_global);
     mPhase[0] = fsweather::deepSnowPhase(centre_global.mdV[VX], grid);
     mPhase[1] = fsweather::deepSnowPhase(centre_global.mdV[VY], grid);
@@ -333,6 +351,11 @@ void FSDeepSnow::render(LLCamera& camera)
     FSSnowMemory::instance().bindUniforms(program, 2);
     // and where something stands above it on the roof map (as the flat cover ends), and where the fade reaches 0
     FSShelterMap::instance().bindUniforms(program, 3);
+    // the region's global origin, wrapped, for the world-fixed wobble of that test (fs_shelter_warp), as the flat
+    // cover takes it (fs_bind_rain_ground), so both end on the same line
+    static LLStaticHashedString s_rain_offset("fs_rain_offset");
+    const LLVector2 rain_offset = FSWeather::instance().rainOffset();
+    program.uniform2f(s_rain_offset, rain_offset.mV[VX], rain_offset.mV[VY]);
     program.uniform4f(s_maps, mMaps.mV[VX], mMaps.mV[VY], mMaps.mV[VZ], mMaps.mV[VW]);
     // carving: the trail map (its own unit) and the fade; the plain program declares neither
     const bool carve = &program == &gFSDeepSnowCarveProgram;

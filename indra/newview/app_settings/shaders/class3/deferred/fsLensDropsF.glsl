@@ -182,7 +182,7 @@ float lens_luma(vec3 c)
 void main()
 {
     vec2 uv = vary_fragcoord;
-    vec4 base = texture(diffuseRect, uv);
+    vec4 base = textureLod(diffuseRect, uv, 0.0);
     vec3 col = base.rgb;
     float aspect = screen_res.x / max(screen_res.y, 1.0);
     vec2 p = vec2(uv.x * aspect, uv.y); // screen heights, so round things stay round
@@ -242,10 +242,10 @@ void main()
         {
             vec2 o = px * blur_px;
             soft = col * 0.2
-                 + 0.1 * (texture(diffuseRect, uv + vec2(o.x, 0.0)).rgb + texture(diffuseRect, uv - vec2(o.x, 0.0)).rgb
-                        + texture(diffuseRect, uv + vec2(0.0, o.y)).rgb + texture(diffuseRect, uv - vec2(0.0, o.y)).rgb)
-                 + 0.1 * (texture(diffuseRect, uv + o * 0.7).rgb + texture(diffuseRect, uv - o * 0.7).rgb
-                        + texture(diffuseRect, uv + vec2(o.x, -o.y) * 0.7).rgb + texture(diffuseRect, uv + vec2(-o.x, o.y) * 0.7).rgb);
+                 + 0.1 * (textureLod(diffuseRect, uv + vec2(o.x, 0.0), 0.0).rgb + textureLod(diffuseRect, uv - vec2(o.x, 0.0), 0.0).rgb
+                        + textureLod(diffuseRect, uv + vec2(0.0, o.y), 0.0).rgb + textureLod(diffuseRect, uv - vec2(0.0, o.y), 0.0).rgb)
+                 + 0.1 * (textureLod(diffuseRect, uv + o * 0.7, 0.0).rgb + textureLod(diffuseRect, uv - o * 0.7, 0.0).rgb
+                        + textureLod(diffuseRect, uv + vec2(o.x, -o.y) * 0.7, 0.0).rgb + textureLod(diffuseRect, uv + vec2(-o.x, o.y) * 0.7, 0.0).rgb);
         }
 
         // the wet sheen: softer and a little flatter, as through a wet window
@@ -277,7 +277,7 @@ void main()
                 {
                     // a thin lens of water: bends the image sideways across it, with a faint bright edge
                     vec2 bent = uv + vec2(d * width / COLUMNS / aspect * -1.5, 0.0);
-                    vec3 through = texture(diffuseRect, clamp(bent, vec2(0.0), vec2(1.0))).rgb;
+                    vec3 through = textureLod(diffuseRect, clamp(bent, vec2(0.0), vec2(1.0)), 0.0).rgb;
                     col = mix(col, lens_tinted(through * 1.04 + vec3(0.025), 1.0), 0.75 * m);
                 }
             }
@@ -351,7 +351,7 @@ void main()
     }
     if (trail_best > 0.0)
     {
-        vec3 through = texture(diffuseRect, clamp(uv - vec2(trail_d * 1.2 / aspect, 0.0), vec2(0.0), vec2(1.0))).rgb;
+        vec3 through = textureLod(diffuseRect, clamp(uv - vec2(trail_d * 1.2 / aspect, 0.0), vec2(0.0), vec2(1.0)), 0.0).rgb;
         col = mix(col, lens_tinted(through * 0.96 + vec3(0.02), 0.8), trail_best);
     }
 
@@ -385,7 +385,7 @@ void main()
         // the view through the drop: upside down and shrunk, from about three radii around it
         vec2 centre = vec2(d_best.x, d_best.y);
         vec2 look = centre - q_best * (1.5 * d_best.z) * vec2(1.0 / aspect, 1.0);
-        vec3 through = texture(diffuseRect, clamp(look, vec2(0.0), vec2(1.0))).rgb;
+        vec3 through = textureLod(diffuseRect, clamp(look, vec2(0.0), vec2(1.0)), 0.0).rgb;
         // a little darker toward the rim, where the glass bends the light away; a soft highlight up and to the left
         float rim = smoothstep(0.55, 1.0, r_best);
         vec2 h = q_best - vec2(-0.3, 0.4);

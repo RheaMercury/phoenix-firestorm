@@ -943,10 +943,11 @@ void FSWaterRipples::loadShaders(S32 shader_level)
     {
         sSimProgram.addPermutation("FS_WATER_RIPPLE_OBSTACLES", "1");
     }
-    // Weather: rain rings, with the roof map's helpers. Without rain
-    // (fs_ripple_rain.x 0) it costs one uniform test a cell, and the weather never rebuilds it.
+    // Weather: rain rings, with the roof map's helpers, built only while the weather is loaded with rain rings on
+    // (rainCapable): with the weather off the program is as before. Without rain (fs_ripple_rain.x 0) it costs one
+    // uniform test a cell. Loading the weather and FSWeatherRainRings reload the shaders, so the build follows them.
     // fsShelterF.glsl exists only in class3: lower water shader levels build the sim without rain.
-    const bool with_rain = shader_level >= 3;
+    const bool with_rain = shader_level >= 3 && rainCapable();
     if (with_rain)
     {
         sSimProgram.mShaderFiles.push_back(std::make_pair("deferred/fsShelterF.glsl", GL_FRAGMENT_SHADER));

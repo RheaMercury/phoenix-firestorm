@@ -207,6 +207,8 @@ bool fs_weather_ray_hit(const LLVector3& from, const LLVector3& to, F32* hit_dis
     return covered;
 }
 
+FSAvatarWeather* FSAvatarWeather::sFast = nullptr;
+
 void FSAvatarWeather::update(F32 dt)
 {
     LL_PROFILE_ZONE_SCOPED;

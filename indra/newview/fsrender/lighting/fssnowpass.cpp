@@ -78,9 +78,15 @@ FSSnowPass::Slot* FSSnowPass::slotFor(const LLRenderTarget& gbuffer)
     {
         return slot;
     }
+    if (slot->mKey == &gbuffer && slot->mFailedWidth == w && slot->mFailedHeight == h)
+    {
+        return nullptr; // failed at this size for this G-buffer: tried again when its size changes
+    }
 
     slot->mLayer.release();
     slot->mKey = &gbuffer;
+    slot->mFailedWidth = 0;
+    slot->mFailedHeight = 0;
     mAllocated = true;
     // The colour and roughness in 8 bits; the normal and the four amounts in 16 bit channels (two bytes packed in
     // each of z and w, fsWeatherLayerF.glsl fs_wx_pack2). Formats every GL 4 driver renders to.
@@ -88,11 +94,12 @@ FSSnowPass::Slot* FSSnowPass::slotFor(const LLRenderTarget& gbuffer)
     if (!ok)
     {
         LL_WARNS("FSWeather") << "Could not allocate the weather's " << w << "x" << h
-                              << " ground layer: no rain or snow on the ground until the view's size changes" << LL_ENDL;
-        release();
-        mFailed = true;
-        mFailedWidth = w;
-        mFailedHeight = h;
+                              << " ground layer: no rain or snow on the ground in this view until its size changes" << LL_ENDL;
+        // only this slot goes: the other views' layers stay, and the slot keeps its key so the failed size is
+        // remembered for this G-buffer
+        slot->mLayer.release();
+        slot->mFailedWidth = w;
+        slot->mFailedHeight = h;
         return nullptr;
     }
     return slot;
@@ -135,7 +142,7 @@ void FSSnowPass::render(LLVertexBuffer* screen_tri)
         {
             fsweathersnap::note(fsweathersnap::GROUND, "dry and bare", false);
         }
-        if (mAllocated || mFailed)
+        if (mAllocated)
         {
             release();
         }
@@ -155,17 +162,15 @@ void FSSnowPass::render(LLVertexBuffer* screen_tri)
     {
         fsweathersnap::noteTarget(gbuffer.getWidth(), gbuffer.getHeight());
     }
-    if (mFailed && gbuffer.getWidth() == mFailedWidth && gbuffer.getHeight() == mFailedHeight)
-    {
-        if (log_view)
-        {
-            fsweathersnap::note(fsweathersnap::GROUND, "layer allocation failed at this size", false);
-        }
-        return; // failed at this size: tried again when it changes
-    }
-    mFailed = false;
-
     LL_PROFILE_ZONE_SCOPED_CATEGORY_PIPELINE;
+
+    // The layer is made ready before the program and its maps are bound: allocating a render target binds its new
+    // textures on unit 0, over the G-buffer map the program reads there. Allocated after the binds (the first frame at
+    // a new G-buffer size, so the first frame of every snapshot), the layer was drawn from that empty texture and came
+    // out blank: no puddles, wet ground or snow cover in the saved picture.
+    // After a long run with nothing to draw the layers are released (IDLE_RELEASE_FRAMES) and not allocated again
+    // until a frame draws: that frame goes without the layer, the next allocates it.
+    Slot* ready = mIdleFrames < IDLE_RELEASE_FRAMES ? slotFor(gbuffer) : nullptr;
 
     // positions from the depth (inv_proj) and to agent space (fs_rain_inv_view) with the camera the G-buffer was drawn
     // with, whatever the passes between left in the GL matrices
@@ -181,7 +186,15 @@ void FSSnowPass::render(LLVertexBuffer* screen_tri)
         FSShelterMap::instance().bindFarUniforms(program, program.mActiveTextureChannels + 5,
                                                  program.getTextureChannel(LLShaderMgr::DEFERRED_DEPTH));
     }
-    Slot* slot = draws ? slotFor(gbuffer) : nullptr;
+    Slot* slot = draws ? ready : nullptr;
+    // Nothing to draw for a while (the roof map or the snow memory not there): the layers are released rather than
+    // held for a draw that may not come
+    mIdleFrames = draws ? 0 : llmin(mIdleFrames + 1, IDLE_RELEASE_FRAMES);
+    if (mIdleFrames >= IDLE_RELEASE_FRAMES && mAllocated)
+    {
+        release();
+        mIdleFrames = IDLE_RELEASE_FRAMES; // release() reset it: stay idle until a frame draws
+    }
     if (log_view)
     {
         fsweathersnap::note(fsweathersnap::GROUND, !draws ? "nothing to draw (no roof map, or snow memory or its textures not ready)"
@@ -310,11 +323,11 @@ void FSSnowPass::release()
     {
         s.mLayer.release();
         s.mKey = nullptr;
+        s.mFailedWidth = 0;
+        s.mFailedHeight = 0;
     }
     mActive = nullptr;
     mEarlyKey = nullptr;
+    mIdleFrames = 0;
     mAllocated = false;
-    mFailed = false;
-    mFailedWidth = 0;
-    mFailedHeight = 0;
 }

@@ -1039,7 +1039,9 @@ namespace fsweather
     void assignSlots(std::vector<SlotCandidate>& c, F32 margin)
     {
         bool used[AVATAR_SLOTS + 1] = {};
-        std::vector<SlotCandidate*> waiting;
+        // kept between calls: this runs every frame, and a fresh list allocated each time
+        static thread_local std::vector<SlotCandidate*> waiting;
+        waiting.clear();
         for (SlotCandidate& x : c)
         {
             if (x.slot >= 1 && x.slot <= AVATAR_SLOTS && !used[x.slot])

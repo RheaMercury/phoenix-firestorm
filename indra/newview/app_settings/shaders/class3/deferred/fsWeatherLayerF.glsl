@@ -18,6 +18,8 @@ uniform sampler2D fs_wx_layer_m;
 vec3 srgb_to_linear(vec3 cs);
 vec3 linear_to_srgb(vec3 cl);
 
+// Declared again in softenLightF.glsl and screenSpaceReflTraceF.glsl, which call these functions: a change here goes
+// there too
 struct FSWeatherTexel
 {
     float cover;  // the lying cover over the material, 0..1

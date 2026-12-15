@@ -159,11 +159,14 @@ void main()
         shadow = clamp(shadow, 0.0, 1.0);
     }
 
+    // <FS:Trish> Weather: the distance cull moved up from after the G-buffer read, so a pixel past the light's reach
+    // discards before reading the G-buffer and the weather's layer
     float dist_atten = calcLegacyDistanceAttenuation(dist, falloff);
     if (dist_atten <= 0.0)
     {
         discard;
     }
+    // </FS:Trish>
 
     GBufferInfo gb = getGBuffer(tc);
     // <FS:Trish> Weather: the wet, puddled or covered surface (fsWeatherLayerF.glsl)
@@ -178,6 +181,14 @@ void main()
     // </FS:Trish>
 
     vec3 n = gb.normal;
+
+    // <FS:Trish> Weather: moved above the G-buffer read
+    //float dist_atten = calcLegacyDistanceAttenuation(dist, falloff);
+    //if (dist_atten <= 0.0)
+    //{
+    //    discard;
+    //}
+    // </FS:Trish>
 
 #if defined(FS_SPOT_SHADOW_EXTRA)
     // Shadow slots past the first two aren't in lightMap: sample this light's own map

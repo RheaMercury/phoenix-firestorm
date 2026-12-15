@@ -146,6 +146,7 @@ float fsWetShore(vec3 pos, vec3 norm, vec4 water_plane);
 // did before. fs_snow_surface, the surface under the pixel, stays here for the lightning flash's roof test.
 uniform mat4 fs_rain_inv_view;  // eye space to agent space
 #ifdef FS_WEATHER
+// the same struct as in fsWeatherLayerF.glsl, member for member (shader files share no headers): change them together
 struct FSWeatherTexel { float cover; float puddle; float wet; float crest; vec3 n; vec3 color; float rough; };
 bool fs_wx_fetch(vec2 tc, out FSWeatherTexel t);
 void fs_wx_rain(FSWeatherTexel t, inout vec3 base, inout float rough, inout float metal);
