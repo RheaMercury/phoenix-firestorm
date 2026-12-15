@@ -224,7 +224,10 @@ void main()
 #else
 
 #ifdef IS_AVATAR_SKIN
-    vary_fragcoord.xyz = pos.xyz + vec3(0,0,near_clip);
+    // <FS:Trish> the projected position, as the other paths give (pos is eye space here)
+    //vary_fragcoord.xyz = pos.xyz + vec3(0,0,near_clip);
+    vary_fragcoord.xyz = frag_pos.xyz + vec3(0,0,near_clip);
+    // </FS:Trish>
 #else
     pos = modelview_projection_matrix * vert;
     vary_fragcoord.xyz = pos.xyz + vec3(0,0,near_clip);
