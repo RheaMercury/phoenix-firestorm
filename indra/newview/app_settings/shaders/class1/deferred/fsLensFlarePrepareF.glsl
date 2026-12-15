@@ -46,8 +46,10 @@ uniform vec2 screen_res;        // the lens effects pass's target
 // found a pixel off and brighter or dimmer every frame, so its flare and spikes shook. With fs_flare_history.x
 // set, each light is matched to the nearest light of last frame's output (sceneMap, this pass's own): a move
 // of up to about a pixel is eased, a larger one followed at once; a new light fades in, and a light missing
-// this frame fades out where it was, in a slot no light took. y and z: where the easing starts and ends (screen
-// heights), w how much of last frame a still light keeps.
+// this frame fades out where it was, in a slot no light took. x: how much of last frame's strength a light
+// keeps (0 turns history off); y and z: where the easing of the place starts and ends (screen heights); w how
+// much of last frame's place a still light keeps. Strength is smoothed harder than place: a glint smaller than
+// a pixel lights more or fewer pixels, or none, from one jitter step to the next.
 uniform sampler2D sceneMap;
 uniform vec4 fs_flare_history;
 
@@ -128,11 +130,11 @@ void main()
             float d = distance(cur[k].xy, prev[j].xy);
             float keep = fs_flare_history.w * (1.0 - smoothstep(fs_flare_history.y, fs_flare_history.z, d));
             result.xy = mix(cur[k].xy, prev[j].xy, keep);
-            result.z = mix(cur[k].z, prev[j].z, fs_flare_history.w);
+            result.z = mix(cur[k].z, prev[j].z, fs_flare_history.x);
         }
         else
         {
-            result.z *= 1.0 - fs_flare_history.w; // new: fades in
+            result.z *= 1.0 - fs_flare_history.x; // new: fades in
         }
         frag_color = result;
         return;
@@ -152,7 +154,7 @@ void main()
         {
             if (n == 0)
             {
-                float a = prev[j].z * fs_flare_history.w; // fades out
+                float a = prev[j].z * fs_flare_history.x; // fades out
                 if (a > 0.002)
                 {
                     result = vec4(prev[j].xy, a, 1.0);

@@ -347,10 +347,12 @@ void FSLensFlare::prepareLights(bool hq, U32 width, U32 height, LLRenderTarget& 
     gFSLensFlarePrepareProgram.bindTexture(LLShaderMgr::EXPOSURE_MAP, &exposure);
     gFSLensFlarePrepareProgram.uniform1f(sExposure, llclamp((F32)render_exposure, 0.5f, 4.f)); // as tonemap() clamps it
     gFSLensFlarePrepareProgram.uniform2f(LLShaderMgr::DEFERRED_SCREEN_RES, (F32)width, (F32)height);
-    // eased fully up to 1.5 pixels of the target, not at all from 4; a still light keeps 70 % of last frame
+    // eased fully up to 1.5 pixels of the target, not at all from 4; a still light keeps 70 % of last frame's
+    // place and 90 % of its strength. A glint smaller than a pixel lights more or fewer pixels with each jitter
+    // step, so its strength swings far more than its place
     static LLStaticHashedString s_history("fs_flare_history");
     const F32 px = 1.f / (F32)llmax(height, 1U);
-    gFSLensFlarePrepareProgram.uniform4f(s_history, use_history ? 1.f : 0.f, 1.5f * px, 4.f * px, 0.7f);
+    gFSLensFlarePrepareProgram.uniform4f(s_history, use_history ? 0.9f : 0.f, 1.5f * px, 4.f * px, 0.7f);
     if (use_history)
     {
         gFSLensFlarePrepareProgram.bindTexture(LLShaderMgr::SCENE_MAP, history, false, LLTexUnit::TFO_POINT);
