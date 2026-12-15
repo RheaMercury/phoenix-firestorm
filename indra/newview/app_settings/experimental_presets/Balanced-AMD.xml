@@ -535,7 +535,7 @@
       <key>FSRenderFrameBudgetVRS</key>
       <boolean>1</boolean>
       <key>FSRenderGPUOcclusionCulling</key>
-      <boolean>1</boolean>
+      <boolean>0</boolean>
       <key>FSRenderGTAO</key>
       <boolean>1</boolean>
       <key>FSRenderGTAOHalfRes</key>
