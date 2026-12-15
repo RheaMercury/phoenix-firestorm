@@ -98,6 +98,20 @@ namespace FSViewerDisplay
     void renderHUDObjects();
     // render_ui_3d(): the debug beacons against FSRenderTAA's conservative depth
     void renderObjectBeacons();
+
+    // FSRenderShaderReloadBanner: a notice on screen while the shaders reload, so the stall is not a silent freeze.
+    // process_deferred_shader_reload (llviewercontrol.cpp) asks shaderReloadReady() once a reload is due: false
+    // the first time, so this frame draws the notice and presents it, and true on a later frame, when the reload
+    // runs with the notice still on screen. Always true with the setting off.
+    bool shaderReloadReady();
+    // A due reload waits for a held slider or spinner: the notice says it reloads when the mouse is let go
+    void shaderReloadWaiting();
+    // A due reload was not needed after all (its settings are back at their loaded values): the notice goes
+    void shaderReloadCancelled();
+    // The reload ran, taking this long: the notice shows the time for two seconds, then goes
+    void shaderReloadDone(F32 seconds);
+    // render_ui_2d(), after the UI: draws the notice, if any
+    void renderShaderReloadBanner();
 }
 
 #endif // FS_VIEWERDISPLAY_H

@@ -68,6 +68,12 @@
 #include "fsrender/environment/fspuddleripples.h"
 #include "fsdeepsnow.h"
 #include "fsprecipitation.h" // the G-buffer's camera for the weather passes
+#include "llfontgl.h" // FSRenderShaderReloadBanner
+#include "llglstates.h"
+#include "llrender2dutils.h"
+#include "llui.h"
+#include "lluiimage.h"
+#include "llviewerwindow.h"
 
 // llviewerdisplay.cpp
 void render_ui(F32 zoom_factor = 1.f, int subfield = 0);
@@ -322,4 +328,137 @@ void FSViewerDisplay::renderObjectBeacons()
         gObjectList.renderObjectBeacons();
     }
     FSTAA::beaconsDrawn();
+}
+
+// FSRenderShaderReloadBanner: a notice on screen while the shaders reload
+namespace
+{
+    enum class ReloadBanner { None, Waiting, Due, Done };
+    ReloadBanner sReloadBanner = ReloadBanner::None;
+    U32 sReloadBannerDueFrame = 0;      // the frame the reload became due
+    U32 sReloadBannerDrawnFrame = 0;    // the last frame that drew the "reloading" notice
+    F32 sReloadBannerSeconds = 0.f;     // how long the last reload took
+    LLTimer sReloadBannerDoneTimer;
+    // A due reload waits this many frames at most for the notice to be drawn: with the UI hidden or not drawn
+    // (the login and teleport screens, a snapshot frame) it reloads anyway
+    constexpr U32 RELOAD_BANNER_MAX_WAIT_FRAMES = 3;
+    constexpr F32 RELOAD_BANNER_DONE_SECONDS = 2.f;
+    constexpr F32 RELOAD_BANNER_FADE_SECONDS = 0.5f;
+
+    bool reload_banner_on()
+    {
+        static LLCachedControl<bool> on(gSavedSettings, "FSRenderShaderReloadBanner", true);
+        return on;
+    }
+}
+
+bool FSViewerDisplay::shaderReloadReady()
+{
+    if (!reload_banner_on())
+    {
+        sReloadBanner = ReloadBanner::None;
+        return true;
+    }
+    if (sReloadBanner != ReloadBanner::Due)
+    {
+        sReloadBanner = ReloadBanner::Due;
+        sReloadBannerDueFrame = gFrameCount;
+        sReloadBannerDrawnFrame = 0;
+        return false;
+    }
+    // A frame before this one drew the notice and has been presented, or the notice is not being drawn
+    return (sReloadBannerDrawnFrame != 0 && sReloadBannerDrawnFrame < gFrameCount) ||
+           gFrameCount - sReloadBannerDueFrame >= RELOAD_BANNER_MAX_WAIT_FRAMES;
+}
+
+void FSViewerDisplay::shaderReloadWaiting()
+{
+    if (reload_banner_on() && sReloadBanner != ReloadBanner::Due)
+    {
+        sReloadBanner = ReloadBanner::Waiting;
+    }
+}
+
+void FSViewerDisplay::shaderReloadCancelled()
+{
+    sReloadBanner = ReloadBanner::None;
+}
+
+void FSViewerDisplay::shaderReloadDone(F32 seconds)
+{
+    if (!reload_banner_on())
+    {
+        sReloadBanner = ReloadBanner::None;
+        return;
+    }
+    sReloadBanner = ReloadBanner::Done;
+    sReloadBannerSeconds = seconds;
+    sReloadBannerDoneTimer.reset();
+}
+
+void FSViewerDisplay::renderShaderReloadBanner()
+{
+    if (sReloadBanner == ReloadBanner::None)
+    {
+        return;
+    }
+    F32 alpha = 1.f;
+    std::string text;
+    switch (sReloadBanner)
+    {
+    case ReloadBanner::Waiting:
+        text = "Shaders will reload when you let go of the mouse";
+        break;
+    case ReloadBanner::Due:
+        text = "Reloading shaders...";
+        sReloadBannerDrawnFrame = gFrameCount;
+        break;
+    default:
+    {
+        const F32 age = sReloadBannerDoneTimer.getElapsedTimeF32();
+        if (age >= RELOAD_BANNER_DONE_SECONDS)
+        {
+            sReloadBanner = ReloadBanner::None;
+            return;
+        }
+        alpha = llclamp((RELOAD_BANNER_DONE_SECONDS - age) / RELOAD_BANNER_FADE_SECONDS, 0.f, 1.f);
+        text = llformat("Shaders reloaded in %.1f s", sReloadBannerSeconds);
+        break;
+    }
+    }
+
+    const LLFontGL* font = LLFontGL::getFontSansSerifBig();
+    if (!font)
+    {
+        return;
+    }
+    // In UI units (the UI scale applies), centred near the top of the window, clear of the menu and the
+    // navigation bar
+    const S32 pad_x = 18;
+    const S32 pad_y = 10;
+    const S32 text_w = font->getWidth(text);
+    const S32 text_h = font->getLineHeight();
+    const S32 centre_x = gViewerWindow->getWindowWidthScaled() / 2;
+    const S32 top = gViewerWindow->getWindowHeightScaled() - 110;
+    const LLRect box(centre_x - text_w / 2 - pad_x, top, centre_x + text_w / 2 + pad_x, top - text_h - 2 * pad_y);
+
+    LLGLSUIDefault gls_ui;
+    gUIProgram.bind();
+    LLUI::pushMatrix();
+    gGL.loadUIIdentity();
+    gGL.scaleUI(LLUI::getScaleFactor().mV[VX], LLUI::getScaleFactor().mV[VY], 1.f);
+    const LLColor4 back(0.f, 0.f, 0.f, 0.75f * alpha);
+    LLUIImagePtr rounded = LLUI::getUIImage("Rounded_Square");
+    if (rounded.notNull())
+    {
+        rounded->draw(box, back);
+    }
+    else
+    {
+        gl_rect_2d(box, back);
+    }
+    LLUI::popMatrix();
+    font->renderUTF8(text, 0, (F32)centre_x, (F32)(box.mBottom + pad_y), LLColor4(1.f, 1.f, 1.f, alpha),
+                     LLFontGL::HCENTER, LLFontGL::BOTTOM, LLFontGL::NORMAL, LLFontGL::DROP_SHADOW_SOFT);
+    gUIProgram.unbind();
 }

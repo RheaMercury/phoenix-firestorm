@@ -2167,6 +2167,8 @@ void render_ui_2d()
         gViewerWindow->draw();
     }
 
+    FSViewerDisplay::renderShaderReloadBanner(); // <FS:Trish/> FSRenderShaderReloadBanner: over the UI, outside its cache
+
     // reset current origin for font rendering, in case of tiling render
     LLFontGL::sCurOrigin.set(0, 0);
 }

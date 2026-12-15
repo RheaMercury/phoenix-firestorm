@@ -112,6 +112,7 @@
 #include "llsdutil.h" // <FS:Trish/> coalesced shader reloads: llsd_equals
 #include "fsweather.h" // <FS:Trish/> Weather: shaders reload when FSWeather::loaded changes
 #include "fsweatherscript.h" // <FS:Trish/> Weather: a failed load drops an RLV hold
+#include "fsrender/core/fsviewerdisplay.h" // <FS:Trish/> FSRenderShaderReloadBanner
 #include "fsradar.h"
 #include "llavataractions.h"
 #include "lldiskcache.h"
@@ -368,27 +369,40 @@ void process_deferred_shader_reload()
     // the viewer for seconds, and the value it was let go at reloaded a second time
     if (gFocusMgr.getMouseCapture() && sShaderReloadSince.getElapsedTimeF32() < SHADER_RELOAD_MAX_HOLD_SECONDS)
     {
+        FSViewerDisplay::shaderReloadWaiting(); // FSRenderShaderReloadBanner
         return;
     }
-    sShaderReloadPending = false;
     const bool unnoted = sShaderReloadUnnoted;
-    sShaderReloadUnnoted = false;
     std::string changes;
     if (!fs_pending_shader_changes(changes) && !unnoted)
     {
         // Every setting changed since the last load is back at the value it loaded with (switched off and
         // on again before it loaded, a reload already run for it): the loaded
         // shaders are the ones these settings want
+        sShaderReloadPending = false;
+        sShaderReloadUnnoted = false;
         LL_INFOS("Shader") << "Shader reload skipped: the settings that asked for it are back at their loaded values"
                            << (changes.empty() ? std::string() : " (" + changes + ")") << LL_ENDL;
         fs_shader_load_succeeded();
+        FSViewerDisplay::shaderReloadCancelled(); // FSRenderShaderReloadBanner
         return;
     }
+    // FSRenderShaderReloadBanner: the first frame it is due draws the "reloading" notice and presents it; the
+    // reload runs on a later frame, with the notice on screen through the stall. Still pending meanwhile, so a
+    // further change in between restarts the quiet time as before.
+    if (!FSViewerDisplay::shaderReloadReady())
+    {
+        return;
+    }
+    sShaderReloadPending = false;
+    sShaderReloadUnnoted = false;
     LL_INFOS("Shader") << "Reloading shaders for: " << (changes.empty() ? std::string("a reload asked for directly") : changes)
                        << (unnoted && !changes.empty() ? ", and a reload asked for directly" : "") << LL_ENDL;
+    LLTimer reload_time;
     sShaderReloadRunning = true;
     handleSetShaderChanged(LLSD());
     sShaderReloadRunning = false;
+    FSViewerDisplay::shaderReloadDone(reload_time.getElapsedTimeF32()); // FSRenderShaderReloadBanner
 }
 // </FS:Trish>
 
@@ -788,9 +802,11 @@ void fs_end_settings_batch()
         // the probe settings as well, in one go
         sShaderReloadPending = false;
         sShaderReloadUnnoted = false;
+        LLTimer reload_time;
         sShaderReloadRunning = true;
         handleSetShaderChanged(LLSD());
         sShaderReloadRunning = false;
+        FSViewerDisplay::shaderReloadDone(reload_time.getElapsedTimeF32()); // FSRenderShaderReloadBanner
     }
     else
     {
@@ -1737,6 +1753,7 @@ void settings_setup_listeners()
     setting_setup_signal_listener(gSavedSettings, "FSRenderHairTwoPass", handleSetShaderChanged); // <FS:Trish/>
     setting_setup_signal_listener(gSavedSettings, "FSRenderAlphaRiggedNoDiscard", handleSetShaderChanged); // <FS:Trish/> builds the no discard rigged alpha program
     setting_setup_signal_listener(gSavedSettings, "FSRenderAlphaHybridOIT", handleSetShaderChanged); // <FS:Trish/>
+    setting_setup_signal_listener(gSavedSettings, "FSRenderAlphaPlainCorePrepass", handleSetShaderChanged); // <FS:Trish/> FS_HAIR on the alpha shaders
     setting_setup_signal_listener(gSavedSettings, "FSRenderWaterCaustics", handleSetShaderChanged); // <FS:Trish/>
     setting_setup_signal_listener(gSavedSettings, "FSRenderLightCaustics", handleSetShaderChanged); // <FS:Trish/>
     setting_setup_signal_listener(gSavedSettings, "FSRenderWetShore", handleSetShaderChanged); // <FS:Trish/>
@@ -1753,7 +1770,6 @@ void settings_setup_listeners()
     // reloads while the weather is loaded. The lying snow links the avatar
     // capsules into the soften program (FSAvatarOcclusion::linked), so FSWeatherLyingSnow reloads it while the weather
     // is loaded and FSRenderAvatarOcclusion, which links them anyway, is off. FSWeatherPuddleTrails adds or drops the
-    setting_setup_signal_listener(gSavedSettings, "FSRenderAlphaPlainCorePrepass", handleSetShaderChanged); // <FS:Trish/> FS_HAIR on the alpha shaders
     // puddle ripple program while the weather is loaded
     FSWeather::instance().refreshLoaded(); // from the saved settings, so the first toggle compares right
     setting_setup_signal_listener(gSavedSettings, "FSWeatherEnabled", [](const LLSD& v)
