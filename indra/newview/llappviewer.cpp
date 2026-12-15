@@ -32,6 +32,7 @@
 #include "fsrender/budget/fsvrampaging.h" // <FS:Trish/> FSVRAMPagingRecovery
 #include "fsdiskthread.h" // <FS:Trish/> FSPerfDiskThread
 #include <mutex> // <FS:Trish/> FSPerfDiskThread: writeDebugInfo
+#include <thread> // <FS:Trish/> the frame limiter's yield
 #include "llkeyframemotion.h" // <FS:Trish/> FSPerfDiskThread
 #include "llvolume.h" // <FS:Trish/> FSPerfBackgroundVolumeFree
 #include "fsgputimers.h" // <FS:Trish/> FSRenderGPUTimings
@@ -1995,6 +1996,22 @@ void sendGameControlData()
     LLPanelPreferenceGameControl::updateDataOutput();
 }
 
+// <FS:Trish> the frame limiter's wait: sleeps to 2 ms before the frame time (a sleep can wake up to 2 ms late),
+// then yields until the exact frame time
+static void fs_wait_frame(const LLTimer& timer, F64 frame_s)
+{
+    const F64 sleep_s = frame_s - timer.getElapsedTimeF64() - 0.002;
+    if (sleep_s >= 0.001)
+    {
+        ms_sleep((U32)(sleep_s * 1000.0));
+    }
+    while (timer.getElapsedTimeF64() < frame_s)
+    {
+        std::this_thread::yield();
+    }
+}
+// </FS:Trish>
+
 bool LLAppViewer::doFrame()
 {
     FSRenderThread::frameStart(); // <FS:Trish/> FSRenderThread: start, check setting, stats
@@ -2050,7 +2067,11 @@ bool LLAppViewer::doFrame()
 
     LLEventPump& mainloop(LLEventPumps::instance().obtain("mainloop"));
     LLSD newFrame;
-    LLTimer frameTimer; // <FS:Beq/> relocated - <FS:Ansariel> FIRE-22297: FPS limiter not working properly on Mac/Linux
+    // <FS:Trish> the frame limiter measures the whole period, from the end of one wait to the end of the next, so the
+    // time between two doFrame calls counts too
+    //LLTimer frameTimer; // <FS:Beq/> relocated - <FS:Ansariel> FIRE-22297: FPS limiter not working properly on Mac/Linux
+    static LLTimer frameTimer;
+    // </FS:Trish>
     {
         LLPerfStats::RecordSceneTime T (LLPerfStats::StatType_t::RENDER_IDLE); // perf stats
 // <FS:Beq> profiling enablement.
@@ -2389,14 +2410,26 @@ bool LLAppViewer::doFrame()
                 //F32 min_frame_time = 1.f / (F32)max_fps;
                 F32 min_frame_time = fs_fg_cap > 0.f ? 1.f / fs_fg_cap : 1.f / (F32)max_fps;
                 // </FS:Trish>
-                S32 milliseconds_to_sleep = llclamp((S32)((min_frame_time - frameTimer.getElapsedTimeF64()) * 1000.f), 0, 1000);
-                FSMoving::noteLimiterSleep(milliseconds_to_sleep); // <FS:Trish/> FSRenderMovingRebuildBudget: the sleep is no work
-                if (milliseconds_to_sleep > 0)
+                // <FS:Trish> wait to the exact frame time: the old whole-millisecond sleep rounded down and woke up to
+                // 2 ms late, so frames at a 60 fps cap came 15.7 to 18 ms apart and the camera stepped unevenly
+                //S32 milliseconds_to_sleep = llclamp((S32)((min_frame_time - frameTimer.getElapsedTimeF64()) * 1000.f), 0, 1000);
+                //FSMoving::noteLimiterSleep(milliseconds_to_sleep); // <FS:Trish/> FSRenderMovingRebuildBudget: the sleep is no work
+                //if (milliseconds_to_sleep > 0)
+                //{
+                //    LL_PROFILE_ZONE_NAMED_CATEGORY_APP("sleep2");
+                //    FSSettingsTuner::addCapSleep(milliseconds_to_sleep); // <FS:Trish/> Suggest settings: time the frame limit leaves spare
+                //    ms_sleep(milliseconds_to_sleep);
+                //}
+                const F64 wait_s = llclamp((F64)min_frame_time - frameTimer.getElapsedTimeF64(), 0.0, 1.0);
+                const S32 milliseconds_to_sleep = (S32)ll_round(wait_s * 1000.0);
+                FSMoving::noteLimiterSleep(milliseconds_to_sleep);
+                if (wait_s > 0.0)
                 {
                     LL_PROFILE_ZONE_NAMED_CATEGORY_APP("sleep2");
-                    FSSettingsTuner::addCapSleep(milliseconds_to_sleep); // <FS:Trish/> Suggest settings: time the frame limit leaves spare
-                    ms_sleep(milliseconds_to_sleep);
+                    FSSettingsTuner::addCapSleep(milliseconds_to_sleep);
+                    fs_wait_frame(frameTimer, min_frame_time);
                 }
+                // </FS:Trish>
             }
             // <FS:Trish> FSMenuFPSLimit: the startup, login, loading, teleport and logout screens
             // have nothing worth hundreds of frames a second. Uncapped, the world drawn behind the
@@ -2408,11 +2441,10 @@ bool LLAppViewer::doFrame()
                 if (menu_fps > 0)
                 {
                     const F64 min_frame_time = 1.0 / (F64)llmax((U32)menu_fps, 5u);
-                    const S32 milliseconds_to_sleep = llclamp((S32)((min_frame_time - frameTimer.getElapsedTimeF64()) * 1000.0), 0, 200);
-                    if (milliseconds_to_sleep > 0)
+                    if (frameTimer.getElapsedTimeF64() < min_frame_time)
                     {
                         LL_PROFILE_ZONE_NAMED_CATEGORY_APP("sleep menu fps");
-                        ms_sleep(milliseconds_to_sleep);
+                        fs_wait_frame(frameTimer, llmin(min_frame_time, frameTimer.getElapsedTimeF64() + 0.2));
                     }
                 }
             }
