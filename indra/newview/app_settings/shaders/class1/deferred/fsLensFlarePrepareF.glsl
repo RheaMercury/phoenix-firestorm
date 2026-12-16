@@ -101,23 +101,36 @@ void main()
     for (int i = 0; i < KEEP; ++i)
     {
         match[i] = -1;
-        if (cur[i].w <= 0.0)
+    }
+    // Twice: first only the lights within the easing's reach (still or barely moving, the same light for certain),
+    // then the rest by the wide search. In one pass a brighter new light ranked first took a still lamp's slot from
+    // under it, and the lamp started over at a tenth of its strength.
+    for (int pass = 0; pass < 2; ++pass)
+    {
+        float reach = pass == 0 ? fs_flare_history.z : max(fs_flare_match, fs_flare_history.z);
+        for (int i = 0; i < KEEP; ++i)
         {
-            continue;
-        }
-        float best = max(fs_flare_match, fs_flare_history.z);
-        for (int j = 0; j < KEEP; ++j)
-        {
-            float d = distance(cur[i].xy, prev[j].xy);
-            if (prev[j].w > 0.0 && !used[j] && d < best)
+            if (cur[i].w <= 0.0 || match[i] >= 0)
             {
-                best = d;
-                match[i] = j;
+                continue;
             }
-        }
-        if (match[i] >= 0)
-        {
-            used[match[i]] = true;
+            float best = reach;
+            vec3 cur_colour = texelFetch(bloomMap, ivec2(i, 1), 0).rgb;
+            for (int j = 0; j < KEEP; ++j)
+            {
+                float d = distance(cur[i].xy, prev[j].xy);
+                // the wide search only between lights of about the same colour (each scaled to its brightest channel)
+                bool same_colour = pass == 0 || distance(cur_colour, texelFetch(sceneMap, ivec2(j, 1), 0).rgb) < 0.5;
+                if (prev[j].w > 0.0 && !used[j] && d < best && same_colour)
+                {
+                    best = d;
+                    match[i] = j;
+                }
+            }
+            if (match[i] >= 0)
+            {
+                used[match[i]] = true;
+            }
         }
     }
 
