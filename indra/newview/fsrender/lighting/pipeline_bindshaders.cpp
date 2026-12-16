@@ -1350,6 +1350,12 @@ void fs_render_skin_sss(LLRenderTarget* screen, bool tiled)
     LLGLDepthTest depth(GL_FALSE, GL_FALSE);
     LLGLDisable cull(GL_CULL_FACE);
 
+    // The prep target is made or resized before any input is bound: making a target binds its new texture, and that
+    // replaced one of the inputs bound below (the weather pass had the same, fssnowpass.cpp)
+    const bool prep = scatter &&
+                      fsEnsureTarget(sSkinPrep, screen->getWidth(), screen->getHeight(), GL_RGBA16F) != FSTargetResult::Failed &&
+                      sSkinPrep->isComplete();
+
     // FSPerfTiledSoftenLight: the build over the avatar tiles when the screen was classified
     LLGLSLShader* fs_tile_shader = tiled ? FSTiledSoften::skinProgram(*screen) : nullptr;
     LLGLSLShader& shader = fs_tile_shader ? *fs_tile_shader : gFSSkinSSSProgram;
@@ -1403,9 +1409,6 @@ void fs_render_skin_sss(LLRenderTarget* screen, bool tiled)
     // Prep: screen and g-buffer -> sSkinPrep, cleared first, so a tap outside the avatar tiles reads no skin as it
     // read no avatar surface before. Without the target the taps work it out themselves, as before.
     static LLStaticHashedString s_prep_on("fs_skin_prep_on");
-    const bool prep = scatter &&
-                      fsEnsureTarget(sSkinPrep, screen->getWidth(), screen->getHeight(), GL_RGBA16F) != FSTargetResult::Failed &&
-                      sSkinPrep->isComplete();
     shader.uniform1i(s_prep_on, 0);
     if (prep)
     {
@@ -1648,7 +1651,16 @@ LLRenderTarget* fs_render_indirect(LLRenderTarget* screen)
 
     static LLCachedControl<F32> radius(gSavedSettings, "FSRenderSSGIRadius", 2.f);
     const U32 frame = LLFrameTimer::getFrameCount();
-    history = history && gPipeline.mFSIndirectHistoryFrame != 0 && gPipeline.mFSIndirectHistoryFrame + 1 == frame;
+    // <FS:Trish> Not across a teleport, region crossing, camera cut or resize (FSFrameData), nor into or out of a
+    // snapshot: last frame's picture is of somewhere else, and pixels without a history take the extra slices
+    //history = history && gPipeline.mFSIndirectHistoryFrame != 0 && gPipeline.mFSIndirectHistoryFrame + 1 == frame;
+    const FSFrameData& fs_fd = FSFrameData::get();
+    history = history && gPipeline.mFSIndirectHistoryFrame != 0 && gPipeline.mFSIndirectHistoryFrame + 1 == frame &&
+              fs_fd.mActive && fs_fd.mHistoryValid;
+    // Last frame's projection for every look-up into last frame (zoom changes it), this frame's for the points
+    // themselves; the same unjittered matrix as get_current_projection (FSFrameData::captureCamera)
+    const glm::mat4 fs_prev_proj = fs_fd.mActive && fs_fd.mHasPrevCamera ? fs_fd.mPrevCamera.mProj : get_current_projection();
+    // </FS:Trish>
 
     LLGLDisable blend(GL_BLEND);
     LLGLDepthTest depth(GL_FALSE, GL_FALSE);
@@ -1691,7 +1703,8 @@ LLRenderTarget* fs_render_indirect(LLRenderTarget* screen)
         // through the projection times inv_modelview_delta (gGLInverseDeltaModelView), taken once here.
         // mat4 only (GLM_FORCE_DEFAULT_ALIGNED_GENTYPES).
         static LLStaticHashedString s_ind_prev_clip("fs_ind_prev_clip");
-        const glm::mat4 prev_clip = get_current_projection() * gGLInverseDeltaModelView;
+        //const glm::mat4 prev_clip = get_current_projection() * gGLInverseDeltaModelView;
+        const glm::mat4 prev_clip = fs_prev_proj * gGLInverseDeltaModelView;
         shader.uniformMatrix4fv(s_ind_prev_clip, 1, GL_FALSE, glm::value_ptr(prev_clip));
         // </FS:Trish>
         // <FS:Trish> FSRenderSSGIDisocclusionSlices: last frame's blended result, on the unit past the program's own, so
@@ -1745,7 +1758,14 @@ LLRenderTarget* fs_render_indirect(LLRenderTarget* screen)
         // </FS:Trish>
         shader.uniformMatrix4fv(s_inv_proj, 1, GL_FALSE, glm::value_ptr(glm::inverse(proj)));
         shader.uniformMatrix4fv(s_to_prev, 1, GL_FALSE, glm::value_ptr(gGLInverseDeltaModelView));
-        shader.uniformMatrix4fv(s_proj, 1, GL_FALSE, glm::value_ptr(proj));
+        // <FS:Trish> last frame's projection (zoom)
+        //shader.uniformMatrix4fv(s_proj, 1, GL_FALSE, glm::value_ptr(proj));
+        shader.uniformMatrix4fv(s_proj, 1, GL_FALSE, glm::value_ptr(fs_prev_proj));
+        // </FS:Trish>
+        // <FS:Trish> the full-resolution pixel each texel was taken from, for its point and its motion vector
+        static LLStaticHashedString s_temporal_full_res("fs_ind_full_res");
+        shader.uniform2f(s_temporal_full_res, (GLfloat)full_x, (GLfloat)full_y);
+        // </FS:Trish>
         // <FS:Trish> the cap of the history's weight; each texel's own comes from how long it held still (up to 16 frames)
         //shader.uniform1f(s_history, history ? 0.9f : 0.f);
         shader.uniform1f(s_history, history ? 0.94f : 0.f);

@@ -54,7 +54,8 @@ uniform sampler2D fs_indirect_gi_history;   // the last frame's result, same lay
 uniform sampler2D fs_indirect_bent_history;
 uniform mat4 fs_ind_inv_proj;               // this frame's inverse projection
 uniform mat4 fs_ind_to_prev_view;           // this frame's camera space to last frame's
-uniform mat4 fs_ind_proj;                   // the projection (last frame's is taken to be the same)
+uniform mat4 fs_ind_proj;                   // last frame's projection (a zoom changes it)
+uniform vec2 fs_ind_full_res;               // the full-resolution screen this half-resolution grid was taken from
 uniform float fs_ind_history;               // the largest weight of the history, 0 when there is none
 uniform int fs_ind_fixed;                   // 1: the walk's fixed 4x4 pattern (no TAA or FSR), filtered 5x5
 // FSRenderTemporalFilter: the motion vectors (RG16F, last frame's UV - this frame's), where they were made
@@ -118,13 +119,19 @@ void main()
         {
             continue;
         }
-        if (o.y == 0 && abs(o.x) == 1)
+        // A neighbour more than a quarter of the depth away is another surface, not this one's slope: on a thin
+        // pole or strand with the background on both sides it set a tolerance that let the background's history in
+        float fs_step = abs(g.a - z);
+        if (fs_step < 0.25 * z)
         {
-            fs_dzx = min(fs_dzx, abs(g.a - z));
-        }
-        else if (o.x == 0 && abs(o.y) == 1)
-        {
-            fs_dzy = min(fs_dzy, abs(g.a - z));
+            if (o.y == 0 && abs(o.x) == 1)
+            {
+                fs_dzx = min(fs_dzx, fs_step);
+            }
+            else if (o.x == 0 && abs(o.y) == 1)
+            {
+                fs_dzy = min(fs_dzy, fs_step);
+            }
         }
         float rel = abs(g.a - z) * inv_tol;
         float w = (i == centre ? 2.0 : 1.0) / (1.0 + rel * rel * 4.0);
@@ -148,7 +155,10 @@ void main()
     if (fs_ind_history > 0.0)
     {
         // this texel's point, then where it was last frame
-        vec2 tc = vary_fragcoord.xy;
+        // The full-resolution pixel the walk took this texel from (fsIndirectHalfF.glsl: texel * 2), not the
+        // middle of the 2x2 block: the point, and the motion vector read below, are that pixel's
+        //vec2 tc = vary_fragcoord.xy;
+        vec2 tc = (vec2(min(texel * 2, ivec2(fs_ind_full_res) - 1)) + 0.5) / fs_ind_full_res;
         vec4 r = fs_ind_inv_proj * vec4(tc * 2.0 - 1.0, 1.0, 1.0);
         vec3 ray = r.xyz / r.w;
         vec3 pos = ray * (z / max(-ray.z, 1e-6));
@@ -179,7 +189,10 @@ void main()
                 float prev_z = fs_prev_z; // FSRenderTemporalFilter
                 // the tolerance grows with the surface's slope across a texel (grazing and far surfaces)
                 float tol = 0.03 + 2.0 * fs_dz / max(prev_z, 0.1);
-                vec2 p = prev_tc * vec2(size) - 0.5;
+                // each history texel's point is its full-resolution pixel's (above), half a full pixel past the
+                // half-resolution texel's corner
+                //vec2 p = prev_tc * vec2(size) - 0.5;
+                vec2 p = (prev_tc * fs_ind_full_res - 0.5) * 0.5;
                 vec2 p0 = floor(p);
                 vec2 f = p - p0;
                 ivec2 hmax = textureSize(fs_indirect_gi_history, 0) - ivec2(1);
