@@ -137,6 +137,7 @@ private:
         bool mWasSitting = false;
         F32 mSeatGround = -F32_MAX;
         F32 mSeatGroundAt = -1e9f;
+        LLVector3 mSeatGroundFrom;   // agent space, where it was cast from
         // </ID>
     };
     struct ObjectTrack

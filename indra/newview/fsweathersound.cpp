@@ -666,7 +666,7 @@ void FSWeatherSound::update(F32 dt)
         LLJoint* foot = isAgentAvatarValid() ? gAgentAvatarp->getJoint("mFootLeft") : nullptr;
         if (foot)
         {
-            step(gAgentAvatarp, foot->getWorldPosition(), true);
+            step(gAgentAvatarp, foot->getWorldPosition(), 1.f, true); // full gain, log always
         }
     }
     if (mTime >= mNextStepPrune)

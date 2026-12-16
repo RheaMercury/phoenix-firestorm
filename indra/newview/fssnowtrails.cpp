@@ -78,6 +78,7 @@ namespace
     constexpr F32 SEAT_GROUND_EVERY_S = 0.25f;
     constexpr F32 SEAT_GROUND_ABOVE_M = 0.5f;
     constexpr F32 SEAT_GROUND_REACH_M = 4.f;
+    constexpr F32 SEAT_GROUND_MOVE_M = 0.5f; // or once the foot is this far from the last cast
     // </ID>
     constexpr int MAX_OBJECT_FILL = 4;        // prints filling one prim's path in a frame
     constexpr F32 OBJECT_JUMP_M = 2.f;        // a prim moved further in a frame: a jump, not filled
@@ -622,9 +623,12 @@ void FSSnowTrails::update(F32 dt)
         // every SEAT_GROUND_EVERY_S past the avatar's own attachments.
         auto seat_ground = [&](const LLVector3& at) -> F32
         {
-            if (now - track.mSeatGroundAt >= SEAT_GROUND_EVERY_S || now < track.mSeatGroundAt)
+            // cast again on time, or once the foot is carried off the spot of the last cast (a moving seat)
+            if (now - track.mSeatGroundAt >= SEAT_GROUND_EVERY_S || now < track.mSeatGroundAt ||
+                dist_vec_squared2D(at, track.mSeatGroundFrom) > SEAT_GROUND_MOVE_M * SEAT_GROUND_MOVE_M)
             {
                 track.mSeatGroundAt = now;
+                track.mSeatGroundFrom = at;
                 const LLVector3 from = at + LLVector3(0.f, 0.f, SEAT_GROUND_ABOVE_M);
                 F32 ground = -F32_MAX;
                 if (LLWorld::getInstance()->getRegionFromPosAgent(from))

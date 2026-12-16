@@ -5161,13 +5161,13 @@ void process_sound_trigger(LLMessageSystem *msg, void **)
     {
         rlv_gain = RlvActions::getWorldSoundGain(pos_global, object_id);
     }
-    // </FS:Trish>
 
     if (rlv_gain <= 0.f)
         return;
 
     gain *= rlv_gain;
     // </ID>
+    // </FS:Trish>
 
     // <FS:AO> Hack for legacy radar script interface compatibility. Interpret certain
     // sound assets as a request for a full radar update to a channel
