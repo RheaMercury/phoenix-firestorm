@@ -50,7 +50,8 @@ void main()
     float d2 = texelFetch(depthMap, min(srcCoord + ivec2(0, 1), srcSize - 1), srcLevel).r;
     float d3 = texelFetch(depthMap, min(srcCoord + ivec2(1, 1), srcSize - 1), srcLevel).r;
 
-    // <FS:Trish> FSRenderReverseZ: min below became HIZ_NEAREST
+    //float depth = min(min(d0, d1), min(d2, d3));
+    // <FS:Trish/> FSRenderReverseZ: min became HIZ_NEAREST
     float depth = HIZ_NEAREST(HIZ_NEAREST(d0, d1), HIZ_NEAREST(d2, d3));
 
     // When the source has an odd dimension, the last dest texel's 2x2 block
