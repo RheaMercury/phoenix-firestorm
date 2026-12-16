@@ -54,6 +54,7 @@ uniform int fs_wboit; // 1 while accumulating, 0 for the stock sorted output
 // splat pass) add the extinction instead; only they hold the image atomics, which turn early depth testing off.
 #ifdef FS_VBOIT
 float fsVBOITTransmittance();       // fsVBOITF.glsl
+float fsVBOITCheapBelow();          // fsVBOITF.glsl
 #endif
 #ifdef FS_VBOIT_SPLAT
 void fsVBOITSplat(float alpha);     // fsVBOITF.glsl
@@ -75,6 +76,8 @@ out vec4 frag_color;
 // 2 soft fringe only (coverage < fs_hair_cut, depth tested only), 3 depth only.
 uniform int fs_hair_pass;
 uniform float fs_hair_cut;
+// FSPerfAlphaCorePrepassAtCut: 1 while the hybrid's prepass (4) takes every core fragment, not only the fully opaque
+uniform int fs_hair_opaque_at_cut;
 #endif
 
 uniform mat3 env_mat;
@@ -310,7 +313,7 @@ void main()
     // <FS:Trish> FSRenderAlphaCorePrepass: 4, depth only, the core's fully opaque fragments
     //if ((fs_hair_pass == 1 && final_alpha < fs_hair_cut) || (fs_hair_pass == 2 && final_alpha >= fs_hair_cut))
     if ((fs_hair_pass == 1 && final_alpha < fs_hair_cut) || (fs_hair_pass == 2 && final_alpha >= fs_hair_cut) ||
-        (fs_hair_pass == 4 && final_alpha < max(fs_hair_cut, 0.998)))
+        (fs_hair_pass == 4 && (final_alpha < fs_hair_cut || (fs_hair_opaque_at_cut == 0 && final_alpha < 0.998))))
     // </FS:Trish>
     {
         discard;
@@ -343,6 +346,16 @@ void main()
     }
 #endif
     bool fs_cheap = (fs_particle & 2) != 0;
+#ifdef FS_VBOIT
+    // FSPerfAlphaVBOITCheapHidden: a layer the ones in front of it nearly hide takes the cheap tier's lighting,
+    // as it shows too faintly for its shadows to matter; the accumulation weight below reuses this read
+    float fs_vboit_t = 1.0;
+    if (fs_wboit == 3)
+    {
+        fs_vboit_t = fsVBOITTransmittance();
+        fs_cheap = fs_cheap || fs_vboit_t < fsVBOITCheapBelow();
+    }
+#endif
     // </FS:Trish>
     // <FS:Trish> FSRenderAlphaFroxelLighting: the cheap tier within the froxel grid's range takes the sun's
     // visibility (a) and the local lights' irradiance (rgb) from it
@@ -582,7 +595,7 @@ void main()
         // layer reads as hidden (the grid is coarser than the screen) an even blend instead of black
         if (fs_wboit == 3)
         {
-            wboit_w = fsVBOITTransmittance() + 1e-4;
+            wboit_w = fs_vboit_t + 1e-4; // read once, where the lighting picks its tier
         }
         // </FS:Trish>
 #endif

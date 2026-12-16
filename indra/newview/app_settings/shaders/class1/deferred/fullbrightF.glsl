@@ -78,6 +78,8 @@ out vec4 frag_color;
 // 2 soft fringe only (coverage < fs_hair_cut, depth tested only), 3 depth only.
 uniform int fs_hair_pass;
 uniform float fs_hair_cut;
+// FSPerfAlphaCorePrepassAtCut: 1 while the hybrid's prepass (4) takes every core fragment, not only the fully opaque
+uniform int fs_hair_opaque_at_cut;
 #endif
 
 #if !defined(HAS_DIFFUSE_LOOKUP)
@@ -167,7 +169,7 @@ void main()
     // <FS:Trish> FSRenderAlphaCorePrepass: 4, depth only, the core's fully opaque fragments
     //if ((fs_hair_pass == 1 && final_alpha < fs_hair_cut) || (fs_hair_pass == 2 && final_alpha >= fs_hair_cut))
     if ((fs_hair_pass == 1 && final_alpha < fs_hair_cut) || (fs_hair_pass == 2 && final_alpha >= fs_hair_cut) ||
-        (fs_hair_pass == 4 && final_alpha < max(fs_hair_cut, 0.998)))
+        (fs_hair_pass == 4 && (final_alpha < fs_hair_cut || (fs_hair_opaque_at_cut == 0 && final_alpha < 0.998))))
     // </FS:Trish>
     {
         discard;

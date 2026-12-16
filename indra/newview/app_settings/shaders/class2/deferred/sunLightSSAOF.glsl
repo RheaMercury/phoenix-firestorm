@@ -74,6 +74,13 @@ float fsCreaseAO(vec3 pos, vec3 norm, vec2 tc);
 // </FS:Trish>
 vec3 getGeoNorm(vec2 pos_screen);
 vec4 getNormAndGeoNorm(vec2 screenpos, out vec3 geo); // <FS:Trish/> deferredUtil.glsl: both from one fetch
+// <FS:Trish> FSPerfSunShadowSkipBackFaces: 1 skips the sun shadow lookup on plain surfaces turned well away from the sun
+uniform int fs_sun_back_skip;
+vec4 getNormRaw(vec2 screenpos);
+uniform vec3 sun_dir;
+uniform vec3 moon_dir;
+uniform int sun_up_factor;
+// </FS:Trish>
 
 void main()
 {
@@ -104,11 +111,25 @@ void main()
     // <FS:Trish> FSRenderShadowSlopeBias: the sun shadow's bias and offset follow the surface as
     // drawn, not its normal map
     //col.r = sampleDirectionalShadow(pos.xyz, norm.xyz, pos_screen);
+    // FSPerfSunShadowSkipBackFaces: a surface whose geometry faces well away from the sun gets no direct sunlight in
+    // the lighting pass (it takes the shading normal's N.L, which a normal map can't turn that far), and its own front
+    // shadows it anyway: no cascade lookup (up to 25 taps per cascade). Plain surfaces only: skin (flag + 0.05) and
+    // alpha masked foliage (flag - 0.05) take the sun's shadow on their back faces for the light passing through.
+    float fs_flag = getNormRaw(pos_screen).w;
+    bool fs_plain = abs(fs_flag - GBUFFER_FLAG_HAS_ATMOS) < 0.02 || abs(fs_flag - GBUFFER_FLAG_HAS_PBR) < 0.02;
+    vec3 fs_sun = normalize(sun_up_factor == 1 ? sun_dir : moon_dir);
+    if (fs_sun_back_skip != 0 && fs_plain && dot(fs_geo_norm, fs_sun) < -0.3)
+    {
+        col.r = 0.0;
+    }
+    else
+    {
 #if defined(FS_SHADOW_DEPTH_SLOPE)
     col.r = sampleDirectionalShadow(pos.xyz, fsDepthSlopeNormal(pos_screen, pos.xyz, norm.xyz), pos_screen);
 #else
     col.r = sampleDirectionalShadow(pos.xyz, norm.xyz, pos_screen);
 #endif
+    }
     // </FS:Trish>
 #if defined(FS_CLOUD_SHADOWS)
     col.r = fsSunShadowExtras(col.r, pos.xyz, norm.xyz);

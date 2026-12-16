@@ -53,7 +53,14 @@
 // the link whole otherwise, though no such program is built.
 
 uniform vec4 fs_vboit_depth;    // ln(near), virtual slices per unit of ln(depth), virtual slices, physical slices
-uniform vec4 fs_vboit_sample;   // 1 / screen width, 1 / screen height, look-back in physical slices, 0
+uniform vec4 fs_vboit_sample;   // 1 / screen width, 1 / screen height, look-back in physical slices,
+                                // transmittance under which a layer takes the cheap lighting (0 = never)
+
+// FSPerfAlphaVBOITCheapHidden
+float fsVBOITCheapBelow()
+{
+    return fs_vboit_sample.w;
+}
 
 #if __VERSION__ >= 420
 // The units are fixed (fsvboit.cpp binds them the same way); the shader manager never assigns these names

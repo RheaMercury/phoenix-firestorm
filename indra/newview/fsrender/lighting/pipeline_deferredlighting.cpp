@@ -261,6 +261,11 @@ void LLPipeline::fsLightSunShadowAndAO(FSLightingFrame& f)
 
             fs_bind_sun_shadow_extras(sun_shader, mat); // <FS:Trish/> cloud shadows, smooth fade
             fs_bind_shadow_slope_bias(sun_shader); // <FS:Trish/> FSRenderShadowSlopeBias
+            // <FS:Trish> FSPerfSunShadowSkipBackFaces: no shadow lookup on plain surfaces facing well away from the sun
+            static LLCachedControl<bool> fs_sun_back_skip(gSavedSettings, "FSPerfSunShadowSkipBackFaces", true);
+            static LLStaticHashedString sSunBackSkip("fs_sun_back_skip");
+            sun_shader.uniform1i(sSunBackSkip, fs_sun_back_skip ? 1 : 0);
+            // </FS:Trish>
             // <FS:Trish> GTAO search radius (metres) and visibility exponent; only a sun
             // program built with FS_GTAO has these uniforms
             static LLCachedControl<bool> fs_gtao(gSavedSettings, "FSRenderGTAO", false);

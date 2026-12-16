@@ -28625,6 +28625,17 @@ Change of this parameter will affect the layout of buttons in notification toast
       <key>Value</key>
       <real>2.5</real>
     </map>
+    <key>FSPerfAlphaVBOITCheapHidden</key>
+    <map>
+      <key>Comment</key>
+      <string>With FSRenderAlphaVBOIT: a see-through layer that the layers in front of it hide more than this much (0.03 = less than 3 % of it shows) is lit the cheap way (one sun shadow sample, the sky's ambient light instead of reflections, the four nearest local lights), since too little of it shows to see the difference. Saves time on stacked hair, glass and particles. 0 lights every layer fully, as before.</string>
+      <key>Persist</key>
+      <integer>1</integer>
+      <key>Type</key>
+      <string>F32</string>
+      <key>Value</key>
+      <real>0.03</real>
+    </map>
     <key>FSRenderAlphaVBOITGPUDriven</key>
     <map>
       <key>Comment</key>
@@ -30362,6 +30373,17 @@ Change of this parameter will affect the layout of buttons in notification toast
       <string>Boolean</string>
       <key>Value</key>
       <integer>1</integer>
+    </map>
+    <key>FSPerfAlphaCorePrepassAtCut</key>
+    <map>
+      <key>Comment</key>
+      <string>With FSRenderAlphaCorePrepass and FSRenderAlphaHybridOIT: the depth pass before the solid core pass takes every solid fragment (at or above FSRenderHairAlphaThreshold), not only the fully opaque ones, so only the nearest solid layer of each pixel is lit. Saves time where hair and clothing layers stack. A solid layer behind a nearly opaque one no longer shows through its last few percent. Off: only fully opaque fragments, as before.</string>
+      <key>Persist</key>
+      <integer>1</integer>
+      <key>Type</key>
+      <string>Boolean</string>
+      <key>Value</key>
+      <integer>0</integer>
     </map>
     <key>FSRenderAlphaPlainCorePrepass</key>
     <map>
@@ -33622,6 +33644,17 @@ Change of this parameter will affect the layout of buttons in notification toast
       <string>Boolean</string>
       <key>Value</key>
       <integer>0</integer>
+    </map>
+    <key>FSPerfSunShadowSkipBackFaces</key>
+    <map>
+      <key>Comment</key>
+      <string>Skips the sun shadow lookup on surfaces turned well away from the sun, which get no direct sunlight anyway and are shadowed by their own front. Saves part of the sun shadow pass, more where much of the view faces away from the sun. Skin and alpha masked foliage still look their shadow up, for the light passing through them. Off: every surface looks its shadow up, as before.</string>
+      <key>Persist</key>
+      <integer>1</integer>
+      <key>Type</key>
+      <string>Boolean</string>
+      <key>Value</key>
+      <integer>1</integer>
     </map>
     <key>FSRenderShadowSlopeBias</key>
     <map>

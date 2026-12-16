@@ -600,12 +600,14 @@ namespace
         { "FSRenderShadowFastFilter", CS, VN },
         { "FSRenderShadowTexelSnap", CL, VM },
         { "FSRenderShadowSquareMaps", CS, VN },
+        { "FSPerfSunShadowSkipBackFaces", CS, VN },
         { "FSRenderAlphaWBOIT", CM, VM },
         { "FSRenderAlphaVBOIT", CM, VM },
         { "FSRenderAlphaVBOITAdaptive", CL, VM },
         { "FSRenderAlphaVBOITSlices", CL, VN },
         { "FSRenderAlphaVBOITResolution", CM, VN },
         { "FSRenderAlphaVBOITBias", CL, VN },
+        { "FSPerfAlphaVBOITCheapHidden", CS, VN },
         { "FSRenderAlphaVBOITGPUDriven", CL, VN },
         { "FSRenderAlphaGlassScattering", CM, VL },
         { "FSRenderAlphaGlassRefraction", CL, VM },
@@ -762,6 +764,7 @@ namespace
         { "FSRenderAutoMaskRiggedAlpha", CS, VN },
         { "FSRenderAlphaRiggedNoDiscard", CS, VN },
         { "FSRenderAlphaCorePrepass", CS, VN },
+        { "FSPerfAlphaCorePrepassAtCut", CS, VL },
 
         // Performance
         { "FSPerfAlphaResortOnly", CS, VN },

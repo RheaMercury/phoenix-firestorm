@@ -67,6 +67,9 @@ private:
     void renderGLTFAlpha();             // FSRenderAlphaVBOIT on its own: the GLTF alpha the core pass drew
     bool renderRiggedAlphaTwoPass();
     void setHairUniforms(F32 threshold, bool reset);
+    // FSPerfAlphaCorePrepassAtCut: the hair programs' prepass cut, the threshold (true) or fully opaque only (false)
+    void setHairOpaqueAtCut(bool at_cut);
+    void fsHairPrograms(std::vector<LLGLSLShader*>& out);   // every program setHairUniforms sets
     EHairPass mHairPass = HAIR_OFF;
     // Hybrid order-independent transparency (FSRenderAlphaHybridOIT): solid cores of all blended alpha
     // depth sorted, the soft rest accumulated by WBOIT. False when the stock or older paths apply.

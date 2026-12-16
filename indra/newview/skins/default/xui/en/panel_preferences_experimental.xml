@@ -4683,7 +4683,7 @@
                      bottom="-1">
                         <panel
                          follows="left|top"
-                         height="810"
+                         height="838"
                          layout="topleft"
                          left="0"
                          name="experimental_rendering_alpha_settings"
@@ -4784,7 +4784,7 @@
                              width="120">
                                 <button.commit_callback
                                  function="FSExperimental.ResetSection"
-                                 parameter="FSRenderAlphaVBOIT,FSRenderAlphaVBOITAdaptive,FSRenderAlphaVBOITGPUDriven,FSRenderAlphaVBOITSlices,FSRenderAlphaVBOITResolution,FSRenderAlphaVBOITBias" />
+                                 parameter="FSRenderAlphaVBOIT,FSRenderAlphaVBOITAdaptive,FSRenderAlphaVBOITGPUDriven,FSRenderAlphaVBOITSlices,FSRenderAlphaVBOITResolution,FSRenderAlphaVBOITBias,FSPerfAlphaVBOITCheapHidden" />
                             </button>
                             <check_box
                              control_name="FSRenderAlphaVBOIT"
@@ -4903,13 +4903,40 @@
                              top="292"
                              width="100" />
                             <text
+                             enabled_control="FSRenderAlphaVBOIT"
+                             follows="left|top"
+                             height="18"
+                             layout="topleft"
+                             left="35"
+                             name="fs_fsperfalphavboitcheaphidden_label"
+                             tool_tip="A see-through layer that the layers in front of it hide almost completely is lit the cheap way, since too little of it shows to see the difference. 0.03 means less than 3 % of it shows. Saves time on stacked hair, glass and particles. 0 lights every layer fully."
+                             top="322"
+                             width="285">
+                                Cheap lighting when hidden below
+                            </text>
+                            <spinner
+                             control_name="FSPerfAlphaVBOITCheapHidden"
+                             decimal_digits="2"
+                             enabled_control="FSRenderAlphaVBOIT"
+                             follows="left|top"
+                             height="20"
+                             increment="0.01"
+                             layout="topleft"
+                             left="330"
+                             max_val="0.25"
+                             min_val="0"
+                             name="fs_fsperfalphavboitcheaphidden"
+                             tool_tip="A see-through layer that the layers in front of it hide almost completely is lit the cheap way, since too little of it shows to see the difference. 0.03 means less than 3 % of it shows. Saves time on stacked hair, glass and particles. 0 lights every layer fully."
+                             top="320"
+                             width="100" />
+                            <text
                              follows="left|top"
                              font="SansSerifBold"
                              height="18"
                              layout="topleft"
                              left="15"
                              name="fs_heading_glass_scattering"
-                             top="334"
+                             top="362"
                              width="340">
                                 Glass tint, refraction and blur
                             </text>
@@ -4921,7 +4948,7 @@
                              left="370"
                              name="reset_fs_heading_glass_scattering"
                              tool_tip="Set every option in &quot;Glass tint, refraction and blur&quot; back to its default value."
-                             top="333"
+                             top="361"
                              width="120">
                                 <button.commit_callback
                                  function="FSExperimental.ResetSection"
@@ -4936,7 +4963,7 @@
                              left="15"
                              name="fs_fsrenderalphaglassscattering"
                              tool_tip="EXPERIMENTAL. With order-independent transparency on (WBOIT or hybrid OIT, at the top of this tab), glass-like surfaces tint what is behind them by their colour, bend it by their normal map or curvature and blur it by their roughness. Glass-like: smooth, non-metallic PBR alpha, and legacy blended materials with shininess or a glossy specular. Particles, rigged meshes such as hair, and plain alpha without a material are never treated as glass. One copy of the screen per transparency pass. No shader rebuild."
-                             top="360"
+                             top="388"
                              width="475" />
                             <text
                              enabled_control="FSRenderAlphaGlassScattering"
@@ -4946,7 +4973,7 @@
                              left="35"
                              name="fs_fsrenderalphaglassrefraction_label"
                              tool_tip="EXPERIMENTAL. How strongly glass bends what is behind it, 0 (none) to 2. Grows with the surface's normal map or curvature and the distance from the glass to what lies behind it."
-                             top="388"
+                             top="416"
                              width="285">
                                 Refraction strength
                             </text>
@@ -4963,7 +4990,7 @@
                              min_val="0"
                              name="fs_fsrenderalphaglassrefraction"
                              tool_tip="EXPERIMENTAL. How strongly glass bends what is behind it, 0 (none) to 2. Grows with the surface's normal map or curvature and the distance from the glass to what lies behind it."
-                             top="386"
+                             top="414"
                              width="100" />
                             <text
                              enabled_control="FSRenderAlphaGlassScattering"
@@ -4973,7 +5000,7 @@
                              left="35"
                              name="fs_fsrenderalphaglassdiffusion_label"
                              tool_tip="EXPERIMENTAL. How strongly rough glass blurs what is behind it, 0 (none) to 2. Grows with the surface's roughness and the distance from the glass to what lies behind it."
-                             top="416"
+                             top="444"
                              width="285">
                                 Frosting (blur) strength
                             </text>
@@ -4990,7 +5017,7 @@
                              min_val="0"
                              name="fs_fsrenderalphaglassdiffusion"
                              tool_tip="EXPERIMENTAL. How strongly rough glass blurs what is behind it, 0 (none) to 2. Grows with the surface's roughness and the distance from the glass to what lies behind it."
-                             top="414"
+                             top="442"
                              width="100" />
                             <text
                              follows="left|top"
@@ -4999,7 +5026,7 @@
                              layout="topleft"
                              left="15"
                              name="fs_heading_alpha_coverage"
-                             top="456"
+                             top="484"
                              width="340">
                                 Distant foliage and fences
                             </text>
@@ -5011,7 +5038,7 @@
                              left="370"
                              name="reset_fs_heading_alpha_coverage"
                              tool_tip="Set every option in &quot;Distant foliage and fences&quot; back to its default value."
-                             top="455"
+                             top="483"
                              width="120">
                                 <button.commit_callback
                                  function="FSExperimental.ResetSection"
@@ -5026,7 +5053,7 @@
                              left="15"
                              name="fs_fsrenderalphacoverage"
                              tool_tip="EXPERIMENTAL. Keeps alpha-masked leaves, grass, fences and their shadows from thinning out and vanishing at a distance. Smaller copies of a texture average its alpha below the cutoff; this scales the tested alpha up by how much smaller the copy is, so close up nothing changes. Rebuilds shaders."
-                             top="482"
+                             top="510"
                              width="475" />
                             <text
                              follows="left|top"
@@ -5035,7 +5062,7 @@
                              left="35"
                              name="fs_fsrenderalphacoveragestrength_label"
                              tool_tip="EXPERIMENTAL. How much alpha is added per halving of the texture size before the cutoff test. Higher keeps distant foliage fuller; too high thickens thin masks such as chain-link fences and hair."
-                             top="510"
+                             top="538"
                              width="285">
                                 Strength
                             </text>
@@ -5052,7 +5079,7 @@
                              min_val="0.0"
                              name="fs_fsrenderalphacoveragestrength"
                              tool_tip="EXPERIMENTAL. How much alpha is added per halving of the texture size before the cutoff test. Higher keeps distant foliage fuller; too high thickens thin masks such as chain-link fences and hair."
-                             top="508"
+                             top="536"
                              width="100" />
                             <text
                              follows="left|top"
@@ -5061,7 +5088,7 @@
                              left="35"
                              name="fs_fsrenderalphahash_label"
                              tool_tip="EXPERIMENTAL. With TAA (FSR has its own, FSRenderFSRAlphaHash, off by default): alpha masked surfaces (wire, fences, leaves) test against a cutoff that varies a little per pixel and frame, so the frames average into a steady, smooth edge. 0 is the hard test, 0.5 varies it by a quarter either way, 1 by half. Shadows always use the hard test."
-                             top="538"
+                             top="566"
                              width="285">
                                 Alpha hash (soft masked edges with TAA)
                             </text>
@@ -5078,7 +5105,7 @@
                              min_val="0"
                              name="fs_fsrenderalphahash"
                              tool_tip="EXPERIMENTAL. With TAA (FSR has its own, FSRenderFSRAlphaHash, off by default): alpha masked surfaces (wire, fences, leaves) test against a cutoff that varies a little per pixel and frame, so the frames average into a steady, smooth edge. 0 is the hard test, 0.5 varies it by a quarter either way, 1 by half. Shadows always use the hard test."
-                             top="536"
+                             top="564"
                              width="100" />
                             <text
                              follows="left|top"
@@ -5087,7 +5114,7 @@
                              layout="topleft"
                              left="15"
                              name="fs_heading_cheap_alpha"
-                             top="578"
+                             top="606"
                              width="340">
                                 Cheaper alpha
                             </text>
@@ -5099,7 +5126,7 @@
                              left="370"
                              name="reset_fs_heading_cheap_alpha"
                              tool_tip="Set every option in &quot;Cheaper alpha&quot; back to its default value."
-                             top="577"
+                             top="605"
                              width="120">
                                 <button.commit_callback
                                  function="FSExperimental.ResetSection"
@@ -5112,7 +5139,7 @@
                              left="35"
                              name="fs_fsrendercheapalphadistance_label"
                              tool_tip="EXPERIMENTAL. 0 is off. Otherwise in-world alpha blended surfaces (glass, water features, foliage, lamp glows; not avatars or particles, which have their own settings) farther than this many metres are lit like cheap particles: the sky probe's light, one sun shadow sample and the four nearest local lights. Distant alpha can look slightly different near local lights and inside buildings with their own probes."
-                             top="606"
+                             top="634"
                              width="285">
                                 Light distant alpha cheaply beyond (m, 0 off)
                             </text>
@@ -5128,7 +5155,7 @@
                              min_val="0"
                              name="fs_fsrendercheapalphadistance"
                              tool_tip="EXPERIMENTAL. 0 is off. Otherwise in-world alpha blended surfaces (glass, water features, foliage, lamp glows; not avatars or particles, which have their own settings) farther than this many metres are lit like cheap particles: the sky probe's light, one sun shadow sample and the four nearest local lights. Distant alpha can look slightly different near local lights and inside buildings with their own probes."
-                             top="604"
+                             top="632"
                              width="100" />
                             <text
                              follows="left|top"
@@ -5137,7 +5164,7 @@
                              layout="topleft"
                              left="15"
                              name="fs_heading_particles"
-                             top="646"
+                             top="674"
                              width="340">
                                 Particles
                             </text>
@@ -5149,7 +5176,7 @@
                              left="370"
                              name="reset_fs_heading_particles"
                              tool_tip="Set every option in &quot;Particles&quot; back to its default value."
-                             top="645"
+                             top="673"
                              width="120">
                                 <button.commit_callback
                                  function="FSExperimental.ResetSection"
@@ -5164,7 +5191,7 @@
                              left="15"
                              name="fs_fsrendersoftparticles"
                              tool_tip="EXPERIMENTAL. Smoke, fire, fog, rain and other particles fade out where they meet walls, the ground and the water instead of cutting a hard line into them. HUD particles are not changed. Rebuilds shaders."
-                             top="672"
+                             top="700"
                              width="475" />
                             <text
                              follows="left|top"
@@ -5173,7 +5200,7 @@
                              left="35"
                              name="fs_fsrendersoftparticlesdistance_label"
                              tool_tip="EXPERIMENTAL. How far in front of a surface, in meters, a particle starts to fade. Larger is softer; too large makes small particles near the ground look washed out."
-                             top="700"
+                             top="728"
                              width="285">
                                 Fade distance (m)
                             </text>
@@ -5190,7 +5217,7 @@
                              min_val="0.05"
                              name="fs_fsrendersoftparticlesdistance"
                              tool_tip="EXPERIMENTAL. How far in front of a surface, in meters, a particle starts to fade. Larger is softer; too large makes small particles near the ground look washed out."
-                             top="698"
+                             top="726"
                              width="100" />
                             <check_box
                              control_name="FSRenderCheapParticles"
@@ -5201,7 +5228,7 @@
                              left="15"
                              name="fs_fsrendercheapparticles"
                              tool_tip="EXPERIMENTAL. Smoke, fog and other particles take the ambient light of the sky probe instead of searching the nearby reflection probes, one sun shadow sample instead of a filtered set, and the four local lights nearest the camera instead of seven. Thick fog, which stacks many large particles on every pixel, costs much less on the graphics card. Fog can look slightly different near local lights and inside buildings with their own reflection probes."
-                             top="726"
+                             top="754"
                              width="475" />
                             <check_box
                              control_name="FSRenderLowResParticles"
@@ -5212,7 +5239,7 @@
                              left="15"
                              name="fs_fsrenderlowresparticles"
                              tool_tip="EXPERIMENTAL. Smoke, fire, fog and other particles are drawn at a lower resolution, glow included, and blended over the scene with a depth-aware upsample; around the edges of objects in front of them they are drawn again at full resolution. Thick particle fog costs much less on the graphics card. Particles are then drawn after other transparent surfaces: one behind a window shows in front of the glass instead of tinted by it. Very thin particles can look softer. HUD particles are not changed."
-                             top="752"
+                             top="780"
                              width="475" />
                             <text
                              follows="left|top"
@@ -5221,7 +5248,7 @@
                              left="35"
                              name="fs_fsrenderlowresparticlesdivisor_label"
                              tool_tip="EXPERIMENTAL. How much smaller the particle target is than the screen on each axis. Half is close to full resolution; a quarter is cheaper and softer, with more edge pixels drawn again at full resolution."
-                             top="780"
+                             top="808"
                              width="285">
                                 Particle resolution
                             </text>
@@ -5234,7 +5261,7 @@
                              left="330"
                              name="fs_fsrenderlowresparticlesdivisor"
                              tool_tip="EXPERIMENTAL. How much smaller the particle target is than the screen on each axis. Half is close to full resolution; a quarter is cheaper and softer, with more edge pixels drawn again at full resolution."
-                             top="778"
+                             top="806"
                              width="160">
                                 <combo_box.item
                                  label="Half"
@@ -12255,7 +12282,7 @@
                      bottom="-1">
                         <panel
                          follows="left|top"
-                         height="940"
+                         height="968"
                          layout="topleft"
                          left="0"
                          name="experimental_shadows_sun_settings"
@@ -12284,7 +12311,7 @@
                              width="120">
                                 <button.commit_callback
                                  function="FSExperimental.ResetSection"
-                                 parameter="RenderShadowCullMode,FSRenderShadowMaxDistance,RenderShadowSplits,FSRenderShadowSplitsFullRange,FSRenderShadowFitDepth,RenderShadowSplitExponent,FSRenderShadowTexelSnap,FSRenderShadowSquareMaps" />
+                                 parameter="RenderShadowCullMode,FSRenderShadowMaxDistance,RenderShadowSplits,FSRenderShadowSplitsFullRange,FSRenderShadowFitDepth,RenderShadowSplitExponent,FSRenderShadowTexelSnap,FSRenderShadowSquareMaps,FSPerfSunShadowSkipBackFaces" />
                             </button>
                             <text
                              follows="left|top"
@@ -12496,6 +12523,17 @@
                              tool_tip="EXPERIMENTAL. With stabilised shadow edges, make the sun shadow maps square, as tall as the screen-shaped ones. A stabilised cascade covers a square of ground, so the extra width of a screen-shaped map only made shadows sharper across than up and down. Same shadow detail with about 44% fewer texels on a 16:9 screen."
                              top="282"
                              width="455" />
+                            <check_box
+                             control_name="FSPerfSunShadowSkipBackFaces"
+                             follows="left|top"
+                             height="20"
+                             label="Skip sun shadows on surfaces facing away from the sun"
+                             layout="topleft"
+                             left="15"
+                             name="fs_fsperfsunshadowskipbackfaces"
+                             tool_tip="Surfaces turned well away from the sun get no direct sunlight anyway, so their shadow lookup is skipped. Saves part of the sun shadow pass. Skin and foliage still look their shadow up, for the light passing through them. No visible change expected."
+                             top="310"
+                             width="475" />
                             <text
                              follows="left|top"
                              font="SansSerifBold"
@@ -12503,7 +12541,7 @@
                              layout="topleft"
                              left="15"
                              name="fs_heading_shadow_casters"
-                             top="324"
+                             top="352"
                              width="340">
                                 Shadow casters
                             </text>
@@ -12515,7 +12553,7 @@
                              left="370"
                              name="reset_fs_heading_shadow_casters"
                              tool_tip="Set every option in &quot;Shadow casters&quot; back to its default value."
-                             top="323"
+                             top="351"
                              width="120">
                                 <button.commit_callback
                                  function="FSExperimental.ResetSection"
@@ -12528,7 +12566,7 @@
                              left="35"
                              name="shadow_min_caster_texels_label"
                              tool_tip="EXPERIMENTAL. Objects smaller than this many shadow map pixels are not drawn into that sun shadow map. Measured against the map's most detailed pixels, so their shadow could not show anyway. Avatars, attachments, trees and terrain always cast. 0 draws everything."
-                             top="352"
+                             top="380"
                              width="285">
                                 Skip shadow casters smaller than (pixels)
                             </text>
@@ -12544,7 +12582,7 @@
                              min_val="0"
                              name="shadow_min_caster_texels"
                              tool_tip="EXPERIMENTAL. Objects smaller than this many shadow map pixels are not drawn into that sun shadow map. Measured against the map's most detailed pixels, so their shadow could not show anyway. Avatars, attachments, trees and terrain always cast. 0 draws everything."
-                             top="350"
+                             top="378"
                              width="100" />
                             <text
                              follows="left|top"
@@ -12553,7 +12591,7 @@
                              left="35"
                              name="shadow_alpha_cascades_label"
                              tool_tip="EXPERIMENTAL. How many sun shadow maps, nearest first, draw alpha tested casters (leaves, grass, fences, alpha masked materials). In the far maps their shadows are a few texels, and they are a large share of the shadow pass. 4 draws them in all, as before."
-                             top="380"
+                             top="408"
                              width="285">
                                 Sun shadow maps with leaf and grass casters
                             </text>
@@ -12569,7 +12607,7 @@
                              min_val="1"
                              name="shadow_alpha_cascades"
                              tool_tip="EXPERIMENTAL. How many sun shadow maps, nearest first, draw alpha tested casters (leaves, grass, fences, alpha masked materials). In the far maps their shadows are a few texels, and they are a large share of the shadow pass. 4 draws them in all, as before."
-                             top="378"
+                             top="406"
                              width="100" />
                             <check_box
                              control_name="RenderAlphaBlendShadows"
@@ -12580,7 +12618,7 @@
                              left="15"
                              name="render_alpha_blend_shadows"
                              tool_tip="Render alpha-blended objects into shadow maps; animated transparent effects may be expensive shadow casters"
-                             top="406"
+                             top="434"
                              width="475" />
                             <text
                              follows="left|top"
@@ -12589,7 +12627,7 @@
                              left="35"
                              name="fs_renderavatarshadowdetail_label"
                              tool_tip="Which avatar passes cast shadows: opaque parts only, opaque and alpha masked parts, or everything including alpha blended parts."
-                             top="434"
+                             top="462"
                              width="285">
                                 Avatar parts that cast shadows
                             </text>
@@ -12601,7 +12639,7 @@
                              left="330"
                              name="fs_renderavatarshadowdetail"
                              tool_tip="Which avatar passes cast shadows: opaque parts only, opaque and alpha masked parts, or everything including alpha blended parts."
-                             top="432"
+                             top="460"
                              width="160">
                                 <combo_box.item
                                  label="Opaque only"
@@ -12623,7 +12661,7 @@
                              left="35"
                              name="avatar_shadow_distance_label"
                              tool_tip="EXPERIMENTAL. Avatars and animesh further than this from the camera, with their attachments, cast no shadow. 0 for no limit. Your own avatar always casts."
-                             top="462"
+                             top="490"
                              width="285">
                                 Avatar shadow distance (m, 0 = all)
                             </text>
@@ -12639,7 +12677,7 @@
                              min_val="0"
                              name="avatar_shadow_distance"
                              tool_tip="EXPERIMENTAL. Avatars and animesh further than this from the camera, with their attachments, cast no shadow. 0 for no limit. Your own avatar always casts."
-                             top="460"
+                             top="488"
                              width="100" />
                             <text
                              follows="left|top"
@@ -12648,7 +12686,7 @@
                              left="35"
                              name="avatar_shadow_cascades_label"
                              tool_tip="EXPERIMENTAL. How many sun shadow maps, nearest first, other avatars and animesh (with their rigged attachments) cast into. Every map draws each rigged mesh again, so in a crowd the far maps cost the most for the smallest shadows. Avatars further than these maps reach cast no shadow. Your own avatar always casts. 4: all, as before."
-                             top="490"
+                             top="518"
                              width="285">
                                 Sun shadow maps avatars cast into
                             </text>
@@ -12664,7 +12702,7 @@
                              min_val="1"
                              name="avatar_shadow_cascades"
                              tool_tip="EXPERIMENTAL. How many sun shadow maps, nearest first, other avatars and animesh (with their rigged attachments) cast into. Every map draws each rigged mesh again, so in a crowd the far maps cost the most for the smallest shadows. Avatars further than these maps reach cast no shadow. Your own avatar always casts. 4: all, as before."
-                             top="488"
+                             top="516"
                              width="100" />
                             <text
                              follows="left|top"
@@ -12673,7 +12711,7 @@
                              layout="topleft"
                              left="15"
                              name="fs_heading_shadow_bias"
-                             top="530"
+                             top="558"
                              width="340">
                                 Shadow bias
                             </text>
@@ -12685,7 +12723,7 @@
                              left="370"
                              name="reset_fs_heading_shadow_bias"
                              tool_tip="Set every option in &quot;Shadow bias&quot; back to its default value."
-                             top="529"
+                             top="557"
                              width="120">
                                 <button.commit_callback
                                  function="FSExperimental.ResetSection"
@@ -12700,7 +12738,7 @@
                              left="15"
                              name="shadow_slope_bias"
                              tool_tip="EXPERIMENTAL. Measure how steep each surface is from the depth of the pixels around it, instead of from its normal map, when keeping sun shadows from shadowing their own surface. Removes shadow acne and leaks on bumpy, normal mapped walls and floors, and lets the fixed bias below be smaller so shadows sit closer to the objects casting them. Rebuilds shaders when changed."
-                             top="556"
+                             top="584"
                              width="475" />
                             <text
                              enabled_control="FSRenderShadowSlopeBias"
@@ -12710,7 +12748,7 @@
                              left="35"
                              name="shadow_slope_bias_constant_label"
                              tool_tip="EXPERIMENTAL. Share of the fixed sun shadow bias and offset kept while the bias follows the surface's slope. Lower values put shadows closer to their casters; raise it if flat surfaces facing the sun show speckles. Default 0.5."
-                             top="584"
+                             top="612"
                              width="285">
                                 Fixed bias kept
                             </text>
@@ -12727,7 +12765,7 @@
                              min_val="0"
                              name="shadow_slope_bias_constant"
                              tool_tip="EXPERIMENTAL. Share of the fixed sun shadow bias and offset kept while the bias follows the surface's slope. Lower values put shadows closer to their casters; raise it if flat surfaces facing the sun show speckles. Default 0.5."
-                             top="582"
+                             top="610"
                              width="100" />
                             <check_box
                              control_name="FSRenderShadowBiasMetric"
@@ -12738,7 +12776,7 @@
                              left="15"
                              name="fs_fsrendershadowbiasmetric"
                              tool_tip="EXPERIMENTAL. Keep sun shadows from shadowing their own surface with a fixed distance in metres in every shadow cascade, instead of a fixed share of each cascade's depth, which is a few centimetres close by but a metre or more for distant shadows: their shadows sit away from distant posts, trunks and walls. With this on they stay attached."
-                             top="610"
+                             top="638"
                              width="475" />
                             <text
                              enabled_control="FSRenderShadowBiasMetric"
@@ -12748,7 +12786,7 @@
                              left="35"
                              name="fs_fsrendershadowbiasmetres_label"
                              tool_tip="EXPERIMENTAL. The distance, in metres, a sun shadow is kept off the surface it falls on. Raise it if surfaces in the sun show speckles or stripes; lower it if small objects' shadows start a little away from them. Default 0.05."
-                             top="638"
+                             top="666"
                              width="285">
                                 Bias (metres)
                             </text>
@@ -12765,7 +12803,7 @@
                              min_val="0"
                              name="fs_fsrendershadowbiasmetres"
                              tool_tip="EXPERIMENTAL. The distance, in metres, a sun shadow is kept off the surface it falls on. Raise it if surfaces in the sun show speckles or stripes; lower it if small objects' shadows start a little away from them. Default 0.05."
-                             top="636"
+                             top="664"
                              width="100" />
                             <text
                              enabled_control="FSRenderShadowBiasMetric"
@@ -12775,7 +12813,7 @@
                              left="35"
                              name="fs_fsrendershadowbiastexels_label"
                              tool_tip="EXPERIMENTAL. Distant shadow cascades have coarser texels; this many texels of a cascade are used instead when that is more than the distance above. Raise it if only distant surfaces show speckles. Default 1."
-                             top="666"
+                             top="694"
                              width="285">
                                 At least (cascade texels)
                             </text>
@@ -12792,7 +12830,7 @@
                              min_val="0"
                              name="fs_fsrendershadowbiastexels"
                              tool_tip="EXPERIMENTAL. Distant shadow cascades have coarser texels; this many texels of a cascade are used instead when that is more than the distance above. Raise it if only distant surfaces show speckles. Default 1."
-                             top="664"
+                             top="692"
                              width="100" />
                             <text
                              follows="left|top"
@@ -12801,7 +12839,7 @@
                              layout="topleft"
                              left="15"
                              name="fs_heading_shadow_fade"
-                             top="706"
+                             top="734"
                              width="340">
                                 Shadow fade
                             </text>
@@ -12813,7 +12851,7 @@
                              left="370"
                              name="reset_fs_heading_shadow_fade"
                              tool_tip="Set every option in &quot;Shadow fade&quot; back to its default value."
-                             top="705"
+                             top="733"
                              width="120">
                                 <button.commit_callback
                                  function="FSExperimental.ResetSection"
@@ -12828,7 +12866,7 @@
                              left="15"
                              name="fs_fsrendershadowsmoothfade"
                              tool_tip="EXPERIMENTAL. Sun shadows fade out smoothly towards the shadow distance, and the change between shadow cascades is dithered so there is no visible line where shadow quality changes."
-                             top="732"
+                             top="760"
                              width="475" />
                             <text
                              follows="left|top"
@@ -12837,7 +12875,7 @@
                              left="35"
                              name="fs_fsrendershadowfadelength_label"
                              tool_tip="EXPERIMENTAL. Part of the shadow distance over which shadows fade out at its far end."
-                             top="760"
+                             top="788"
                              width="285">
                                 Fade length (fraction of distance)
                             </text>
@@ -12854,7 +12892,7 @@
                              min_val="0.02"
                              name="fs_fsrendershadowfadelength"
                              tool_tip="EXPERIMENTAL. Part of the shadow distance over which shadows fade out at its far end."
-                             top="758"
+                             top="786"
                              width="100" />
                             <text
                              follows="left|top"
@@ -12863,7 +12901,7 @@
                              left="35"
                              name="fs_fsrendershadowcascadeband_label"
                              tool_tip="EXPERIMENTAL. Where two sun shadow cascades meet, both are blended (or dithered with smooth shadow fade) over this fraction of the distance either side of the change. 0.25 is the standard width; 0.1 leaves a much narrower band of dither or double lookups and gives each cascade a little more detail. Wider hides the change in shadow sharpness better."
-                             top="788"
+                             top="816"
                              width="285">
                                 Cascade blend width (fraction of distance)
                             </text>
@@ -12879,7 +12917,7 @@
                              min_val="0.05"
                              name="fs_fsrendershadowcascadeband"
                              tool_tip="EXPERIMENTAL. Where two sun shadow cascades meet, both are blended (or dithered with smooth shadow fade) over this fraction of the distance either side of the change. 0.25 is the standard width; 0.1 leaves a much narrower band of dither or double lookups and gives each cascade a little more detail. Wider hides the change in shadow sharpness better."
-                             top="786"
+                             top="814"
                              width="100" />
                             <text
                              follows="left|top"
@@ -12888,7 +12926,7 @@
                              layout="topleft"
                              left="15"
                              name="fs_heading_cloud_shadows"
-                             top="828"
+                             top="856"
                              width="340">
                                 Cloud shadows
                             </text>
@@ -12900,7 +12938,7 @@
                              left="370"
                              name="reset_fs_heading_cloud_shadows"
                              tool_tip="Set every option in &quot;Cloud shadows&quot; back to its default value."
-                             top="827"
+                             top="855"
                              width="120">
                                 <button.commit_callback
                                  function="FSExperimental.ResetSection"
@@ -12915,7 +12953,7 @@
                              left="15"
                              name="fs_fsrendercloudshadows"
                              tool_tip="EXPERIMENTAL. The sky's clouds cast moving shadows on the ground, objects and avatars. Needs sun shadows."
-                             top="854"
+                             top="882"
                              width="475" />
                             <text
                              follows="left|top"
@@ -12924,7 +12962,7 @@
                              left="35"
                              name="fs_fsrendercloudshadowstrength_label"
                              tool_tip="EXPERIMENTAL. How much light a full cloud takes away."
-                             top="882"
+                             top="910"
                              width="285">
                                 Cloud shadow strength
                             </text>
@@ -12941,7 +12979,7 @@
                              min_val="0"
                              name="fs_fsrendercloudshadowstrength"
                              tool_tip="EXPERIMENTAL. How much light a full cloud takes away."
-                             top="880"
+                             top="908"
                              width="100" />
                             <text
                              follows="left|top"
@@ -12950,7 +12988,7 @@
                              left="35"
                              name="fs_fsrendercloudshadowsoftness_label"
                              tool_tip="EXPERIMENTAL. Softer cloud shadow edges."
-                             top="910"
+                             top="938"
                              width="285">
                                 Cloud shadow softness
                             </text>
@@ -12967,7 +13005,7 @@
                              min_val="0"
                              name="fs_fsrendercloudshadowsoftness"
                              tool_tip="EXPERIMENTAL. Softer cloud shadow edges."
-                             top="908"
+                             top="936"
                              width="100" />
                         </panel>
                     </scroll_container>
@@ -15330,7 +15368,7 @@
              bottom="-1">
                 <panel
                  follows="left|top"
-                 height="1812"
+                 height="1840"
                  layout="topleft"
                  left="0"
                  name="experimental_avatar_settings"
@@ -16021,7 +16059,7 @@
                      width="120">
                         <button.commit_callback
                          function="FSExperimental.ResetSection"
-                         parameter="FSRenderHairTwoPass,FSRenderHairAlphaThreshold,FSRenderAlphaCorePrepass" />
+                         parameter="FSRenderHairTwoPass,FSRenderHairAlphaThreshold,FSRenderAlphaCorePrepass,FSPerfAlphaCorePrepassAtCut" />
                     </button>
                     <check_box
                      control_name="FSRenderHairTwoPass"
@@ -16070,6 +16108,18 @@
                      tool_tip="EXPERIMENTAL. With two-pass hair or hybrid transparency: the fully opaque parts of rigged alpha (hair, clothing layers) are drawn as depth first, so the layers they hide are skipped instead of lit and then covered. The picture is the same; one cheap extra pass over rigged alpha. Not with variable rate shading of rigged alpha."
                      top="1116"
                      width="455" />
+                    <check_box
+                     control_name="FSPerfAlphaCorePrepassAtCut"
+                     enabled_control="FSRenderAlphaCorePrepass"
+                     follows="left|top"
+                     height="20"
+                     label="Also skip layers behind nearly solid hair"
+                     layout="topleft"
+                     left="55"
+                     name="fs_fsperfalphacoreprepassatcut"
+                     tool_tip="With hybrid transparency: hair that counts as solid (at or above the solid threshold above), not only fully opaque hair, hides the hair layers behind it before they are lit. Saves time where hair layers stack. The layer behind nearly solid hair no longer shows through its last few percent, which is hard to see."
+                     top="1144"
+                     width="435" />
                     <text
                      follows="left|top"
                      font="SansSerifBold"
@@ -16077,7 +16127,7 @@
                      layout="topleft"
                      left="15"
                      name="fs_heading_skin"
-                     top="1158"
+                     top="1186"
                      width="340">
                         Skin
                     </text>
@@ -16089,7 +16139,7 @@
                      left="370"
                      name="reset_fs_heading_skin"
                      tool_tip="Set every option in &quot;Skin&quot; back to its default value."
-                     top="1157"
+                     top="1185"
                      width="120">
                         <button.commit_callback
                          function="FSExperimental.ResetSection"
@@ -16104,7 +16154,7 @@
                      left="15"
                      name="fs_fsrenderskinsss"
                      tool_tip="EXPERIMENTAL. Softer, more lifelike skin under strong light: light bleeds slightly through and around the skin, with a reddish falloff at shadow edges and around ears and fingers. Applies to avatar surfaces weighted by how skin-like their colour is. Needs HDR. Turning it on or off rebuilds shaders."
-                     top="1184"
+                     top="1212"
                      width="475" />
                     <text
                      follows="left|top"
@@ -16113,7 +16163,7 @@
                      left="35"
                      name="fs_fsrenderskinsssstrength_label"
                      tool_tip="EXPERIMENTAL. How much of the diffused light replaces the lit skin. Only the light is diffused: skin texture and highlights stay sharp, so 1 (the physical look) does not blur the face. 0 turns the scattering off."
-                     top="1212"
+                     top="1240"
                      width="285">
                         Scattering strength
                     </text>
@@ -16130,7 +16180,7 @@
                      min_val="0"
                      name="fs_fsrenderskinsssstrength"
                      tool_tip="EXPERIMENTAL. How much of the diffused light replaces the lit skin. Only the light is diffused: skin texture and highlights stay sharp, so 1 (the physical look) does not blur the face. 0 turns the scattering off."
-                     top="1210"
+                     top="1238"
                      width="100" />
                     <text
                      follows="left|top"
@@ -16139,7 +16189,7 @@
                      left="35"
                      name="fs_fsrenderskinsssradius_label"
                      tool_tip="EXPERIMENTAL. Scale of the skin diffusion profile. 1 is measured human skin (red light spreads about 6 mm, green and blue stay sharp); 1.5 reads well at portrait distance; larger looks softer and waxier."
-                     top="1240"
+                     top="1268"
                      width="285">
                         Scattering radius (x human skin)
                     </text>
@@ -16156,7 +16206,7 @@
                      min_val="0.25"
                      name="fs_fsrenderskinsssradius"
                      tool_tip="EXPERIMENTAL. Scale of the skin diffusion profile. 1 is measured human skin (red light spreads about 6 mm, green and blue stay sharp); 1.5 reads well at portrait distance; larger looks softer and waxier."
-                     top="1238"
+                     top="1266"
                      width="100" />
                     <text
                      follows="left|top"
@@ -16165,7 +16215,7 @@
                      left="35"
                      name="fs_fsrenderskinssstint_label"
                      tool_tip="EXPERIMENTAL. How much further red light scatters than green and blue. 1 gives the reddish glow of human skin at shadow edges, 0 a neutral soft blur."
-                     top="1268"
+                     top="1296"
                      width="285">
                         Red falloff
                     </text>
@@ -16182,7 +16232,7 @@
                      min_val="0"
                      name="fs_fsrenderskinssstint"
                      tool_tip="EXPERIMENTAL. How much further red light scatters than green and blue. 1 gives the reddish glow of human skin at shadow edges, 0 a neutral soft blur."
-                     top="1266"
+                     top="1294"
                      width="100" />
                     <text
                      follows="left|top"
@@ -16191,7 +16241,7 @@
                      left="35"
                      name="fs_fsrenderskinssstonematch_label"
                      tool_tip="EXPERIMENTAL. 0 applies scattering to every avatar surface (rigged mesh and the system body), 1 only to surfaces whose colour looks like skin, which keeps it off most clothing. Lower it for non-human or unusually coloured skins."
-                     top="1296"
+                     top="1324"
                      width="285">
                         Skin colour matching
                     </text>
@@ -16208,7 +16258,7 @@
                      min_val="0"
                      name="fs_fsrenderskinssstonematch"
                      tool_tip="EXPERIMENTAL. 0 applies scattering to every avatar surface (rigged mesh and the system body), 1 only to surfaces whose colour looks like skin, which keeps it off most clothing. Lower it for non-human or unusually coloured skins."
-                     top="1294"
+                     top="1322"
                      width="100" />
                     <text
                      follows="left|top"
@@ -16217,7 +16267,7 @@
                      left="35"
                      name="fs_fsrenderskinssstranslucency_label"
                      tool_tip="EXPERIMENTAL. Sunlight shining through thin skin lit from behind: ears, fingers and nostrils glow red when the sun is behind the avatar. 1 is the physical amount, 0 is off. Needs sun shadows (thickness is measured in the sun shadow map); the radius above also scales how thick skin can be and still glow."
-                     top="1324"
+                     top="1352"
                      width="285">
                         Backlit translucency
                     </text>
@@ -16234,7 +16284,7 @@
                      min_val="0"
                      name="fs_fsrenderskinssstranslucency"
                      tool_tip="EXPERIMENTAL. Sunlight shining through thin skin lit from behind: ears, fingers and nostrils glow red when the sun is behind the avatar. 1 is the physical amount, 0 is off. Needs sun shadows (thickness is measured in the sun shadow map); the radius above also scales how thick skin can be and still glow."
-                     top="1322"
+                     top="1350"
                      width="100" />
                     <check_box
                      control_name="FSRenderSkinTranslucencyLocal"
@@ -16246,7 +16296,7 @@
                      left="35"
                      name="fs_fsrenderskintranslucencylocal"
                      tool_tip="EXPERIMENTAL. Local lights (club lights, lamps, projectors) behind thin skin shine through it: ear rims and fingers glow red when a light is behind them. Point lights have no shadows, so how thin the skin is gets estimated from how strongly it curves; cheeks and the back of the head stay dark. Uses the backlit translucency strength above. Rebuilds shaders when changed."
-                     top="1350"
+                     top="1378"
                      width="455" />
                     <check_box
                      control_name="FSRenderSkinBakesOnly"
@@ -16258,7 +16308,7 @@
                      left="35"
                      name="fs_fsrenderskinbakesonly"
                      tool_tip="EXPERIMENTAL. Only rigged mesh faces that show your avatar's bakes (Bakes on Mesh) count as skin. Mesh clothing, hair, jewellery and animesh attachments (ears, tails) are never treated as skin, whatever their colour; the system avatar still is. Applier skins (textures put on the body directly, not Bakes on Mesh) need this off, and are then judged by colour as before."
-                     top="1376"
+                     top="1404"
                      width="455" />
                     <check_box
                      control_name="FSRenderSkinDetectMaterial"
@@ -16270,7 +16320,7 @@
                      left="35"
                      name="fs_fsrenderskindetectmaterial"
                      tool_tip="EXPERIMENTAL. Judge what is skin by its material as well as its colour: skin is non-metallic with medium roughness, while most cloth is rougher and jewellery metallic or very glossy. Keeps scattering off beige clothing and lets the colour test take in pale, very dark and fantasy skins. The system avatar's bakes have no material, so there colour still decides. Rebuilds shaders when changed."
-                     top="1402"
+                     top="1430"
                      width="455" />
                     <text
                      follows="left|top"
@@ -16279,7 +16329,7 @@
                      left="55"
                      name="fs_fsrenderskintonerange_label"
                      tool_tip="EXPERIMENTAL. With material detection on: how far the skin colour test opens up. 0 is the human tone range, 1 takes any hue and very pale or very dark skin; the material test keeps clothing out instead."
-                     top="1430"
+                     top="1458"
                      width="265">
                         Skin colour range
                     </text>
@@ -16296,7 +16346,7 @@
                      min_val="0"
                      name="fs_fsrenderskintonerange"
                      tool_tip="EXPERIMENTAL. With material detection on: how far the skin colour test opens up. 0 is the human tone range, 1 takes any hue and very pale or very dark skin; the material test keeps clothing out instead."
-                     top="1428"
+                     top="1456"
                      width="100" />
                     <text
                      follows="left|top"
@@ -16305,7 +16355,7 @@
                      left="35"
                      name="fs_fsrenderskinhairfilter_label"
                      tool_tip="EXPERIMENTAL. How far painted hair is kept out of the skin lighting. A Bakes on Mesh hair base, brows and lashes are painted into the head's bake, so they are the same surface as the skin; at 1 they get no skin sheen, highlight, scattering or backlit glow, so a hair base no longer looks glossy. Painted hair is recognised by its strands and by being darker than any skin. 0 treats it as skin, as before."
-                     top="1458"
+                     top="1486"
                      width="285">
                         Keep painted hair out of skin
                     </text>
@@ -16322,7 +16372,7 @@
                      min_val="0"
                      name="fs_fsrenderskinhairfilter"
                      tool_tip="EXPERIMENTAL. How far painted hair is kept out of the skin lighting. A Bakes on Mesh hair base, brows and lashes are painted into the head's bake, so they are the same surface as the skin; at 1 they get no skin sheen, highlight, scattering or backlit glow, so a hair base no longer looks glossy. Painted hair is recognised by its strands and by being darker than any skin. 0 treats it as skin, as before."
-                     top="1456"
+                     top="1484"
                      width="100" />
                     <check_box
                      control_name="FSRenderSkinDualSpecular"
@@ -16334,7 +16384,7 @@
                      left="35"
                      name="fs_fsrenderskindualspecular"
                      tool_tip="EXPERIMENTAL. Skin shines with two highlights in one: a sharp one from its oily surface and a broad, soft one from fine wrinkles and pores, as film and game character shading does. Applies to the sun and local lights, at skin's own reflectance and with the same total brightness as one highlight. Legacy skins without a specular map get a skin highlight too. Rebuilds shaders when changed."
-                     top="1484"
+                     top="1512"
                      width="455" />
                     <text
                      follows="left|top"
@@ -16343,7 +16393,7 @@
                      left="55"
                      name="fs_fsrenderskinspecularmix_label"
                      tool_tip="EXPERIMENTAL. How much of the skin's highlight is the sharp lobe; the broad, soft lobe gets the rest. 0.85 is the usual split; lower looks softer and more matte."
-                     top="1512"
+                     top="1540"
                      width="265">
                         Sharp highlight share
                     </text>
@@ -16360,7 +16410,7 @@
                      min_val="0"
                      name="fs_fsrenderskinspecularmix"
                      tool_tip="EXPERIMENTAL. How much of the skin's highlight is the sharp lobe; the broad, soft lobe gets the rest. 0.85 is the usual split; lower looks softer and more matte."
-                     top="1510"
+                     top="1538"
                      width="100" />
                     <check_box
                      control_name="FSRenderSkinWarmShadows"
@@ -16372,7 +16422,7 @@
                      left="35"
                      name="fs_fsrenderskinwarmshadows"
                      tool_tip="EXPERIMENTAL. Creases, eye sockets and the soft edges of shadows on skin go warm red instead of grey, as light scattered under the skin fills them red first. Works on ambient occlusion and the sun's shadow. Rebuilds shaders when changed."
-                     top="1538"
+                     top="1566"
                      width="455" />
                     <text
                      follows="left|top"
@@ -16381,7 +16431,7 @@
                      left="55"
                      name="fs_fsrenderskinwarmshadowstrength_label"
                      tool_tip="EXPERIMENTAL. How warm skin creases and shadow edges get. 0 leaves them grey, 1 is strongly red; 0.5 is subtle."
-                     top="1566"
+                     top="1594"
                      width="265">
                         Warmth
                     </text>
@@ -16398,7 +16448,7 @@
                      min_val="0"
                      name="fs_fsrenderskinwarmshadowstrength"
                      tool_tip="EXPERIMENTAL. How warm skin creases and shadow edges get. 0 leaves them grey, 1 is strongly red; 0.5 is subtle."
-                     top="1564"
+                     top="1592"
                      width="100" />
                     <check_box
                      control_name="FSRenderSkinSheen"
@@ -16410,7 +16460,7 @@
                      left="35"
                      name="fs_fsrenderskinsheen"
                      tool_tip="EXPERIMENTAL. A faint soft glow along the edges of skin seen at a grazing angle, as the fine hair on skin (peach fuzz) catches the sun and the sky light. Rebuilds shaders when changed."
-                     top="1592"
+                     top="1620"
                      width="455" />
                     <text
                      follows="left|top"
@@ -16419,7 +16469,7 @@
                      left="55"
                      name="fs_fsrenderskinsheenstrength_label"
                      tool_tip="EXPERIMENTAL. How strong the rim sheen on skin is. Low values read as soft skin, high ones as velvet."
-                     top="1620"
+                     top="1648"
                      width="265">
                         Sheen strength
                     </text>
@@ -16436,7 +16486,7 @@
                      min_val="0"
                      name="fs_fsrenderskinsheenstrength"
                      tool_tip="EXPERIMENTAL. How strong the rim sheen on skin is. Low values read as soft skin, high ones as velvet."
-                     top="1618"
+                     top="1646"
                      width="100" />
                     <check_box
                      control_name="FSRenderSkinAlbedoSplit"
@@ -16448,7 +16498,7 @@
                      left="35"
                      name="fs_fsrenderskinalbedosplit"
                      tool_tip="EXPERIMENTAL. Part of the skin colour goes into the scattering blur instead of all of it after: the colour of freckles, lips and makeup bleeds a little into the skin around them, as under real skin. Rebuilds shaders when changed."
-                     top="1646"
+                     top="1674"
                      width="455" />
                     <text
                      follows="left|top"
@@ -16457,7 +16507,7 @@
                      left="55"
                      name="fs_fsrenderskinalbedosplitamount_label"
                      tool_tip="EXPERIMENTAL. How much of the skin colour goes in before the blur: 0 none (as without the option), 1 half of it (the square root, as GPU Gems 3 recommends)."
-                     top="1674"
+                     top="1702"
                      width="265">
                         Colour bleed amount
                     </text>
@@ -16474,7 +16524,7 @@
                      min_val="0"
                      name="fs_fsrenderskinalbedosplitamount"
                      tool_tip="EXPERIMENTAL. How much of the skin colour goes in before the blur: 0 none (as without the option), 1 half of it (the square root, as GPU Gems 3 recommends)."
-                     top="1672"
+                     top="1700"
                      width="100" />
                     <check_box
                      control_name="FSRenderSkinEnergy"
@@ -16486,7 +16536,7 @@
                      left="35"
                      name="fs_fsrenderskinenergy"
                      tool_tip="EXPERIMENTAL. Light the skin's oily surface reflects as highlight does not also enter the skin: scattered light and backlit translucency are dimmed toward the edges of the face, where the surface reflects most, so rims do not glow brighter than the light allows. Rebuilds shaders when changed."
-                     top="1700"
+                     top="1728"
                      width="455" />
                     <check_box
                      control_name="FSRenderSkinTapLOD"
@@ -16498,7 +16548,7 @@
                      left="35"
                      name="fs_fsrenderskintaplod"
                      tool_tip="EXPERIMENTAL. Faces more than a metre or two away use a shorter blur (3 samples a side instead of 7) with the same overall spread. Saves about half of the skin scattering cost in crowds with no visible difference at that size. Rebuilds shaders when changed."
-                     top="1726"
+                     top="1754"
                      width="455" />
                     <check_box
                      control_name="FSRenderSkinDebug"
@@ -16510,7 +16560,7 @@
                      left="35"
                      name="fs_fsrenderskindebug"
                      tool_tip="EXPERIMENTAL. Debug view: avatar surfaces are tinted green as far as they count as skin, red where the colour test turns them down, blue where the material test does and yellow where the painted hair test does. Replaces the scattering while on."
-                     top="1752"
+                     top="1780"
                      width="455" />
                     <check_box
                      control_name="FSRenderImpostorDepth"
@@ -16521,7 +16571,7 @@
                      left="15"
                      name="fs_fsrenderimpostordepth"
                      tool_tip="EXPERIMENTAL. Impostors (distant or over-budget avatars drawn as a picture) put each pixel back at the depth the avatar's body had, instead of a flat card through its centre: they meet furniture, railings, the ground and each other where the avatar would, and ambient occlusion, shadows and motion follow the body."
-                     top="1780"
+                     top="1808"
                      width="475" />
                 </panel>
             </scroll_container>

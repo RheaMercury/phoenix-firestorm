@@ -112,6 +112,7 @@ namespace
     F32 sInvScreenX = 1.f;
     F32 sInvScreenY = 1.f;
     F32 sBias = 2.5f;
+    F32 sCheapBelow = 0.f;      // FSPerfAlphaVBOITCheapHidden
 
     bool sActive = false;       // between beginSplat and endAccumulation
     bool sGPUDriven = false;
@@ -472,6 +473,7 @@ namespace FSVBOIT
         static LLCachedControl<bool> adaptive(gSavedSettings, "FSRenderAlphaVBOITAdaptive", true);
         static LLCachedControl<F32> bias(gSavedSettings, "FSRenderAlphaVBOITBias", 2.5f);
         static LLCachedControl<bool> gpu_driven(gSavedSettings, "FSRenderAlphaVBOITGPUDriven", true);
+        static LLCachedControl<F32> cheap_below(gSavedSettings, "FSPerfAlphaVBOITCheapHidden", 0.03f);
 
         const U32 divisor = llclamp((U32)resolution, 2u, 16u);
         const U32 slices = llclamp(((U32)slices_setting + 1u) & ~1u, 32u, 256u);
@@ -507,6 +509,7 @@ namespace FSVBOIT
         sInvScreenX = 1.f / (F32)screen->getWidth();
         sInvScreenY = 1.f / (F32)screen->getHeight();
         sBias = llclamp((F32)bias, 0.f, 6.f);
+        sCheapBelow = llclamp((F32)cheap_below, 0.f, 0.25f);
         sGPUDriven = gpu_driven;
 
         bind_untracked(FS_VBOIT_UNIT_WARP, GL_TEXTURE_1D, sWarp);
@@ -559,7 +562,7 @@ namespace FSVBOIT
         static LLStaticHashedString fs_vboit_depth("fs_vboit_depth");
         static LLStaticHashedString fs_vboit_sample("fs_vboit_sample");
         shader.uniform4f(fs_vboit_depth, sLogNear, sVirtualPerLog, (F32)sVirtual, (F32)sSlices);
-        shader.uniform4f(fs_vboit_sample, sInvScreenX, sInvScreenY, sBias, 0.f);
+        shader.uniform4f(fs_vboit_sample, sInvScreenX, sInvScreenY, sBias, sCheapBelow);
     }
 
     void clearSplatPrograms()

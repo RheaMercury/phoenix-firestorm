@@ -1058,6 +1058,32 @@
     <key>description</key><string>Dust motes off: the drifting specks in lit air are no longer drawn.</string>
   </map>
   <map>
+    <key>id</key><string>core_prepass_at_cut</string>
+    <key>bound</key><string>gpu</string>
+    <key>zones</key><array><string>gpu:alpha oit core</string></array>
+    <key>min_ms</key><real>0.5</real>
+    <key>fraction</key><real>0.25</real>
+    <key>when</key><array><string>FSRenderAlphaHybridOIT eq 1</string><string>FSRenderAlphaCorePrepass eq 1</string><string>FSRenderVRSRiggedAlpha eq 0</string><string>FSPerfAlphaCorePrepassAtCut eq 0</string></array>
+    <key>set</key><array>
+      <map><key>setting</key><string>FSPerfAlphaCorePrepassAtCut</string><key>value</key><string>1</string></map>
+    </array>
+    <key>looks</key><string>Hair layers behind nearly solid hair stop showing through faintly</string>
+    <key>description</key><string>Hair that counts as solid, not only fully opaque hair, hides the hair layers behind it before they are lit, so stacked hair costs less.</string>
+  </map>
+  <map>
+    <key>id</key><string>vboit_cheap_hidden</string>
+    <key>bound</key><string>gpu</string>
+    <key>zones</key><array><string>gpu:alpha oit fringe</string></array>
+    <key>min_ms</key><real>0.5</real>
+    <key>fraction</key><real>0.15</real>
+    <key>when</key><array><string>FSRenderAlphaVBOIT eq 1</string><string>FSPerfAlphaVBOITCheapHidden lt 0.08</string></array>
+    <key>set</key><array>
+      <map><key>setting</key><string>FSPerfAlphaVBOITCheapHidden</string><key>value</key><string>0.08</string></map>
+    </array>
+    <key>looks</key><string>Hair and glass layers deep behind others may lose some shine</string>
+    <key>description</key><string>See-through layers that the ones in front of them hide more than 92 % are lit the cheap way: one sun shadow sample, sky light instead of reflections, the four nearest lights.</string>
+  </map>
+  <map>
     <key>id</key><string>rigged_alpha_no_discard</string>
     <key>bound</key><string>gpu</string>
     <key>zones</key><array><string>gpu:alpha avatars</string></array>

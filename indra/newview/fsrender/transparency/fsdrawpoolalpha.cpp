@@ -573,6 +573,15 @@ void LLDrawPoolAlpha::renderCorePrepass(bool vboit_only)
     FSReverseZ::polygonOffset(1.f, 2.f); // away from the camera under either depth convention
     const EHairPass pass = mHairPass;
     mHairPass = HAIR_OPAQUE;
+    // FSPerfAlphaCorePrepassAtCut: in the hybrid OIT, every core fragment (at or above the threshold) goes down as depth,
+    // not only the fully opaque ones. The core pass then lights only the nearest core layer of each pixel instead of
+    // every layer behind it too; a core layer behind a nearly opaque one no longer shows its last few percent.
+    static LLCachedControl<bool> at_cut_setting(gSavedSettings, "FSPerfAlphaCorePrepassAtCut", false);
+    const bool at_cut = at_cut_setting && mFSHybridOIT && !vboit_only;
+    if (at_cut)
+    {
+        setHairOpaqueAtCut(true);
+    }
     if (rigged)
     {
         forwardRender(true);
@@ -580,6 +589,10 @@ void LLDrawPoolAlpha::renderCorePrepass(bool vboit_only)
     if (vboit_only)
     {
         forwardRender(false);
+    }
+    if (at_cut)
+    {
+        setHairOpaqueAtCut(false); // the name tag depth below keeps the fully opaque cores only
     }
     // FSNameTagIgnoreAlpha: the rigged cores once more, into the UI's copy of the depth before alpha, so a name tag
     // behind fully opaque rigged alpha (a head's BOM skin worn with an alpha layer, a solid hair cap) is hidden as
@@ -661,11 +674,12 @@ bool LLDrawPoolAlpha::renderRiggedAlphaTwoPass()
     return true;
 }
 
-// The pass itself is set per draw in renderAlpha. Here: the threshold, and back to stock output.
-void LLDrawPoolAlpha::setHairUniforms(F32 threshold, bool reset)
+// Every program the hair split draws with: the alpha programs' rigged variants and the static ones (which have FS_HAIR in
+// the hybrid OIT), their splat programs (FSRenderAlphaVBOIT, which the hybrid OIT's fringe splat draws with), and
+// FSPerfGPUDrivenAlpha's copies of all of these. Only those built with the split (an fs_hair_pass uniform).
+void LLDrawPoolAlpha::fsHairPrograms(std::vector<LLGLSLShader*>& out)
 {
     static LLStaticHashedString fs_hair_pass("fs_hair_pass");
-    static LLStaticHashedString fs_hair_cut("fs_hair_cut");
 
     // kept between calls (cleared, not freed): these run several times per alpha pass
     static std::vector<LLGLSLShader*> shaders;
@@ -678,44 +692,67 @@ void LLDrawPoolAlpha::setHairUniforms(F32 threshold, bool reset)
         }
     }
 
+    static std::vector<LLGLSLShader*> all;
+    all.clear();
     for (LLGLSLShader* shader : shaders)
     {
-        // the static shaders have FS_HAIR in the hybrid OIT
         LLGLSLShader* rigged = shader ? shader->mRiggedVariant : nullptr;
-        // FSRenderAlphaVBOIT: and their splat programs, which the hybrid OIT's fringe splat draws with
-        //for (LLGLSLShader* variant : { rigged != shader ? rigged : nullptr, shader })
         rigged = rigged != shader ? rigged : nullptr;
         for (LLGLSLShader* variant : { rigged, shader, FSVBOIT::splatProgram(rigged), FSVBOIT::splatProgram(shader) })
         {
-            if (variant && variant->isComplete() && variant->getUniformLocation(fs_hair_pass) >= 0)
-            {
-                variant->bind();
-                variant->uniform1i(fs_hair_pass, (S32)HAIR_OFF);
-                if (!reset)
-                {
-                    variant->uniform1f(fs_hair_cut, threshold);
-                }
-            }
+            all.push_back(variant);
         }
     }
+    fsGDDAlphaPrograms(all);
+    fsGDDAlphaSplatPrograms(all);
 
-    // FSPerfGPUDrivenAlpha: its copies of all of these, rigged or not, and of their splat programs. A run sets the
-    // pass at its program's bind (renderAlpha); here the threshold, and back to stock output.
-    static std::vector<LLGLSLShader*> gdd;
-    gdd.clear();
-    fsGDDAlphaPrograms(gdd);
-    fsGDDAlphaSplatPrograms(gdd);
-    for (LLGLSLShader* variant : gdd)
+    out.clear();
+    for (LLGLSLShader* variant : all)
     {
         if (variant && variant->isComplete() && variant->getUniformLocation(fs_hair_pass) >= 0)
         {
-            variant->bind();
-            variant->uniform1i(fs_hair_pass, (S32)HAIR_OFF);
-            if (!reset)
-            {
-                variant->uniform1f(fs_hair_cut, threshold);
-            }
+            out.push_back(variant);
         }
+    }
+}
+
+// The pass itself is set per draw in renderAlpha (FSPerfGPUDrivenAlpha: a run sets it at its program's bind). Here: the
+// threshold, and back to stock output.
+void LLDrawPoolAlpha::setHairUniforms(F32 threshold, bool reset)
+{
+    static LLStaticHashedString fs_hair_pass("fs_hair_pass");
+    static LLStaticHashedString fs_hair_cut("fs_hair_cut");
+    static LLStaticHashedString fs_hair_opaque_at_cut("fs_hair_opaque_at_cut");
+
+    static std::vector<LLGLSLShader*> programs;
+    fsHairPrograms(programs);
+    for (LLGLSLShader* variant : programs)
+    {
+        variant->bind();
+        variant->uniform1i(fs_hair_pass, (S32)HAIR_OFF);
+        if (!reset)
+        {
+            variant->uniform1f(fs_hair_cut, threshold);
+        }
+        else
+        {
+            variant->uniform1i(fs_hair_opaque_at_cut, 0); // FSPerfAlphaCorePrepassAtCut
+        }
+    }
+
+    LLGLSLShader::unbind();
+}
+
+void LLDrawPoolAlpha::setHairOpaqueAtCut(bool at_cut)
+{
+    static LLStaticHashedString fs_hair_opaque_at_cut("fs_hair_opaque_at_cut");
+
+    static std::vector<LLGLSLShader*> programs;
+    fsHairPrograms(programs);
+    for (LLGLSLShader* variant : programs)
+    {
+        variant->bind();
+        variant->uniform1i(fs_hair_opaque_at_cut, at_cut ? 1 : 0);
     }
 
     LLGLSLShader::unbind();
