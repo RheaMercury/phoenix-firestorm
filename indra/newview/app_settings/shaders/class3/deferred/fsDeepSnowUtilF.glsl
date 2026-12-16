@@ -541,10 +541,16 @@ bool fs_deep_triangle(float r0, float r1, float r2)
 // Twin of fsweather::deepSnowSlopeAllow: what the slope may change the surface across a cell of extent (m): the steepest
 // of the corners' slopes (b0..b2, dz/dx and dz/dy), valid corners only. A low node may be low for its steepness (a
 // canopy's side, a wall's foot): its slope would let a triangle hang from a canopy to the ground as a curtain.
+// Each axis's slope counts up to FS_DEEP_HOLD_SLOPE: a bank steeper than that is a jump to the layer, so the corners on
+// its top go down to its foot and the layer ends where the bank stands above it, as at a kerb. A valid corner beside a
+// steep bank reads the bank in its slope, and the allowance let a triangle span the bank as a sheet of stretched,
+// streaky snow (the curtains); the flat cover, which projects its detail from the side there, shows instead.
+const float FS_DEEP_HOLD_SLOPE = 1.0; // 45 degrees (fsweather::DEEP_SNOW_HOLD_SLOPE)
 float fs_deep_slope_allow(vec3 r, vec2 b0, vec2 b1, vec2 b2, vec2 extent)
 {
-    return max(max(r.x >= 0.0 ? dot(abs(b0), extent) : 0.0, r.y >= 0.0 ? dot(abs(b1), extent) : 0.0),
-               r.z >= 0.0 ? dot(abs(b2), extent) : 0.0);
+    vec2 hold = vec2(FS_DEEP_HOLD_SLOPE);
+    return max(max(r.x >= 0.0 ? dot(min(abs(b0), hold), extent) : 0.0, r.y >= 0.0 ? dot(min(abs(b1), hold), extent) : 0.0),
+               r.z >= 0.0 ? dot(min(abs(b2), hold), extent) : 0.0);
 }
 
 // Twin of fsweather::deepSnowLowered: whether a triangle's corner of surface s stands across a jump above its lowest

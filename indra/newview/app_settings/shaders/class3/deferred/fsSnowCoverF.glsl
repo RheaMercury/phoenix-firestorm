@@ -382,6 +382,8 @@ vec3 fs_deep_side(ivec2 p, ivec2 dir, vec3 pos, ivec2 size, inout bool none)
     return abs(dp.z) < abs(dm.z) ? dp : dm;
 }
 
+float fs_weather_far(void); // below, before fs_snow_surface: how far off the depth tangents stop being trusted
+
 // The detail's projection weights for a surface of agent space normal n (unit): x and y for the side projections, z
 // for the top-down one, summing to 1. Sharpened so each axis takes over only well past the diagonal, and a projection
 // under FS_SNOW_TRI_CUT is dropped and the rest scaled up, continuously, so ground up to about 25 degrees takes the
@@ -450,7 +452,8 @@ void fs_snow_layer(vec3 pos, vec3 geo_n, float lie_z, bool foliage, bool deep, o
                 float fp = max(length(fs_snow_dPx), length(fs_snow_dPy));
                 lie += 0.07 * fs_weather_breakup(pos.xy + fs_rain_offset, pos.z, 1.0 - smoothstep(0.06, 0.2, fp));
             }
-            facing = smoothstep(0.38, 0.92, lie) * smoothstep(0.02, 0.15, geo_n.z);
+            // far off the guard takes the smoothed up component too (fs_weather_lie_far: the faceted one jumps there)
+            facing = smoothstep(0.38, 0.92, lie) * smoothstep(0.02, 0.15, mix(geo_n.z, lie_z, fs_weather_far()));
         }
         bool in_region;
         if (facing <= 0.0 || pos.z < fs_deep_water(pos.xy, in_region) + 0.05)
@@ -480,7 +483,21 @@ void fs_snow_layer(vec3 pos, vec3 geo_n, float lie_z, bool foliage, bool deep, o
     // How steep: there thin cover gathers in the detail's dips (ledges, rough spots) instead of lying as a sheet. 0 below
     // about 18 degrees, 1 past about 40. Solid surfaces are thinned by facing already (as the deep layer's facing is);
     // a leaf card, which facing lets keep snow up to vertical, takes less of it the steeper it stands.
-    float steep = 1.0 - smoothstep(0.75, 0.95, abs(geo_n.z));
+    // Far off, the projections and the steepness take a normal whose up component is the smoothed one (lie_z, from
+    // fs_weather_lie_far), so they do not switch per pixel along a mesh's facets either; the deep layer's and a leaf's
+    // normals are smooth already
+    vec3 tw_n = geo_n;
+    if (!foliage && !deep)
+    {
+        float fs_far = fs_weather_far();
+        if (fs_far > 0.0)
+        {
+            float z = mix(geo_n.z, lie_z, fs_far);
+            float h = length(geo_n.xy);
+            tw_n = h > 1.0e-4 ? vec3(geo_n.xy * (sqrt(max(1.0 - z * z, 0.0)) / h), z) : vec3(0.0, 0.0, 1.0);
+        }
+    }
+    float steep = 1.0 - smoothstep(0.75, 0.95, abs(tw_n.z));
     depth *= foliage && !deep ? 1.0 - 0.4 * steep : 1.0;
     float depth_bare = depth;
 #ifdef FS_AVATAR_OCCLUSION
@@ -516,7 +533,7 @@ void fs_snow_layer(vec3 pos, vec3 geo_n, float lie_z, bool foliage, bool deep, o
     // foliage, the mesh normal on deep snow): top down on near-flat ground, where it is the only one (so flat ground
     // fetches what it always did), and along x and y on steep faces, where the top-down map smeared into stripes. Each
     // projection's texture gradients are its own coordinates' per pixel, so nothing seams or pops a mip level.
-    vec3 tw = fs_snow_tri_weights(geo_n);
+    vec3 tw = fs_snow_tri_weights(tw_n);
     // the side projections' coordinates (tiles) and gradients: u along the face, v up; u turned by the face's side so
     // neither side is mirrored (the sign flips only where that projection weighs nothing)
     float sx = geo_n.x >= 0.0 ? 1.0 : -1.0;
@@ -956,6 +973,73 @@ vec3 fs_weather_step_normal(vec3 geo_n, vec3 gb_n, vec3 pos)
     float w = (1.0 - smoothstep(0.08, 0.25, span)) * smoothstep(mix(0.03, 0.25, big), mix(0.1, 0.5, big), sn.z - geo_n.z)
             * smoothstep(0.8, 0.95, sn.z);
     return w > 0.0 ? normalize(mix(geo_n, sn, w)) : geo_n;
+}
+
+// Far off, one pixel's depth tangents span several of a mesh's or the terrain's facets (and at a grazing angle more
+// than one surface), so the geometric normal jumps from pixel to pixel along the facets, and the slope decisions kept
+// or dropped the snow (and the puddles) per pixel: thin stripes down every steep slope, worst from a distance. Over 4 to
+// 20 cm a pixel the up component goes over to a wider one that does not jump between facets: the geometric normal from
+// tangents FS_WEATHER_WIDE pixels out (fs_weather_wide_normal), which spans several facets and follows the slope's
+// overall shape, on hard edged meshes too, whose G-buffer normal is as faceted as the depth. Where that one can't be
+// had (an object's edge within its reach), the G-buffer's smooth normal (gb_n, eye space: the vertex normal on PBR,
+// the shading normal, mip filtered by then, on legacy). lie_z: fs_weather_lie_z's. The one pixel tangents stay as they
+// are for everything else (the detail's texture gradients, the patch edges' width).
+float fs_weather_far(void)
+{
+    return smoothstep(0.04, 0.2, max(length(fs_snow_dPx), length(fs_snow_dPy)));
+}
+
+const int FS_WEATHER_WIDE = 4; // pixels
+
+// The geometric normal (agent space, unit, facing the camera) from the depths FS_WEATHER_WIDE pixels either side, the
+// nearer in depth of each pair (fs_snow_side). False where a wide tangent is more than three times what the one pixel
+// tangents predict over that reach: it crossed onto another object.
+bool fs_weather_wide_normal(out vec3 n)
+{
+    n = vec3(0.0, 0.0, 1.0);
+    ivec2 size = textureSize(depthMap, 0);
+    ivec2 px = min(ivec2(gl_FragCoord.xy), size - 1);
+    vec3 pos_px = fs_deep_pos_at(px, size);
+    vec3 tx = fs_snow_side(px, ivec2(FS_WEATHER_WIDE, 0), pos_px, size);
+    vec3 ty = fs_snow_side(px, ivec2(0, FS_WEATHER_WIDE), pos_px, size);
+    float reach = 3.0 * float(FS_WEATHER_WIDE);
+    if (dot(tx, tx) <= 0.0 || dot(ty, ty) <= 0.0 ||
+        length(tx) > reach * max(length(fs_snow_dpdx), 1.0e-4) || length(ty) > reach * max(length(fs_snow_dpdy), 1.0e-4))
+    {
+        return false;
+    }
+    vec3 g = cross(tx, ty);
+    g = dot(g, pos_px) > 0.0 ? -g : g; // the eye is at the origin
+    g = mat3(fs_rain_inv_view) * g;
+    float len2 = dot(g, g);
+    if (len2 <= 1.0e-12)
+    {
+        return false;
+    }
+    n = g * inversesqrt(len2);
+    return true;
+}
+
+float fs_weather_lie_far(float lie_z, vec3 gb_n, vec3 pos)
+{
+    float fs_far = fs_weather_far();
+    if (fs_far <= 0.0)
+    {
+        return lie_z;
+    }
+    vec3 wide;
+    if (fs_weather_wide_normal(wide))
+    {
+        return mix(lie_z, wide.z, fs_far);
+    }
+    vec3 sn = dot(gb_n, pos) > 0.0 ? -gb_n : gb_n; // turned toward the camera, as the geometric one is
+    sn = mat3(fs_rain_inv_view) * sn;
+    float len2 = dot(sn, sn);
+    if (len2 <= 1.0e-8)
+    {
+        return lie_z;
+    }
+    return mix(lie_z, sn.z * inversesqrt(len2), fs_far);
 }
 
 // The surface under a pixel (pos: eye space), for the rain and the snow: its agent space position and its geometric

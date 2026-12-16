@@ -961,7 +961,11 @@ namespace fsweather
         F32 allow = 0.f;
         for (S32 i = 0; i < 3; ++i)
         {
-            if (r[i] >= 0.f) allow = std::max(allow, std::fabs(sx[i]) * ex + std::fabs(sy[i]) * ey);
+            if (r[i] >= 0.f)
+            {
+                allow = std::max(allow, std::min(std::fabs(sx[i]), DEEP_SNOW_HOLD_SLOPE) * ex +
+                                        std::min(std::fabs(sy[i]), DEEP_SNOW_HOLD_SLOPE) * ey);
+            }
         }
         return allow;
     }

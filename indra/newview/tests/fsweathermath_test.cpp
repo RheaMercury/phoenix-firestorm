@@ -774,7 +774,8 @@ namespace tut
             const F32 sy[3] = { 0.f, 3.f, 0.2f };
             ensure_near("valid corners' steepest", fsweather::deepSnowSlopeAllow(r, sx, sy, 0.3f, 0.3f), 0.06f, 1e-6f);
             const F32 v[3] = { 0.1f, 0.1f, 0.1f };
-            ensure_near("a valid steep corner counts", fsweather::deepSnowSlopeAllow(v, sx, sy, 0.3f, 0.3f), 1.8f, 1e-5f);
+            // a valid steep corner counts, its slope held to 45 degrees on each axis (3 counts as 1)
+            ensure_near("a valid steep corner counts", fsweather::deepSnowSlopeAllow(v, sx, sy, 0.3f, 0.3f), 0.6f, 1e-5f);
         }
         // what stands above the layer: a seat 0.45 m over the floor stands over the lift and a 0.2 m layer, the floor
         // itself never; on a 0.5 slope a neighbouring texel 0.08 m higher is the slope, not something standing

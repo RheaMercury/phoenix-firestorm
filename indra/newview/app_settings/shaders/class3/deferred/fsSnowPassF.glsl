@@ -63,6 +63,7 @@ vec2 fs_shelter_uv(vec2 xy);
 float fs_shelter_texel_height(ivec2 t);
 // fsSnowCoverF.glsl
 vec3 fs_weather_step_normal(vec3 geo_n, vec3 gb_n, vec3 pos);
+float fs_weather_lie_far(float lie_z, vec3 gb_n, vec3 pos);
 void fs_snow_derivs(vec3 pos);
 void fs_snow_surface(vec3 pos, GBufferInfo gb, out vec3 pos_agent, out vec3 rain_geo_n, out vec3 snow_geo_n, out bool foliage, out bool deep);
 void fs_snow_layer(vec3 pos, vec3 geo_n, float lie_z, bool foliage, bool deep, out vec3 snow_base, out float snow_rough, out vec3 snow_n,
@@ -471,6 +472,11 @@ void main()
     // the slope the rain's and the snow's decisions take, smoothed so they do not step at triangle edges; a leaf's
     // vertex normal and the deep layer's mesh normal are smooth already
     float rain_lie_z = fs_weather_lie_z(rain_geo_n, gb.geoNormal, pos, GET_GBUFFER_FLAG(gb.gbufferFlag, GBUFFER_FLAG_HAS_PBR));
+    // far off, the smooth normal's alone (fs_weather_lie_far), so the slope decisions do not stripe along the facets
+    if (!foliage && !deep)
+    {
+        rain_lie_z = fs_weather_lie_far(rain_lie_z, gb.geoNormal, pos);
+    }
     float snow_lie_z = (foliage || deep) ? geo_n.z : rain_lie_z;
 
     vec3 snow_base = vec3(0.0);

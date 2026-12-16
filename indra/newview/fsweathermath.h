@@ -379,7 +379,10 @@ namespace fsweather
     // Drawn when no corner is hard invalid and at least one corner is valid (r >= 0)
     bool deepSnowTriangle(F32 r0, F32 r1, F32 r2);
     // What the slope may change the surface across a cell of ex by ey m: the steepest of the corners' slopes (sx, sy:
-    // dz/dx, dz/dy), valid corners only (r >= 0), so a low node's steep slope never lets a triangle hang as a curtain
+    // dz/dx, dz/dy), valid corners only (r >= 0), so a low node's steep slope never lets a triangle hang as a curtain.
+    // Each axis's slope counts up to DEEP_SNOW_HOLD_SLOPE: a steeper bank is a jump, so the layer ends at it and the flat
+    // cover shows on it, instead of a triangle spanning it as a sheet of stretched snow.
+    constexpr F32 DEEP_SNOW_HOLD_SLOPE = 1.f; // 45 degrees
     F32 deepSnowSlopeAllow(const F32 r[3], const F32 sx[3], const F32 sy[3], F32 ex, F32 ey);
     // Whether a drawn triangle's corner of surface s stands across a jump above its lowest corner's surface s_min: it
     // then goes down to that corner (its surface and height), so the layer goes on under an overhang or to a kerb's foot
