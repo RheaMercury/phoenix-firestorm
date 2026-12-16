@@ -140,7 +140,7 @@
              bottom="-1">
                 <panel
                  follows="left|top"
-                 height="2260"
+                 height="2286"
                  layout="topleft"
                  left="0"
                  name="experimental_general_settings"
@@ -192,7 +192,7 @@
                      width="120">
                         <button.commit_callback
                          function="FSExperimental.ResetSection"
-                         parameter="FollowCamFollowSubjectRotation,FSReportCameraAtAvatar,FSMouseLookPassonFix" />
+                         parameter="FollowCamFollowSubjectRotation,FSReportCameraAtAvatar,FSMouseLookPassonFix,FSMouselookAltToggle" />
                     </button>
                     <check_box
                      control_name="FollowCamFollowSubjectRotation"
@@ -227,6 +227,18 @@
                      tool_tip="Allow passed-on mouselook controls to reach viewer picking and HUD touch"
                      top="118"
                      width="475" />
+                    <check_box
+                     control_name="FSMouselookAltToggle"
+                     enabled_control="EnableMouselook"
+                     follows="left|top"
+                     height="20"
+                     label="Tap Alt in mouselook to free the mouse pointer"
+                     layout="topleft"
+                     left="15"
+                     name="fs_fsmouselookalttoggle"
+                     tool_tip="In mouselook, a quick tap of Alt frees the mouse pointer so you can click HUDs without your view turning. Tap Alt again to look around with the mouse. Holding Alt still works as before."
+                     top="144"
+                     width="475" />
                     <text
                      follows="left|top"
                      font="SansSerifBold"
@@ -234,7 +246,7 @@
                      layout="topleft"
                      left="15"
                      name="fs_heading_game_controller"
-                     top="160"
+                     top="186"
                      width="340">
                         Game controller
                     </text>
@@ -246,7 +258,7 @@
                      left="370"
                      name="reset_fs_heading_game_controller"
                      tool_tip="Set every option in &quot;Game controller&quot; back to its default value."
-                     top="159"
+                     top="185"
                      width="120">
                         <button.commit_callback
                          function="FSExperimental.ResetSection"
@@ -261,7 +273,7 @@
                      left="15"
                      name="game_control_analog_movement"
                      tool_tip="With a game controller, how far the left stick is pushed sets the speed: a light push walks slowly (the slow walk of holding the space bar while walking), further walks, and all the way runs only when always-run is on. The stick never starts a run by itself. Pressing the left stick (L3) toggles always-run, as long as nothing is bound to that button in the Game Control preferences. Does not affect the flycam, the keyboard or what is sent to the server. Debug settings FSGameControlSlowBelow and FSGameControlRunAt set the thresholds."
-                     top="186"
+                     top="212"
                      width="475" />
                     <text
                      enabled_control="FSGameControlAnalogMovement"
@@ -271,7 +283,7 @@
                      left="35"
                      name="fs_fsgamecontrolslowbelow_label"
                      tool_tip="Game controller, with analog movement on: how far the left stick has to be pushed (0 to 1 of its full travel) before the avatar walks normally. Below it the avatar walks slowly. The dead zone still applies underneath."
-                     top="214"
+                     top="240"
                      width="285">
                         Slow walk below stick travel
                     </text>
@@ -288,7 +300,7 @@
                      min_val="0"
                      name="fs_fsgamecontrolslowbelow"
                      tool_tip="Game controller, with analog movement on: how far the left stick has to be pushed (0 to 1 of its full travel) before the avatar walks normally. Below it the avatar walks slowly. The dead zone still applies underneath."
-                     top="212"
+                     top="238"
                      width="100" />
                     <text
                      enabled_control="FSGameControlAnalogMovement"
@@ -298,7 +310,7 @@
                      left="35"
                      name="fs_fsgamecontrolrunat_label"
                      tool_tip="Game controller, with analog movement on: how far the left stick has to be pushed (0 to 1 of its full travel) to run, only while always-run is on. Below it the avatar walks even with always-run on. Never less than the slow walk point."
-                     top="242"
+                     top="268"
                      width="285">
                         Run from stick travel
                     </text>
@@ -315,7 +327,7 @@
                      min_val="0"
                      name="fs_fsgamecontrolrunat"
                      tool_tip="Game controller, with analog movement on: how far the left stick has to be pushed (0 to 1 of its full travel) to run, only while always-run is on. Below it the avatar walks even with always-run on. Never less than the slow walk point."
-                     top="240"
+                     top="266"
                      width="100" />
                     <check_box
                      control_name="FSGameControlSlowUsesStop"
@@ -327,7 +339,7 @@
                      left="35"
                      name="fs_fsgamecontrolslowusesstop"
                      tool_tip="Game controller, with analog movement on: how the slow walk is sent. On: walk with the stop flag held, as holding the space bar while walking does. Off: the nudge movement flags instead."
-                     top="268"
+                     top="294"
                      width="455" />
                     <check_box
                      control_name="FSGameControlHoldToAct"
@@ -338,7 +350,7 @@
                      left="15"
                      name="game_control_hold_to_act"
                      tool_tip="With a game controller, the buttons for sit/stand, fly and speak (the microphone) have to be held down for a moment before they act, so a stray press does nothing. A ring around the mouse cursor fills while the button is held; let go before it is full to cancel. Movement, camera and flycam controls, the keyboard and the mouse are not affected. Debug setting FSGameControlHoldActions chooses which button actions have to be held."
-                     top="294"
+                     top="320"
                      width="475" />
                     <text
                      follows="left|top"
@@ -346,7 +358,7 @@
                      layout="topleft"
                      left="35"
                      name="game_control_hold_seconds_label"
-                     top="322"
+                     top="348"
                      width="285">
                         Hold time (seconds)
                     </text>
@@ -363,7 +375,7 @@
                      min_val="0.2"
                      name="game_control_hold_seconds"
                      tool_tip="How long a game controller button has to be held before its action happens (0.2 to 3 seconds)"
-                     top="320"
+                     top="346"
                      width="100" />
                     <text
                      enabled_control="FSGameControlHoldToAct"
@@ -373,7 +385,7 @@
                      left="35"
                      name="fs_fsgamecontrolholdactions_label"
                      tool_tip="Game controller, with hold to act on: the button actions that have to be held, separated by commas. Names: sit (Toggle sit, also stands up), fly (Toggle fly), speak (Toggle speak), flycam, mouselook, cursor (Toggle mouse cursor), escape and run (the left stick button). Unknown names are ignored. Movement, turning, looking, zoom, jump, crouch, mouse clicks and flycam motion are never held back."
-                     top="350"
+                     top="376"
                      width="285">
                         Buttons that must be held
                     </text>
@@ -387,7 +399,7 @@
                      max_length_bytes="1024"
                      name="fs_fsgamecontrolholdactions"
                      tool_tip="Game controller, with hold to act on: the button actions that have to be held, separated by commas. Names: sit (Toggle sit, also stands up), fly (Toggle fly), speak (Toggle speak), flycam, mouselook, cursor (Toggle mouse cursor), escape and run (the left stick button). Unknown names are ignored. Movement, turning, looking, zoom, jump, crouch, mouse clicks and flycam motion are never held back."
-                     top="348"
+                     top="374"
                      width="160" />
                     <text
                      follows="left|top"
@@ -396,7 +408,7 @@
                      layout="topleft"
                      left="15"
                      name="network_heading"
-                     top="390"
+                     top="416"
                      width="340">
                         Region and network
                     </text>
@@ -408,7 +420,7 @@
                      left="370"
                      name="reset_network_heading"
                      tool_tip="Set every option in &quot;Region and network&quot; back to its default value."
-                     top="389"
+                     top="415"
                      width="120">
                         <button.commit_callback
                          function="FSExperimental.ResetSection"
@@ -423,7 +435,7 @@
                      left="15"
                      name="render_neighbor_adjacent_only"
                      tool_tip="Only connect to the current and adjacent regions, plus the teleport target, to limit neighbor loading"
-                     top="416"
+                     top="442"
                      width="475" />
                     <check_box
                      control_name="FSExperimentalReleaseNonAdjacentRegions"
@@ -435,7 +447,7 @@
                      left="35"
                      name="release_non_adjacent_regions"
                      tool_tip="EXPERIMENTAL. Releases a neighbor region once it has been non-adjacent for 5 seconds, by closing that region's connection only. Requires 'Only connect to adjacent regions'. Logged under FSRegionRelease."
-                     top="442"
+                     top="468"
                      width="455" />
                     <text
                      follows="left|top"
@@ -444,7 +456,7 @@
                      left="35"
                      name="fs_fsregionupdatebudgetms_label"
                      tool_tip="Milliseconds of each frame the regions get to build terrain and create objects from the object cache (each region at most a quarter of it). Upstream gives 1 ms, which on mainland left objects and neighbouring ground appearing minutes after a crossing."
-                     top="470"
+                     top="496"
                      width="285">
                         Region loading time per frame (ms)
                     </text>
@@ -460,7 +472,7 @@
                      min_val="1"
                      name="fs_fsregionupdatebudgetms"
                      tool_tip="Milliseconds of each frame the regions get to build terrain and create objects from the object cache (each region at most a quarter of it). Upstream gives 1 ms, which on mainland left objects and neighbouring ground appearing minutes after a crossing."
-                     top="468"
+                     top="494"
                      width="100" />
                     <text
                      follows="left|top"
@@ -469,7 +481,7 @@
                      left="35"
                      name="fs_fsperfregionteardownbudgetms_label"
                      tool_tip="A region the simulator disables (one flown away from) has its objects removed over several frames, this many milliseconds of each, instead of all in one frame (hitches of 160 to 460 ms after crossings while flying). 0 removes them all at once, as before."
-                     top="498"
+                     top="524"
                      width="285">
                         Region removal time per frame (ms)
                     </text>
@@ -485,7 +497,7 @@
                      min_val="0"
                      name="fs_fsperfregionteardownbudgetms"
                      tool_tip="A region the simulator disables (one flown away from) has its objects removed over several frames, this many milliseconds of each, instead of all in one frame (hitches of 160 to 460 ms after crossings while flying). 0 removes them all at once, as before."
-                     top="496"
+                     top="522"
                      width="100" />
                     <text
                      follows="left|top"
@@ -493,7 +505,7 @@
                      layout="topleft"
                      left="35"
                      name="avatar_refresh_interval_label"
-                     top="526"
+                     top="552"
                      width="285">
                         Nearby avatar refresh interval (seconds)
                     </text>
@@ -508,7 +520,7 @@
                      max_val="3600"
                      min_val="0"
                      name="avatar_refresh_interval"
-                     top="524"
+                     top="550"
                      width="100" />
                     <text
                      follows="left|top"
@@ -516,7 +528,7 @@
                      layout="topleft"
                      left="35"
                      name="dc_threshold_label"
-                     top="554"
+                     top="580"
                      width="285">
                         Disconnect recovery threshold (seconds)
                     </text>
@@ -531,7 +543,7 @@
                      max_val="3600"
                      min_val="0"
                      name="dc_threshold"
-                     top="552"
+                     top="578"
                      width="100" />
                     <text
                      follows="left|top"
@@ -540,7 +552,7 @@
                      layout="topleft"
                      left="15"
                      name="hide_ui_heading"
-                     top="594"
+                     top="620"
                      width="340">
                         User interface
                     </text>
@@ -552,7 +564,7 @@
                      left="370"
                      name="reset_hide_ui_heading"
                      tool_tip="Set every option in &quot;User interface&quot; back to its default value."
-                     top="593"
+                     top="619"
                      width="120">
                         <button.commit_callback
                          function="FSExperimental.ResetSection"
@@ -567,7 +579,7 @@
                      left="15"
                      name="hide_ui_fully"
                      tool_tip="EXPERIMENTAL. View &gt; Show User Interface (Alt+Shift+U) hides everything for clean screenshots and recordings, without asking first. Showing the interface again restores what was visible before."
-                     top="620"
+                     top="646"
                      width="475" />
                     <check_box
                      control_name="FSStatusBarShowFrameTimes"
@@ -578,7 +590,7 @@
                      left="15"
                      name="fs_fsstatusbarshowframetimes"
                      tool_tip="Show live main-thread CPU and GPU frame timings beside the frame rate in the status bar. Reading the GPU timestamps has a small cost. Also in the status bar menu."
-                     top="646"
+                     top="672"
                      width="475" />
                     <check_box
                      control_name="FSPerfPrefetchPreferences"
@@ -589,7 +601,7 @@
                      left="15"
                      name="fs_fsperfprefetchpreferences"
                      tool_tip="Once logged in, read the layout files of the Preferences window in the background, so the first time it opens in a session it reads them from the system file cache instead of waiting on the disk."
-                     top="672"
+                     top="698"
                      width="475" />
                     <text
                      follows="left|top"
@@ -598,7 +610,7 @@
                      layout="topleft"
                      left="15"
                      name="fs_heading_name_tags"
-                     top="714"
+                     top="740"
                      width="340">
                         Name tags
                     </text>
@@ -610,7 +622,7 @@
                      left="370"
                      name="reset_fs_heading_name_tags"
                      tool_tip="Set every option in &quot;Name tags&quot; back to its default value."
-                     top="713"
+                     top="739"
                      width="120">
                         <button.commit_callback
                          function="FSExperimental.ResetSection"
@@ -625,7 +637,7 @@
                      left="15"
                      name="FSNameTagPillStyle"
                      tool_tip="Draw avatar name tags as a compact pill with round ends instead of the larger bubble. Chat bubbles keep their look."
-                     top="740"
+                     top="766"
                      width="475" />
                     <check_box
                      control_name="FSNameTagProfilePictures"
@@ -637,7 +649,7 @@
                      left="35"
                      name="FSNameTagProfilePictures"
                      tool_tip="Show each avatar's profile picture in a circle filling the left end of their pill name tag. Pictures are asked for once per session, two a second."
-                     top="766"
+                     top="792"
                      width="455" />
                     <text
                      follows="left|top"
@@ -645,7 +657,7 @@
                      layout="topleft"
                      left="55"
                      name="fs_nametag_picture_only_label"
-                     top="794"
+                     top="820"
                      width="265">
                         Only the picture beyond (metres, 0 never)
                     </text>
@@ -662,7 +674,7 @@
                      min_val="0"
                      name="fs_nametag_picture_only"
                      tool_tip="Name tags of avatars farther away than this show only their profile picture, in a small circle. Closer ones show the full tag. 0: always the full tag."
-                     top="792"
+                     top="818"
                      width="100" />
                     <check_box
                      control_name="FSNameTagChatRangeRing"
@@ -674,7 +686,7 @@
                      left="35"
                      name="FSNameTagChatRangeRing"
                      tool_tip="On name tags without a profile picture, a small dot shows the chat range: green within whisper range, yellow within chat range, red within shout range."
-                     top="820"
+                     top="846"
                      width="455" />
                     <check_box
                      control_name="FSNameTagScaleWithDistance"
@@ -686,7 +698,7 @@
                      left="35"
                      name="FSNameTagScaleWithDistance"
                      tool_tip="Pill name tags shrink with distance: full size within 5 m, about 70 percent at 10 m, half at 20 m, never smaller than the size below."
-                     top="846"
+                     top="872"
                      width="455" />
                     <text
                      follows="left|top"
@@ -694,7 +706,7 @@
                      layout="topleft"
                      left="55"
                      name="fs_nametag_min_scale_label"
-                     top="874"
+                     top="900"
                      width="265">
                         Size far away (share of full size)
                     </text>
@@ -710,7 +722,7 @@
                      max_val="1"
                      min_val="0.3"
                      name="fs_nametag_min_scale"
-                     top="872"
+                     top="898"
                      width="100" />
                     <check_box
                      control_name="FSNameTagIgnoreAlpha"
@@ -721,7 +733,7 @@
                      left="15"
                      name="FSNameTagIgnoreAlpha"
                      tool_tip="Hair, layered clothing and other alpha in front of a name tag or floating text no longer cut it away. Walls and other solid objects still hide it."
-                     top="900"
+                     top="926"
                      width="475" />
                     <text
                      follows="left|top"
@@ -730,7 +742,7 @@
                      layout="topleft"
                      left="15"
                      name="popouts_heading"
-                     top="942"
+                     top="968"
                      width="340">
                         Experimental desktop windows
                     </text>
@@ -742,7 +754,7 @@
                      left="370"
                      name="reset_popouts_heading"
                      tool_tip="Set every option in &quot;Experimental desktop windows&quot; back to its default value."
-                     top="941"
+                     top="967"
                      width="120">
                         <button.commit_callback
                          function="FSExperimental.ResetSection"
@@ -757,7 +769,7 @@
                      left="15"
                      name="experimental_popout_chat"
                      tool_tip="Windows prototype: move the whole Conversations floater into a desktop window"
-                     top="968"
+                     top="994"
                      width="475" />
                     <check_box
                      control_name="FSExperimentalPopoutInventory"
@@ -768,7 +780,7 @@
                      left="15"
                      name="experimental_popout_inventory"
                      tool_tip="Windows prototype: move Inventory into a desktop window"
-                     top="994"
+                     top="1020"
                      width="475" />
                     <check_box
                      control_name="FSExperimentalPopoutMap"
@@ -779,7 +791,7 @@
                      left="15"
                      name="experimental_popout_map"
                      tool_tip="Windows prototype: move the world map into a desktop window"
-                     top="1020"
+                     top="1046"
                      width="475" />
                     <check_box
                      control_name="FSExperimentalPopoutNearby"
@@ -790,7 +802,7 @@
                      left="15"
                      name="experimental_popout_nearby"
                      tool_tip="Windows prototype: move Nearby People (Radar) into a desktop window"
-                     top="1046"
+                     top="1072"
                      width="475" />
                     <check_box
                      control_name="FSExperimentalPopoutAreaSearch"
@@ -801,7 +813,7 @@
                      left="15"
                      name="experimental_popout_area_search"
                      tool_tip="Windows prototype: move Area Search into a desktop window"
-                     top="1072"
+                     top="1098"
                      width="475" />
                     <check_box
                      control_name="FSExperimentalPopoutPreferences"
@@ -812,7 +824,7 @@
                      left="15"
                      name="experimental_popout_preferences"
                      tool_tip="Windows prototype: move Preferences into a desktop window"
-                     top="1098"
+                     top="1124"
                      width="475" />
                     <check_box
                      control_name="FSExperimentalPopoutSettings"
@@ -823,7 +835,7 @@
                      left="15"
                      name="experimental_popout_settings"
                      tool_tip="Windows prototype: move Debug Settings into a desktop window"
-                     top="1124"
+                     top="1150"
                      width="475" />
                     <check_box
                      control_name="FSExperimentalPopoutNotifications"
@@ -834,7 +846,7 @@
                      left="15"
                      name="experimental_popout_notifications"
                      tool_tip="Windows prototype: move the Notification Well into a desktop window"
-                     top="1150"
+                     top="1176"
                      width="475" />
                     <text
                      follows="left|top"
@@ -843,7 +855,7 @@
                      layout="topleft"
                      left="15"
                      name="fs_heading_chat"
-                     top="1192"
+                     top="1218"
                      width="340">
                         Chat and messages
                     </text>
@@ -855,7 +867,7 @@
                      left="370"
                      name="reset_fs_heading_chat"
                      tool_tip="Set every option in &quot;Chat and messages&quot; back to its default value."
-                     top="1191"
+                     top="1217"
                      width="120">
                         <button.commit_callback
                          function="FSExperimental.ResetSection"
@@ -870,7 +882,7 @@
                      left="15"
                      name="fetch_offline_ims"
                      tool_tip="Periodically request offline instant messages while online"
-                     top="1218"
+                     top="1244"
                      width="475" />
                     <text
                      follows="left|top"
@@ -878,7 +890,7 @@
                      layout="topleft"
                      left="35"
                      name="offline_im_interval_label"
-                     top="1246"
+                     top="1272"
                      width="285">
                         Offline message fetch interval (seconds)
                     </text>
@@ -894,7 +906,7 @@
                      max_val="3600"
                      min_val="0"
                      name="offline_im_interval"
-                     top="1244"
+                     top="1270"
                      width="100" />
                     <check_box
                      control_name="ChatServiceEnabled"
@@ -905,7 +917,7 @@
                      left="15"
                      name="chat_service_enabled"
                      tool_tip="Fetch and show direct-message history from Chat Service. Applies to all accounts on this viewer and takes effect at the next login. Local chat logs are unaffected."
-                     top="1272"
+                     top="1298"
                      width="475" />
                     <text
                      follows="left|top"
@@ -914,7 +926,7 @@
                      left="35"
                      name="fs_fschathistorylinesshown_label"
                      tool_tip="How many of the most recent chat log lines a conversation or nearby chat shows when it opens. 0: all the viewer recalls (about 200), as standard."
-                     top="1300"
+                     top="1326"
                      width="285">
                         Chat history lines shown on open
                     </text>
@@ -930,7 +942,7 @@
                      min_val="0"
                      name="fs_fschathistorylinesshown"
                      tool_tip="How many of the most recent chat log lines a conversation or nearby chat shows when it opens. 0: all the viewer recalls (about 200), as standard."
-                     top="1298"
+                     top="1324"
                      width="100" />
                     <text
                      follows="left|top"
@@ -939,7 +951,7 @@
                      left="35"
                      name="fs_fsgroupchatclosegraceperiod_label"
                      tool_tip="For this many seconds after you close a group chat, messages still on their way to it are dropped instead of opening the chat again. 0 turns this off."
-                     top="1328"
+                     top="1354"
                      width="285">
                         Ignore a closed group chat for (seconds)
                     </text>
@@ -955,7 +967,7 @@
                      min_val="0"
                      name="fs_fsgroupchatclosegraceperiod"
                      tool_tip="For this many seconds after you close a group chat, messages still on their way to it are dropped instead of opening the chat again. 0 turns this off."
-                     top="1326"
+                     top="1352"
                      width="100" />
                     <check_box
                      control_name="FSOmnifilterChangeColor"
@@ -966,7 +978,7 @@
                      left="15"
                      name="fs_fsomnifilterchangecolor"
                      tool_tip="Show chat text replaced by the Omnifilter in its own colour (set under Colours). Also in Preferences &gt; Colours."
-                     top="1354"
+                     top="1380"
                      width="475" />
                     <check_box
                      control_name="FSAsyncChatLogWrites"
@@ -977,7 +989,7 @@
                      left="15"
                      name="fs_fsasyncchatlogwrites"
                      tool_tip="Write chat and IM transcripts and the conversation log on a background thread, so a slow disk can't freeze the viewer while messages arrive."
-                     top="1380"
+                     top="1406"
                      width="475" />
                     <text
                      follows="left|top"
@@ -986,7 +998,7 @@
                      layout="topleft"
                      left="15"
                      name="fs_heading_inventory"
-                     top="1422"
+                     top="1448"
                      width="340">
                         Inventory
                     </text>
@@ -998,7 +1010,7 @@
                      left="370"
                      name="reset_fs_heading_inventory"
                      tool_tip="Set every option in &quot;Inventory&quot; back to its default value."
-                     top="1421"
+                     top="1447"
                      width="120">
                         <button.commit_callback
                          function="FSExperimental.ResetSection"
@@ -1013,7 +1025,7 @@
                      left="15"
                      name="fs_fsinventorypositionhistory"
                      tool_tip="Remember recent positions in the inventory tree (selection and scroll position) and show back and forward buttons (Alt+Left, Alt+Right) to return to them, for example after a received item or an upload moved the selection."
-                     top="1448"
+                     top="1474"
                      width="475" />
                     <check_box
                      control_name="FSPasteNoCopyAsLink"
@@ -1024,7 +1036,7 @@
                      left="15"
                      name="fs_fspastenocopyaslink"
                      tool_tip="When pasting inventory items, copy the items that can be copied and paste no-copy items as links. Off: pasting no-copy items does nothing. Also in the inventory settings."
-                     top="1474"
+                     top="1500"
                      width="475" />
                     <check_box
                      control_name="FSPerfInventoryDeferViews"
@@ -1035,7 +1047,7 @@
                      left="15"
                      name="fs_fsperfinventorydeferviews"
                      tool_tip="Build the folder views of the inventory panels a little each frame after login instead of all at once while logging in, and the Recent and Worn tabs only when first shown. With a large inventory the all at once build held the viewer for seconds."
-                     top="1500"
+                     top="1526"
                      width="475" />
                     <text
                      follows="left|top"
@@ -1044,7 +1056,7 @@
                      layout="topleft"
                      left="15"
                      name="fs_heading_building"
-                     top="1542"
+                     top="1568"
                      width="340">
                         Building
                     </text>
@@ -1056,7 +1068,7 @@
                      left="370"
                      name="reset_fs_heading_building"
                      tool_tip="Set every option in &quot;Building&quot; back to its default value."
-                     top="1541"
+                     top="1567"
                      width="120">
                         <button.commit_callback
                          function="FSExperimental.ResetSection"
@@ -1071,7 +1083,7 @@
                      left="15"
                      name="fs_fsbuildclientundo"
                      tool_tip="Keep an undo history of build tool moves, rotations and resizes. Ctrl+Z/Ctrl+Y step through it, even after deselecting; the simulator's own undo is used when it is empty."
-                     top="1568"
+                     top="1594"
                      width="475" />
                     <text
                      enabled_control="FSBuildClientUndo"
@@ -1081,7 +1093,7 @@
                      left="35"
                      name="fs_fsbuildundodepth_label"
                      tool_tip="Number of steps kept in the client side build undo history (1 to 1000)."
-                     top="1596"
+                     top="1622"
                      width="285">
                         Build undo steps kept
                     </text>
@@ -1098,7 +1110,7 @@
                      min_val="1"
                      name="fs_fsbuildundodepth"
                      tool_tip="Number of steps kept in the client side build undo history (1 to 1000)."
-                     top="1594"
+                     top="1620"
                      width="100" />
                     <check_box
                      control_name="FSBuildVerifiedLinkNumbers"
@@ -1109,7 +1121,7 @@
                      left="15"
                      name="fs_fsbuildverifiedlinknumbers"
                      tool_tip="Build floater: ask the region, through the LSL bridge, for the true link numbers of the linkset being edited (FIRE-4292), instead of guessing them from the order the prims arrived in. Without the bridge, or on OpenSim, the guess is used."
-                     top="1622"
+                     top="1648"
                      width="475" />
                     <check_box
                      control_name="FSContentsWholeLinkset"
@@ -1120,7 +1132,7 @@
                      left="15"
                      name="fs_fscontentswholelinkset"
                      tool_tip="Build floater, Content tab: show the contents of every link of the selected linkset, one folder per link, instead of only the selected prim. Also on the Content tab itself."
-                     top="1648"
+                     top="1674"
                      width="475" />
                     <text
                      follows="left|top"
@@ -1128,7 +1140,7 @@
                      layout="topleft"
                      left="35"
                      name="mass_object_edit_workers_label"
-                     top="1676"
+                     top="1702"
                      width="285">
                         Mass Object Edit inventory workers
                     </text>
@@ -1143,7 +1155,7 @@
                      max_val="32"
                      min_val="1"
                      name="mass_object_edit_workers"
-                     top="1674"
+                     top="1700"
                      width="100" />
                     <text
                      follows="left|top"
@@ -1152,7 +1164,7 @@
                      layout="topleft"
                      left="15"
                      name="developer_heading"
-                     top="1716"
+                     top="1742"
                      width="340">
                         Scripting
                     </text>
@@ -1164,7 +1176,7 @@
                      left="370"
                      name="reset_developer_heading"
                      tool_tip="Set every option in &quot;Scripting&quot; back to its default value."
-                     top="1715"
+                     top="1741"
                      width="120">
                         <button.commit_callback
                          function="FSExperimental.ResetSection"
@@ -1179,7 +1191,7 @@
                      left="15"
                      name="external_websocket_sync_enable"
                      tool_tip="Enable the WebSocket JSONRPC server used for external script editing"
-                     top="1742"
+                     top="1768"
                      width="475" />
                     <check_box
                      control_name="ExternalWebsocketSyncLocal"
@@ -1190,7 +1202,7 @@
                      left="35"
                      name="external_websocket_sync_local"
                      tool_tip="Make the external script editing JSONRPC server listen only for local connections"
-                     top="1768"
+                     top="1794"
                      width="455" />
                     <check_box
                      control_name="ExternalWebsocketForwardDebug"
@@ -1201,7 +1213,7 @@
                      left="35"
                      name="external_websocket_forward_debug"
                      tool_tip="Forward messages and runtime errors for a script to the external JSONRPC client"
-                     top="1794"
+                     top="1820"
                      width="455" />
                     <text
                      follows="left|top"
@@ -1209,7 +1221,7 @@
                      layout="topleft"
                      left="35"
                      name="external_websocket_port_label"
-                     top="1822"
+                     top="1848"
                      width="285">
                         External script editing port
                     </text>
@@ -1225,7 +1237,7 @@
                      max_val="65535"
                      min_val="1"
                      name="external_websocket_port"
-                     top="1820"
+                     top="1846"
                      width="100" />
                     <check_box
                      control_name="FSScriptDebugTimestamps"
@@ -1236,7 +1248,7 @@
                      left="15"
                      name="fs_fsscriptdebugtimestamps"
                      tool_tip="Script debug window: start every line with the local time it arrived (HH:MM:SS)."
-                     top="1848"
+                     top="1874"
                      width="475" />
                     <check_box
                      control_name="FSScriptProfilerAutoRefresh"
@@ -1247,7 +1259,7 @@
                      left="15"
                      name="fs_fsscriptprofilerautorefresh"
                      tool_tip="Script profiler: ask again for the script figures of every listed object at the interval below. Also in the script profiler."
-                     top="1874"
+                     top="1900"
                      width="475" />
                     <text
                      enabled_control="FSScriptProfilerAutoRefresh"
@@ -1257,7 +1269,7 @@
                      left="35"
                      name="fs_fsscriptprofilerinterval_label"
                      tool_tip="Script profiler: seconds between refreshes of the whole list (1 at least). The server averages script time over a long window."
-                     top="1902"
+                     top="1928"
                      width="285">
                         Script profiler refresh interval (seconds)
                     </text>
@@ -1274,7 +1286,7 @@
                      min_val="1"
                      name="fs_fsscriptprofilerinterval"
                      tool_tip="Script profiler: seconds between refreshes of the whole list (1 at least). The server averages script time over a long window."
-                     top="1900"
+                     top="1926"
                      width="100" />
                     <text
                      follows="left|top"
@@ -1283,7 +1295,7 @@
                      layout="topleft"
                      left="15"
                      name="rlva_heading"
-                     top="1942"
+                     top="1968"
                      width="340">
                         RLVa
                     </text>
@@ -1295,7 +1307,7 @@
                      left="370"
                      name="reset_rlva_heading"
                      tool_tip="Set every option in &quot;RLVa&quot; back to its default value."
-                     top="1941"
+                     top="1967"
                      width="120">
                         <button.commit_callback
                          function="FSExperimental.ResetSection"
@@ -1310,7 +1322,7 @@
                      left="15"
                      name="rlva_experimental_login_privacy"
                      tool_tip="Temporarily hide the world, names, location, maps, and nearby avatars during login; restrictions not resent by attachments are released after loading or a safety timeout"
-                     top="1968"
+                     top="1994"
                      width="475" />
                     <check_box
                      control_name="FSRLVaProfileCommands"
@@ -1321,7 +1333,7 @@
                      left="15"
                      name="rlva_profile_commands"
                      tool_tip="Profile RLVa commands, from the i-doll fork by Amalthea Skydancer. While this is off they are refused as disabled; restrictions already set can still be lifted.&#10;&#10;@editprofile=n : can't edit your profile text and images&#10;@editpicks=n : can't create, edit or delete picks&#10;@editdisplayname=n : can't change your display name&#10;@editpfp=n : can't change your profile picture&#10;@setprofileimage:&lt;texture UUID&gt;=force : sets your profile picture&#10;@blockedimmsg:&lt;text&gt;=force : sets the reply sent when RLV blocks you from answering an IM (@blockedimmsg=force clears it)&#10;&#10;Other Firestorm-only RLVa commands in this viewer (always available):&#10;@showareasearch=n : blocks Area Search&#10;@showfavwear=n : blocks Wearable Favorites&#10;@showlookat=n : hides LookAt crosshairs&#10;@sendlookat=n : sends your real LookAt target even with private LookAt on&#10;@showcontacts=n : hides the friends list and friends' online status&#10;@showsearch=n : blocks Search and greys out its toolbar button&#10;@worldsounds=n, @soundothers=n, @soundself=n : mute object sounds, other avatars' sounds, your own sounds. Add :&lt;UUID&gt;=add to keep one source audible; @worldsounds and @soundothers also take :&lt;metres&gt;=n to keep nearby sounds audible"
-                     top="1994"
+                     top="2020"
                      width="170" />
                     <text
                      follows="left|top"
@@ -1332,7 +1344,7 @@
                      name="rlva_profile_commands_help"
                      text_color="EmphasisColor"
                      tool_tip="Profile RLVa commands, from the i-doll fork by Amalthea Skydancer. While this is off they are refused as disabled; restrictions already set can still be lifted.&#10;&#10;@editprofile=n : can't edit your profile text and images&#10;@editpicks=n : can't create, edit or delete picks&#10;@editdisplayname=n : can't change your display name&#10;@editpfp=n : can't change your profile picture&#10;@setprofileimage:&lt;texture UUID&gt;=force : sets your profile picture&#10;@blockedimmsg:&lt;text&gt;=force : sets the reply sent when RLV blocks you from answering an IM (@blockedimmsg=force clears it)&#10;&#10;Other Firestorm-only RLVa commands in this viewer (always available):&#10;@showareasearch=n : blocks Area Search&#10;@showfavwear=n : blocks Wearable Favorites&#10;@showlookat=n : hides LookAt crosshairs&#10;@sendlookat=n : sends your real LookAt target even with private LookAt on&#10;@showcontacts=n : hides the friends list and friends' online status&#10;@showsearch=n : blocks Search and greys out its toolbar button&#10;@worldsounds=n, @soundothers=n, @soundself=n : mute object sounds, other avatars' sounds, your own sounds. Add :&lt;UUID&gt;=add to keep one source audible; @worldsounds and @soundothers also take :&lt;metres&gt;=n to keep nearby sounds audible"
-                     top="1996"
+                     top="2022"
                      width="30">
                         (?)
                     </text>
@@ -1343,7 +1355,7 @@
                      layout="topleft"
                      left="15"
                      name="fs_heading_media"
-                     top="2036"
+                     top="2062"
                      width="340">
                         Media
                     </text>
@@ -1355,7 +1367,7 @@
                      left="370"
                      name="reset_fs_heading_media"
                      tool_tip="Set every option in &quot;Media&quot; back to its default value."
-                     top="2035"
+                     top="2061"
                      width="120">
                         <button.commit_callback
                          function="FSExperimental.ResetSection"
@@ -1368,7 +1380,7 @@
                      left="35"
                      name="fs_fsmediainworldframerate_label"
                      tool_tip="Frame rate the browser renders in-world web media (media on a prim and parcel media) at normal priority, 1 to 60. 60 is the stock rate, 0 also uses it. Media you click into and browsers in UI panels always use 60."
-                     top="2064"
+                     top="2090"
                      width="285">
                         In-world web media frame rate
                     </text>
@@ -1384,7 +1396,7 @@
                      min_val="0"
                      name="fs_fsmediainworldframerate"
                      tool_tip="Frame rate the browser renders in-world web media (media on a prim and parcel media) at normal priority, 1 to 60. 60 is the stock rate, 0 also uses it. Media you click into and browsers in UI panels always use 60."
-                     top="2062"
+                     top="2088"
                      width="100" />
                     <text
                      follows="left|top"
@@ -1393,7 +1405,7 @@
                      left="35"
                      name="fs_fsmedialowpriorityframerate_label"
                      tool_tip="Frame rate for in-world web media at low priority (small, far away or over the normal media budget), 1 to 60, at most the in-world rate. 0 uses the in-world rate. Media at slideshow priority renders at 2, media out of view not at all (its sound keeps playing)."
-                     top="2092"
+                     top="2118"
                      width="285">
                         Low priority media frame rate
                     </text>
@@ -1409,7 +1421,7 @@
                      min_val="0"
                      name="fs_fsmedialowpriorityframerate"
                      tool_tip="Frame rate for in-world web media at low priority (small, far away or over the normal media budget), 1 to 60, at most the in-world rate. 0 uses the in-world rate. Media at slideshow priority renders at 2, media out of view not at all (its sound keeps playing)."
-                     top="2090"
+                     top="2116"
                      width="100" />
                     <check_box
                      control_name="FSMediaHalfSizeLowPriority"
@@ -1420,7 +1432,7 @@
                      left="15"
                      name="fs_fsmediahalfsizelowpriority"
                      tool_tip="In-world web media that has been at low priority for 10 seconds is rendered at half its size and zoomed to half, so the page keeps its layout with a quarter of the pixels to render and upload. Back to full size at once at normal priority or when you click into it. UI browsers, parcel media and pages under 256 pixels are never halved."
-                     top="2118"
+                     top="2144"
                      width="475" />
                     <text
                      follows="left|top"
@@ -1429,7 +1441,7 @@
                      left="35"
                      name="fs_fsmedialowpriorityupdaterate_label"
                      tool_tip="Most texture updates per second for in-world web media at low priority that you are not interacting with. 0 is no limit. Media out of view gets no updates, media at slideshow priority one a second."
-                     top="2146"
+                     top="2172"
                      width="285">
                         Low priority media updates per second
                     </text>
@@ -1445,7 +1457,7 @@
                      min_val="0"
                      name="fs_fsmedialowpriorityupdaterate"
                      tool_tip="Most texture updates per second for in-world web media at low priority that you are not interacting with. 0 is no limit. Media out of view gets no updates, media at slideshow priority one a second."
-                     top="2144"
+                     top="2170"
                      width="100" />
                     <text
                      follows="left|top"
@@ -1454,7 +1466,7 @@
                      left="35"
                      name="fs_fsmedialowpriorityupdatesperframe_label"
                      tool_tip="Most low priority in-world media textures updated in one frame. Media that has waited over a second is updated anyway. 0 is no limit."
-                     top="2174"
+                     top="2200"
                      width="285">
                         Low priority media updated per frame
                     </text>
@@ -1470,7 +1482,7 @@
                      min_val="0"
                      name="fs_fsmedialowpriorityupdatesperframe"
                      tool_tip="Most low priority in-world media textures updated in one frame. Media that has waited over a second is updated anyway. 0 is no limit."
-                     top="2172"
+                     top="2198"
                      width="100" />
                     <text
                      follows="left|top"
@@ -1479,7 +1491,7 @@
                      left="35"
                      name="fs_fsmediaunloadhiddendelay_label"
                      tool_tip="Seconds media on a prim has to be out of view and inaudible in a row before it is unloaded, freeing its browser process and memory. It loads again, its page from the start, once it is in view. Media you clicked into and parcel media are never unloaded this way. 0 keeps such media loaded."
-                     top="2202"
+                     top="2228"
                      width="285">
                         Unload hidden, silent media after (seconds)
                     </text>
@@ -1495,7 +1507,7 @@
                      min_val="0"
                      name="fs_fsmediaunloadhiddendelay"
                      tool_tip="Seconds media on a prim has to be out of view and inaudible in a row before it is unloaded, freeing its browser process and memory. It loads again, its page from the start, once it is in view. Media you clicked into and parcel media are never unloaded this way. 0 keeps such media loaded."
-                     top="2200"
+                     top="2226"
                      width="100" />
                     <text
                      follows="left|top"
@@ -1504,7 +1516,7 @@
                      left="35"
                      name="fs_fsmediabrowserextraswitches_label"
                      tool_tip="For testing. Extra Chromium command line switches for media browsers started after the change, separated by spaces, each &quot;name&quot; or &quot;name=value&quot;, leading dashes optional. Needs a media plugin built against Dullahan 1.52 or later. Examples: in-process-gpu, disable-features=SpareRendererForSitePerProcess."
-                     top="2230"
+                     top="2256"
                      width="285">
                         Extra web browser switches
                     </text>
@@ -1517,7 +1529,7 @@
                      max_length_bytes="1024"
                      name="fs_fsmediabrowserextraswitches"
                      tool_tip="For testing. Extra Chromium command line switches for media browsers started after the change, separated by spaces, each &quot;name&quot; or &quot;name=value&quot;, leading dashes optional. Needs a media plugin built against Dullahan 1.52 or later. Examples: in-process-gpu, disable-features=SpareRendererForSitePerProcess."
-                     top="2228"
+                     top="2254"
                      width="160" />
                 </panel>
             </scroll_container>
@@ -3335,7 +3347,7 @@
                      bottom="-1">
                         <panel
                          follows="left|top"
-                         height="1824"
+                         height="1796"
                          layout="topleft"
                          left="0"
                          name="experimental_rendering_reflections_settings"
@@ -3364,7 +3376,7 @@
                              width="120">
                                 <button.commit_callback
                                  function="FSExperimental.ResetSection"
-                                 parameter="RenderScreenSpaceReflections,RenderScreenSpaceReflectionIterations,RenderScreenSpaceReflectionsResolutionMultiplier,RenderScreenSpaceReflectionMaxThickness,FSRenderSSRThicknessFraction,RenderScreenSpaceReflectionMaxRoughness,RenderScreenSpaceReflectionMaxDepth,RenderScreenSpaceReflectionsFilterScale,RenderScreenSpaceReflectionMaxStretch,RenderScreenSpaceReflectionDepthBias,FSRenderSSRPrecise,FSRenderTemporalFilter,FSRenderTemporalFilterSSR,FSRenderTemporalFilterCaustics,FSRenderTemporalFilterContactShadows" />
+                                 parameter="RenderScreenSpaceReflections,RenderScreenSpaceReflectionIterations,RenderScreenSpaceReflectionsResolutionMultiplier,RenderScreenSpaceReflectionMaxThickness,FSRenderSSRThicknessFraction,RenderScreenSpaceReflectionMaxRoughness,RenderScreenSpaceReflectionMaxDepth,RenderScreenSpaceReflectionsFilterScale,RenderScreenSpaceReflectionMaxStretch,FSRenderSSRPrecise,FSRenderTemporalFilter,FSRenderTemporalFilterSSR,FSRenderTemporalFilterCaustics,FSRenderTemporalFilterContactShadows" />
                             </button>
                             <check_box
                              control_name="RenderScreenSpaceReflections"
@@ -3587,33 +3599,6 @@
                              tool_tip="Reflection hits whose captured pixels are magnified more than this start fading, gone by twice it. 0 turns the fade off."
                              top="258"
                              width="100" />
-                            <text
-                             enabled_control="RenderScreenSpaceReflections"
-                             follows="left|top"
-                             height="18"
-                             layout="topleft"
-                             left="35"
-                             name="fs_renderscreenspacereflectiondepthbias_label"
-                             tool_tip="Depth bias scale for the start of each reflection ray, along the surface normal. 0 starts the ray on the surface."
-                             top="288"
-                             width="285">
-                                Ray start offset from the surface
-                            </text>
-                            <spinner
-                             control_name="RenderScreenSpaceReflectionDepthBias"
-                             decimal_digits="2"
-                             enabled_control="RenderScreenSpaceReflections"
-                             follows="left|top"
-                             height="20"
-                             increment="0.01"
-                             layout="topleft"
-                             left="330"
-                             max_val="2"
-                             min_val="0"
-                             name="fs_renderscreenspacereflectiondepthbias"
-                             tool_tip="Depth bias scale for the start of each reflection ray, along the surface normal. 0 starts the ray on the surface."
-                             top="286"
-                             width="100" />
                             <check_box
                              control_name="FSRenderSSRPrecise"
                              enabled_control="RenderScreenSpaceReflections"
@@ -3624,7 +3609,7 @@
                              left="35"
                              name="ssr_precise"
                              tool_tip="EXPERIMENTAL. The screen does not show what is behind your avatar, so its reflection had a hole beside it showing the duller reflection probes. With this on, a reflection ray that passes behind an avatar and comes out behind the wall or floor beyond it takes that surface's colour where it shows again beside the avatar."
-                             top="314"
+                             top="286"
                              width="455" />
                             <check_box
                              control_name="FSRenderTemporalFilter"
@@ -3635,7 +3620,7 @@
                              left="15"
                              name="fs_fsrendertemporalfilter"
                              tool_tip="Screen-space reflections, reflected sunlight caustics and contact shadows, traced fresh every frame, are blended with their own history (found through the motion vectors or the camera's motion), kept within this frame's neighbourhood and dropped where another surface was. Steadier, less grainy; independent of TAA."
-                             top="340"
+                             top="312"
                              width="475" />
                             <text
                              follows="left|top"
@@ -3644,7 +3629,7 @@
                              left="35"
                              name="fs_fsrendertemporalfilterssr_label"
                              tool_tip="How much of the screen-space reflections' history is kept each frame (0 off, 0.85 about seven frames). Higher is steadier but trails more behind fast changes."
-                             top="368"
+                             top="340"
                              width="285">
                                 Reflection history kept
                             </text>
@@ -3661,7 +3646,7 @@
                              min_val="0"
                              name="fs_fsrendertemporalfilterssr"
                              tool_tip="How much of the screen-space reflections' history is kept each frame (0 off, 0.85 about seven frames). Higher is steadier but trails more behind fast changes."
-                             top="366"
+                             top="338"
                              width="100" />
                             <text
                              follows="left|top"
@@ -3670,7 +3655,7 @@
                              left="35"
                              name="fs_fsrendertemporalfiltercaustics_label"
                              tool_tip="How much of the reflected sunlight caustics' history is kept each frame (0 off, 0.9 about ten frames)."
-                             top="396"
+                             top="368"
                              width="285">
                                 Reflected sunlight history kept
                             </text>
@@ -3687,7 +3672,7 @@
                              min_val="0"
                              name="fs_fsrendertemporalfiltercaustics"
                              tool_tip="How much of the reflected sunlight caustics' history is kept each frame (0 off, 0.9 about ten frames)."
-                             top="394"
+                             top="366"
                              width="100" />
                             <text
                              follows="left|top"
@@ -3696,7 +3681,7 @@
                              left="35"
                              name="fs_fsrendertemporalfiltercontactshadows_label"
                              tool_tip="How much of the contact shadows' history is kept each frame (0 off, 0.8 about five frames). Their rays are marched fresh every frame and at grazing light can flicker between hit and miss."
-                             top="424"
+                             top="396"
                              width="285">
                                 Contact shadow history kept
                             </text>
@@ -3713,7 +3698,7 @@
                              min_val="0"
                              name="fs_fsrendertemporalfiltercontactshadows"
                              tool_tip="How much of the contact shadows' history is kept each frame (0 off, 0.8 about five frames). Their rays are marched fresh every frame and at grazing light can flicker between hit and miss."
-                             top="422"
+                             top="394"
                              width="100" />
                             <text
                              follows="left|top"
@@ -3722,7 +3707,7 @@
                              layout="topleft"
                              left="15"
                              name="fs_heading_reflection_occlusion"
-                             top="466"
+                             top="438"
                              width="340">
                                 Reflection occlusion
                             </text>
@@ -3734,7 +3719,7 @@
                              left="370"
                              name="reset_fs_heading_reflection_occlusion"
                              tool_tip="Set every option in &quot;Reflection occlusion&quot; back to its default value."
-                             top="465"
+                             top="437"
                              width="120">
                                 <button.commit_callback
                                  function="FSExperimental.ResetSection"
@@ -3749,7 +3734,7 @@
                              left="15"
                              name="fs_fsrenderconespecularocclusion"
                              tool_tip="EXPERIMENTAL. PBR materials: reflections in cracks and creases are occluded by a cone of visibility from the material occlusion (Call of Duty: WWII), integrating the reflection only over the directions left open, instead of the usual approximation. Glossy surfaces seen at grazing angles keep their reflection. Works best with an occlusion map or Normal-map occlusion. Almost no GPU cost."
-                             top="492"
+                             top="464"
                              width="475" />
                             <text
                              follows="left|top"
@@ -3758,7 +3743,7 @@
                              left="35"
                              name="fs_fsrenderconespecularocclusionstrength_label"
                              tool_tip="EXPERIMENTAL. 0 keeps the usual reflection occlusion, 1 is the full cone-based occlusion."
-                             top="520"
+                             top="492"
                              width="285">
                                 Cone reflection occlusion strength
                             </text>
@@ -3775,7 +3760,7 @@
                              min_val="0"
                              name="fs_fsrenderconespecularocclusionstrength"
                              tool_tip="EXPERIMENTAL. 0 keeps the usual reflection occlusion, 1 is the full cone-based occlusion."
-                             top="518"
+                             top="490"
                              width="100" />
                             <check_box
                              control_name="FSRenderHorizonCone"
@@ -3786,7 +3771,7 @@
                              left="15"
                              name="fs_fsrenderhorizoncone"
                              tool_tip="EXPERIMENTAL. PBR materials: hides the part of a rough reflection that would come from inside the surface, so the back sides of normal-mapped bumps stop glowing. Very little GPU cost."
-                             top="546"
+                             top="518"
                              width="475" />
                             <text
                              enabled_control="FSRenderHorizonCone"
@@ -3796,7 +3781,7 @@
                              left="35"
                              name="fs_fsrenderhorizonconestrength_label"
                              tool_tip="EXPERIMENTAL. How much of the reflected light from inside the surface is hidden."
-                             top="574"
+                             top="546"
                              width="285">
                                 Horizon occlusion strength
                             </text>
@@ -3813,7 +3798,7 @@
                              min_val="0"
                              name="fs_fsrenderhorizonconestrength"
                              tool_tip="EXPERIMENTAL. How much of the reflected light from inside the surface is hidden."
-                             top="572"
+                             top="544"
                              width="100" />
                             <check_box
                              control_name="FSRenderProbeParallaxRoughness"
@@ -3824,7 +3809,7 @@
                              left="15"
                              name="fs_fsrenderprobeparallaxroughness"
                              tool_tip="EXPERIMENTAL. Box and sphere reflection probes: rough reflections are blurred for where you are, not where the probe was captured, so shiny objects near a wall reflect it sharply. Almost no GPU cost."
-                             top="600"
+                             top="572"
                              width="475" />
                             <text
                              follows="left|top"
@@ -3833,7 +3818,7 @@
                              layout="topleft"
                              left="15"
                              name="fs_heading_probe_lighting"
-                             top="642"
+                             top="614"
                              width="340">
                                 Ambient light from probes
                             </text>
@@ -3845,7 +3830,7 @@
                              left="370"
                              name="reset_fs_heading_probe_lighting"
                              tool_tip="Set every option in &quot;Ambient light from probes&quot; back to its default value."
-                             top="641"
+                             top="613"
                              width="120">
                                 <button.commit_callback
                                  function="FSExperimental.ResetSection"
@@ -3860,7 +3845,7 @@
                              left="15"
                              name="fs_fsrenderprobeshboost"
                              tool_tip="EXPERIMENTAL. Gives the reflection probes' ambient light more direction (Ghost of Tsushima's directionality boost), so normal maps read under ambient light instead of looking flat. Probes are captured again when changed. No cost after that."
-                             top="668"
+                             top="640"
                              width="475" />
                             <text
                              enabled_control="FSRenderProbeSHBoost"
@@ -3870,7 +3855,7 @@
                              left="35"
                              name="fs_fsrenderprobeshbooststrength_label"
                              tool_tip="EXPERIMENTAL. How far the ambient light moves toward its brightest direction. Ghost of Tsushima used 0.25."
-                             top="696"
+                             top="668"
                              width="285">
                                 Directional ambient strength
                             </text>
@@ -3887,7 +3872,7 @@
                              min_val="0"
                              name="fs_fsrenderprobeshbooststrength"
                              tool_tip="EXPERIMENTAL. How far the ambient light moves toward its brightest direction. Ghost of Tsushima used 0.25."
-                             top="694"
+                             top="666"
                              width="100" />
                             <check_box
                              control_name="FSRenderProbeSHAdaptiveDering"
@@ -3898,7 +3883,7 @@
                              left="15"
                              name="fs_fsrenderprobeshadaptivedering"
                              tool_tip="EXPERIMENTAL. Smooths each probe's ambient light only as much as it needs to never turn negative, instead of smoothing every probe by a fixed amount, so most probes keep more detail. Probes are captured again when changed. No cost after that."
-                             top="722"
+                             top="694"
                              width="475" />
                             <text
                              follows="left|top"
@@ -3907,7 +3892,7 @@
                              left="35"
                              name="fs_fsrenderprobeshdering_label"
                              tool_tip="Local reflection probes: how much to smooth their ambient light (0 to 1). A small bright source in a probe's capture made the stock reconstruction go below zero on the far side, which showed as surfaces lit only by the probe going black. 1 never goes negative and keeps the average brightness; 0 is the stock reconstruction. The sky probe is not affected."
-                             top="750"
+                             top="722"
                              width="285">
                                 Probe ambient light deringing
                             </text>
@@ -3923,7 +3908,7 @@
                              min_val="0"
                              name="fs_fsrenderprobeshdering"
                              tool_tip="Local reflection probes: how much to smooth their ambient light (0 to 1). A small bright source in a probe's capture made the stock reconstruction go below zero on the far side, which showed as surfaces lit only by the probe going black. 1 never goes negative and keeps the average brightness; 0 is the stock reconstruction. The sky probe is not affected."
-                             top="748"
+                             top="720"
                              width="100" />
                             <check_box
                              control_name="FSRenderProbeInteriorMask"
@@ -3934,7 +3919,7 @@
                              left="15"
                              name="fs_fsrenderprobeinteriormask"
                              tool_tip="EXPERIMENTAL. Keeps the sky probe's ambient light and sky reflections out of buildings where no local reflection probe covers them, so rooms stop glowing with sky light (after Ghost of Tsushima's interior masks). Interiors are guessed from a map of the roofs around you, made with a few ray casts per frame: a spot under a roof with roofs all around fades toward the nearby automatic probes or a dim fallback. Manual probes are not changed. Does not need the height fog. Some CPU time while the map fills, a little graphics card time per pixel."
-                             top="776"
+                             top="748"
                              width="475" />
                             <text
                              enabled_control="FSRenderProbeInteriorMask"
@@ -3944,7 +3929,7 @@
                              left="35"
                              name="fs_fsrenderprobeinteriormaskstrength_label"
                              tool_tip="EXPERIMENTAL. How much of the sky probe's light is replaced inside buildings."
-                             top="804"
+                             top="776"
                              width="285">
                                 Interior mask strength
                             </text>
@@ -3961,7 +3946,7 @@
                              min_val="0"
                              name="fs_fsrenderprobeinteriormaskstrength"
                              tool_tip="EXPERIMENTAL. How much of the sky probe's light is replaced inside buildings."
-                             top="802"
+                             top="774"
                              width="100" />
                             <text
                              follows="left|top"
@@ -3970,7 +3955,7 @@
                              layout="topleft"
                              left="15"
                              name="fs_heading_reflection_probes"
-                             top="844"
+                             top="816"
                              width="340">
                                 Reflection probes
                             </text>
@@ -3982,7 +3967,7 @@
                              left="370"
                              name="reset_fs_heading_reflection_probes"
                              tool_tip="Set every option in &quot;Reflection probes&quot; back to its default value."
-                             top="843"
+                             top="815"
                              width="120">
                                 <button.commit_callback
                                  function="FSExperimental.ResetSection"
@@ -3995,7 +3980,7 @@
                              left="35"
                              name="fs_fsrenderprobefilterquality_label"
                              tool_tip="EXPERIMENTAL. How many samples are used to blur probe reflections for rough surfaces. 1 is standard. Higher removes faint ghost copies of bright objects in semi-rough reflections; lower is slightly cheaper and blurrier. Only costs time when a probe finishes updating."
-                             top="872"
+                             top="844"
                              width="285">
                                 Rough reflection filter quality
                             </text>
@@ -4011,7 +3996,7 @@
                              min_val="0.25"
                              name="fs_fsrenderprobefilterquality"
                              tool_tip="EXPERIMENTAL. How many samples are used to blur probe reflections for rough surfaces. 1 is standard. Higher removes faint ghost copies of bright objects in semi-rough reflections; lower is slightly cheaper and blurrier. Only costs time when a probe finishes updating."
-                             top="870"
+                             top="842"
                              width="100" />
                             <text
                              follows="left|top"
@@ -4020,7 +4005,7 @@
                              left="35"
                              name="fs_fsrenderprobeblendsmooth_label"
                              tool_tip="EXPERIMENTAL. How softly reflections fade between overlapping reflection probes. 0 is standard (a straight fade); 1 is the smoothest, hiding the visible seam where one probe's area ends and another's begins."
-                             top="900"
+                             top="872"
                              width="285">
                                 Probe edge blending smoothness
                             </text>
@@ -4036,7 +4021,7 @@
                              min_val="0"
                              name="fs_fsrenderprobeblendsmooth"
                              tool_tip="EXPERIMENTAL. How softly reflections fade between overlapping reflection probes. 0 is standard (a straight fade); 1 is the smoothest, hiding the visible seam where one probe's area ends and another's begins."
-                             top="898"
+                             top="870"
                              width="100" />
                             <check_box
                              control_name="FSRenderProbeRefreshBlend"
@@ -4047,7 +4032,7 @@
                              left="15"
                              name="fs_fsrenderproberefreshblend"
                              tool_tip="EXPERIMENTAL. When a reflection probe is retaken, blend its new reflections and ambient light in over a moment instead of switching at once, so shiny floors and walls don't jump each time a probe nearby refreshes, or in a wave after the sun moves. Needs OpenGL 4.3. Turning it on or off retakes all probes once."
-                             top="926"
+                             top="898"
                              width="475" />
                             <text
                              enabled_control="FSRenderProbeRefreshBlend"
@@ -4057,7 +4042,7 @@
                              left="35"
                              name="fs_fsrenderproberefreshblendtime_label"
                              tool_tip="EXPERIMENTAL. How long, in seconds, a refreshed reflection probe takes to blend from its old reflections to the new ones."
-                             top="954"
+                             top="926"
                              width="285">
                                 Probe blend time (s)
                             </text>
@@ -4074,7 +4059,7 @@
                              min_val="0.05"
                              name="fs_fsrenderproberefreshblendtime"
                              tool_tip="EXPERIMENTAL. How long, in seconds, a refreshed reflection probe takes to blend from its old reflections to the new ones."
-                             top="952"
+                             top="924"
                              width="100" />
                             <check_box
                              control_name="FSRenderProbeAvatars"
@@ -4085,7 +4070,7 @@
                              left="15"
                              name="fs_fsrenderprobeavatars"
                              tool_tip="EXPERIMENTAL. Reflection probes capture avatars and animesh too. Off, they leave them out: every probe face redrew the whole crowd, and a probe only refreshes every few seconds, so the reflected avatars stood where they were then."
-                             top="980"
+                             top="952"
                              width="475" />
                             <text
                              follows="left|top"
@@ -4094,7 +4079,7 @@
                              left="35"
                              name="fs_fsrenderprobenewfacesperframe_label"
                              tool_tip="Cube faces drawn per frame for a reflection probe in view that has no map yet (1 to 12; a full capture is 12). Higher fills newly visible areas sooner, at some frame time while they catch up. Refreshes of complete probes stay at one face a frame."
-                             top="1008"
+                             top="980"
                              width="285">
                                 Faces per frame for new probes
                             </text>
@@ -4110,7 +4095,7 @@
                              min_val="1"
                              name="fs_fsrenderprobenewfacesperframe"
                              tool_tip="Cube faces drawn per frame for a reflection probe in view that has no map yet (1 to 12; a full capture is 12). Higher fills newly visible areas sooner, at some frame time while they catch up. Refreshes of complete probes stay at one face a frame."
-                             top="1006"
+                             top="978"
                              width="100" />
                             <text
                              follows="left|top"
@@ -4119,7 +4104,7 @@
                              left="35"
                              name="fs_fsrenderprobeocclusionkeepdistance_label"
                              tool_tip="Reflection probes whose influence comes within this many metres of the camera are never dropped by occlusion culling. 0: only when the camera is inside them."
-                             top="1036"
+                             top="1008"
                              width="285">
                                 Never hide probes closer than (m)
                             </text>
@@ -4135,7 +4120,7 @@
                              min_val="0"
                              name="fs_fsrenderprobeocclusionkeepdistance"
                              tool_tip="Reflection probes whose influence comes within this many metres of the camera are never dropped by occlusion culling. 0: only when the camera is inside them."
-                             top="1034"
+                             top="1006"
                              width="100" />
                             <text
                              follows="left|top"
@@ -4144,7 +4129,7 @@
                              layout="topleft"
                              left="15"
                              name="fs_heading_probe_updates"
-                             top="1076"
+                             top="1048"
                              width="340">
                                 Probe updates
                             </text>
@@ -4156,7 +4141,7 @@
                              left="370"
                              name="reset_fs_heading_probe_updates"
                              tool_tip="Set every option in &quot;Probe updates&quot; back to its default value."
-                             top="1075"
+                             top="1047"
                              width="120">
                                 <button.commit_callback
                                  function="FSExperimental.ResetSection"
@@ -4171,7 +4156,7 @@
                              left="15"
                              name="fs_fsperfprobeupdatepriority"
                              tool_tip="EXPERIMENTAL. Refreshes the reflection probes you can see, and the ones near you, before the ones off screen or far away. Probes that are out of sight still get refreshed, just less often. Off: the standard order."
-                             top="1102"
+                             top="1074"
                              width="475" />
                             <check_box
                              control_name="FSPerfProbeSkipUnchanged"
@@ -4182,7 +4167,7 @@
                              left="15"
                              name="fs_fsperfprobeskipunchanged"
                              tool_tip="EXPERIMENTAL. Does not re-render a reflection probe while nothing around it has changed: same sun position and sky light, no objects or terrain near it built or changed. Saves the GPU time of re-rendering the scene for probes in a static scene. Each probe is still refreshed at least every 'Longest time between refreshes', and every probe refreshes when the sky changes."
-                             top="1128"
+                             top="1100"
                              width="475" />
                             <text
                              follows="left|top"
@@ -4191,7 +4176,7 @@
                              left="35"
                              name="fs_fsperfprobemaxstaleseconds_label"
                              tool_tip="EXPERIMENTAL. With 'Skip refreshing unchanged probes', the longest a probe is left alone even when nothing seems to have changed. Lower catches changes the check misses sooner; higher saves more."
-                             top="1156"
+                             top="1128"
                              width="285">
                                 Longest time between refreshes (s)
                             </text>
@@ -4208,7 +4193,7 @@
                              min_val="10"
                              name="fs_fsperfprobemaxstaleseconds"
                              tool_tip="EXPERIMENTAL. With 'Skip refreshing unchanged probes', the longest a probe is left alone even when nothing seems to have changed. Lower catches changes the check misses sooner; higher saves more."
-                             top="1154"
+                             top="1126"
                              width="100" />
                             <text
                              follows="left|top"
@@ -4217,7 +4202,7 @@
                              left="35"
                              name="fs_fsperfprobesunanglethreshold_label"
                              tool_tip="EXPERIMENTAL. With 'Skip refreshing unchanged probes', how far the sun or moon may move before probes are refreshed. The default day cycle moves the sun about 1.5 degrees a minute."
-                             top="1184"
+                             top="1156"
                              width="285">
                                 Sun movement before refresh (degrees)
                             </text>
@@ -4234,7 +4219,7 @@
                              min_val="0.5"
                              name="fs_fsperfprobesunanglethreshold"
                              tool_tip="EXPERIMENTAL. With 'Skip refreshing unchanged probes', how far the sun or moon may move before probes are refreshed. The default day cycle moves the sun about 1.5 degrees a minute."
-                             top="1182"
+                             top="1154"
                              width="100" />
                             <text
                              follows="left|top"
@@ -4243,7 +4228,7 @@
                              left="35"
                              name="fs_fsperfproberealtimefacesperframe_label"
                              tool_tip="EXPERIMENTAL. With reflection detail set to Real-time, how many of the six sides of the real-time probe are rendered each frame. 6 is standard. 1 or 2 spreads the work over several frames for a large frame-time saving; the probe updates a little less often but never shows a half-finished cube."
-                             top="1212"
+                             top="1184"
                              width="285">
                                 Real-time probe faces per frame
                             </text>
@@ -4259,7 +4244,7 @@
                              min_val="1"
                              name="fs_fsperfproberealtimefacesperframe"
                              tool_tip="EXPERIMENTAL. With reflection detail set to Real-time, how many of the six sides of the real-time probe are rendered each frame. 6 is standard. 1 or 2 spreads the work over several frames for a large frame-time saving; the probe updates a little less often but never shows a half-finished cube."
-                             top="1210"
+                             top="1182"
                              width="100" />
                             <text
                              follows="left|top"
@@ -4268,7 +4253,7 @@
                              left="35"
                              name="fs_renderreflectionproberefreshframeinterval_label"
                              tool_tip="While refreshing a reflection probe that is already complete, render one cube face every this many frames. New probes, the sky probe and moving probes still update every frame. 1 is standard."
-                             top="1240"
+                             top="1212"
                              width="285">
                                 Frames per face when refreshing a probe
                             </text>
@@ -4284,7 +4269,7 @@
                              min_val="1"
                              name="fs_renderreflectionproberefreshframeinterval"
                              tool_tip="While refreshing a reflection probe that is already complete, render one cube face every this many frames. New probes, the sky probe and moving probes still update every frame. 1 is standard."
-                             top="1238"
+                             top="1210"
                              width="100" />
                             <text
                              follows="left|top"
@@ -4293,7 +4278,7 @@
                              left="35"
                              name="fs_renderreflectionprobeminrefresh_label"
                              tool_tip="A complete reflection probe that doesn't move is not re-rendered until this many seconds after its last refresh. Sky changes still refresh it. 0 is standard."
-                             top="1268"
+                             top="1240"
                              width="285">
                                 Shortest time between probe refreshes (s)
                             </text>
@@ -4309,7 +4294,7 @@
                              min_val="0"
                              name="fs_renderreflectionprobeminrefresh"
                              tool_tip="A complete reflection probe that doesn't move is not re-rendered until this many seconds after its last refresh. Sky changes still refresh it. 0 is standard."
-                             top="1266"
+                             top="1238"
                              width="100" />
                             <check_box
                              control_name="RenderReflectionProbeSharedShadows"
@@ -4320,7 +4305,7 @@
                              left="15"
                              name="fs_renderreflectionprobesharedshadows"
                              tool_tip="Render the sun shadows once per reflection probe update and share them between its 12 face renders, instead of rendering them for every face. Off: the standard path."
-                             top="1294"
+                             top="1266"
                              width="475" />
                             <check_box
                              control_name="FSPerfProbeFastLights"
@@ -4331,7 +4316,7 @@
                              left="15"
                              name="fs_fsperfprobefastlights"
                              tool_tip="EXPERIMENTAL. Reflection probe captures light their scene with the clustered point lights and the batched spotlights, where those options are on, instead of drawing every local light on its own in each of the probe's faces. Saves GPU time in places with many lights. Reflections look the same."
-                             top="1320"
+                             top="1292"
                              width="475" />
                             <check_box
                              control_name="FSPerfProbeReuseIrradiance"
@@ -4342,7 +4327,7 @@
                              left="15"
                              name="fs_fsperfprobereuseirradiance"
                              tool_tip="EXPERIMENTAL. When a reflection probe is refreshed and nothing near it has changed (same sun and sky light, no objects or terrain near it rebuilt), keep its diffuse lighting from the last refresh and render only the six reflection faces, half the work. The diffuse lighting is still redone at least every 'Longest time to keep diffuse lighting'."
-                             top="1346"
+                             top="1318"
                              width="475" />
                             <text
                              enabled_control="FSPerfProbeReuseIrradiance"
@@ -4352,7 +4337,7 @@
                              left="35"
                              name="fs_fsperfprobeirradiancemaxage_label"
                              tool_tip="EXPERIMENTAL. With 'Keep probe diffuse lighting while nothing changes', the longest a probe keeps its diffuse lighting before it is rendered again anyway. Catches changes the check misses, such as a light switched on."
-                             top="1374"
+                             top="1346"
                              width="285">
                                 Longest time to keep diffuse lighting (s)
                             </text>
@@ -4369,7 +4354,7 @@
                              min_val="10"
                              name="fs_fsperfprobeirradiancemaxage"
                              tool_tip="EXPERIMENTAL. With 'Keep probe diffuse lighting while nothing changes', the longest a probe keeps its diffuse lighting before it is rendered again anyway. Catches changes the check misses, such as a light switched on."
-                             top="1372"
+                             top="1344"
                              width="100" />
                             <check_box
                              control_name="FSPerfProbeSlowSky"
@@ -4380,7 +4365,7 @@
                              left="15"
                              name="fs_fsperfprobeslowsky"
                              tool_tip="EXPERIMENTAL. While the sun, moon and sky light haven't moved on since the last capture, retake the sky probe (the reflection of the sky, water and terrain) every 'Unchanged sky retake interval' instead of every 2 seconds. Drifting clouds show up in reflections a little later."
-                             top="1400"
+                             top="1372"
                              width="475" />
                             <text
                              enabled_control="FSPerfProbeSlowSky"
@@ -4390,7 +4375,7 @@
                              left="35"
                              name="fs_fsperfprobeskyunchangedperiod_label"
                              tool_tip="EXPERIMENTAL. With 'Retake the sky probe less often while the sky is unchanged', seconds between sky probe captures while the sun and sky light stay put."
-                             top="1428"
+                             top="1400"
                              width="285">
                                 Unchanged sky retake interval (s)
                             </text>
@@ -4407,7 +4392,7 @@
                              min_val="2"
                              name="fs_fsperfprobeskyunchangedperiod"
                              tool_tip="EXPERIMENTAL. With 'Retake the sky probe less often while the sky is unchanged', seconds between sky probe captures while the sun and sky light stay put."
-                             top="1426"
+                             top="1398"
                              width="100" />
                             <check_box
                              control_name="FSPerfProbeRelight"
@@ -4418,7 +4403,7 @@
                              left="15"
                              name="fs_fsperfproberelight"
                              tool_tip="EXPERIMENTAL. Reflection probes keep what each side saw (its surfaces, without lighting). When a probe is retaken and nothing it can see has changed, for example after the sun or sky changed, or for the second half of every probe refresh, only the lighting is redone on what was kept instead of drawing the scene again. Reflections look the same. Anything near the probe that moves, appears, disappears or is rebuilt makes that probe draw its scene again, as does a kept view older than 'Longest time between refreshes'. Uses video memory, up to 'Probe relight memory'."
-                             top="1454"
+                             top="1426"
                              width="475" />
                             <text
                              enabled_control="FSPerfProbeRelight"
@@ -4428,7 +4413,7 @@
                              left="35"
                              name="fs_fsperfproberelightbudgetmb_label"
                              tool_tip="EXPERIMENTAL. With 'Relight probes from what they saw', the video memory in MB kept for it. Each probe takes about 32 MB at the default probe resolution (44 MB with the emissive buffer); when full, the probe used longest ago gives up its memory."
-                             top="1482"
+                             top="1454"
                              width="285">
                                 Probe relight memory (MB)
                             </text>
@@ -4445,7 +4430,7 @@
                              min_val="64"
                              name="fs_fsperfproberelightbudgetmb"
                              tool_tip="EXPERIMENTAL. With 'Relight probes from what they saw', the video memory in MB kept for it. Each probe takes about 32 MB at the default probe resolution (44 MB with the emissive buffer); when full, the probe used longest ago gives up its memory."
-                             top="1480"
+                             top="1452"
                              width="100" />
                             <text
                              enabled_control="FSPerfProbeRelight"
@@ -4455,7 +4440,7 @@
                              left="35"
                              name="fs_fsperfproberelightminhitrate_label"
                              tool_tip="When fewer than this share of the probe faces of the last 30 seconds were relit from storage, the storage is freed and storing pauses for 60 seconds (doubling up to 10 minutes while it stays useless). 0 keeps the storage regardless."
-                             top="1510"
+                             top="1482"
                              width="285">
                                 Free the storage below this reuse rate
                             </text>
@@ -4472,7 +4457,7 @@
                              min_val="0"
                              name="fs_fsperfproberelightminhitrate"
                              tool_tip="When fewer than this share of the probe faces of the last 30 seconds were relit from storage, the storage is freed and storing pauses for 60 seconds (doubling up to 10 minutes while it stays useless). 0 keeps the storage regardless."
-                             top="1508"
+                             top="1480"
                              width="100" />
                             <text
                              enabled_control="FSPerfProbeRelight"
@@ -4482,7 +4467,7 @@
                              left="35"
                              name="fs_fsperfproberelightreach_label"
                              tool_tip="Metres (8 to 1024) around a probe within which an added, removed, moved or edited object makes its stored faces unusable. At least twice the probe's radius, at most its draw distance. Changes further out reach the probe when its stored faces age out."
-                             top="1538"
+                             top="1510"
                              width="285">
                                 Changes this near spoil stored faces (m)
                             </text>
@@ -4499,7 +4484,7 @@
                              min_val="8"
                              name="fs_fsperfproberelightreach"
                              tool_tip="Metres (8 to 1024) around a probe within which an added, removed, moved or edited object makes its stored faces unusable. At least twice the probe's radius, at most its draw distance. Changes further out reach the probe when its stored faces age out."
-                             top="1536"
+                             top="1508"
                              width="100" />
                             <text
                              follows="left|top"
@@ -4508,7 +4493,7 @@
                              layout="topleft"
                              left="15"
                              name="fs_heading_mirrors"
-                             top="1578"
+                             top="1550"
                              width="340">
                                 Mirrors
                             </text>
@@ -4520,7 +4505,7 @@
                              left="370"
                              name="reset_fs_heading_mirrors"
                              tool_tip="Set every option in &quot;Mirrors&quot; back to its default value."
-                             top="1577"
+                             top="1549"
                              width="120">
                                 <button.commit_callback
                                  function="FSExperimental.ResetSection"
@@ -4535,7 +4520,7 @@
                              left="15"
                              name="fs_fsrendermirrorplanar"
                              tool_tip="EXPERIMENTAL. A flat mirror is rendered once per frame as a single view fitted to the part of it you can see, at a resolution that follows its size on screen, instead of the six sides of a reflection cube a few at a time. The reflection is much sharper, lines up exactly, does not lag behind when you move and costs far less. Curved or thick mirrors keep the cube. Rebuilds the shaders."
-                             top="1604"
+                             top="1576"
                              width="475" />
                             <text
                              follows="left|top"
@@ -4544,7 +4529,7 @@
                              left="35"
                              name="fs_fsrendermirrorplanarscale_label"
                              tool_tip="EXPERIMENTAL. Resolution of a planar mirror against its size on screen. 1 matches the screen; the mirror renders at the next of 256, 512, 1024 or 2048 pixels, up to the largest size below."
-                             top="1632"
+                             top="1604"
                              width="285">
                                 Planar mirror resolution scale
                             </text>
@@ -4561,7 +4546,7 @@
                              min_val="0.25"
                              name="fs_fsrendermirrorplanarscale"
                              tool_tip="EXPERIMENTAL. Resolution of a planar mirror against its size on screen. 1 matches the screen; the mirror renders at the next of 256, 512, 1024 or 2048 pixels, up to the largest size below."
-                             top="1630"
+                             top="1602"
                              width="100" />
                             <text
                              follows="left|top"
@@ -4570,7 +4555,7 @@
                              left="35"
                              name="fs_fsrendermirrorplanarmaxresolution_label"
                              tool_tip="EXPERIMENTAL. Largest render target a planar mirror may use, 256 to 2048 pixels. Larger is sharper for mirrors that fill the screen and takes more video memory."
-                             top="1660"
+                             top="1632"
                              width="285">
                                 Largest planar mirror resolution
                             </text>
@@ -4587,7 +4572,7 @@
                              min_val="256"
                              name="fs_fsrendermirrorplanarmaxresolution"
                              tool_tip="EXPERIMENTAL. Largest render target a planar mirror may use, 256 to 2048 pixels. Larger is sharper for mirrors that fill the screen and takes more video memory."
-                             top="1658"
+                             top="1630"
                              width="100" />
                             <text
                              follows="left|top"
@@ -4596,7 +4581,7 @@
                              left="35"
                              name="fs_fsrendermirrordrawdistance_label"
                              tool_tip="EXPERIMENTAL. How far a planar mirror reflects, never past your draw distance; 0 uses the draw distance. Mirrors as reflection cubes reflect 64 m (RenderReflectionProbeDrawDistance)."
-                             top="1688"
+                             top="1660"
                              width="285">
                                 Planar mirror draw distance (m)
                             </text>
@@ -4613,7 +4598,7 @@
                              min_val="0"
                              name="fs_fsrendermirrordrawdistance"
                              tool_tip="EXPERIMENTAL. How far a planar mirror reflects, never past your draw distance; 0 uses the draw distance. Mirrors as reflection cubes reflect 64 m (RenderReflectionProbeDrawDistance)."
-                             top="1686"
+                             top="1658"
                              width="100" />
                             <check_box
                              control_name="FSRenderMirrorPlanarAdaptiveRate"
@@ -4625,7 +4610,7 @@
                              left="35"
                              name="fs_fsrendermirrorplanaradaptiverate"
                              tool_tip="EXPERIMENTAL. A planar mirror under a quarter of the view height updates every second frame, under a tenth every third frame. It still updates at once when the camera moves."
-                             top="1714"
+                             top="1686"
                              width="455" />
                             <check_box
                              control_name="FSRenderMirrorAvatars"
@@ -4636,7 +4621,7 @@
                              left="15"
                              name="fs_fsrendermirroravatars"
                              tool_tip="EXPERIMENTAL. Avatars (your own included), animesh and particles show in every mirror, not only in mirrors whose creator ticked Dynamic. Costs more where a mirror sees many avatars."
-                             top="1740"
+                             top="1712"
                              width="475" />
                             <check_box
                              control_name="FSPerfHeroProbeSkipHiddenFaces"
@@ -4647,7 +4632,7 @@
                              left="15"
                              name="perf_heroprobeskiphiddenfaces"
                              tool_tip="EXPERIMENTAL. Do not render the sides of a mirror's reflection cube that face away from the mirror surface or, for a flat mirror, that no reflection off it can reach (usually 3 or 4 of the 6). When the sides left fit in the faces per frame the mirror update rate allows, they are all rendered every frame, so the reflection doesn't lag or show seams."
-                             top="1766"
+                             top="1738"
                              width="475" />
                             <check_box
                              control_name="FSPerfProbeUniformCache"
@@ -4658,7 +4643,7 @@
                              left="15"
                              name="perf_probeuniformcache"
                              tool_tip="EXPERIMENTAL. Do not update the mirror (hero) probe data a second time in each render pass; the reflection probe update already includes it."
-                             top="1792"
+                             top="1764"
                              width="475" />
                         </panel>
                     </scroll_container>
@@ -5757,7 +5742,7 @@
                              width="120">
                                 <button.commit_callback
                                  function="FSExperimental.ResetSection"
-                                 parameter="FSRenderFrameBudget,FSRenderFrameBudgetProbeRefresh,FSRenderFrameBudgetFarCascades,FSRenderFrameBudgetProjectorShadows,FSRenderFrameBudgetPointShadows,FSRenderFrameBudgetSpotVolumetrics,FSRenderFrameBudgetUnderwaterRays,FSRenderFrameBudgetSunRays,FSRenderFrameBudgetGlow,FSRenderFrameBudgetMirrors,FSRenderFrameBudgetSSRSamples,FSRenderFrameBudgetSSRIterations,FSRenderFrameBudgetVRS" />
+                                 parameter="FSRenderFrameBudget,FSRenderFrameBudgetProbeRefresh,FSRenderFrameBudgetFarCascades,FSRenderFrameBudgetProjectorShadows,FSRenderFrameBudgetPointShadows,FSRenderFrameBudgetSpotVolumetrics,FSRenderFrameBudgetUnderwaterRays,FSRenderFrameBudgetSunRays,FSRenderFrameBudgetGlow,FSRenderFrameBudgetMirrors,FSRenderFrameBudgetSSRIterations,FSRenderFrameBudgetVRS" />
                             </button>
                             <check_box
                              control_name="FSRenderFrameBudget"
@@ -5889,18 +5874,6 @@
                              top="696"
                              width="220" />
                             <check_box
-                             control_name="FSRenderFrameBudgetSSRSamples"
-                             enabled_control="FSRenderFrameBudget"
-                             follows="left|top"
-                             height="20"
-                             label="Reflection samples"
-                             layout="topleft"
-                             left="260"
-                             name="fs_fsrenderframebudgetssrsamples"
-                             tool_tip="EXPERIMENTAL. With Frame budget on: Fewer glossy screen-space reflection samples. Off: the frame budget leaves it alone."
-                             top="720"
-                             width="220" />
-                            <check_box
                              control_name="FSRenderFrameBudgetSSRIterations"
                              enabled_control="FSRenderFrameBudget"
                              follows="left|top"
@@ -5910,7 +5883,7 @@
                              left="260"
                              name="fs_fsrenderframebudgetssriterations"
                              tool_tip="EXPERIMENTAL. With Frame budget on: Fewer screen-space reflection trace steps. Off: the frame budget leaves it alone."
-                             top="744"
+                             top="720"
                              width="220" />
                             <check_box
                              control_name="FSRenderFrameBudgetVRS"
@@ -5922,7 +5895,7 @@
                              left="260"
                              name="fs_fsrenderframebudgetvrs"
                              tool_tip="EXPERIMENTAL. With Frame budget on: Variable rate shading shades more tiles coarsely (only with Variable rate shading on). Off: the frame budget leaves it alone."
-                             top="768"
+                             top="744"
                              width="220" />
                             <text
                              follows="left|top"
