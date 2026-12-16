@@ -1550,6 +1550,10 @@ void fs_bind_gtao_half(LLGLSLShader& sun_shader, LLRenderTarget* gtao_half, U32 
     if (gtao_half)
     {
         sun_shader.bindTexture(LLShaderMgr::OCCLUSION_MAP, gtao_half, false, LLTexUnit::TFO_POINT, index);
+        // where in its 2x2 block each texel's AO was taken: the block's middle for the GTAO pass (one of its four
+        // pixels, alternating), the block's first pixel for the indirect walk's
+        static LLStaticHashedString s_phase("fs_gtao_up_phase");
+        sun_shader.uniform1f(s_phase, index == 2 ? 0.5f : 1.f);
     }
     else if (sun_shader.getTextureChannel(LLShaderMgr::OCCLUSION_MAP) > -1)
     {
@@ -1725,6 +1729,11 @@ LLRenderTarget* fs_render_indirect(LLRenderTarget* screen)
         // a history there is but no unit to read it from is not a disocclusion: no boost, rather than every pixel's
         const bool fs_hist_unbindable = history && !fs_hist_bound;
         shader.uniform1i(s_boost, fs_hist_unbindable ? 2 : llclamp((S32)boost_slices, 2, 8));
+        // the bounce's colour only from last frame's picture of this place (fsIndSenderSeen checks each sample)
+        static LLStaticHashedString s_scene_valid("fs_ind_scene_valid");
+        const bool fs_scene_valid = fs_fd.mActive && fs_fd.mHistoryValid && gPipeline.mFSSceneMapFrame != 0 &&
+                                    gPipeline.mFSSceneMapFrame + 1 == frame;
+        shader.uniform1i(s_scene_valid, fs_scene_valid ? 1 : 0);
         // </FS:Trish>
         gPipeline.mScreenTriangleVB->setBuffer();
         gPipeline.mScreenTriangleVB->drawArrays(LLRender::TRIANGLES, 0, 3);

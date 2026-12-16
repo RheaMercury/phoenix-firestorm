@@ -185,6 +185,10 @@ void main()
 #ifdef FS_VBOIT_SPLAT
     // <FS:Trish> FSRenderAlphaVBOIT splat (fsVBOITF.glsl): a splat program, at the grid's resolution with the
     // colour masked off. The alpha is known, nothing past here counts, so none of it is compiled in.
+    // A particle adds only what its soft fade leaves, as the colour pass draws it.
+#ifdef FS_SOFT_PARTICLES
+    final_alpha *= fsSoftParticleFade(vary_position);
+#endif
     fsVBOITSplat(final_alpha);
     frag_color = vec4(0.0);
     fs_wboit_weight = vec4(0.0);

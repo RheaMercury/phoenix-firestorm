@@ -300,6 +300,7 @@ public:
     // the frame (copies it when they don't match), and only it: never the finished scene.
     LLRenderTarget          mFSSSRStage;
     U32                     mFSSSRStageFrame = 0;
+    U32                     mFSSceneMapFrame = 0;   // frame whose scene mSceneMap holds, 0 when not known (SSGI's bounce)
     void fsStageScreenSpaceReflections();
 
     // GCP: screen-space reflections, traced before the lighting pass. Opaque surfaces,

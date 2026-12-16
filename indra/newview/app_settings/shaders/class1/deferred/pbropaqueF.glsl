@@ -184,7 +184,15 @@ float fsNormalMapAO(vec2 uv, vec3 n)
     vec2 dx = dFdx(uv) * size;
     vec2 dy = dFdy(uv) * size;
     float lod = 0.5 * log2(max(max(dot(dx, dx), dot(dy, dy)), 1e-8));
-    lod = clamp(lod, 0.0, max(log2(min(size.x, size.y)) - 4.0, 0.0));
+    // Past that cap the taps read a finer mip than the pixel covers and shimmered on distant or narrow surfaces:
+    // faded out over the next mip, and not taken at all past it
+    float lod_max = max(log2(min(size.x, size.y)) - 4.0, 0.0);
+    float fs_fade = 1.0 - clamp(lod - lod_max, 0.0, 1.0);
+    if (fs_fade <= 0.0)
+    {
+        return 1.0;
+    }
+    lod = clamp(lod, 0.0, lod_max);
     vec2 texel = exp2(lod) / size;
     // the pixel's own slope from the same mip as its neighbours' (the caller's tap may be anisotropic, finer)
     if (lod > 0.0)
@@ -193,7 +201,7 @@ float fsNormalMapAO(vec2 uv, vec3 n)
     }
     vec2 slope = -n.xy / max(n.z, 0.2);
     float vis = 0.5 * (fsNormalMapAOVisibility(uv, slope, texel, 3.0, lod) + fsNormalMapAOVisibility(uv, slope, texel, 10.0, lod));
-    return mix(1.0, vis, min(fs_normal_map_ao, 1.0));
+    return mix(1.0, vis, min(fs_normal_map_ao, 1.0) * fs_fade);
 }
 // </FS:Trish>
 

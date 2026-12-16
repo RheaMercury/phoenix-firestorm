@@ -129,8 +129,12 @@ void main()
         }
         if (prev >= 0.0)
         {
-            float beyond = max(max(lo - prev, prev - hi), 0.0);
-            r = min(contrib, beyond * 4.0);
+            // A rise is capped by this frame's contribution, a fall by last frame's: smoke or a moving pane that
+            // just left the pixel has none now, and taking the smaller of that and the change left the pixel it
+            // vacated unmarked, where FSR's history still held it
+            float rise = max(lo - prev, 0.0);
+            float fall = max(prev - hi, 0.0);
+            r = max(min(contrib, rise * 4.0), min(prev, fall * 4.0));
         }
         // Where the motion differs across the pixel's neighbours (the outline of something moving otherwise than what
         // is behind it: an avatar turning, its blended hair, a leaf against the sky while walking): fully reactive as
@@ -150,7 +154,7 @@ void main()
                 vec2 mv = texelFetch(fs_rx_motion, q, 0).rg * vec2(fs_rx_size);
                 spread = max(spread, length(mv - centre_mv));
             }
-            r = max(r, contrib * smoothstep(0.5, 2.0, spread));
+            r = max(r, max(contrib, prev) * smoothstep(0.5, 2.0, spread)); // last frame's too: what moved away
         }
     }
     r *= fs_rx_scale;

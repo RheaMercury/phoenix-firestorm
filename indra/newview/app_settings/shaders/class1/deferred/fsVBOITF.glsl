@@ -87,6 +87,15 @@ vec2 fsVBOITSlice(float view_depth)
 }
 
 #ifdef FS_VBOIT_SPLAT
+// The splat draws at the grid's resolution: the screen pixel in the middle of this fragment's grid cell, for
+// reads of screen sized textures (the soft particle depth)
+ivec2 fsVBOITScreenPixel()
+{
+    vec2 screen = 1.0 / fs_vboit_sample.xy;
+    vec2 grid = vec2(imageSize(fs_vboit_extinction).xy);
+    return ivec2(clamp(gl_FragCoord.xy * screen / grid, vec2(0.0), screen - 1.0));
+}
+
 void fsVBOITOverflow(ivec2 xy, int slice)
 {
     imageAtomicMin(fs_vboit_overflow, xy, uint(slice));
@@ -184,6 +193,11 @@ float fsVBOITTransmittance()
 #ifdef FS_VBOIT_SPLAT
 void fsVBOITSplat(float alpha)
 {
+}
+
+ivec2 fsVBOITScreenPixel()
+{
+    return ivec2(gl_FragCoord.xy);
 }
 #endif
 

@@ -41,6 +41,10 @@ uniform sampler2D          shCoeffs;
 
 uniform sampler2D sceneMap;
 uniform int cube_snapshot;
+// <FS:Trish> 1 when this frame has no SSR buffer (it failed to allocate): sceneMap is then the plain scene, which
+// opaque surfaces would decode as reflections (a bright wash where its alpha isn't 0). Transparent ones still trace.
+uniform int fs_ssr_none;
+// </FS:Trish>
 uniform float max_probe_lod;
 
 uniform bool transparent_surface;
@@ -1415,7 +1419,7 @@ void fsDoProbeSample(inout vec3 ambenv, inout vec3 glossenv,
     //
     //    glossenv = mix(glossenv, ssr.rgb, ssr.a);
     //}
-    if (cube_snapshot != 1)
+    if (cube_snapshot != 1 && (transparent || fs_ssr_none == 0)) // fs_ssr_none: no SSR buffer this frame
     {
         float roughness = 1.0 - glossiness;
         if (roughness < 0.7)
@@ -1615,7 +1619,7 @@ void fsSampleReflectionProbesLegacy(inout vec3 ambenv, inout vec3 glossenv, inou
     //    glossenv = mix(glossenv, ssr.rgb, ssr.a);
     //    legacyenv = mix(legacyenv, ssr.rgb, ssr.a);
     //}
-    if (cube_snapshot != 1)
+    if (cube_snapshot != 1 && (transparent || fs_ssr_none == 0)) // fs_ssr_none: no SSR buffer this frame
     {
         float roughness = 1.0 - glossiness;
         // GCP: the env reflection (legacyenv) is Blinn-Phong and ignores roughness: it takes the sharp SSR, and

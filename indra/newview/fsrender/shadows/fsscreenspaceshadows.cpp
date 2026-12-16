@@ -594,7 +594,8 @@ namespace FSScreenSpaceShadows
         GLuint visibility = sImage.name();
         static LLCachedControl<F32> temporal_weight(gSavedSettings, "FSRenderTemporalFilterContactShadows", 0.8f);
         if (computed && temporal_weight > 0.f &&
-            sTemporal.apply(gPipeline, sImage.name(), sWidth, sHeight, GL_R8, temporal_weight, 0.5f))
+            sTemporal.apply(gPipeline, sImage.name(), sWidth, sHeight, GL_R8, temporal_weight, 0.5f,
+                            upsample ? FSTemporalFilter::MODE_NEAREST_OF_BLOCK : 0u))
         {
             visibility = sTemporal.texture();
         }
