@@ -30916,7 +30916,7 @@ Change of this parameter will affect the layout of buttons in notification toast
     <key>FSRenderTextureCompressNormals</key>
     <map>
       <key>Comment</key>
-      <string>With FSRenderTextureCompress: PBR (GLTF) normal maps are compressed too, as BC5 (x and y at full quality, a quarter of the memory; the shaders rebuild z). Legacy normal maps, which keep a value in their alpha, and specular maps stay as they are.</string>
+      <string>With FSRenderTextureCompress: PBR (GLTF) normal maps are compressed too, in a quarter of the memory: as BC5 (x and y at full quality, the shaders rebuild z), or as BC7 while FSRenderSpecularAA is on, which keeps z so its filter can still tell where distant normal-map detail cancels out (slightly less exact on smooth curved maps). Legacy normal maps, which keep a value in their alpha, and specular maps stay as they are.</string>
       <key>Persist</key>
       <integer>1</integer>
       <key>Type</key>

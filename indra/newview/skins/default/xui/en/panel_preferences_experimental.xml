@@ -15247,11 +15247,11 @@
                      enabled_control="FSRenderTextureCompress"
                      follows="left|top"
                      height="20"
-                     label="Also compress PBR normal maps (BC5)"
+                     label="Also compress PBR normal maps"
                      layout="topleft"
                      left="35"
                      name="fs_fsrendertexturecompressnormals"
-                     tool_tip="PBR (GLTF) normal maps are compressed too, as BC5: their x and y at full quality in a quarter of the memory, z rebuilt by the shaders. Legacy normal maps (which keep a value in their alpha), specular and metallic-roughness maps stay as they are. Textures already compressed stay so until they reload after it is turned off."
+                     tool_tip="PBR (GLTF) normal maps are compressed too, in a quarter of the memory. While the specular anti-aliasing filter is on they are kept in a form that still lets it calm the sparkle of distant bumpy surfaces, slightly less exact on smooth curved normal maps. Legacy normal maps (which keep a value in their alpha), specular and metallic-roughness maps stay as they are. Textures already compressed stay so until they reload after it is turned off."
                      top="1559"
                      width="455" />
                     <check_box

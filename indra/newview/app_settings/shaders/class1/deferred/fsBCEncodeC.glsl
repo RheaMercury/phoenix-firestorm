@@ -27,7 +27,8 @@
 
 // fstexturecompress.cpp builds this once a format:
 //   BC1 (an RG32UI texel a block), BC3 (FS_BC_ALPHA, RGBA32UI: the BC4 alpha block, then the colour block),
-//   BC5 (FS_BC_RG, RGBA32UI: two BC4 blocks), BC7 (FS_BC_BC7, RGBA32UI, opaque: metallic-roughness maps).
+//   BC5 (FS_BC_RG, RGBA32UI: two BC4 blocks), BC7 (FS_BC_BC7, RGBA32UI, opaque: metallic-roughness maps,
+//   and PBR normal maps under FSRenderSpecularAA).
 // The result is copied block for texel into the BC texture (glCopyImageSubData).
 // Colour (BC1, BC3): the line the block's 16 colours lie along is their principal axis (power iteration on the
 // covariance), its ends the colours' extremes along it; then up to two least squares passes move the ends to where

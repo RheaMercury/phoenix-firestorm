@@ -215,7 +215,7 @@ namespace
         {
             return false;
         }
-        // only colour (BC1, BC3), only a PBR normal map (BC5) or only a PBR metallic-roughness map (BC7, linear, no
+        // only colour (BC1, BC3), only a PBR normal map (BC5, BC7 under FSRenderSpecularAA) or only a PBR metallic-roughness map (BC7, linear, no
         // alpha): anything taken for more than one use, or as other data (legacy normal, specular), stays as it is
         const bool as_normal = img->mFSRoles == LLImageGL::FS_ROLE_NORMAL;
         const bool as_orm = img->mFSRoles == LLImageGL::FS_ROLE_ORM;
@@ -275,7 +275,13 @@ namespace
                 return false;   // a normal map's values are linear
             }
             alpha = false;
-            format = GL_COMPRESSED_RG_RGTC2;
+            // FSRenderSpecularAA: BC7 with z kept, at the same size. Its filter reads how much shorter than unit a
+            // mip's averaged normal is (detail that cancelled out, which it turns into roughness); BC5 holds x and
+            // y only and the shaders rebuild z at unit length, so distant bumpy surfaces kept their sparkle. BC5
+            // keeps x and y a little more exactly otherwise. A map already encoded keeps its format until reloaded.
+            static LLCachedControl<bool> specular_aa(gSavedSettings, "FSRenderSpecularAA", false);
+            static LLCachedControl<F32> specular_aa_strength(gSavedSettings, "FSRenderSpecularAAStrength", 0.25f);
+            format = specular_aa && specular_aa_strength > 0.f ? GL_COMPRESSED_RGBA_BPTC_UNORM : GL_COMPRESSED_RG_RGTC2;
         }
         else if (as_orm)
         {
