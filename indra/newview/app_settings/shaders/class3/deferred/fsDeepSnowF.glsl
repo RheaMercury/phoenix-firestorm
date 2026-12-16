@@ -452,6 +452,7 @@ float fs_deep_real_surface(vec2 xy)
 const int FS_DEEP_SIDE_STEPS = 24;
 const int FS_DEEP_SIDE_REFINE = 5;
 const float FS_DEEP_SIDE_REACH = 2.4; // horizontal metres, even at grazing angles
+const float FS_DEEP_SIDE_LEAN = 0.35; // how far the side's normal leans from the top's toward the camera
 
 bool fs_deep_side(vec3 plane, out vec3 q, out vec3 n)
 {
@@ -528,7 +529,10 @@ bool fs_deep_side(vec3 plane, out vec3 q, out vec3 n)
         }
     }
     q = p0 + v * t_hi;
-    vec3 side = normalize(vec3(-v.xy, 0.3 * length(v.xy))); // facing back along the ray, level, a little up
+    // lit mostly as the sheet's top, leaning a little back along the ray: a level normal caught far less sky and sun
+    // than the top beside it, and the side read as a dark band along every edge
+    vec3 top_n = normalize(vary_normal) * mat3(fs_deep_view_rot); // agent space
+    vec3 side = normalize(top_n + FS_DEEP_SIDE_LEAN * normalize(vec3(-v.xy, 0.0)));
     n = normalize(mat3(fs_deep_view_rot) * side);
     return true;
 }

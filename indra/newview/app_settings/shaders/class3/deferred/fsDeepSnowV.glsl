@@ -339,7 +339,13 @@ void main()
     // dominate the light for metres. Ease that axis toward the slope fitted
     // over the whole footprint in fs_deep_cell_ground. Keep bank normals.
     vec2 slope = vec2(xp - xm, yp - ym) / span;
-    if (!foot)
+    if (foot)
+    {
+        // a rim corner sunk into the ground: the drop to it tilted its normal steeply and the edge came out darker
+        // than the snow beside it; mostly the slope of the surface under it, with a hint of the bank left
+        slope = mix(slope, d.ba, 0.7);
+    }
+    else
     {
         vec2 narrow = smoothstep(vec2(2.0), vec2(8.0), cell_v.yx / cell_v);
         slope = mix(slope, d.ba, 0.75 * smooth_w * narrow);
