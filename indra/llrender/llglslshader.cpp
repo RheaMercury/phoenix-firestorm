@@ -348,6 +348,7 @@ LLGLSLShader::~LLGLSLShader()
 void LLGLSLShader::unload()
 {
     mFSPaletteSerial = 0; // <FS:Trish/>
+    fsClearDeferred(); // <FS:Trish/> deferred uniforms of the old program (fsglslshader.cpp)
     mShaderFiles.clear();
     mDefines.clear();
     mFeatures = LLShaderFeatures();
@@ -1122,6 +1123,7 @@ void LLGLSLShader::bind()
         LLShaderMgr::instance()->updateShaderUniforms(this);
         mUniformsDirty = false;
     }
+    if (fsHasDeferred()) { fsApplyDeferred(); } // <FS:Trish/> deferred uniforms (fsglslshader.cpp)
 
     llassert_always(sCurBoundShaderPtr != nullptr);
     llassert_always(sCurBoundShader == mProgramObject);

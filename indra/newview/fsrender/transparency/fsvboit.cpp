@@ -565,6 +565,14 @@ namespace FSVBOIT
         shader.uniform4f(fs_vboit_sample, sInvScreenX, sInvScreenY, sBias, sCheapBelow);
     }
 
+    void deferUniforms(LLGLSLShader& shader)
+    {
+        static LLStaticHashedString fs_vboit_depth("fs_vboit_depth");
+        static LLStaticHashedString fs_vboit_sample("fs_vboit_sample");
+        shader.fsDeferUniform4f(fs_vboit_depth, sLogNear, sVirtualPerLog, (F32)sVirtual, (F32)sSlices);
+        shader.fsDeferUniform4f(fs_vboit_sample, sInvScreenX, sInvScreenY, sBias, sCheapBelow);
+    }
+
     void clearSplatPrograms()
     {
         for (U32 i = 0; i < FS_VBOIT_MAX_SPLAT; ++i)

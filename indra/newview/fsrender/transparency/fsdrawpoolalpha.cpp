@@ -195,13 +195,14 @@ void LLDrawPoolAlpha::setWBOITOutput(S32 output)
             {
                 shader->mUniformsDirty = true;
             }
-            shader->bind();
+            // set at the program's next bind, not by binding it now (LLGLSLShader::fsDeferUniform1i)
+            //shader->bind();
             // FSRenderAlphaVBOIT
             //shader->uniform1i(fs_wboit, enable ? 1 : 0);
-            shader->uniform1i(fs_wboit, output);
+            shader->fsDeferUniform1i(fs_wboit, output);
             if (vboit)
             {
-                FSVBOIT::applyUniforms(*shader);
+                FSVBOIT::deferUniforms(*shader);
             }
         }
         // the hybrid OIT accumulates the rigged fringe too
@@ -211,13 +212,13 @@ void LLDrawPoolAlpha::setWBOITOutput(S32 output)
         if (rigged && rigged != shader && rigged->isComplete())
         {
             rigged->mUniformsDirty = rigged->mUniformsDirty || splat; // FSRenderAlphaVBOIT, as above
-            rigged->bind();
+            //rigged->bind();
             // FSRenderAlphaVBOIT
             //rigged->uniform1i(fs_wboit, enable ? 1 : 0);
-            rigged->uniform1i(fs_wboit, output);
+            rigged->fsDeferUniform1i(fs_wboit, output);
             if (vboit)
             {
-                FSVBOIT::applyUniforms(*rigged);
+                FSVBOIT::deferUniforms(*rigged);
             }
         }
     }
@@ -227,16 +228,15 @@ void LLDrawPoolAlpha::setWBOITOutput(S32 output)
     {
         if (shader && (!shader->mFeatures.mFSGDDSkinning || mFSHybridOIT) && shader->isComplete())
         {
-            shader->bind();
-            shader->uniform1i(fs_wboit, output);
+            shader->fsDeferUniform1i(fs_wboit, output);
             if (vboit)
             {
-                FSVBOIT::applyUniforms(*shader);
+                FSVBOIT::deferUniforms(*shader);
             }
         }
     }
 
-    LLGLSLShader::unbind();
+    LLGLSLShader::unbind(); // so a program bound before this takes the new values at its next bind
 }
 
 // FSRenderAlphaVBOIT (fsvboit.cpp): the splat and its integration ahead of the WBOIT accumulation, which
@@ -341,18 +341,18 @@ void LLDrawPoolAlpha::setGlassUniforms(S32 mode)
     {
         if (shader && shader->isComplete() && shader->getUniformLocation(fs_glass) >= 0)
         {
-            shader->bind();
-            shader->uniform1i(fs_glass, mode);
+            // at the program's next bind (LLGLSLShader::fsDeferUniform1i)
+            shader->fsDeferUniform1i(fs_glass, mode);
             if (mode & FS_GLASS_WRITE)
             {
-                shader->uniform4f(fs_glass_params, params[0], params[1], params[2], params[3]);
-                shader->uniform2f(fs_glass_zproj, zproj[0], zproj[1]);
+                shader->fsDeferUniform4f(fs_glass_params, params[0], params[1], params[2], params[3]);
+                shader->fsDeferUniform2f(fs_glass_zproj, zproj[0], zproj[1]);
                 // the layout binding's unit, for programs below GLSL 4.20
-                shader->uniform1i(fs_glass_scene_depth, (GLint)LLPipeline::FS_GLASS_DEPTH_UNIT);
+                shader->fsDeferUniform1i(fs_glass_scene_depth, (GLint)LLPipeline::FS_GLASS_DEPTH_UNIT);
             }
         }
     }
-    LLGLSLShader::unbind();
+    LLGLSLShader::unbind(); // so a program bound before this takes the new values at its next bind
 }
 
 // FSRenderAlphaGlassScattering: the draws the accumulation takes (renderAlpha's non-rigged groups on this pool's side
@@ -726,21 +726,22 @@ void LLDrawPoolAlpha::setHairUniforms(F32 threshold, bool reset)
 
     static std::vector<LLGLSLShader*> programs;
     fsHairPrograms(programs);
+    // at each program's next bind (LLGLSLShader::fsDeferUniform1i): binding every one of them here, several times a
+    // frame, cost more than the draws that use a few
     for (LLGLSLShader* variant : programs)
     {
-        variant->bind();
-        variant->uniform1i(fs_hair_pass, (S32)HAIR_OFF);
+        variant->fsDeferUniform1i(fs_hair_pass, (S32)HAIR_OFF);
         if (!reset)
         {
-            variant->uniform1f(fs_hair_cut, threshold);
+            variant->fsDeferUniform1f(fs_hair_cut, threshold);
         }
         else
         {
-            variant->uniform1i(fs_hair_opaque_at_cut, 0); // FSPerfAlphaCorePrepassAtCut
+            variant->fsDeferUniform1i(fs_hair_opaque_at_cut, 0); // FSPerfAlphaCorePrepassAtCut
         }
     }
 
-    LLGLSLShader::unbind();
+    LLGLSLShader::unbind(); // so a program bound before this takes the new values at its next bind
 }
 
 void LLDrawPoolAlpha::setHairOpaqueAtCut(bool at_cut)
@@ -751,11 +752,10 @@ void LLDrawPoolAlpha::setHairOpaqueAtCut(bool at_cut)
     fsHairPrograms(programs);
     for (LLGLSLShader* variant : programs)
     {
-        variant->bind();
-        variant->uniform1i(fs_hair_opaque_at_cut, at_cut ? 1 : 0);
+        variant->fsDeferUniform1i(fs_hair_opaque_at_cut, at_cut ? 1 : 0); // at its next bind, as setHairUniforms
     }
 
-    LLGLSLShader::unbind();
+    LLGLSLShader::unbind(); // so a program bound before this takes the new values at its next bind
 }
 
 // Hybrid order-independent transparency (FSRenderAlphaHybridOIT). Sorting by object can't
