@@ -417,6 +417,17 @@
          top_pad="5"
          width="256" />
         <check_box
+         control_name="FSMouselookAltToggle"
+         follows="left|top"
+         enabled_control="EnableMouselook"
+         height="16"
+         label="Tap Alt to free the mouse pointer"
+         layout="topleft"
+         name="FSMouselookAltToggle"
+         tool_tip="In mouselook, a quick tap of Alt frees the mouse pointer so you can click HUDs without your view turning. Tap Alt again to look around with the mouse. Holding Alt still works as before."
+         top_pad="5"
+         width="256" />
+        <check_box
          control_name="FSScrollWheelExitsMouselook"
          follows="left|top"
          enabled_control="EnableMouselook"

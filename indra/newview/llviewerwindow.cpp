@@ -26,6 +26,7 @@
 
 #include "llviewerprecompiledheaders.h"
 #include "llviewerwindow.h"
+#include "fsmouselookcursor.h" // <FS:Trish/> FSMouselookAltToggle
 #include "fsrender/lighting/fsmirrorplanar.h" // <FS:Trish/>
 #include "fsreversez.h" // <FS:Trish/> FSRenderReverseZ
 // <FS:Trish>
@@ -1221,6 +1222,7 @@ bool LLViewerWindow::handleAnyMouseClick(LLWindow *window, LLCoordGL pos, MASK m
             // stop ALT-key access to menu
             gMenuBarView->resetMenuTrigger();
         }
+        fs_ml_cancel_tap(); // <FS:Trish/> FSMouselookAltToggle: Alt+click is not a tap
 
         if (gDebugClicks)
         {
@@ -1811,6 +1813,7 @@ void LLViewerWindow::handleFocusLost(LLWindow *window)
         // stop ALT-key access to menu
         gMenuBarView->resetMenuTrigger();
     }
+    fs_ml_cancel_tap(); // <FS:Trish/> FSMouselookAltToggle: Alt+Tab is not a tap
 
     // restore mouse cursor
     showCursor();
@@ -1831,6 +1834,7 @@ void LLViewerWindow::handleFocusLost(LLWindow *window)
 
 bool LLViewerWindow::handleTranslatedKeyDown(KEY key,  MASK mask, bool repeated)
 {
+    fs_ml_key_down(key, mask, repeated); // <FS:Trish/> FSMouselookAltToggle: an Alt tap frees the mouselook pointer
     // Handle non-consuming global keybindings, like voice
     // Never affects event processing.
     gViewerInput.handleGlobalBindsKeyDown(key, mask);
@@ -1863,6 +1867,7 @@ bool LLViewerWindow::handleTranslatedKeyDown(KEY key,  MASK mask, bool repeated)
 
 bool LLViewerWindow::handleTranslatedKeyUp(KEY key,  MASK mask)
 {
+    fs_ml_key_up(key, mask); // <FS:Trish/> FSMouselookAltToggle
     // Handle non-consuming global keybindings, like voice
     // Never affects event processing.
     gViewerInput.handleGlobalBindsKeyUp(key, mask);
