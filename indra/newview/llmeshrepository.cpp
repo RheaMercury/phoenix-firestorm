@@ -6838,41 +6838,8 @@ S32 LLPhysicsDecomp::llcdCallback(const char* status, S32 p1, S32 p2)
     return 1;
 }
 
-bool needTriangles( LLConvexDecomposition *aDC )
-{
-    if( !aDC )
-        return false;
-
-    LLCDParam const  *pParams(0);
-    int nParams = aDC->getParameters( &pParams );
-
-    if( nParams <= 0 )
-        return false;
-
-    for( int i = 0; i < nParams; ++i )
-    {
-        if( pParams[i].mName && strcmp( "nd_AlwaysNeedTriangles", pParams[i].mName ) == 0 )
-        {
-            if( LLCDParam::LLCD_BOOLEAN == pParams[i].mType && pParams[i].mDefault.mBool )
-                return true;
-            else
-                return false;
-        }
-    }
-
-    return false;
-}
-
 void LLPhysicsDecomp::setMeshData(LLCDMeshData& mesh, bool vertex_based)
 {
-    LLConvexDecomposition *pDeComp = LLConvexDecomposition::getInstance();
-
-    if( !pDeComp )
-        return;
-
-    if( vertex_based )
-        vertex_based = !needTriangles( pDeComp );
-
     if (mCurRequest->mPositions.empty() || (!vertex_based && mCurRequest->mIndices.empty()))
     {
         LL_WARNS(LOG_MESH) << "Aborted attempt to set mesh data with empty positions or indices." << LL_ENDL;
