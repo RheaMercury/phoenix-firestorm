@@ -1667,6 +1667,9 @@ namespace
                 return false;
             }
         }
+        // The check's own parts are split into the stages a build has (one pass in eight), so the statistics line
+        // shows what a reused pass costs: the material records, the arena, the copies, the matrix table
+        fsGDDLap(FS_GDD_STAGE_TEXTURES);
         const size_t count = kept.mArena.size();
         for (size_t i = 0; i < count; ++i)
         {
@@ -1686,6 +1689,7 @@ namespace
                 return false;
             }
         }
+        fsGDDLap(FS_GDD_STAGE_ARENA);
 
         sOps = k.mOps;
         sCommands = k.mCommands;
@@ -1694,6 +1698,7 @@ namespace
         sMaterialSources = k.mSources;
         sCommandParams = k.mParams;
         sUploads = 0;
+        fsGDDLap(FS_GDD_STAGE_RECORDS);
         sMatrices.begin(proj, view, true, true);
         if (!sMatrices.replay(kept.mMatrices, proj, view, sRemap))
         {   // the matrices are at other indices than the kept records say (FSPerfGPUDrivenSharedMatrices): the
@@ -1706,6 +1711,7 @@ namespace
             k.mRecords = sRecords;
             sUploads = UPLOAD_RECORDS;
         }
+        fsGDDLap(FS_GDD_STAGE_MATRICES);
         sCurIndirect = &kept.mCommandBuffer;
         sCurRecords = &kept.mRecordBuffer;
         sCurMaterials = &kept.mDataBuffer;
