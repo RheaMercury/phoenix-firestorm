@@ -1313,6 +1313,20 @@ void LLPipeline::renderBloom()
         // <FS:Trish> FSRenderBloomHQFilter: firefly weights that keep the shape of evenly bright areas
         gFSBloomPrefilterProgram.uniform1i(s_bloom_hq, bloom_hq ? 1 : 0);
         // </FS:Trish>
+        // <FS:Trish> The bright pass cap: the levels are summed into the first one, the streaks add up to
+        // 1.2 * 6 * strength times the level count in blue, and the lens dirt multiplies by up to 1 + its
+        // strength, all in half float. The cap keeps the end result finite (60,000 of 65,504).
+        {
+            static LLCachedControl<F32> cap_streaks(gSavedSettings, "FSRenderAnamorphicStreaks", 0.05f);
+            static LLCachedControl<bool> cap_dirt_on(gSavedSettings, "FSRenderBloomLensDirt", false);
+            static LLCachedControl<F32> cap_dirt(gSavedSettings, "FSRenderBloomLensDirtStrength", 1.f);
+            static LLStaticHashedString s_bloom_cap("fs_bloom_cap");
+            const F32 streak_gain = 1.2f * 6.f * llclamp((F32)cap_streaks, 0.f, 4.f);
+            const F32 dirt_gain = cap_dirt_on ? llclamp((F32)cap_dirt, 0.f, 10.f) : 0.f;
+            const F32 headroom = (F32)count * (1.f + streak_gain) * (1.f + dirt_gain);
+            gFSBloomPrefilterProgram.uniform1f(s_bloom_cap, llmin(60000.f / headroom, 8000.f));
+        }
+        // </FS:Trish>
         fsDrawScreenTriangle(mScreenTriangleVB);
         gFSBloomPrefilterProgram.unbind();
         mBloomLevels[0].flush();

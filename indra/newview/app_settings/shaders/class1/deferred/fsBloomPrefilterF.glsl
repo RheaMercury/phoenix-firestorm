@@ -14,6 +14,7 @@ uniform float exposure;
 uniform float bloom_threshold;  // in exposed (on screen) brightness
 uniform float bloom_knee;       // width of the soft transition below the threshold
 uniform int fs_bloom_hq;        // FSRenderBloomHQFilter: the firefly weights only push down taps that stand out
+uniform float fs_bloom_cap;     // the most a texel may hold, scene units: what the summed bloom has room for
 
 float luminance(vec3 c)
 {
@@ -68,34 +69,46 @@ void main()
         // bloom the same at every position (taps split it differently as it moves, so it pulsed
         // during a pan), and a brighter texel never gives less bloom. The outlier idea follows
         // Alchemy Viewer's bloomDownsampleF.glsl (Copyright (C) 2026, Alchemy Viewer Project,
-        // LGPL 2.1).
+        // LGPL 2.1). Texels off the screen are left out, of the average and as neighbours (a
+        // clamped edge texel was its own bright neighbour, so a lone spark on the edge escaped).
         ivec2 size = textureSize(diffuseRect, 0);
         ivec2 base = ivec2(floor(tc * vec2(size))) - ivec2(3); // the 4x4 starts at base + 1
         vec3 col[36];
         float pk[36];
         for (int j = 0; j < 36; ++j)
         {
-            ivec2 p = clamp(base + ivec2(j % 6, j / 6), ivec2(0), size - 1);
-            vec3 t = texelFetch(diffuseRect, p, 0).rgb * scale;
-            t = mix(t, vec3(0.0), isnan(t));
-            col[j] = brightPart(min(t, vec3(65000.0)));
-            pk[j] = peakOf(col[j]);
+            ivec2 p = base + ivec2(j % 6, j / 6);
+            col[j] = vec3(0.0);
+            pk[j] = -1.0; // off the screen
+            if (all(greaterThanEqual(p, ivec2(0))) && all(lessThan(p, size)))
+            {
+                vec3 t = texelFetch(diffuseRect, p, 0).rgb * scale;
+                t = mix(t, vec3(0.0), isnan(t));
+                col[j] = brightPart(min(t, vec3(65000.0)));
+                pk[j] = peakOf(col[j]);
+            }
         }
         c = vec3(0.0);
+        float n = 0.0;
         for (int y = 1; y < 5; ++y)
         {
             for (int x = 1; x < 5; ++x)
             {
                 int j = y * 6 + x;
+                float l = pk[j];
+                if (l < 0.0)
+                {
+                    continue;
+                }
                 float m = max(max(max(pk[j - 7], pk[j - 6]), max(pk[j - 5], pk[j - 1])),
                               max(max(pk[j + 1], pk[j + 5]), max(pk[j + 6], pk[j + 7])));
-                float l = pk[j];
-                float over = max(l - m, 0.0);
+                float over = max(l - max(m, 0.0), 0.0);
                 float kept = l - over + over / (1.0 + over);
                 c += l > 0.0 ? col[j] * (kept / l) : vec3(0.0);
+                n += 1.0;
             }
         }
-        c *= 1.0 / 16.0;
+        c /= max(n, 1.0);
     }
     else
     {
@@ -110,11 +123,12 @@ void main()
         c /= max(weight_sum, 1e-8);
     }
 
-    // Back to scene units, it is added before exposure is applied. Kept under 8,000 (far past
-    // white at any exposure), so the up passes adding up to 8 levels stay inside half float range
-    // instead of overflowing to infinity on a very bright area; the hue is kept
+    // Back to scene units, it is added before exposure is applied. Kept under fs_bloom_cap (8,000
+    // at most, far past white at any exposure), so the summed levels, the streaks and the lens dirt
+    // stay inside half float range instead of overflowing to infinity on a very bright area; the
+    // hue is kept
     c /= scale;
     float top = max(c.r, max(c.g, c.b));
-    c *= top > 8000.0 ? 8000.0 / top : 1.0;
+    c *= top > fs_bloom_cap ? fs_bloom_cap / top : 1.0;
     frag_color = vec4(c, 1.0);
 }

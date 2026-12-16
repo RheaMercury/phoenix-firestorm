@@ -29,6 +29,8 @@
 
 #include "fsrender/shadows/fsshadowscreenfilter.h"
 
+#include "fsrender/core/fsframedata.h"
+
 #include "llframetimer.h"
 #include "llgl.h"
 #include "llglslshader.h"
@@ -36,6 +38,7 @@
 #include "llrendertarget.h"
 #include "llviewercontrol.h"
 
+#include <glm/gtc/matrix_transform.hpp>
 #include <glm/gtc/type_ptr.hpp>
 
 extern bool gCubeSnapshot;
