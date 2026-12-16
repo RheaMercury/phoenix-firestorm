@@ -680,6 +680,11 @@ namespace
                     glDeleteSync(done.mFence);
                 }
                 done.mFence = glFenceSync(GL_SYNC_GPU_COMMANDS_COMPLETE, 0);
+                if (!done.mFence)
+                {   // no fence to wait on before this slot is written again: the GPU is made to finish now, once,
+                    // rather than overwrite mapped memory it may still read (never seen; GL errors only)
+                    glFinish();
+                }
             }
             else if (ring_fences_supported())
             {   // made and tested by the GL thread in stream order: recorded, never waited for

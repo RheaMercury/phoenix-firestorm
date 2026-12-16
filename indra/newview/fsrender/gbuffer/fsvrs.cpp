@@ -144,6 +144,7 @@ namespace
             Slot& slot = mSlots[mOpen];
             glQueryCounter(slot.mQuery[1], GL_TIMESTAMP);
             slot.mTag = tag;
+            slot.mIssuedPoll = mPolls;
             slot.mPending = true;
             mNext = (mOpen + 1) % QUERY_SLOTS;
             mOpen = -1;
@@ -152,6 +153,7 @@ namespace
         // Adds finished timings to sum[tag] / count[tag], without waiting
         void poll(F64* sum, U32* count)
         {
+            ++mPolls;
             for (Slot& slot : mSlots)
             {
                 if (!slot.mPending)
@@ -162,6 +164,14 @@ namespace
                 glGetQueryObjectuiv(slot.mQuery[1], GL_QUERY_RESULT_AVAILABLE, &available);
                 if (!available)
                 {
+                    // given up after STUCK_POLLS and made again: the slots are taken in order, so one query that
+                    // never returns would otherwise stop every timing after it
+                    if (mPolls - slot.mIssuedPoll > STUCK_POLLS)
+                    {
+                        glDeleteQueries(2, slot.mQuery);
+                        glGenQueries(2, slot.mQuery);
+                        slot.mPending = false;
+                    }
                     continue;
                 }
                 GLuint64 t0 = 0;
@@ -197,11 +207,14 @@ namespace
         {
             GLuint mQuery[2] = { 0, 0 };
             S32 mTag = 0;
+            U32 mIssuedPoll = 0;    // mPolls when its end timestamp went in
             bool mPending = false;
         };
+        static constexpr U32 STUCK_POLLS = 120;
         Slot mSlots[QUERY_SLOTS];
         S32 mOpen = -1;
         S32 mNext = 0;
+        U32 mPolls = 0;
         bool mCreated = false;
     };
 
