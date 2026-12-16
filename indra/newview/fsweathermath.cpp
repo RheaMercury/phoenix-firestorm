@@ -1013,9 +1013,18 @@ namespace fsweather
         return deepSnowHardInvalid(r) || deepSnowRoughNode(r);
     }
 
+    bool deepSnowLowNode(F32 r)
+    {
+        return r <= -1.5f && r >= -2.5f;
+    }
+
     F32 deepSnowGridHeight(F32 r, bool lifted)
     {
-        return lifted || r < 0.f ? 0.008f : r;
+        if (lifted || (r < 0.f && !deepSnowLowNode(r)))
+        {
+            return 0.008f;
+        }
+        return r < 0.f ? 0.008f + std::min(r - DEEP_SNOW_LOW, 0.f) : r;
     }
 
     F32 avatarSnowStep(F32 snow, F32 dt, F32 snowing, F32 raining, bool covered)

@@ -74,6 +74,8 @@ float fs_deep_bank(float dist);
 float fs_deep_effective_level(float level, float facing);
 float fs_deep_rough_probe(int probe);
 float fs_deep_lee_width(float mem_cell);
+float fs_deep_thickness(float level);
+bool fs_deep_step_buried(float step_m, float below_thickness);
 float fs_deep_water(vec2 xy, out bool in_region);
 
 // The trails' raised rim (main): the height per unit of the trail map's rim channel (where not pressed), in the layer's
@@ -215,10 +217,14 @@ bool fs_deep_end_texel(ivec2 t)
     float hxp = fs_shelter_texel_height(t + ivec2(1, 0));
     float hym = fs_shelter_texel_height(t - ivec2(0, 1));
     float hyp = fs_shelter_texel_height(t + ivec2(0, 1));
-    bool upper = (h > hxp && fs_deep_pair_jumps(hxm, h, hxp, fs_shelter_texel_height(t + ivec2(2, 0))))
-              || (h > hxm && fs_deep_pair_jumps(hxp, h, hxm, fs_shelter_texel_height(t - ivec2(2, 0))))
-              || (h > hyp && fs_deep_pair_jumps(hym, h, hyp, fs_shelter_texel_height(t + ivec2(0, 2))))
-              || (h > hym && fs_deep_pair_jumps(hyp, h, hym, fs_shelter_texel_height(t - ivec2(0, 2))));
+    // A step lower than the snow lying below it is buried, not an end (fs_deep_step_buried): the snow runs on over a
+    // kerb or a low wall's cap. Ended at its top, the snow on the cap tapered to nothing at its edge while the deeper
+    // snow behind it stood higher than the cap and hung over its edge, with an open gap under it.
+    float below_t = fs_deep_thickness(fs_deep_level(xy) * fs_foliage_through(xy));
+    bool upper = (h > hxp && fs_deep_pair_jumps(hxm, h, hxp, fs_shelter_texel_height(t + ivec2(2, 0))) && !fs_deep_step_buried(h - hxp, below_t))
+              || (h > hxm && fs_deep_pair_jumps(hxp, h, hxm, fs_shelter_texel_height(t - ivec2(2, 0))) && !fs_deep_step_buried(h - hxm, below_t))
+              || (h > hyp && fs_deep_pair_jumps(hym, h, hyp, fs_shelter_texel_height(t + ivec2(0, 2))) && !fs_deep_step_buried(h - hyp, below_t))
+              || (h > hym && fs_deep_pair_jumps(hyp, h, hym, fs_shelter_texel_height(t - ivec2(0, 2))) && !fs_deep_step_buried(h - hym, below_t));
     // above a lower neighbour that is too steep or low, as above a jump. fs_deep_slope takes a crease's flatter side, so
     // the texel across the crease covered and the field's 0 contour sat on the crease: the cap one cell in still stood
     // at its bank's height and the triangles over the crease sagged by lattice. The neighbour is judged by its steeper
@@ -336,6 +342,100 @@ vec2 fs_deep_trail(vec2 xy, vec2 cell, float surface)
     return sum / float(k.x * k.y);
 }
 
+// The ground over a coarse cell (out: its height at xy and its slope): the plane fitted to a 3 x 3 block of samples
+// spread over the cell (0.4 of a cell from xy each way), instead of the one point under the node. Past a few roof map
+// texels a cell spans metres while the point reads one 15 cm spot: on bumpy ground each node landed on a random high
+// or low spot and the layer looked choppy far out, changing as the rings moved. The block is square, as wide as the
+// cell's longer side, so long narrow cells read the same ground as their neighbours. Where any sample is missing or stands
+// off the plane by more than 0.10 m plus a tenth of the cell (a wall's foot, a big step within the cell) the point's own
+// height and slope stay, so such edges stay sharp. Eased in from 2 to 4 texels of cell, so nothing steps where a ring starts.
+void fs_deep_cell_ground(vec2 xy, vec2 cell, float texel, float s0, vec2 grad, out float s_out, out vec2 g_out)
+{
+    s_out = s0;
+    g_out = grad;
+    float w = smoothstep(2.0 * texel, 4.0 * texel, max(cell.x, cell.y));
+    if (w <= 0.0)
+    {
+        return;
+    }
+    // the same footprint both ways, by the cell's longer side: where the rings make a cell long one way and narrow the
+    // other (far out along one axis, near the centre along the other), a footprint as narrow as the cell let each
+    // strip of cells read its own spots of the ground, so neighbouring strips differed and the layer showed long
+    // streaks with a comb of ends along its edge. With the longer side both ways neighbouring strips share most taps.
+    vec2 h = vec2(0.4 * max(max(cell.x, cell.y), texel));
+    float s[9];
+    float sum = 0.0;
+    vec2 sxy = vec2(0.0);
+    for (int k = 0; k < 9; ++k)
+    {
+        vec2 o = vec2(float(k % 3 - 1), float(k / 3 - 1));
+        s[k] = k == 4 ? s0 : fs_deep_surface(xy + o * h);
+        if (s[k] < FS_DEEP_MISSING)
+        {
+            return;
+        }
+        sum += s[k];
+        sxy += o * s[k];
+    }
+    float mean = sum / 9.0;
+    // more than a kerb's 0.10 m off the plane, growing with the cell: a coarse cell cannot draw a step anyway, and bumpy
+    // ground under one always had a sample past 0.10, which left the point's own height on just the cells that needed this
+    float tolerance = 0.10 + 0.10 * max(cell.x, cell.y);
+    vec2 g = sxy / (6.0 * h); // least squares over the block: the sum of the offsets' squares is 6 per axis
+    for (int k = 0; k < 9; ++k)
+    {
+        vec2 o = vec2(float(k % 3 - 1), float(k / 3 - 1)) * h;
+        if (abs(s[k] - (mean + dot(g, o))) > tolerance)
+        {
+            return;
+        }
+    }
+    s_out = mix(s0, mean, w);
+    g_out = mix(grad, g, w);
+}
+
+// How far below the lift (m, <= 0) a low node is drawn, so the straight line from a raised neighbour comes down to the
+// lift where the fragments end the layer (the edge field's 0, or the level's 0.65 isoline) instead of somewhere inside
+// the cell. At the lift, a coarse cell spanning the end left the cut edge hanging up to the full thickness over the
+// ground, a gap under it. From the node's signed distance s (m, < 0) to that end and the height e_in a node one cell
+// further in would have (at distance s + one cell's diagonal), the line through both crosses the lift at s = 0. The
+// neighbour's height is taken high (no pressing, no lee's cap), so the layer meets the ground at the end or a little
+// before it, hidden under the ground there, never over it. Below the lift is under the surface, where the ground hides it.
+const float FS_DEEP_UNDER_MAX = 0.4; // keeps r inside the low marker's band (-2.4 .. -2: hard is above -1.5, rough below -2.5)
+float fs_deep_low_under(vec2 xy, vec2 cell, float field, float eff_level, float facing, float map_dist)
+{
+    // the level's distance to its 0.65 isoline, over its gradient (as the lee's edge takes it, here from four taps)
+    float mem_cell = fs_snow_mem_xform.z / float(textureSize(fs_snow_mem, 0).x);
+    float tap = 2.0 * mem_cell;
+    vec2 g = vec2(fs_deep_level(xy + vec2(tap, 0.0)) * fs_foliage_through(xy + vec2(tap, 0.0))
+                      - fs_deep_level(xy - vec2(tap, 0.0)) * fs_foliage_through(xy - vec2(tap, 0.0)),
+                  fs_deep_level(xy + vec2(0.0, tap)) * fs_foliage_through(xy + vec2(0.0, tap))
+                      - fs_deep_level(xy - vec2(0.0, tap)) * fs_foliage_through(xy - vec2(0.0, tap))) * (facing / (2.0 * tap));
+    float g_len = length(g);
+    float s_lee = (eff_level - 0.65) / max(g_len, 1.0e-4);
+    bool lee = s_lee < field;
+    float width = fs_deep_lee_width(lee ? mem_cell : 0.0); // with no cell: the edge field's bank, FS_DEEP_BANK
+    float fade = fs_deep_fade(fs_deep_rim_uv(fs_deep_grid.xy, xy), map_dist);
+    // the raised neighbour one cell's side away (a straight end along the rows: exact) or one cell's diagonal (an end
+    // at an angle), whichever needs the node deeper
+    float under = 0.0;
+    bool any_in = false;
+    for (int k = 0; k < 2; ++k)
+    {
+        float span = k == 0 ? max(cell.x, cell.y) : length(cell);
+        float s = max(min(s_lee, field), -span);
+        float s_in = s + span;
+        if (s_in > 1.0e-3)
+        {
+            float e_in = fs_deep_thickness(clamp(eff_level + g_len * span, 0.0, 1.0)) * smoothstep(0.0, width, s_in) * fade;
+            under = min(under, s * e_in / s_in);
+            any_in = true;
+        }
+    }
+    // no raised node within a cell: only a triangle that is cut away anyway reaches here
+    return any_in ? max(under, -FS_DEEP_UNDER_MAX) : -FS_DEEP_UNDER_MAX;
+}
+
 void main()
 {
     if (fs_deep_pass == 0)
@@ -380,6 +480,10 @@ void main()
     float texel = in_far ? fs_far_texel() : fs_deep_map_texel();
     vec2 grad = vec2(fs_deep_slope(fs_deep_surface(xy - vec2(texel, 0.0)), s0, fs_deep_surface(xy + vec2(texel, 0.0)), texel),
                      fs_deep_slope(fs_deep_surface(xy - vec2(0.0, texel)), s0, fs_deep_surface(xy + vec2(0.0, texel)), texel));
+    // the ground over the cell, for the node's height, slope and facing (the rough test below keeps the point's own)
+    float s_cell;
+    vec2 grad_cell;
+    fs_deep_cell_ground(xy, cell, texel, s0, grad, s_cell, grad_cell);
 
     // pressed (x) and the rim (y): the mean of five taps, a cell apart, so coarse outer cells do not spike on a print;
     // each tap a box over its cell, only the prints made on this node's surface level (fs_trail_level)
@@ -403,14 +507,14 @@ void main()
 
     // facing, the same band as the flat cover. The layer goes by the flat cover's own depth, level x facing: valid and
     // whole only where the flat cover is full, so no white sheet on slopes the flat cover leaves patchy or bare
-    float facing = fs_deep_facing(grad);
+    float facing = fs_deep_facing(grad_cell);
     float eff_level = fs_deep_effective_level(level, facing);
     // the edge field: where the layer must end (a jump's upper side, water, no surface, a slope or lee the cover is not
     // whole on), world-fixed and smooth
     float field = in_far ? 10.0 : fs_deep_edge_at(xy); // the field is the near map's: past it, nothing ends the layer
-    if (!fs_deep_covers(eff_level) || field <= 0.0) // low: drawn at the lift, the grid's fragments cut the layer's end per pixel
+    if (!fs_deep_covers(eff_level) || field <= 0.0) // low: the grid's fragments cut the layer's end per pixel
     {
-        frag_color = vec4(FS_DEEP_LOW, s0, grad);
+        frag_color = vec4(FS_DEEP_LOW + fs_deep_low_under(xy, cell, field, eff_level, facing, map_dist), s_cell, grad_cell);
         return;
     }
 
@@ -461,5 +565,5 @@ void main()
     float fade = fs_deep_fade(fs_deep_rim_uv(fs_deep_grid.xy, xy), map_dist); // the rim, and the last 3 m before the maps end
     // facing is inside eff_level already: 1 here, or the slope would thin the layer twice
     float height = fs_deep_height(eff_level, pressed, edge, fade, 1.0);
-    frag_color = vec4(height, s0, grad);
+    frag_color = vec4(height, s_cell, grad_cell);
 }

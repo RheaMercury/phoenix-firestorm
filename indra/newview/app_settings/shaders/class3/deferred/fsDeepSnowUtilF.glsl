@@ -454,7 +454,8 @@ float fs_deep_lee_width(float mem_cell)
 }
 
 // A node's r (fsweather::DEEP_SNOW_HARD, DEEP_SNOW_LOW, DEEP_SNOW_ROUGH): its height (>= 0) where the cover is whole,
-// -2 (low) where only the level is too low (drawn at the lift; the layer's end is cut per pixel, fs_deep_covers), -1
+// -2 (low) where only the level is too low or the edge field is past the end (the layer's end is cut per pixel,
+// fs_deep_covers; drawn at the lift, or as far as 0.4 m under it: r -2 less that, fs_deep_grid_height), -1
 // (hard) where nothing may lie: no surface, water, outside the maps; -3 (rough) on a ragged surface, a canopy or a
 // chair's seat (FS_DEEP_LOW, FS_DEEP_HARD, FS_DEEP_ROUGH in the node pass)
 
@@ -468,6 +469,12 @@ bool fs_deep_hard_invalid(float r)
 bool fs_deep_rough_node(float r)
 {
     return r < -2.5;
+}
+
+// Twin of fsweather::deepSnowLowNode: -2 less how far under the lift it is drawn, -2.4 .. -2
+bool fs_deep_low_node(float r)
+{
+    return r <= -1.5 && r >= -2.5;
 }
 
 // Twin of fsweather::deepSnowRoughDrops: a rough corner drops its triangle unless it stands across a jump above the
@@ -492,7 +499,13 @@ bool fs_deep_lifts_neighbour(float r)
 // a cliff
 float fs_deep_grid_height(float r, bool lifted)
 {
-    return lifted || r < 0.0 ? 0.008 : r;
+    if (lifted || (r < 0.0 && !fs_deep_low_node(r)))
+    {
+        return 0.008;
+    }
+    // a low node below the lift by how far under it the node pass put it (fsDeepSnowNodeF.glsl fs_deep_low_under), so
+    // the line from a raised neighbour reaches the lift where the fragments end the layer
+    return r < 0.0 ? 0.008 + min(r + 2.0, 0.0) : r;
 }
 
 // Twin of fsweather::deepSnowCovers: per pixel, whether the layer covers a point of effective level (level x facing),
@@ -560,6 +573,16 @@ float fs_deep_slope_allow(vec3 r, vec2 b0, vec2 b1, vec2 b2, vec2 extent)
 bool fs_deep_lowered(float s, float s_min, float slope_allow)
 {
     return s - s_min > 0.10 + slope_allow;
+}
+
+// Whether a step up of step_m is buried by the snow at its foot (below_thickness: the layer's thickness there, m): it
+// rises less than 80 % of it, so the snow's top stands clearly over the step's top. The layer then runs on over it (a
+// kerb, a low wall's cap, a doorstep) instead of ending at its top and dropping to its foot, which left the deeper snow
+// at the foot hanging over the step's edge with an open gap under it. The grid (fsDeepSnowV.glsl) and the edge field's
+// end mask (fsDeepSnowNodeF.glsl fs_deep_end_texel) both take it, so the two agree.
+bool fs_deep_step_buried(float step_m, float below_thickness)
+{
+    return step_m < 0.8 * below_thickness;
 }
 
 // Twin of fsweather::deepSnowStands: a roof map texel's top h stands above the layer's top: higher by more than the

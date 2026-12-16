@@ -156,12 +156,16 @@ float fs_av_facing_slot(vec3 n, int slot)
     return fs_av_facing(n, fs_av_up[slot].xyz);
 }
 
-// The snow's cover of a pixel, in patches where the surface faces up
+// The snow's cover of a pixel, in patches where the surface faces up. At full snow most of an upward face is white,
+// with the patches at the top of the noise only partly covered, and at most FS_AV_COVER_MAX of the cloth's own colour
+// hidden: with a gain of 1.25 and no cap every upward face went solid white, which looked overdone.
+const float FS_AV_COVER_GAIN = 1.05;
+const float FS_AV_COVER_MAX = 0.92;
 float fs_av_cover(float snow, float f, vec2 uv)
 {
     // by the rest pose where there is one (fs_av_rest_n set), else by the texture coordinates
     float p = (dot(fs_av_rest_n, fs_av_rest_n) > 1.0e-6 ? fs_av_patch3(fs_av_rest_p) : fs_av_patch(uv)) * 0.8;
-    return smoothstep(p, p + 0.3, snow * f * 1.25);
+    return smoothstep(p, p + 0.3, snow * f * FS_AV_COVER_GAIN) * FS_AV_COVER_MAX;
 }
 
 // The snow texture's screen derivatives, set by fs_avatar_weather_derivs at the top of the caller's main(), before any

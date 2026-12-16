@@ -378,12 +378,15 @@ bool fs_face_skin_bake(bool rigged, const LLGLTFMaterial* gltf_mat, const LLText
     return skin_bake;
 }
 
-// Weather (FSWeatherOnAvatars): a rigged mesh face moved only by eye bones (mEyeLeft, mEyeRight and the face rig's
-// mFaceEyeAltLeft, mFaceEyeAltRight): mesh eyes, which take no snow. Mesh eyes are often exported with a joint list
-// padded with head and face bones they carry no weight on, so when the names alone don't settle it, the weights of
-// this face's vertices do: eyes when every weight above a trace is on an eye bone. A body stops at its first vertex.
-// A skin or volume face not loaded yet counts as not eyes.
-static bool fs_eyes_only_skin(const LLViewerObject* obj, const LLFace* facep)
+// Weather (FSWeatherOnAvatars): a rigged mesh face that belongs to the face, which takes no snow: mesh eyes, teeth, a
+// tongue, a lips or make-up layer. Snow on them looked wrong (snow on the tongue and teeth), and the patches, sized to
+// the whole mesh, came out as blotches on features that small. A face here is moved only by the face rig's bones
+// (mFace*, which include the jaw, lips, teeth and tongue) and the eye bones, with the head (mHead, mSkull) allowed too,
+// and most of its vertices follow a face or eye bone more than any other: hair moved by the head with a few forehead
+// bones for its fringe keeps its snow. Meshes are often exported with a joint list padded with bones they carry no
+// weight on, so when the names alone don't settle it, the weights of this face's vertices do. A body stops at its first
+// vertex on another bone. A skin or volume face not loaded yet counts as not a face.
+static bool fs_face_only_skin(const LLViewerObject* obj, const LLFace* facep)
 {
     const LLVOVolume* vol = obj ? dynamic_cast<const LLVOVolume*>(obj) : nullptr;
     const LLMeshSkinInfo* skin = vol ? vol->getSkinInfo() : nullptr;
@@ -391,19 +394,27 @@ static bool fs_eyes_only_skin(const LLViewerObject* obj, const LLFace* facep)
     {
         return false;
     }
-    std::vector<bool> eye(skin->mJointNames.size(), false);
-    bool all_eyes = true;
-    bool any_eye = false;
+    enum : U8 { OTHER, HEAD, FACE };
+    std::vector<U8> kind(skin->mJointNames.size(), OTHER);
+    bool all_face = true;
+    bool any_face = false;
     for (size_t j = 0; j < skin->mJointNames.size(); ++j)
     {
         const std::string& joint = skin->mJointNames[j];
-        eye[j] = joint == "mEyeLeft" || joint == "mEyeRight" || joint == "mFaceEyeAltLeft" || joint == "mFaceEyeAltRight";
-        all_eyes = all_eyes && eye[j];
-        any_eye = any_eye || eye[j];
+        if (joint.compare(0, 5, "mFace") == 0 || joint == "mEyeLeft" || joint == "mEyeRight")
+        {
+            kind[j] = FACE;
+        }
+        else if (joint == "mHead" || joint == "mSkull")
+        {
+            kind[j] = HEAD;
+        }
+        all_face = all_face && kind[j] == FACE;
+        any_face = any_face || kind[j] == FACE;
     }
-    if (all_eyes || !any_eye)
+    if (all_face || !any_face)
     {
-        return all_eyes;
+        return all_face;
     }
 
     const LLVolume* volume = vol->getVolume();
@@ -418,21 +429,39 @@ static bool fs_eyes_only_skin(const LLViewerObject* obj, const LLFace* facep)
         return false;
     }
     constexpr F32 TRACE_WEIGHT = 0.01f;
-    const S32 joints = (S32)eye.size();
+    const S32 joints = (S32)kind.size();
+    S32 face_led = 0; // vertices that follow a face or eye bone the most
     for (S32 v = 0; v < vf.mNumVertices; ++v)
     {
         const F32* w = vf.mWeights[v].getF32ptr();
+        F32 best = -1.f;
+        bool best_face = false;
         for (U32 k = 0; k < 4; ++k)
         {
             const S32 i = llfloor(w[k]);
-            if (w[k] - (F32)i > TRACE_WEIGHT && (i < 0 || i >= joints || !eye[i]))
+            const F32 weight = w[k] - (F32)i;
+            if (weight <= TRACE_WEIGHT)
+            {
+                continue;
+            }
+            if (i < 0 || i >= joints || kind[i] == OTHER)
             {
                 return false;
             }
+            if (weight > best)
+            {
+                best = weight;
+                best_face = kind[i] == FACE;
+            }
         }
+        face_led += best_face ? 1 : 0;
     }
-    return true;
+    return face_led * 2 > vf.mNumVertices;
 }
+
+// Weather (FSWeatherOnAvatars): a prim or unrigged mesh worn on the mouth (teeth, a tongue, a cigarette's filter): no
+// snow inside the mouth
+constexpr S32 FS_ATTACH_MOUTH = 11;
 
 // Weather (FSWeatherOnAvatars): FSAvatarWeather::slot maps a worn animesh's control avatar to its wearer
 LLVOAvatar* fs_face_weather_avatar(bool rigged, const LLGLTFMaterial* gltf_mat, const LLTextureEntry* te, LLFace* facep,
@@ -441,9 +470,13 @@ LLVOAvatar* fs_face_weather_avatar(bool rigged, const LLGLTFMaterial* gltf_mat, 
     face = false;
     if (rigged)
     {
-        // no snow on the face (the head bake) or on mesh eyes: the eyes bake, or a mesh rigged to the eye bones alone
+        // no snow on the face (the head bake), the eyes bake, or a mesh of the face: eyes, teeth, tongue, lips
         const LLUUID& bake_id = gltf_mat ? gltf_mat->mTextureId[LLGLTFMaterial::GLTF_TEXTURE_INFO_BASE_COLOR] : te->getID();
-        face = bake_id == IMG_USE_BAKED_HEAD || bake_id == IMG_USE_BAKED_EYES || fs_eyes_only_skin(pObj, facep);
+        face = bake_id == IMG_USE_BAKED_HEAD || bake_id == IMG_USE_BAKED_EYES || fs_face_only_skin(pObj, facep);
+    }
+    else if (pObj->isAttachment() && ATTACHMENT_ID_FROM_STATE(pObj->getRootEdit()->getAttachmentState()) == FS_ATTACH_MOUTH)
+    {
+        face = true;
     }
     if (pObj->isHUDAttachment())
     {

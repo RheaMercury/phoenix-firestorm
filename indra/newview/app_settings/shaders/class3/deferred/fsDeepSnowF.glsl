@@ -6,8 +6,9 @@
 // flag, then the region's terrain decides.
 // The layer ends per pixel where the edge field (fsDeepSnowNodeF.glsl) falls below 0, a smooth world-fixed curve; where
 // the snow memory's level x the foliage falls to 0.65 (the facing's end is in the field); where something stands above it on
-// the roof map (an overhang over a lowered triangle, as the flat cover ends under it) and where the rim and map fade
-// reach 0.
+// the roof map (an overhang over a lowered triangle, as the flat cover ends under it), where it floats higher over
+// everything under it than snow could stand (fs_deep_floats: a coarse triangle past a roof's edge) and where the rim and
+// map fade reach 0.
 // The snow pass gives it the snow's detail (fsSnowCoverF.glsl fs_snow_layer), the same look as the flat cover: the
 // footprint filtered detail, the fine grain up close, the pillows, the light through snow in hollows and prints and
 // the broken look of disturbed snow; the mean material written here stays the detail's mean.
@@ -65,9 +66,9 @@ float fs_deep_fade(vec2 uv, float dist_to_map_edge);
 float fs_deep_maps_dist(vec2 xy, vec4 near_maps);
 bool fs_deep_in_far(vec2 xy, vec4 near_maps);
 
-#ifdef FS_DEEP_CARVE
 #if __VERSION__ >= 420
-// the carved depth is only ever farther than the mesh's: smaller under reverse-Z, larger otherwise
+// the written depth (a carved print, a side face) is only ever farther than the mesh's: smaller under reverse-Z,
+// larger otherwise, so early depth rejection still works for what the mesh hides
 #ifdef REVERSE_Z
 layout(depth_less) out float gl_FragDepth;
 #else
@@ -76,6 +77,7 @@ layout(depth_greater) out float gl_FragDepth;
 #endif
 uniform mat4 fs_deep_view_rot;    // agent axes to eye space, rotation only (fsDeepSnowV.glsl)
 uniform mat4 fs_deep_proj;        // eye space to clip space, as rasterised
+#ifdef FS_DEEP_CARVE
 // FSSnowTrails::bindUniforms
 uniform vec4 fs_trail_rect;       // the near level's square (fsDeepSnowUtilF.glsl): w 0 without a map
 uniform float fs_trail_ref;
@@ -287,33 +289,272 @@ bool fs_deep_under(vec2 xy, float top, float slope)
     return mix(mix(e00, e10, f.x), mix(e01, e11, f.x), f.y) > 0.5;
 }
 
-void main()
+// Whether the layer's top at xy floats over everything under it: higher above the highest of the four nearest roof
+// map texels than the snow could stand (its 0.25 m, a rim, the 8 mm lift), plus a share of the cell for how far a
+// coarse triangle's straight line may leave the real ground between its corners. Far out, a cell spans metres, and a
+// corner on a sloped roof let the triangle beside it drop to the ground past the eaves (the slope allowed it, as a
+// steady slope continues), or reach out past the roof's edge at its height: sheets hanging in the air, at angles that
+// line up with nothing. Cut per pixel, the layer ends on the roof's own edge instead.
+// And whether the surface the layer lies on (surface: as the grid interpolates it) stands over the real surface here by
+// more than 6 cm plus a tenth of the cell: the layer reaching past the edge of what it lies on (a platform, a deck, a
+// rock's top beside dropped triangles), hanging over a lower surface. Up to 0.35 m of that the first test kept, an edge
+// in the air with an open gap under it; cut here, the layer's side (fs_deep_side) closes it at the real edge.
+vec2 fs_deep_metric_cell(vec2 offset_m); // fsDeepSnowUtilF.glsl
+bool fs_deep_floats(vec2 xy, float top, float surface)
 {
-    // the layer ends on the edge field's 0 contour, read bilinearly as the node pass reads it: a smooth curve, not the
-    // roof map's texels or the grid's triangles
-    // (the field is the near map's: past it, on the far roof map, the nodes alone end the layer)
-    bool far_px = fs_deep_in_far(vary_xy, fs_deep_maps);
-    if (!far_px && textureLod(fs_deep_edge, fs_shelter_uv(vary_xy), 0.0).r < 0.0)
+    if (fs_shelter_range.y <= 0.0)
     {
-        discard;
+        return false;
     }
-    // and where the flat cover's own level (the same memory, the same filtering) falls to 0.65, per pixel,
-    // not on the grid's triangles. Not times the facing: interpolated across a crease, its 0.65 crossing sat mid
-    // triangle wherever the lattice fell and the lip moved with the avatar; the facing's end is in the edge field.
-    if (!fs_deep_covers(fs_deep_level(vary_xy) * fs_foliage_through(vary_xy)))
+    vec2 size = vec2(textureSize(fs_shelter_map, 0));
+    vec2 st = fs_shelter_uv(xy) * size - 0.5;
+    ivec2 b = ivec2(floor(st));
+    vec2 f = fract(st);
+    float h00 = fs_shelter_texel_height(b);
+    float h10 = fs_shelter_texel_height(b + ivec2(1, 0));
+    float h01 = fs_shelter_texel_height(b + ivec2(0, 1));
+    float h11 = fs_shelter_texel_height(b + ivec2(1, 1));
+    float hi = max(max(h00, h10), max(h01, h11));
+    if (hi < -0.5e9)
     {
-        discard;
+        return false; // no surface under it: the edge field ends the layer there
     }
-    // where the rim or the maps' fade has brought it to the lift, it ends (the straight edge of its square)
-    if (fs_deep_fade(fs_deep_rim_uv(fs_deep_grid.xy, vary_xy), fs_deep_maps_dist(vary_xy, fs_deep_maps)) <= 0.0)
+    vec2 cell = fs_deep_metric_cell(xy - fs_deep_grid.xy);
+    float c = max(cell.x, cell.y);
+    if (top - hi > 0.35 + 0.15 * c)
     {
-        discard;
+        return true;
+    }
+    if (min(min(h00, h10), min(h01, h11)) < -0.5e9)
+    {
+        return false; // a missing texel: the edge field ends the layer there
+    }
+    float h = mix(mix(h00, h10, f.x), mix(h01, h11, f.x), f.y); // bilinear: a smooth line along an edge, not texel steps
+    return surface - h > 0.06 + 0.1 * c;
+}
+
+// Past the near map, on the far roof map (FSShelterMap::bindFarUniforms; fs_shelter_far_range.y 0 without one): there
+// is no edge field, so the layer's end on a slope too steep for it was only the nodes' and followed the coarse cells'
+// triangles out there, a comb of ends along each strip of cells. Per pixel, as the near map's edge field does: the far
+// map's slope over 1.5 texels either side (its texels are coarse, about 0.4 m, so a wider baseline than one texel keeps
+// small rocks from punching holes), its facing as the nodes take it, and the level x foliage x facing against the
+// cover's 0.65. And the floating test (fs_deep_floats) on the far map's texels.
+uniform sampler2D fs_shelter_far_map;
+uniform vec2 fs_shelter_far_range;
+vec2 fs_far_uv(vec2 xy);         // fsDeepSnowUtilF.glsl
+float fs_far_texel();
+vec3 fs_far_texel_all(ivec2 t);
+float fs_far_surface(vec2 xy);
+bool fs_deep_far_ends(vec2 xy, float top)
+{
+    if (fs_shelter_far_range.y <= 0.0)
+    {
+        return false;
+    }
+    vec2 size = vec2(textureSize(fs_shelter_far_map, 0));
+    ivec2 b = ivec2(floor(fs_far_uv(xy) * size - 0.5));
+    float hi = max(max(fs_far_texel_all(b).x, fs_far_texel_all(b + ivec2(1, 0)).x),
+                   max(fs_far_texel_all(b + ivec2(0, 1)).x, fs_far_texel_all(b + ivec2(1, 1)).x));
+    if (hi < -0.5e9)
+    {
+        return false;
+    }
+    vec2 cell = fs_deep_metric_cell(xy - fs_deep_grid.xy);
+    if (top - hi > 0.35 + 0.15 * max(cell.x, cell.y))
+    {
+        return true; // floats over everything under it
+    }
+    float t = 1.5 * fs_far_texel();
+    float sx0 = fs_far_surface(xy - vec2(t, 0.0));
+    float sx1 = fs_far_surface(xy + vec2(t, 0.0));
+    float sy0 = fs_far_surface(xy - vec2(0.0, t));
+    float sy1 = fs_far_surface(xy + vec2(0.0, t));
+    if (min(min(sx0, sx1), min(sy0, sy1)) < -0.5e9)
+    {
+        return false; // a missing tap: leave the end to the nodes
+    }
+    vec2 grad = vec2(sx1 - sx0, sy1 - sy0) / (2.0 * t);
+    float facing = smoothstep(0.55, 0.85, normalize(vec3(-grad, 1.0)).z); // fsDeepSnowNodeF.glsl fs_deep_facing
+    return !fs_deep_covers(fs_deep_level(xy) * fs_foliage_through(xy) * facing);
+}
+
+// Test the same coverage for the top and the side of the bank.
+bool fs_deep_keep(vec2 xy, float top, float surface)
+{
+    // the edge field's 0 contour, read bilinearly as the node pass reads it: a smooth curve, not the roof map's texels
+    // or the grid's triangles (the field is the near map's: past it, on the far roof map, fs_deep_far_ends ends it)
+    bool far_px = fs_deep_in_far(xy, fs_deep_maps);
+    if (!far_px && textureLod(fs_deep_edge, fs_shelter_uv(xy), 0.0).r < 0.0)
+    {
+        return false;
+    }
+    // where the flat cover's own level (the same memory, the same filtering) falls to 0.65, per pixel, not on the
+    // grid's triangles. Not times the facing: interpolated across a crease, its 0.65 crossing sat mid triangle wherever
+    // the lattice fell and the lip moved with the avatar; the facing's end is in the edge field.
+    if (!fs_deep_covers(fs_deep_level(xy) * fs_foliage_through(xy)))
+    {
+        return false;
+    }
+    // where the rim or the maps' fade has brought it to the lift (the straight edge of its square)
+    if (fs_deep_fade(fs_deep_rim_uv(fs_deep_grid.xy, xy), fs_deep_maps_dist(xy, fs_deep_maps)) <= 0.0)
+    {
+        return false;
     }
     // under an overhang (a chair's seat, a table) or beside a kerb's top: where the flat cover counts the floor as
-    // sheltered, the layer ends too
-    if (!far_px && fs_deep_under(vary_xy, vary_top, vary_slope))
+    // sheltered; hanging in the air or past the edge of what it lies on; past the near map, the far map's tests
+    if (!far_px && (fs_deep_under(xy, top, vary_slope) || fs_deep_floats(xy, top, surface)))
     {
-        discard;
+        return false;
+    }
+    return !(far_px && fs_deep_far_ends(xy, top));
+}
+
+// The window depth of agent space point p, as the mesh is rasterised
+float fs_deep_window_depth(vec3 p)
+{
+    vec4 clip = fs_deep_proj * (fs_deep_view_rot * vec4(p - fs_deep_cam, 1.0));
+    float z = clip.z / clip.w;
+#ifdef REVERSE_Z
+    return z;
+#else
+    return z * 0.5 + 0.5;
+#endif
+}
+
+// The real surface at agent xy on the near roof map, read bilinearly (a smooth line along an edge); -1e9 where there is
+// none to read (a missing texel, past the near map)
+float fs_deep_real_surface(vec2 xy)
+{
+    if (fs_shelter_range.y <= 0.0 || fs_deep_in_far(xy, fs_deep_maps))
+    {
+        return -1.0e9;
+    }
+    vec2 st = fs_shelter_uv(xy) * vec2(textureSize(fs_shelter_map, 0)) - 0.5;
+    ivec2 b = ivec2(floor(st));
+    vec2 f = fract(st);
+    float h00 = fs_shelter_texel_height(b);
+    float h10 = fs_shelter_texel_height(b + ivec2(1, 0));
+    float h01 = fs_shelter_texel_height(b + ivec2(0, 1));
+    float h11 = fs_shelter_texel_height(b + ivec2(1, 1));
+    if (min(min(h00, h10), min(h01, h11)) < -0.5e9)
+    {
+        return -1.0e9;
+    }
+    return mix(mix(h00, h10, f.x), mix(h01, h11, f.x), f.y);
+}
+
+// Walk under the sheet until the first supported bank. A narrow bank can end again before the ray
+// reaches the ground, so a miss at the far end cannot rule out a side. The side reaches down to the
+// real ground beside the edge where that lies close under the support (a platform's or a rock's edge,
+// up to the gap fs_deep_floats lets a sheet float), so it stands on the ground instead of ending in
+// the air; past a higher ledge (a roof's eaves) it stops just under the support, with no curtain down
+// the wall.
+const int FS_DEEP_SIDE_STEPS = 24;
+const int FS_DEEP_SIDE_REFINE = 5;
+const float FS_DEEP_SIDE_REACH = 2.4; // horizontal metres, even at grazing angles
+
+bool fs_deep_side(vec3 plane, out vec3 q, out vec3 n)
+{
+    q = vec3(0.0);
+    n = vec3(0.0, 0.0, 1.0);
+    vec3 p0 = vec3(vary_xy, vary_top);
+    float thickness = vary_top - vary_surface;
+    if (!gl_FrontFacing || thickness <= 0.0 || abs(plane.z) < 1.0e-12)
+    {
+        return false;
+    }
+
+    // The support's slope, independent of snow shading, footprints and the taper at the lip.
+    vec2 grad = -plane.xy / plane.z;
+    vec3 v = normalize(p0 - fs_deep_cam);
+    float horizontal = length(v.xy);
+    float descent = dot(grad, v.xy) - v.z;
+    if (horizontal < 1.0e-4 || descent <= 1.0e-4)
+    {
+        return false;
+    }
+    vec2 cell = fs_deep_metric_cell(p0.xy - fs_deep_grid.xy);
+    float drop_max = 0.35 + 0.15 * max(cell.x, cell.y); // as fs_deep_floats
+    float t_max = min((thickness + 0.08 + drop_max) / descent, FS_DEEP_SIDE_REACH / horizontal);
+    // Short rays take few samples. Keep the first 60 cm fine even when looking nearly level.
+    float reach = horizontal * t_max;
+    float step_m = min(reach, 0.06);
+    float t_lo = 0.0;
+    float t_hi = 0.0;
+    for (int i = 0; i < FS_DEEP_SIDE_STEPS; ++i)
+    {
+        float t = min(t_lo + step_m / horizontal, t_max);
+        vec3 s = p0 + v * t;
+        float rise = dot(grad, s.xy - p0.xy);
+        // the side's foot here: just under the support, or the real ground beside the edge where that is close under it
+        float support = vary_surface + rise;
+        float ground = fs_deep_real_surface(s.xy);
+        float foot = support - ground < drop_max ? min(support, ground) - 0.02 : support - 0.08;
+        if (s.z < foot)
+        {
+            return false; // under the ground (it hides the rest) or below where a side could hang
+        }
+        if (fs_deep_keep(s.xy, p0.z + rise, support))
+        {
+            t_hi = t;
+            break;
+        }
+        if (t >= t_max)
+        {
+            return false;
+        }
+        t_lo = t;
+        if (i >= 9)
+        {
+            step_m = min(step_m + 0.02, 0.16);
+        }
+    }
+    if (t_hi <= 0.0)
+    {
+        return false;
+    }
+    for (int k = 0; k < FS_DEEP_SIDE_REFINE; ++k)
+    {
+        float t = 0.5 * (t_lo + t_hi);
+        vec3 s = p0 + v * t;
+        float rise = dot(grad, s.xy - p0.xy);
+        if (fs_deep_keep(s.xy, p0.z + rise, vary_surface + rise))
+        {
+            t_hi = t;
+        }
+        else
+        {
+            t_lo = t;
+        }
+    }
+    q = p0 + v * t_hi;
+    vec3 side = normalize(vec3(-v.xy, 0.3 * length(v.xy))); // facing back along the ray, level, a little up
+    n = normalize(mat3(fs_deep_view_rot) * side);
+    return true;
+}
+
+void main()
+{
+    bool side = false;
+    vec3 side_n = vec3(0.0, 0.0, 1.0);
+    float side_depth = gl_FragCoord.z;
+    // Take derivatives before the per-pixel coverage branch. Even a thin lip can expose daylight.
+    vec3 support = vec3(vary_xy, vary_surface);
+    vec3 plane = cross(dFdx(support), dFdy(support));
+    if (!fs_deep_keep(vary_xy, vary_top, vary_surface))
+    {
+        vec3 q;
+        side = fs_deep_side(plane, q, side_n);
+        if (!side)
+        {
+            discard;
+        }
+        side_depth = fs_deep_window_depth(q);
+#ifdef REVERSE_Z
+        side_depth = min(side_depth, gl_FragCoord.z); // only ever farther (the conservative depth layout)
+#else
+        side_depth = max(side_depth, gl_FragCoord.z);
+#endif
     }
     // a camera down in the snow (a low shot at the boots) sees the layer's top from below, a grey slab across the
     // picture: the snow it stands in is not drawn. From further below (a glass floor) the underside stays.
@@ -323,9 +564,12 @@ void main()
     }
     // seen from below (a glass floor), it faces down; a back face seen from above is a steep wall turned away, which
     // keeps its normal: flipped it points down and goes black
-    vec3 n = normalize(vary_normal) * (gl_FrontFacing || fs_deep_cam.z > vary_top ? 1.0 : -1.0);
+    vec3 n = side ? side_n : normalize(vary_normal) * (gl_FrontFacing || fs_deep_cam.z > vary_top ? 1.0 : -1.0);
+    // written on every path that is not discarded: a side's depth, a carved print's, or the mesh's own
 #ifdef FS_DEEP_CARVE
-    gl_FragDepth = fs_deep_carve_depth(n); // written on every path that is not discarded
+    gl_FragDepth = side ? side_depth : fs_deep_carve_depth(n);
+#else
+    gl_FragDepth = side_depth;
 #endif
     bool pbr = fs_deep_pbr > 0.5;
     if (fs_deep_below_on > 0.5)

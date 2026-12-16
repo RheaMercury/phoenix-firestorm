@@ -406,10 +406,12 @@ void FSDeepSnow::render(LLCamera& camera)
         FSSnowTrails::instance().bindUniforms(program, 5);
         bindCarve(program);
     }
-    // past the near map, the far map's square for the fade (its surface is in the nodes already)
+    // past the near map, the far map's square for the fade, and the far map itself: the fragments end the layer per
+    // pixel there too, where the ground is too steep for it and where it floats over the ground (fsDeepSnowF.glsl).
+    // Without the far map (none drawn, no unit) its sampler goes on the near map's unit and fs_shelter_far_range is 0.
     static LLStaticHashedString s_far("fs_deep_far");
     program.uniform4f(s_far, mFar.mV[VX], mFar.mV[VY], mFar.mV[VZ], mFar.mV[VW]);
-    FSShelterMap::instance().bindFarUniforms(program, -1, 3); // not read here: its sampler on the near map's unit
+    const bool far_bound = FSShelterMap::instance().bindFarUniforms(program, 6, 3);
     // and on the edge field's 0 contour (update())
     LLTexUnit* edge_unit = gGL.getTexUnit(4);
     edge_unit->bind(&mEdge);
@@ -444,6 +446,10 @@ void FSDeepSnow::render(LLCamera& camera)
     glBindVertexArray(LLVertexBuffer::fsDefaultVAO());
 
     edge_unit->unbind(LLTexUnit::TT_TEXTURE);
+    if (far_bound)
+    {
+        gGL.getTexUnit(6)->unbind(LLTexUnit::TT_TEXTURE);
+    }
     if (carve)
     {
         gGL.getTexUnit(5)->unbind(LLTexUnit::TT_TEXTURE);

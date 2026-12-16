@@ -411,9 +411,12 @@ namespace fsweather
     // Whether a node (r) brings its eight neighbours down to the lift: hard invalid (a hole) or rough, ends the edge field
     // does not see (outside the maps, a canopy). A slope's or a lee's end is the edge field's: its bank is already 0 there.
     bool deepSnowLiftsNeighbour(F32 r);
-    // The height the grid draws a node at (r: the node's value): the 8 mm lift for a low node, or where any of its eight
-    // neighbours lifts it (deepSnowLiftsNeighbour: a corner of a dropped triangle, so a hole ends at the flat cover, not
-    // in a cliff), its own height otherwise
+    // A low node: DEEP_SNOW_LOW less how far under the lift the node pass puts it (up to 0.4 m, so the line from a raised
+    // neighbour comes down to the lift where the layer's end is cut), -2.4 .. -2
+    bool deepSnowLowNode(F32 r);
+    // The height the grid draws a node at (r: the node's value): the lift less its depth under it for a low node, the
+    // 8 mm lift where any of its eight neighbours lifts it (deepSnowLiftsNeighbour: a corner of a dropped triangle, so a
+    // hole ends at the flat cover, not in a cliff), its own height otherwise
     F32 deepSnowGridHeight(F32 r, bool lifted);
 
     // Snow lying on an avatar (0..1), one step of dt s (a dt over 1 counts as 1, a negative one as 0, NaN leaves it): it
