@@ -110,6 +110,8 @@ namespace
     std::vector<F32> sWarpData; // RG per entry
 
     F32 sInvScreenX = 1.f;
+    F32 sGridScaleX = 1.f;      // screen pixels per grid texel, for the splat's reads of screen sized textures
+    F32 sGridScaleY = 1.f;
     F32 sInvScreenY = 1.f;
     F32 sBias = 2.5f;
     F32 sCheapBelow = 0.f;      // FSPerfAlphaVBOITCheapHidden
@@ -508,6 +510,8 @@ namespace FSVBOIT
         }
         sInvScreenX = 1.f / (F32)screen->getWidth();
         sInvScreenY = 1.f / (F32)screen->getHeight();
+        sGridScaleX = (F32)screen->getWidth() / (F32)llmax(sWidth, 1u);
+        sGridScaleY = (F32)screen->getHeight() / (F32)llmax(sHeight, 1u);
         sBias = llclamp((F32)bias, 0.f, 6.f);
         sCheapBelow = llclamp((F32)cheap_below, 0.f, 0.25f);
         sGPUDriven = gpu_driven;
@@ -563,6 +567,8 @@ namespace FSVBOIT
         static LLStaticHashedString fs_vboit_sample("fs_vboit_sample");
         shader.uniform4f(fs_vboit_depth, sLogNear, sVirtualPerLog, (F32)sVirtual, (F32)sSlices);
         shader.uniform4f(fs_vboit_sample, sInvScreenX, sInvScreenY, sBias, sCheapBelow);
+        static LLStaticHashedString fs_vboit_grid_scale("fs_vboit_grid_scale");
+        shader.uniform2f(fs_vboit_grid_scale, sGridScaleX, sGridScaleY);
     }
 
     void deferUniforms(LLGLSLShader& shader)
@@ -571,6 +577,8 @@ namespace FSVBOIT
         static LLStaticHashedString fs_vboit_sample("fs_vboit_sample");
         shader.fsDeferUniform4f(fs_vboit_depth, sLogNear, sVirtualPerLog, (F32)sVirtual, (F32)sSlices);
         shader.fsDeferUniform4f(fs_vboit_sample, sInvScreenX, sInvScreenY, sBias, sCheapBelow);
+        static LLStaticHashedString fs_vboit_grid_scale("fs_vboit_grid_scale");
+        shader.fsDeferUniform2f(fs_vboit_grid_scale, sGridScaleX, sGridScaleY);
     }
 
     void clearSplatPrograms()

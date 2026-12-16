@@ -1718,7 +1718,7 @@ void fsSampleReflectionProbesLegacyEnv(inout vec3 legacyenv, vec2 tc, vec3 pos, 
 
 #if defined(SSR)
     // GCP: the sharp SSR, as fsSampleReflectionProbesLegacy takes it for an opaque surface
-    if (cube_snapshot != 1 && envIntensity > 0.0)
+    if (cube_snapshot != 1 && envIntensity > 0.0 && fs_ssr_none == 0) // fs_ssr_none: no SSR buffer this frame
     {
         vec4 ssr_sharp = textureLod(sceneMap, tc, 0.0);
 

@@ -60,8 +60,8 @@ void main()
         float wy[4];
         for (int k = 0; k < 4; ++k)
         {
-            wx[k] = fsBSpline(float(clamp(base.x + k - 1, 0, size.x - 1)) - low_pos.x);
-            wy[k] = fsBSpline(float(clamp(base.y + k - 1, 0, size.y - 1)) - low_pos.y);
+            wx[k] = fsBSpline(float(base.x + k - 1) - low_pos.x);
+            wy[k] = fsBSpline(float(base.y + k - 1) - low_pos.y);
         }
 #endif
         for (int y = -1; y <= FS_UP_LAST; ++y)
@@ -74,7 +74,7 @@ void main()
 #ifdef FS_BICUBIC
                 float w = (wx[x + 1] * wy[y + 1]) * exp(-10.0 * rel);
 #else
-                vec2 d = vec2(p) - low_pos;
+                vec2 d = vec2(base + ivec2(x, y)) - low_pos; // the tap's own place: only its read is clamped to the edge
                 float w = exp(-0.5 * dot(d, d) - 10.0 * rel);
 #endif
                 total += tap.r * w;
@@ -110,8 +110,8 @@ void main()
         float wy[4];
         for (int k = 0; k < 4; ++k)
         {
-            wx[k] = fsBSpline(float(clamp(base.x + k - 1, 0, size.x - 1)) - low_pos.x);
-            wy[k] = fsBSpline(float(clamp(base.y + k - 1, 0, size.y - 1)) - low_pos.y);
+            wx[k] = fsBSpline(float(base.x + k - 1) - low_pos.x);
+            wy[k] = fsBSpline(float(base.y + k - 1) - low_pos.y);
         }
 #endif
         for (int y = -1; y <= FS_UP_LAST; ++y)
@@ -124,7 +124,7 @@ void main()
 #ifdef FS_BICUBIC
                 float w = (wx[x + 1] * wy[y + 1]) * exp(-10.0 * rel);
 #else
-                vec2 d = vec2(p) - low_pos;
+                vec2 d = vec2(base + ivec2(x, y)) - low_pos; // the tap's own place: only its read is clamped to the edge
                 float w = exp(-0.5 * dot(d, d) - 10.0 * rel);
 #endif
                 total += tap.rgb * w;

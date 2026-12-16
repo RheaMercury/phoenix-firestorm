@@ -184,7 +184,9 @@ void FSLensFlare::pickLights(LLRenderTarget* levels, U32 count, LLRenderTarget& 
     }
 
     bool made = false;
-    if (!ensure_target(sPicks, TILES, 2, made) || !ensure_target(sLights, KEEP, 2, made))
+    // 32-bit: the energy is a coarse texel's luminance times its area (1024 pixels at the usual level), past half
+    // float's 65504 for any bright lamp, and the ranking then saw ties
+    if (!ensure_target(sPicks, TILES, 2, made, GL_RGBA32F) || !ensure_target(sLights, KEEP, 2, made, GL_RGBA32F))
     {
         return;
     }
@@ -332,8 +334,9 @@ void FSLensFlare::prepareLights(bool hq, U32 width, U32 height, LLRenderTarget& 
         return;
     }
     LLRenderTarget* target = sPreparedTargets[sPreparedIndex ^ 1];
+    // not across a teleport, region crossing or camera cut: last frame's lights were somewhere else
     const bool use_history = jittered && !gSnapshot && last_prepared != 0 && last_prepared + 1 == frame && history &&
-                             history->isComplete();
+                             history->isComplete() && fs_frame.mActive && fs_frame.mHistoryValid;
 
     LL_PROFILE_GPU_ZONE("lens flare prepare");
 
@@ -352,7 +355,13 @@ void FSLensFlare::prepareLights(bool hq, U32 width, U32 height, LLRenderTarget& 
     // step, so its strength swings far more than its place
     static LLStaticHashedString s_history("fs_flare_history");
     const F32 px = 1.f / (F32)llmax(height, 1U);
-    gFSLensFlarePrepareProgram.uniform4f(s_history, use_history ? 0.9f : 0.f, 1.5f * px, 4.f * px, 0.7f);
+    // the strength's 90 % is a 60 fps frame's: by the time since the last frame, so lights fade in and out alike at
+    // any frame rate (the place's easing stays per frame: it evens out the jitter, which steps once a frame)
+    const F32 dt = llclamp(LLFrameTimer::getFrameDeltaTimeF32(), 0.001f, 0.25f);
+    const F32 strength_keep = powf(0.9f, dt * 60.f);
+    gFSLensFlarePrepareProgram.uniform4f(s_history, use_history ? strength_keep : 0.f, 1.5f * px, 4.f * px, 0.7f);
+    static LLStaticHashedString s_match("fs_flare_match");
+    gFSLensFlarePrepareProgram.uniform1f(s_match, 0.06f); // about 60 pixels a frame at 1080p
     if (use_history)
     {
         gFSLensFlarePrepareProgram.bindTexture(LLShaderMgr::SCENE_MAP, history, false, LLTexUnit::TFO_POINT);

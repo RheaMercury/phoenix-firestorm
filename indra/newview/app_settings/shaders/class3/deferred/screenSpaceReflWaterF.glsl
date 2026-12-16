@@ -62,6 +62,7 @@ float calculateEdgeFade(vec2 screenPos);
 // screenSpaceReflUtil.glsl: last frame's projection, which the staged scene and the table were made with
 vec4 fsSSRProject(vec3 pos);
 vec4 fsSSRScenePosition(vec2 tc, float depth);
+uniform vec2 ssrJitterOffset;       // screenSpaceReflUtil.glsl's: to where the staged scene's jitter put the point
 #if __VERSION__ >= 420
 layout(binding = 46) uniform usampler2D fs_ppr_source;     // the unit fswaterppr.cpp binds it on
 
@@ -92,7 +93,7 @@ bool fsPPRProject(vec3 pos, out vec2 uv)
     {
         return false;
     }
-    uv = clip.xy / clip.w * 0.5 + 0.5;
+    uv = clip.xy / clip.w * 0.5 + 0.5 + ssrJitterOffset;
     return true;
 }
 

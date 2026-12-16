@@ -320,6 +320,7 @@ public:
     LLRenderTarget          mFSSpotVolumeHistory[2];
     U32                     mFSSpotVolumeHistoryIndex = 0;
     U32                     mFSSpotVolumeHistoryFrame = 0; // frame the history was last written, 0 none
+    F32                     mFSSpotVolumeHistoryScale = 1.f; // the composite's multiplier the history was written for
     // FSRenderBentNormals, FSRenderSSGI: this frame's blended result and the last frame's, swapped each frame
     LLRenderTarget          mFSIndirectHistory[2];
     U32                     mFSIndirectHistoryIndex = 0;

@@ -67,9 +67,12 @@ vec4 fsSSRProject(vec3 pos)
     return fs_ssr_prev_proj[2][3] != 0.0 ? fs_ssr_prev_proj * vec4(pos, 1.0) : projection_matrix * vec4(pos, 1.0);
 }
 
-// getPositionWithDepth for a point of the scene map
+// getPositionWithDepth for a point of the scene map. Its uv carries last frame's jitter, which the projection above
+// with ssrJitterOffset added put there (generateProjectedPosition): taken back out before the inverse, so a point
+// projected and unprojected comes back where it was, not up to a pixel off at every jitter step
 vec4 fsSSRScenePosition(vec2 tc, float depth)
 {
+    tc -= ssrJitterOffset;
     if (fs_ssr_prev_proj[2][3] == 0.0)
     {
         return getPositionWithDepth(tc, depth);

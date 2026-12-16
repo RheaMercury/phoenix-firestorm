@@ -49,7 +49,10 @@ void main()
         result = texelFetch(diffuseRect, ivec2(chosen, row), 0);
         if (row == 0)
         {
-            float lead = (energy[chosen] - first_out) / max(0.5 * energy[chosen], 1e-6);
+            // Eased only at the cutoff: the last kept fades as the first left out closes on it, so they trade places
+            // without a pop. Each rank above it is a full step clear: with nine equal lights every kept one's lead
+            // was 0 and all eight vanished.
+            float lead = (energy[chosen] - first_out) / max(0.5 * energy[chosen], 1e-6) + float(KEEP - 1 - k);
             result.z *= clamp(lead, 0.0, 1.0);
         }
     }

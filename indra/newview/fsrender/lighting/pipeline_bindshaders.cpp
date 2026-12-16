@@ -1708,7 +1708,10 @@ LLRenderTarget* fs_render_indirect(LLRenderTarget* screen)
         // mat4 only (GLM_FORCE_DEFAULT_ALIGNED_GENTYPES).
         static LLStaticHashedString s_ind_prev_clip("fs_ind_prev_clip");
         //const glm::mat4 prev_clip = get_current_projection() * gGLInverseDeltaModelView;
-        const glm::mat4 prev_clip = fs_prev_proj * gGLInverseDeltaModelView;
+        // with last frame's jitter (0 when it had none): the scene map and the history were drawn with it, and their
+        // texels are looked up where it put each point
+        const glm::mat4 fs_prev_jitter = glm::translate(glm::mat4(1.f), glm::vec3(fs_fd.mPrevJitterX, fs_fd.mPrevJitterY, 0.f));
+        const glm::mat4 prev_clip = fs_prev_jitter * fs_prev_proj * gGLInverseDeltaModelView;
         shader.uniformMatrix4fv(s_ind_prev_clip, 1, GL_FALSE, glm::value_ptr(prev_clip));
         // </FS:Trish>
         // <FS:Trish> FSRenderSSGIDisocclusionSlices: last frame's blended result, on the unit past the program's own, so

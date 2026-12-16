@@ -52,6 +52,11 @@ uniform vec2 screen_res;        // the lens effects pass's target
 // a pixel lights more or fewer pixels, or none, from one jitter step to the next.
 uniform sampler2D sceneMap;
 uniform vec4 fs_flare_history;
+// How far a light may have moved and still be last frame's (screen heights): past the easing's end its place is
+// followed at once, but its strength carries on. Matched only within 4 pixels, a lamp moving faster came back as a
+// new light every frame, at a tenth of its strength, while its last place faded out in a spare slot: a trail of
+// still flares behind it. Each of last frame's lights goes to one light at most.
+uniform float fs_flare_match;
 
 const int KEEP = 8;
 
@@ -100,11 +105,11 @@ void main()
         {
             continue;
         }
-        float best = fs_flare_history.z;
+        float best = max(fs_flare_match, fs_flare_history.z);
         for (int j = 0; j < KEEP; ++j)
         {
             float d = distance(cur[i].xy, prev[j].xy);
-            if (prev[j].w > 0.0 && d < best)
+            if (prev[j].w > 0.0 && !used[j] && d < best)
             {
                 best = d;
                 match[i] = j;
