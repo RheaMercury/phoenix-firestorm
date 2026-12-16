@@ -41,6 +41,7 @@ uniform sampler2D diffuseRect;      // this frame's march: rgb light, a distance
 uniform sampler2D specularRect;     // the resolved result of the last frame, same layout
 uniform mat4 fs_vol_inv_proj;       // this frame's inverse projection
 uniform mat4 fs_vol_reproject;      // this frame's camera space to last frame's clip space
+uniform mat4 fs_vol_to_prev_view;   // this frame's camera space to last frame's camera space
 uniform float fs_vol_history;       // weight of the history, 0 when there is none
 
 const float SKY_DIST = 65000.0;
@@ -122,7 +123,11 @@ void main()
         return;
     }
     // the history saw another surface there (disocclusion): start over
-    float rel = abs(hist.a - cur.a) / max(cur.a, 0.1);
+    // The history holds last frame's camera's distance to its surface: compared with that camera's distance to
+    // this point, not this camera's, or walking toward a still wall threw its history away
+    //float rel = abs(hist.a - cur.a) / max(cur.a, 0.1);
+    float prev_dist = dist < SKY_DIST ? length((fs_vol_to_prev_view * vec4(dir * dist, 1.0)).xyz) : cur.a;
+    float rel = abs(hist.a - prev_dist) / max(prev_dist, 0.1);
     float w = fs_vol_history * (1.0 - smoothstep(0.05, 0.2, rel));
 
     vec3 clamped = clamp(hist.rgb, lo, hi);

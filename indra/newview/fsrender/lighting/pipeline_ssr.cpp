@@ -583,12 +583,15 @@ void LLPipeline::filterSSRBuffer()
         static LLCachedControl<F32> s_ssr_weight(gSavedSettings, "FSRenderTemporalFilterSSR", 0.85f);
         const U32 w = mSSRBuffer.getWidth();
         const U32 h = mSSRBuffer.getHeight();
-        if (s_ssr_weight > 0.f && sFSSSRTemporal.apply(*this, mSSRBuffer.getTexture(), w, h, GL_RGBA16F, s_ssr_weight, 0.25f))
+        // the copy back is OpenGL 4.3's glCopyImageSubData: without it the reflections stay unfiltered
+        const bool fs_can_copy = glCopyImageSubData != nullptr;
+        if (s_ssr_weight > 0.f && fs_can_copy &&
+            sFSSSRTemporal.apply(*this, mSSRBuffer.getTexture(), w, h, GL_RGBA16F, s_ssr_weight, 0.25f))
         {
             glCopyImageSubData(sFSSSRTemporal.texture(), GL_TEXTURE_2D, 0, 0, 0, 0,
                                mSSRBuffer.getTexture(), GL_TEXTURE_2D, 0, 0, 0, 0, (GLsizei)w, (GLsizei)h, 1);
         }
-        else if (s_ssr_weight <= 0.f)
+        else if (s_ssr_weight <= 0.f || !fs_can_copy)
         {
             sFSSSRTemporal.release();
         }

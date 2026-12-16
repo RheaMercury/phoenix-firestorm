@@ -92,7 +92,11 @@ void main()
 
     vec4 result = cur;
     // how much the view depth changes across one of this target's texels here (the surface's slope)
+    // A step of more than a quarter of the depth is a silhouette, another surface beside this one, not its slope:
+    // across a pole or an avatar's edge the jump to the background set a tolerance that let the background's
+    // history in at full weight (reflections, caustics and contact shadows trailing moving things)
     float fs_dz = max(abs(dFdx(z)), abs(dFdy(z)));
+    fs_dz = fs_dz < 0.25 * z ? fs_dz : 0.0;
     if (fs_tf_weight > 0.0 && z > 0.0)
     {
         vec4 prev_clip = fs_tf_eye_to_prev_clip * vec4(pos, 1.0);

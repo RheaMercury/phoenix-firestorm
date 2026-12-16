@@ -339,7 +339,14 @@ void LLPipeline::fsAllocateSceneMap(U32 resX, U32 resY, GLuint screenFormat)
         U32 mip = i + 1;
         U32 w = llmax(1U, ssrW >> mip);
         U32 h = llmax(1U, ssrH >> mip);
-        mSSRMipTemp[i].allocate(w, h, GL_RGBA16F);
+        if (!mSSRMipTemp[i].allocate(w, h, GL_RGBA16F) || !mSSRMipTemp[i].isComplete())
+        {
+            // A level failed (out of video memory): no hand-made chain at all, so the buffer's flush makes its mips
+            // as before (renderSSR checks the chain's length) instead of the filter writing into a missing target
+            LL_WARNS("Pipeline") << "SSR mip filter target " << mip << " failed to allocate; the SSR mips are made the plain way" << LL_ENDL;
+            mSSRMipTemp.clear();
+            break;
+        }
     }
 
     if (fullRes && mSSRBuffer.isComplete())

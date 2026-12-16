@@ -793,7 +793,10 @@ void LLPipeline::renderSpotVolumetrics()
     if (temporal)
     {
         const U32 frame = LLFrameTimer::getFrameCount();
-        bool history = mFSSpotVolumeHistoryFrame != 0 && mFSSpotVolumeHistoryFrame + 1 == frame;
+        // not across a teleport, region crossing, camera cut or resize, nor into or out of a snapshot (FSFrameData)
+        const FSFrameData& fs_fd = FSFrameData::get();
+        bool history = mFSSpotVolumeHistoryFrame != 0 && mFSSpotVolumeHistoryFrame + 1 == frame && fs_fd.mActive &&
+                       fs_fd.mHistoryValid;
         for (LLRenderTarget& target : mFSSpotVolumeHistory)
         {
             if (!target.isComplete() || target.getWidth() != width || target.getHeight() != height)
@@ -812,10 +815,13 @@ void LLPipeline::renderSpotVolumetrics()
             static LLStaticHashedString s_inv_proj("fs_vol_inv_proj");
             static LLStaticHashedString s_reproject("fs_vol_reproject");
             static LLStaticHashedString s_history("fs_vol_history");
+            static LLStaticHashedString s_to_prev_view("fs_vol_to_prev_view");
             const glm::mat4 proj = get_current_projection();
-            // this frame's camera space to last frame's, then last frame's projection (the same
-            // projection: a changed field of view only costs a frame of blur)
-            const glm::mat4 reproject = proj * gGLInverseDeltaModelView;
+            // this frame's camera space to last frame's, then last frame's projection (a zoom changes it; the same
+            // unjittered matrix as get_current_projection, FSFrameData::captureCamera)
+            //const glm::mat4 reproject = proj * gGLInverseDeltaModelView;
+            const glm::mat4 prev_proj = fs_fd.mActive && fs_fd.mHasPrevCamera ? fs_fd.mPrevCamera.mProj : proj;
+            const glm::mat4 reproject = prev_proj * gGLInverseDeltaModelView;
 
             LLGLSLShader& resolve = gFSSpotVolumetricTemporalProgram;
             next.bindTarget();
@@ -824,6 +830,7 @@ void LLPipeline::renderSpotVolumetrics()
             resolve.bindTexture(LLShaderMgr::DEFERRED_SPECULAR, &prev, false, LLTexUnit::TFO_BILINEAR);
             resolve.uniformMatrix4fv(s_inv_proj, 1, GL_FALSE, glm::value_ptr(glm::inverse(proj)));
             resolve.uniformMatrix4fv(s_reproject, 1, GL_FALSE, glm::value_ptr(reproject));
+            resolve.uniformMatrix4fv(s_to_prev_view, 1, GL_FALSE, glm::value_ptr(gGLInverseDeltaModelView));
             resolve.uniform1f(s_history, history ? 0.85f : 0.f);
             {
                 LLGLDisable blend(GL_BLEND);
