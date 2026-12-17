@@ -1773,7 +1773,8 @@ bool LLFace::getGeometryVolume(const LLVolume& volume,
                     xforms = XFORM_NONE;
                 }
 
-                if (getVirtualSize() >= MIN_TEX_ANIM_SIZE) // || isState(LLFace::RIGGED))
+                //if (getVirtualSize() >= MIN_TEX_ANIM_SIZE) // || isState(LLFace::RIGGED))
+                if (fsTexAnimBig(MIN_TEX_ANIM_SIZE, true)) // <FS:Trish/> a hidden face as it last was in view, as registerFace
                 { //don't override texture transform during tc bake
                     tex_mode = 0;
                 }

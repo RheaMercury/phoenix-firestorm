@@ -276,6 +276,18 @@ public:
     // LLMatrix4*  mTextureMatrix;
     std::shared_ptr<LLMatrix4> mTextureMatrix;
     // </FS:Beq>
+    // <FS:Trish> Texture animation (LLVOVolume::updateTextureVirtualSize): whether the face's batch was built with the
+    // animation matrix (LLVolumeGeometryManager::registerFace), and what the last rebuild it asked for was to give
+    bool        mFSTexAnimBatch = false;
+    bool        mFSTexAnimAsked = false;
+    // Big enough to draw its texture animation with the matrix. Out of view (size 0) as it last was in view, so a group
+    // rebuilt while the face is hidden doesn't bake its animation, which would need another rebuild once it shows.
+    bool        fsTexAnimBig(F32 min_size, bool or_equal) const
+    {
+        const F32 size = getVirtualSize();
+        return (or_equal ? size >= min_size : size > min_size) || (size == 0.f && mFSTexAnimAsked);
+    }
+    // </FS:Trish>
     LLMatrix4*  mSpecMapMatrix;
     LLMatrix4*  mNormalMapMatrix;
     LLDrawInfo* mDrawInfo;

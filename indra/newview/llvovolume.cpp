@@ -1032,7 +1032,7 @@ void LLVOVolume::updateTextureVirtualSize(bool forced)
         }
 
         F32 vsize;
-        F32 old_size = face->getVirtualSize();
+        //F32 old_size = face->getVirtualSize(); // <FS:Trish/> unused: see mFSTexAnimBatch below
 
         if (isHUDAttachment())
         {
@@ -1058,8 +1058,16 @@ void LLVOVolume::updateTextureVirtualSize(bool forced)
         // although the animation is not always turned on.
         if (face->mTextureMatrix != NULL)
         {
-            if ((vsize > MIN_TEX_ANIM_SIZE) != (old_size > MIN_TEX_ANIM_SIZE))
+            // <FS:Trish> Against what the face's batch was built with, once per change: a face out of view has its
+            // size set to 0 above, so against the old size every object that came back into view rebuilt its
+            // group, several a frame in a busy scene where occlusion moves objects in and out of view. A face that
+            // isn't registered (nothing of it drawn) never shows what it was built with, so it asks only once.
+            //if ((vsize > MIN_TEX_ANIM_SIZE) != (old_size > MIN_TEX_ANIM_SIZE))
+            const bool fs_want = face->isState(LLFace::TEXTURE_ANIM) && vsize > MIN_TEX_ANIM_SIZE;
+            if (fs_want != face->mFSTexAnimBatch && fs_want != face->mFSTexAnimAsked)
+            // </FS:Trish>
             {
+                face->mFSTexAnimAsked = fs_want; // <FS:Trish/>
                 gPipeline.markRebuild(mDrawable, LLDrawable::REBUILD_TCOORD);
                 // dirtyGeom+markRebuild tells the engine to call
                 // LLVolumeGeometryManager::rebuildGeom, which rebuilds the
@@ -5776,7 +5784,10 @@ bool can_batch_texture(LLFace* facep)
         return false;
     }
 
-    if (facep->isState(LLFace::TEXTURE_ANIM) && facep->getVirtualSize() > MIN_TEX_ANIM_SIZE)
+    // <FS:Trish> as registerFace decides the matrix (LLFace::fsTexAnimBig)
+    //if (facep->isState(LLFace::TEXTURE_ANIM) && facep->getVirtualSize() > MIN_TEX_ANIM_SIZE)
+    if (facep->isState(LLFace::TEXTURE_ANIM) && facep->fsTexAnimBig(MIN_TEX_ANIM_SIZE, false))
+    // </FS:Trish>
     { //texture animation breaks batches
         return false;
     }
@@ -5926,10 +5937,17 @@ void LLVolumeGeometryManager::registerFace(LLSpatialGroup* group, LLFace* facep,
     // const LLMatrix4* tex_mat = NULL;
     std::shared_ptr<const LLMatrix4> tex_mat;
     // </FS:Beq>
-    if (facep->isState(LLFace::TEXTURE_ANIM) && facep->getVirtualSize() > MIN_TEX_ANIM_SIZE)
+    // <FS:Trish> a hidden face as it last was in view (LLFace::fsTexAnimBig)
+    //if (facep->isState(LLFace::TEXTURE_ANIM) && facep->getVirtualSize() > MIN_TEX_ANIM_SIZE)
+    if (facep->isState(LLFace::TEXTURE_ANIM) && facep->fsTexAnimBig(MIN_TEX_ANIM_SIZE, false))
+    // </FS:Trish>
     {
         tex_mat = facep->mTextureMatrix;
     }
+    // <FS:Trish> what updateTextureVirtualSize compares against
+    facep->mFSTexAnimBatch = tex_mat != nullptr;
+    facep->mFSTexAnimAsked = facep->mFSTexAnimBatch;
+    // </FS:Trish>
 
     const LLMatrix4* model_mat = NULL;
 
