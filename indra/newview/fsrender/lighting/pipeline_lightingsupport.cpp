@@ -370,7 +370,8 @@ void LLPipeline::setupSpotLight(LLGLSLShader& shader, LLDrawable* drawablep, boo
 
 }
 
-// <FS:Trish> setupSpotLight's shadow slot ranking, moved out unchanged: a light drawn by
+// <FS:Trish> setupSpotLight's shadow slot ranking, moved out (lights holding a slot now rank
+// a third higher, so near ties don't trade slots every frame): a light drawn by
 // FSSpotLightBatch skips setupSpotLight but must still compete for next frame's shadow slots
 // (mTargetShadowSpotLight), or a batched light could never become a shadowed one.
 void LLPipeline::fsRankSpotShadowCandidate(LLDrawable* drawablep)
@@ -383,9 +384,28 @@ void LLPipeline::fsRankSpotShadowCandidate(LLDrawable* drawablep)
         LLVOVolume* volume = drawablep->getVOVolume();
         const U32 fs_spot_count = fsSpotShadowCount();
 
+        // A light that already has a shadow map ranks as if a third bigger. Without this, two
+        // projectors of about the same size on screen trade the last slot whenever their sizes
+        // shift a little (camera motion, frame timing, draw order on ties), and each trade fades
+        // one shadow out and the other in, which shows as flicker.
+        constexpr F32 held_bonus = 1.33f;
+        auto ranked_pri = [this, fs_spot_count](LLDrawable* light, LLVOVolume* vol)
+        {
+            F32 pri = vol->getSpotLightPriority();
+            for (U32 j = 0; j < fs_spot_count; j++)
+            {
+                if (mShadowSpotLight[j].get() == light)
+                {
+                    return pri * held_bonus;
+                }
+            }
+            return pri;
+        };
+
         LLDrawable* potential = drawablep;
         //determine if this light is higher priority than one of the existing spot shadows
-        F32 m_pri = volume->getSpotLightPriority();
+        //F32 m_pri = volume->getSpotLightPriority();
+        F32 m_pri = ranked_pri(drawablep, volume);
         // Worn lights rank below in-world ones, or a light rig near the camera takes every
         // shadow slot from the scene. From the i-doll fork, by Amalthea Skydancer.
         bool m_worn = volume->getRootEdit()->isAttachment();
@@ -398,7 +418,7 @@ void LLPipeline::fsRankSpotShadowCandidate(LLDrawable* drawablep)
             if (mTargetShadowSpotLight[i].notNull())
             {
                 LLVOVolume* target = mTargetShadowSpotLight[i]->getVOVolume();
-                pri = target->getSpotLightPriority();
+                pri = ranked_pri(mTargetShadowSpotLight[i], target);
                 worn = target->getRootEdit()->isAttachment();
             }
 
