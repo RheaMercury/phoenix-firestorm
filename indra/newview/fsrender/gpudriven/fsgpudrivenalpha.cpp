@@ -59,14 +59,14 @@
 // still applies the model matrix (the group's glow pass draws with the last one), keeps the lighting state it
 // tracks, and collects the glow draws, which are drawn after the group as before.
 //
-// Drawn the stock way, in place: PBR (glTF) draws; custom blend functions; draws fading in (FSRenderFadeIn);
+// Drawn the stock way, in place: PBR (glTF) draws; custom blend functions;
 // a texture missing or without a handle, a texture list on a material draw, a normal or specular map the
 // program samples but the draw doesn't have; material draws not in blend mode; empty draws, 32 bit indices,
 // buffers mapped or lacking an attribute the program reads, arena full or the copy budget used up; and runs
 // shorter than FS_GDD_ALPHA_MIN_RUN, which would cost more than they save. The whole pass is stock for HUDs,
 // impostors, reflection probes, the depth of field pass, the WBOIT residual phase, the plain WBOIT pass's depth
 // phase, the WBOIT accumulation without FSRenderAlphaVBOIT (or with FSRenderAlphaVBOITGPUDriven off), and
-// FSRenderHairTwoPass outside the hybrid OIT (LLDrawPoolAlpha::renderAlpha decides, EFSGDDAlphaPass).
+// FSRenderAlphaPlainCorePrepass's depth pass (LLDrawPoolAlpha::renderAlpha decides, EFSGDDAlphaPass).
 //
 // The passes taken besides the plain sorted one, the same way (the draws in their sorted order, a run of one
 // program and plain source-over blending, nothing drawn in between):
@@ -321,7 +321,6 @@ namespace
         R_PBR = 0,          // glTF material
         R_EMPTY,            // no indices or no buffer
         R_BLEND,            // custom blend function
-        R_FADE,             // fading in or out
         R_MATERIAL_MODE,    // legacy material not in blend mode
         R_PROGRAM,          // no usable copy of its program (or of its splat program)
         R_HAIR,             // hair pass, its program has no fs_hair_pass: the stock loop doesn't split it
@@ -337,7 +336,7 @@ namespace
     {
         static const char* names[R_COUNT] =
         {
-            "pbr", "empty", "custom blend", "fading", "material not blend mode", "no program", "not hair split",
+            "pbr", "empty", "custom blend", "material not blend mode", "no program", "not hair split",
             "textures", "arena", "no palette yet", "short run", "palettes", "particles"
         };
         return reason < R_COUNT ? names[reason] : "?";
@@ -776,8 +775,8 @@ namespace
         c.mReason = R_COUNT;
 
         // PBR (the stock loop's glTF branch, also for glTF materials not in blend mode, whose TexSetup differs),
-        // empty draws, custom blend functions (they also reset the minimum alpha, and a hair pass doesn't split
-        // them) and draws fading in (their fs_fade_hide is set per draw) stay stock
+        // empty draws and custom blend functions (they also reset the minimum alpha, and a hair pass doesn't split
+        // them) stay stock
         if (params.mGLTFMaterial.notNull())
         {
             c.mReason = R_PBR;
@@ -791,11 +790,6 @@ namespace
         if (params.mBlendFuncSrc != LLRender::BF_SOURCE_ALPHA || params.mBlendFuncDst != LLRender::BF_ONE_MINUS_SOURCE_ALPHA)
         {
             c.mReason = R_BLEND;
-            return;
-        }
-        if (LLRenderPass::fsFadeInHidden(params) != 0.f) // fading in, or out (FSRenderFadeLOD)
-        {
-            c.mReason = R_FADE;
             return;
         }
 

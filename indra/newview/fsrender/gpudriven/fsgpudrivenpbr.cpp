@@ -216,7 +216,6 @@ namespace
         R_RIGGED,
         R_EMPTY,
         R_RANGE,
-        R_FADING,                       // fading in (FSRenderFadeIn)
         R_ARENA,                        // + FSGDDArena::EFail
         R_BOUND_MEDIA = R_ARENA + FSGDDArena::FAIL_COUNT,
         R_BOUND_TEXTURE,
@@ -224,7 +223,7 @@ namespace
     };
     const char* reason_name(U32 reason)
     {
-        static const char* names[] = { "no material", "rigged", "empty", "index range", "fading in" };
+        static const char* names[] = { "no material", "rigged", "empty", "index range" };
         if (reason < R_ARENA)
         {
             return names[reason];
@@ -1545,7 +1544,6 @@ namespace
         U32 mOffset;
         U32 mEnd;
         S32 mReason;                        // R_NO_MATERIAL, R_RIGGED or R_EMPTY; -1 when none of those
-        bool mMaybeFading;                  // fsFadeInHidden may not be 0: build asks it
         bool mDoubleSided;
     };
     std::vector<Walked> sWalked;            // FSPerfParallelGDDBuild: one per batch of the pass
@@ -1564,7 +1562,6 @@ namespace
         w.mCount = params.mCount;
         w.mOffset = params.mOffset;
         w.mEnd = params.mEnd;
-        w.mMaybeFading = params.mFSFadeStart >= 0.f;   // fsFadeInHidden is 0 without a fade start
         w.mDoubleSided = w.mMat && w.mMat->mDoubleSided;
         w.mReason = -1;
         if (!w.mMat)
@@ -1832,10 +1829,6 @@ namespace
             if (reason >= 0)
             {   // no material, rigged or empty
             }
-            else if (w.mMaybeFading && LLRenderPass::fsFadeInHidden(params) != 0.f)
-            {   // fade-in, or out (FSRenderFadeLOD): its fs_fade_hide uniform is set per batch, the stock way
-                reason = R_FADING;
-            }
             else
             {
                 fsGDDLap(FS_GDD_STAGE_WALK);
@@ -1855,7 +1848,7 @@ namespace
             if (reason >= 0)
             {
                 count(reason);
-                if (reason == R_RIGGED || reason == R_FADING || reason >= R_ARENA)
+                if (reason == R_RIGGED || reason >= R_ARENA)
                 {   // a rigged batch's avatar mustn't be held; the others may come out differently next frame
                     sKeepable = false;
                 }

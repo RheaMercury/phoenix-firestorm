@@ -44,7 +44,6 @@
 #include "llvowlsky.h"
 #include "llsettingsvo.h"
 #include "llviewercontrol.h"
-#include "llagent.h" // <FS:Trish/> FSRenderSeaHorizon
 #include "fsprecipitation.h" // <FS:Trish/> Weather: northern lights
 
 extern bool gCubeSnapshot;
@@ -241,25 +240,6 @@ void LLDrawPoolWLSky::renderSkyHazeDeferred(const LLVector3& camPosLocal, F32 ca
             const F32 strength = twilight > 0.f ? llmin((F32)twilight, 2.f) * set * set * (3.f - 2.f * set) * dark * dark * (3.f - 2.f * dark) : 0.f;
             // Agent space (z up) to the sky's (y up), as LLEnvironment::toLightNorm does it
             sky_shader->uniform4f(s_twilight, sun.mV[VY], sun.mV[VZ], sun.mV[VX], strength);
-        }
-        // The sea to the horizon: the water ends at the draw distance, and from a camera above it the
-        // sky showed below the horizon between the water's edge and the horizon. Below the horizon the
-        // sky is drawn as the distant sea looks instead, the sky mirrored in it. Not on mainland, where
-        // land beyond the draw distance would turn into sea.
-        static LLCachedControl<bool> sea_horizon(gSavedSettings, "FSRenderSeaHorizon", false);
-        static LLStaticHashedString s_sea_horizon("fs_sea_horizon");
-        {
-            LLVector4 sea(0.f, 0.f, 0.f, 0.f);
-            LLViewerRegion* region = gAgent.getRegion();
-            LLEnvironment& environment = LLEnvironment::instance();
-            LLSettingsWater::ptr_t pwater = environment.getCurrentWater();
-            if (sea_horizon && region && pwater && region->getOwner() != GOVERNOR_LINDEN_ID &&
-                origin.mV[VZ] > environment.getWaterHeight())
-            {
-                const LLColor3 fog = pwater->getWaterFogColor();
-                sea.set(fog.mV[VRED], fog.mV[VGREEN], fog.mV[VBLUE], 1.f);
-            }
-            sky_shader->uniform4f(s_sea_horizon, sea.mV[VX], sea.mV[VY], sea.mV[VZ], sea.mV[VW]);
         }
         fs_bind_flash(*sky_shader, false); // Weather: thunder, 0 for the environment map program
         FSPrecipitation::bindNorthernLights(*sky_shader); // Weather: northern lights, 0 in probe captures

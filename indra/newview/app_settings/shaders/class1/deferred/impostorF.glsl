@@ -36,10 +36,6 @@ uniform sampler2D specularMap;
 
 in vec2 vary_texcoord0;
 
-// <FS:Trish> FSRenderFadeLOD: above 0, the part of an impostor still shown while it dissolves away over
-// its avatar, now drawn in full (LLDrawPoolAvatar::renderAvatars); 0 shows it whole, as before
-uniform float fs_impostor_fade;
-// </FS:Trish>
 // <FS:Trish> Impostor depth: the impostor's own depth buffer puts each pixel back where the avatar's surface
 // was, in front of or behind the card (which stands at the avatar's centre), so impostors cut through railings,
 // furniture and each other where the avatars would, and SSAO, shadows and motion follow the body, not a flat card
@@ -87,17 +83,6 @@ void main()
     {
         discard;
     }
-
-    // <FS:Trish> FSRenderFadeLOD: the same screen-door pattern as the fade-in (fsFadeInF.glsl)
-    if (fs_impostor_fade > 0.0)
-    {
-        float threshold = fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715))));
-        if (threshold >= fs_impostor_fade)
-        {
-            discard;
-        }
-    }
-    // </FS:Trish>
 
     // <FS:Trish> Impostor depth
     if (fs_imp_depth.w > 0.0)

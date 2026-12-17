@@ -1,6 +1,6 @@
 /**
  * @file fswaterripples.cpp
- * @brief Interactive water: ripples, wakes, entry splashes and churned-water foam (FSRenderWaterRipples)
+ * @brief Interactive water: ripples, wakes and entry splashes (FSRenderWaterRipples)
  *
  * $LicenseInfo:firstyear=2026&license=viewerlgpl$
  * Phoenix Firestorm Viewer Source Code
@@ -100,9 +100,6 @@ namespace
 
     // Visual gain on the simulated slope at strength 1
     constexpr F32 SLOPE_GAIN = 2.5f;
-    // Churned-water foam: slope sensitivity at strength 1, and how long foam takes to fade to 5 %
-    constexpr F32 FOAM_GAIN = 6.f;
-    constexpr F64 FOAM_SECONDS = 1.5;
 
     // A grid that could not be allocated is not tried again every frame
     constexpr F64 FAILED_RETRY_SECONDS = 30.0;
@@ -130,9 +127,8 @@ namespace
     // The shader's noise repeats after this many noise cells (fsWaterRippleSimF.glsl, & 255)
     constexpr F64 WIND_NOISE_PERIOD = 256.0;
     // - Surface current: the top of the water moves with the wind at a few % of its speed and
-    //   carries the ripples and wakes with it; foam rides on top and goes a little faster.
+    //   carries the ripples and wakes with it.
     constexpr F32 SURFACE_DRIFT = 0.03f;
-    constexpr F32 FOAM_DRIFT = 0.02f;           // on top of SURFACE_DRIFT
     constexpr F32 MAX_SURFACE_SPEED = 0.6f;     // m/s, at the strongest settings
 
     // Obstacles (FSRenderWaterRippleObstacles, fswaterobstacles.cpp):
@@ -148,8 +144,6 @@ namespace
     constexpr F32 WAKE_SPEED = 0.3f;
     constexpr F64 WAKE_HZ = 0.35;
     constexpr F64 WAKE_HZ_PER_SPEED = 1.5;      // Hz per m/s of current
-    // - Foam the current piles up on their upstream side, at WAKE_SPEED (with wake foam on)
-    constexpr F32 WAKE_FOAM = 0.35f;
     // - The water line (FSRenderWaterRippleWaterline): laps against obstacles, one at a time at
     //   random (fsWaterRippleSimF.glsl). Lap spots sit WATERLINE_SPACING metres apart (a
     //   jittered, world anchored lattice) and a lap pushes the edge cells within WATERLINE_REACH
@@ -228,7 +222,7 @@ namespace
 
     LLGLSLShader sSimProgram;
 
-    // Two maps in turn: r height (m), g height a step earlier, b foam. Never destroyed at exit:
+    // Two maps in turn: r height (m), g height a step earlier, b unused (0), a the obstacle flag. Never destroyed at exit:
     // released with the GL buffers.
     LLRenderTarget* sMaps[2] = { nullptr, nullptr };
     S32 sCurrent = 0;      // the map holding the latest state
@@ -279,8 +273,6 @@ namespace
         F32 mDamping;
         F32 mSplash;
         S32 mMaxSources;
-        bool mFoam;
-        F32 mFoamStrength;
         bool mWake;
         F32 mWaterline;  // FSRenderWaterRippleWaterline strength, 0 = off
     };
@@ -517,16 +509,12 @@ namespace
         static LLCachedControl<F32> damping(gSavedSettings, "FSRenderWaterRipplesDamping", 0.6f);
         static LLCachedControl<F32> splash(gSavedSettings, "FSRenderWaterRipplesSplash", 1.f);
         static LLCachedControl<S32> max_sources(gSavedSettings, "FSRenderWaterRipplesMaxSources", 32);
-        static LLCachedControl<bool> foam(gSavedSettings, "FSRenderWaterRippleFoam", false);
-        static LLCachedControl<F32> foam_strength(gSavedSettings, "FSRenderWaterRippleFoamStrength", 1.f);
         static LLCachedControl<bool> wake(gSavedSettings, "FSRenderWaterRippleObstacleWake", false);
         Settings settings;
         settings.mSpeed = llclamp((F32)speed, 0.1f, 10.f);
         settings.mDamping = llclamp((F32)damping, 0.f, 0.99f);
         settings.mSplash = llclamp((F32)splash, 0.f, 4.f);
         settings.mMaxSources = llclamp((S32)max_sources, 1, MAX_SOURCES);
-        settings.mFoam = foam;
-        settings.mFoamStrength = llclamp((F32)foam_strength, 0.f, 4.f);
         settings.mWake = wake;
         static LLCachedControl<bool> waterline(gSavedSettings, "FSRenderWaterRippleWaterline", true);
         static LLCachedControl<F32> waterline_strength(gSavedSettings, "FSRenderWaterRippleWaterlineStrength", 1.f);
@@ -542,7 +530,6 @@ namespace
         F32 mCover = 0.f;           // catspaw amount: 0 in still air, the strengths at WIND_FULL
         F32 mGust = 0.f;            // FSWindField's gusts, 0 to 1
         LLVector3 mCurrent;         // surface current, m/s, x east, y north
-        LLVector3 mFoamCurrent;     // the foam's extra speed on top of it
         LLVector3d mDrift;          // FSWindField's drift, metres
     };
 
@@ -565,13 +552,11 @@ namespace
         wind.mGust = llclamp(state.mGust, 0.f, 1.f);
         wind.mDrift = state.mDrift;
         wind.mCurrent = velocity * (SURFACE_DRIFT * amount);
-        wind.mFoamCurrent = velocity * (FOAM_DRIFT * amount);
         const F32 current = wind.mCurrent.length();
         if (current > MAX_SURFACE_SPEED)
         {
             const F32 scale = MAX_SURFACE_SPEED / current;
             wind.mCurrent *= scale;
-            wind.mFoamCurrent *= scale;
         }
         return wind;
     }
@@ -636,11 +621,8 @@ namespace
         const F32 k = (F32)(courant * courant);
         // Amplitude keeps sqrt(keep) per step: (1 - damping) per second
         const F32 keep = (F32)pow(1.0 - (F64)settings.mDamping, 2.0 * STEP);
-        const F32 foam_keep = (F32)pow(0.05, STEP / FOAM_SECONDS);
-        const F32 foam_gain = settings.mFoam ? FOAM_GAIN * settings.mFoamStrength : 0.f;
 
-        // Wind: catspaw push per step and the noise it is shaped by, and the foam's extra drift
-        // in cells per step (the bilinear read it needs is under a cell)
+        // Wind: catspaw push per step and the noise it is shaped by
         GLfloat wind_params[4] = { 0.f, 0.f, 0.f, 0.f };
         GLfloat wind_o1[4] = { 0.f, 0.f, 0.f, 0.f };
         GLfloat wind_o2[4] = { 0.f, 0.f, 0.f, 0.f };
@@ -673,11 +655,6 @@ namespace
                 wind_s[0] = (GLfloat)(sCell / WIND_FINE_1);
                 wind_s[1] = (GLfloat)(sCell / WIND_FINE_2);
                 wind_s[2] = (GLfloat)(sCell / WIND_PATCH);
-            }
-            if (foam_gain > 0.f)
-            {
-                wind_params[2] = (GLfloat)llclamp((F64)wind.mFoamCurrent.mV[VX] * STEP / sCell, -0.5, 0.5);
-                wind_params[3] = (GLfloat)llclamp((F64)wind.mFoamCurrent.mV[VY] * STEP / sCell, -0.5, 0.5);
             }
         }
 
@@ -742,7 +719,6 @@ namespace
                 wake[0] = wind.mCurrent.mV[VX] / current;
                 wake[1] = wind.mCurrent.mV[VY] / current;
                 wake[2] = WAKE_PUSH * amount;
-                wake[3] = foam_gain > 0.f ? llmin(WAKE_FOAM * amount, 0.6f) : 0.f;
                 sWakePhase = fmod(sWakePhase + F_TWO_PI * (WAKE_HZ + WAKE_HZ_PER_SPEED * current) * steps * STEP, (F64)F_TWO_PI);
                 wake_osc[0] = (GLfloat)sin(sWakePhase);
                 wake_osc[1] = (GLfloat)sin(2.0 * sWakePhase);
@@ -832,7 +808,7 @@ namespace
             mask->bindTexture(0, 1, LLTexUnit::TFO_POINT); // texelFetch
         }
         sSimProgram.uniform1i(s_prev, 0);
-        sSimProgram.uniform4f(s_sim, k, keep, foam_keep, foam_gain);
+        sSimProgram.uniform4f(s_sim, k, keep, 0.f, 0.f);
         sSimProgram.uniform2f(s_cell, (F32)sCell, (F32)sRes);
         sSimProgram.uniform4fv(s_wind, 1, wind_params);
         sSimProgram.uniform4fv(s_wind_o1, 1, wind_o1);
@@ -1100,7 +1076,7 @@ void FSWaterRipples::update(LLVertexBuffer* screen_triangle)
     }
     sLastStepTime = now;
 
-    // Weather: rain only runs no wakes and no foam (the wave speed and damping still apply)
+    // Weather: rain only runs no wakes (the wave speed and damping still apply)
     Settings settings = readSettings();
     static std::vector<Source> sources;
     if (ripples)
@@ -1110,7 +1086,6 @@ void FSWaterRipples::update(LLVertexBuffer* screen_triangle)
     else
     {
         sources.clear();
-        settings.mFoam = false;
         settings.mWake = false;
         settings.mWaterline = 0.f;
     }
@@ -1135,8 +1110,6 @@ S32 FSWaterRipples::bind(LLGLSLShader& shader, S32 unit)
     static LLStaticHashedString s_params("fs_ripple_params");
     static LLStaticHashedString s_line("fs_ripple_line");
     static LLCachedControl<F32> strength(gSavedSettings, "FSRenderWaterRipplesStrength", 1.f);
-    static LLCachedControl<bool> foam(gSavedSettings, "FSRenderWaterRippleFoam", false);
-    static LLCachedControl<F32> foam_strength(gSavedSettings, "FSRenderWaterRippleFoamStrength", 1.f);
 
     if (shader.getUniformLocation(s_params) < 0)
     {
@@ -1161,11 +1134,7 @@ S32 FSWaterRipples::bind(LLGLSLShader& shader, S32 unit)
     const F32 size = (F32)(sCell * sRes);
     shader.uniform4f(s_grid, corner.mV[VX], corner.mV[VY], 1.f / size, 1.f / (F32)sRes);
 
-    // Wrapped so the phase keeps its precision; the foam pattern jumps once an hour
-    const F32 phase = (F32)fmod(LLFrameTimer::getElapsedSeconds(), 3600.0);
-    // Weather: no foam from rain rings alone (foam && enabled())
-    shader.uniform4f(s_params, llclamp((F32)strength, 0.f, 4.f) * SLOPE_GAIN, (F32)(0.5 / sCell),
-                     (foam && enabled()) ? llclamp((F32)foam_strength, 0.f, 4.f) : 0.f, phase); // 0 to 4 as the setting: the shader clamps the foam after it
+    shader.uniform4f(s_params, llclamp((F32)strength, 0.f, 4.f) * SLOPE_GAIN, (F32)(0.5 / sCell), 0.f, 0.f);
 
     // The touch of white along the water line: only where the simulation marks obstacles (the
     // map's alpha), and only on cells fine enough to draw it thin

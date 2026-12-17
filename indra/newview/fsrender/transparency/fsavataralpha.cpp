@@ -62,7 +62,6 @@ namespace
     // FSRenderCheapAvatarAlphaCrowd: the other avatars drawn in full this frame (not you, animesh, impostors, muted
     // or out of view), counted once a frame with the cache
     S32 sCrowd = 0;
-    F32 sScreenPixels = 0.f;                    // FSRenderCheapAvatarAlphaCoverage: the main view's pixels
 
     S32 count_crowd()
     {
@@ -162,7 +161,6 @@ namespace
         static LLCachedControl<bool> cheap(gSavedSettings, "FSRenderCheapAvatarAlpha", false);
         static LLCachedControl<F32> distance(gSavedSettings, "FSRenderCheapAvatarAlphaDistance", 12.f);
         static LLCachedControl<S32> crowd(gSavedSettings, "FSRenderCheapAvatarAlphaCrowd", 0);
-        static LLCachedControl<F32> coverage(gSavedSettings, "FSRenderCheapAvatarAlphaCoverage", 0.f);
         const F64 per_frame = 1.0 / (F64)sFrames;
         LL_INFOS("FSAvatarAlpha") << "Avatar alpha per frame over " << sFrames << " frames: "
                                   << llformat("%.1f draws (%.1f cheap, %.1f full), %.1f avatars (%.1f cheap, %.1f full); ",
@@ -171,7 +169,6 @@ namespace
                                   << (cheap ? llformat("FSRenderCheapAvatarAlpha on, beyond %.1f m", llclamp((F32)distance, 2.f, 64.f))
                                             : std::string("FSRenderCheapAvatarAlpha off"))
                                   << (cheap && crowd > 0 ? llformat(", or with %d or more other avatars drawn in full (%d now)", (S32)crowd, sCrowd) : std::string())
-                                  << (cheap && coverage > 0.f ? llformat(", or covering under %.1f%% of the screen", (F32)coverage * 100.f) : std::string())
                                   << "; "
                                   << "GPU time: zone \"alpha avatars\" in the FSGPUTimings line"
                                   << (sUntimedGroups ? llformat(" (%.1f attachment groups per frame past the zone cap, untimed)", (F64)sUntimedGroups * per_frame) : std::string())
@@ -301,7 +298,6 @@ S32 FSAvatarAlpha::flags(const LLVOAvatar* avatar)
         return 0;
     }
     static LLCachedControl<S32> crowd_setting(gSavedSettings, "FSRenderCheapAvatarAlphaCrowd", 0);
-    static LLCachedControl<F32> coverage_setting(gSavedSettings, "FSRenderCheapAvatarAlphaCoverage", 0.f);
     const U32 frame = LLFrameTimer::getFrameCount();
     if (frame != sCacheFrame)
     {
@@ -309,7 +305,6 @@ S32 FSAvatarAlpha::flags(const LLVOAvatar* avatar)
         sCacheFrame = frame;
         sLastAvatar = nullptr;
         sCrowd = crowd_setting > 0 ? count_crowd() : 0;
-        sScreenPixels = gViewerWindow ? (F32)gViewerWindow->getWorldViewWidthRaw() * (F32)gViewerWindow->getWorldViewHeightRaw() : 0.f;
     }
     if (avatar != sLastAvatar)
     {
@@ -329,14 +324,8 @@ S32 FSAvatarAlpha::flags(const LLVOAvatar* avatar)
                 const F32 dist_sq = dist_vec_squared(avatar->getPositionAgent(), gAgentCamera.getCameraPositionAgent());
                 flags = dist_sq > distance * distance ? FSParticleRender::CHEAP : 0;
                 // FSRenderCheapAvatarAlphaCrowd: with that many other avatars drawn in full, every one of them is cheap,
-                // however near. FSRenderCheapAvatarAlphaCoverage: so is one whose box on screen (the pixel area the
-                // impostor logic keeps, from the main camera) is under that share of the view.
+                // however near.
                 if (!flags && crowd_setting > 0 && sCrowd >= (S32)crowd_setting)
-                {
-                    flags = FSParticleRender::CHEAP;
-                }
-                if (!flags && coverage_setting > 0.f && sScreenPixels > 0.f &&
-                    avatar->getPixelArea() < llclamp((F32)coverage_setting, 0.f, 1.f) * sScreenPixels)
                 {
                     flags = FSParticleRender::CHEAP;
                 }
@@ -401,25 +390,6 @@ bool FSAvatarAlpha::noDiscardDraw(const LLDrawInfo& params)
         return true;
     }
     return fs_opaque_texture(params.mTexture.get());
-}
-
-F32 FSAvatarAlpha::tintOpaqueThreshold()
-{
-    static LLCachedControl<F32> threshold(gSavedSettings, "FSRenderAvatarTintOpaqueAlpha", 0.f);
-    return threshold > 0.f ? llclamp((F32)threshold, 0.5f, 0.999f) : 0.f;
-}
-
-bool FSAvatarAlpha::tintOpaque(const LLTextureEntry* te, const LLViewerTexture* tex, const LLViewerObject* vobj)
-{
-    const F32 threshold = tintOpaqueThreshold();
-    if (threshold <= 0.f || !te || !vobj || te->getGLTFRenderMaterial() || !vobj->isAttachment() || vobj->isHUDAttachment())
-    {
-        return false;
-    }
-    const F32 alpha = te->getColor().mV[3];
-    // the components alone, not whether the GL texture exists yet: a face is rebuilt when its texture's component
-    // count becomes known (LLViewerFetchedTexture, dirtyTexture), which may be before the GL texture is created
-    return alpha >= threshold && alpha < 0.999f && tex && tex->getComponents() == 3;
 }
 
 bool FSAvatarAlpha::openZone()

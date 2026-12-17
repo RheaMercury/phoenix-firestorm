@@ -411,7 +411,7 @@ vec3 fs_snow_tri_weights(vec3 n)
 // hide under it. Where: the depth the memory holds (the general level beyond it, blended over its
 // last 8 m) times the rain's band test, narrowed (never under cover, 0 with no roof map) times
 // facing up; never below the water line of the region it is in, nor on the nearby avatars' capsules
-// (built while snow lies, whatever FSRenderAvatarOcclusion). Thin snow gathers in patches first. pos and
+// (built while snow lies). Thin snow gathers in patches first. pos and
 // geo_n in agent space, n in eye space. foliage: an alpha masked pixel, geo_n its vertex normal
 // turned to the camera; leaves are crossed vertical cards as often as not, so even a sideways one
 // takes some snow and only those facing down none, on top of the canopy in a wider band, the snow

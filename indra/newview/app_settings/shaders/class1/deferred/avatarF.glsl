@@ -49,7 +49,7 @@ void fs_avatar_weather_derivs(vec3 pos, vec2 uv);
 
 void main()
 {
-    // <FS:Trish> Weather: the avatar snow's derivatives, before any clip, fade-in or alpha discard
+    // <FS:Trish> Weather: the avatar snow's derivatives, before any clip or alpha discard
 #ifdef FS_AVATAR_WEATHER
     if (fs_av_slot > 0)
     {

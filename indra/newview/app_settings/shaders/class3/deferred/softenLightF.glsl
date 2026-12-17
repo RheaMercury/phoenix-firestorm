@@ -39,7 +39,6 @@
 #undef FS_LIGHT_CAUSTICS
 #undef FS_WET_SHORE
 #undef FS_INDIRECT
-#undef FS_AVATAR_OCCLUSION
 #undef FS_COLORED_SHADOW
 #define FS_TILE_NO_PBR 1
 #define FS_TILE_NO_LEGACY 1
@@ -237,12 +236,6 @@ vec3 fsSkinGGX(vec3 n, vec3 v, vec3 l, float perceptualRoughness, vec3 f0);
 vec3 fsSkinDualLobe(vec3 n, vec3 v, vec3 l, float perceptualRoughness);
 float fsSkinLegacyRoughness(vec4 spec);
 float sunDiscRoughness(float perceptualRoughness);
-#endif
-// </FS:Trish>
-
-// <FS:Trish> Soft occlusion around avatars (fsAvatarOcclusionF.glsl, FSRenderAvatarOcclusion)
-#ifdef FS_AVATAR_OCCLUSION
-float fsAvatarOcclusion(vec3 pos, vec3 n);
 #endif
 // </FS:Trish>
 
@@ -720,12 +713,6 @@ void main()
         // adjustIrradiance stays on the legacy branch below, where its saturation matrix and
         // absolute clamp are part of the intended look rather than an obstacle to a physical one.
         float visibility = min(ao, ssaoVisibility(ambocc));
-        // <FS:Trish> Soft occlusion around avatars: one more measure of the same visibility, so
-        // the darker of it and the rest, as above
-#ifdef FS_AVATAR_OCCLUSION
-        visibility = min(visibility, fsAvatarOcclusion(pos.xyz, gb.normal));
-#endif
-        // </FS:Trish>
 
         vec3 diffuseColor = vec3(0.0);
         vec3 specularColor = vec3(0.0);
@@ -942,9 +929,6 @@ void main()
             fs_irr += fs_snow_bounce_light(pos.xyz, gb.normal, light_dir, sunlit_linear, PUNCTUAL_LIGHT_SCALE, amblit_linear); // light bounced off snow
 #endif
             float fs_vis = ssaoVisibility(ambocc);
-#ifdef FS_AVATAR_OCCLUSION
-            fs_vis = min(fs_vis, fsAvatarOcclusion(pos.xyz, gb.normal));
-#endif
             vec3 fs_dc = vec3(0.0);
             vec3 fs_sc = vec3(0.0);
             calcDiffuseSpecular(baseColor.rgb, 0.0, fs_dc, fs_sc);
@@ -1005,19 +989,12 @@ void main()
         }
 #endif
         // </FS:Trish>
-        // <FS:Trish> Soft occlusion around avatars: the darker of it and the screen-space term, on
-        // the visibility scale ssaoVisibility gives the screen-space term
-#ifdef FS_AVATAR_OCCLUSION
-        float fs_cap = fsAvatarOcclusion(pos.xyz, gb.normal);
-        irradiance *= min(1.0, fs_cap / max(ssaoVisibility(ambocc), 0.05));
-#endif
-        // </FS:Trish>
         irradiance += fs_gi; // light bounced from nearby surfaces (FSRenderSSGI)
 #ifdef FS_WEATHER
         irradiance += fs_snow_bounce_light(pos.xyz, gb.normal, light_dir, sunlit_linear, 1.0, amblit_linear); // <FS:Trish/> Weather: light bounced off snow
 #endif
 
-        // <FS:Trish> Not on the reflections: the screen-space and avatar terms are what the camera
+        // <FS:Trish> Not on the reflections: the screen-space term is what the camera
         // sees around this point, not what its reflection sees, and drew a shadow into reflections
         // that moved with the camera. The legacy branch has no material occlusion to put there.
         //// The environment lobes get the same ambient visibility the diffuse one does.
@@ -1027,9 +1004,6 @@ void main()
         //// reads as contact. On the response curve the settings describe, not the raw buffer;
         //// see ssaoVisibility.
         //float envVisibility = ssaoVisibility(ambocc);
-        //#ifdef FS_AVATAR_OCCLUSION
-        //envVisibility = min(envVisibility, fs_cap);
-        //#endif
         //// Specular occlusion (see fsSpecularOcclusion): envVisibility itself when off. glossenv
         //// is filtered by (1 - glossiness), legacyenv is the mirror lookup.
         //float fs_nv = dot(gb.normal, -normalize(pos.xyz));

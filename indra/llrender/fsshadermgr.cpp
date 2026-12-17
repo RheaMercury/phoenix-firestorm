@@ -272,7 +272,6 @@ void fsAddReservedUniforms(std::vector<std::string>& mReservedUniforms)
     mReservedUniforms.push_back("fs_indirect_bent");
     mReservedUniforms.push_back("fs_indirect_gi_history");
     mReservedUniforms.push_back("fs_indirect_bent_history");
-    mReservedUniforms.push_back("fs_fade_hide"); // fade-in
     mReservedUniforms.push_back("fs_hero_planar"); // planar mirror view
 }
 

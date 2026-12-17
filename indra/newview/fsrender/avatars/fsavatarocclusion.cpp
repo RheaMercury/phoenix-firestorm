@@ -1,6 +1,6 @@
 /**
  * @file fsavatarocclusion.cpp
- * @brief Soft ambient occlusion around avatars from capsules on their skeletons (FSRenderAvatarOcclusion)
+ * @brief Capsules on the skeletons of the nearby avatars, which the lying snow keeps off (FSWeatherLyingSnow)
  *
  * $LicenseInfo:firstyear=2026&license=viewerlgpl$
  * Phoenix Firestorm Viewer Source Code
@@ -48,8 +48,8 @@ extern bool gCubeSnapshot;
 namespace
 {
     // One capsule: from joint a to joint b, radius in meters for an avatar of the default
-    // proportions (scaled by the avatar's own, see build_avatar). A little slimmer than a body, so
-    // the avatar's own surface lies outside its capsules and doesn't darken itself.
+    // proportions (scaled by the avatar's own, see build_avatar). A little slimmer than a body
+    // (fsAvatarCapsuleInside adds a margin for the body around the bone).
     struct CapsuleDef
     {
         const char* mA;
@@ -77,8 +77,12 @@ namespace
 
     // Pelvis to head of the default avatar shape, for the radius scale
     constexpr F32 DEFAULT_PELVIS_TO_HEAD = 0.616f;
-    // How far around its capsules an avatar darkens anything, at the default shape
+    // Added to an avatar's bounding sphere around its capsules, at the default shape (only an early out for the
+    // shader's per avatar test)
     constexpr F32 REACH = 1.0f;
+    // The avatars that get capsules: at most this many, the nearest, within this distance of the camera (m)
+    constexpr U32 MAX_NEARBY = 8;
+    constexpr F32 MAX_DISTANCE = 32.f;
 
     // The FSAvatarCapsules block of fsAvatarOcclusionF.glsl (std140, vec4 arrays): capsule starts
     // (xyz, radius), capsule ends (xyz, unused), per avatar bounds (centre, radius)
@@ -134,10 +138,8 @@ namespace
     // The nearest avatars within range into the block, nearest first. Returns how many.
     U32 build(const glm::mat4& mv)
     {
-        static LLCachedControl<S32> max_avatars(gSavedSettings, "FSRenderAvatarOcclusionMaxAvatars", 8);
-        static LLCachedControl<F32> max_distance(gSavedSettings, "FSRenderAvatarOcclusionDistance", 32.f);
-        const U32 wanted = (U32)llclamp((S32)max_avatars, 1, (S32)FSAvatarOcclusion::MAX_AVATARS);
-        const F32 range = llclamp((F32)max_distance, 4.f, 256.f);
+        const U32 wanted = llmin(MAX_NEARBY, FSAvatarOcclusion::MAX_AVATARS);
+        const F32 range = MAX_DISTANCE;
         const LLVector3 camera = LLViewerCamera::getInstance()->getOrigin();
 
         std::vector<std::pair<F32, LLVOAvatar*>> nearby;
@@ -175,17 +177,11 @@ namespace
     }
 }
 
-bool FSAvatarOcclusion::enabled()
-{
-    static LLCachedControl<bool> enabled(gSavedSettings, "FSRenderAvatarOcclusion", false);
-    return enabled;
-}
-
 // Weather
 bool FSAvatarOcclusion::linked()
 {
     static LLCachedControl<bool> lying_snow(gSavedSettings, "FSWeatherLyingSnow", true);
-    return enabled() || (FSWeather::instance().loaded() && lying_snow);
+    return FSWeather::instance().loaded() && lying_snow;
 }
 
 void FSAvatarOcclusion::bind(LLGLSLShader& shader)
@@ -196,10 +192,7 @@ void FSAvatarOcclusion::bind(LLGLSLShader& shader)
     }
     LL_PROFILE_ZONE_SCOPED_CATEGORY_PIPELINE;
 
-    static LLCachedControl<F32> strength(gSavedSettings, "FSRenderAvatarOcclusionStrength", 0.8f);
-    static LLCachedControl<F32> shadow(gSavedSettings, "FSRenderAvatarOcclusionShadow", 0.5f);
     static LLStaticHashedString s_params("fs_cap_params");
-    static LLStaticHashedString s_sky("fs_cap_sky");
 
     if (sBlock.size() != BLOCK_VEC4)
     {
@@ -215,15 +208,11 @@ void FSAvatarOcclusion::bind(LLGLSLShader& shader)
         }
     }
 
-    // No capsules in reflection probe captures: too rare to follow moving avatars, and their
-    // ambient light would carry the darkening into the probes
+    // No capsules in reflection probe captures: too rare to follow moving avatars. Only while snow lies
+    // (fsAvatarCapsuleInside).
     const glm::mat4 mv = get_current_modelview();
-    //const U32 count = (gCubeSnapshot || strength <= 0.f) ? 0 : build(mv);
-    // Weather: built for the lying snow too (fsAvatarCapsuleInside); the occlusion itself is
-    // at strength 0 while FSRenderAvatarOcclusion is off, so fsAvatarOcclusion gives 1 and darkens nothing
-    const bool occlusion = enabled() && strength > 0.f;
     const bool snow = FSWeather::instance().snowLying() && FSWeather::instance().lyingSnow();
-    const U32 count = (gCubeSnapshot || !(occlusion || snow)) ? 0 : build(mv);
+    const U32 count = (gCubeSnapshot || !snow) ? 0 : build(mv);
     if (count > 0)
     {
         // Only the slots in use: the shader reads no further
@@ -238,11 +227,7 @@ void FSAvatarOcclusion::bind(LLGLSLShader& shader)
     // thread wait for the render thread every frame
     glBindBufferBase(GL_UNIFORM_BUFFER, UBO_BINDING, sUBO.name());
 
-    // The open sky's direction in eye space, for the soft shadow it casts past the avatars
-    const glm::vec4 up = mv * glm::vec4(0.f, 0.f, 1.f, 0.f);
-    //shader.uniform4f(s_params, (F32)count, llclamp((F32)strength, 0.f, 1.f), llclamp((F32)shadow, 0.f, 1.f), 0.f);
-    shader.uniform4f(s_params, (F32)count, occlusion ? llclamp((F32)strength, 0.f, 1.f) : 0.f, llclamp((F32)shadow, 0.f, 1.f), 0.f); // Weather
-    shader.uniform3f(s_sky, up.x, up.y, up.z);
+    shader.uniform4f(s_params, (F32)count, 0.f, 0.f, 0.f);
 }
 
 void FSAvatarOcclusion::release()

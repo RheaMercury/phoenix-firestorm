@@ -1,11 +1,11 @@
 // Shoreline foam: a soft, moving band of foam where the water surface meets land or anything
 // standing in it. Linked into the water shaders (waterF.glsl, underWaterF.glsl) when
 // FSRenderWaterFoam is on and water is transparent, since it needs the scene depth behind the
-// surface; also linked for the churned-water foam of the ripples (FS_WATER_RIPPLE_FOAM). The
+// surface; also linked for the breaking foam of the shore swells (FS_SHORE_SWELLS). The
 // pattern is procedural, so there is no texture to load.
 //
-// Detailed foam (FSRenderWaterFoamDetail, fs_foam_params.w): the shoreline band, the ripples'
-// churned-water foam and their water line are only coverage, how much of the water foam
+// Detailed foam (FSRenderWaterFoamDetail, fs_foam_params.w): the shoreline band and the ripples'
+// water line are only coverage, how much of the water foam
 // covers there. fsWaterFoamDetail turns that into lace: a network of foam veins around open
 // holes, finer lace and small bubbles, down to a few centimetres. Low coverage keeps only the
 // veins' cores, broken into strands; high coverage closes the holes into dense white foam. So
@@ -42,14 +42,6 @@ float fsFoamValueNoise(vec2 p)
     float c = fsFoamHash(i + vec2(0.0, 1.0));
     float d = fsFoamHash(i + vec2(1.0, 1.0));
     return mix(mix(a, b, u.x), mix(c, d, u.x), u.y);
-}
-
-// Frays the ripples' churned-water foam (fsWaterRipplesF.glsl). With the detailed foam on, the
-// water shaders fray all foam with fsWaterFoamDetail instead, so this gives the middle value and
-// the churned water arrives there as plain coverage.
-float fsFoamNoise(vec2 p)
-{
-    return fs_foam_params.w > 0.5 ? 0.5 : fsFoamValueNoise(p);
 }
 
 // Lace: jittered cells whose points wander slowly (t), the distance to the second nearest point
@@ -116,7 +108,7 @@ float fsFoamFade(float footprint, float freq)
 
 // Foam for a water surface fragment, from how much of it foam covers.
 // view_offset agent space offset of the fragment from the camera (waterV.glsl's view.xy)
-// cover       foam coverage in [0, 1]: the shoreline band, the ripples' churned water and line
+// cover       foam coverage in [0, 1]: the shoreline band, the ripples' water line
 // flow        agent space offset (m) the waves and ripples push the foam by, so it rides them
 // footprint   size of the pixel on the water in metres (fwidth of the world position)
 // Returns the foam's albedo in rgb, its opacity in a.

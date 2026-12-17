@@ -39,9 +39,7 @@
 #include "fsrender/geometry/fsvolumeprebuild.h" // FSPerfThreadedGeometry
 #include "fsrender/geometry/fsgpuocclusion.h" // FSRenderGPUOcclusionCulling
 #include "fsrender/budget/fslighterwhilemoving.h" // FSRenderLighterWhileMoving
-#include "fsrender/transparency/fsavataralpha.h" // FSRenderAvatarTintOpaqueAlpha, FSRenderAlphaRiggedNoDiscard
 #include "fsriggedpick.h" // FSPerfFastRiggedPick
-#include "fsrender/geometry/fslodfade.h" // FSRenderFadeLOD
 #include "fsrender/shadows/fspointlightshadows.h" // FSRenderLocalLightShadows: detail of the casters
 
 class LLDrawable;
@@ -57,10 +55,6 @@ bool gltf_blend_has_transparency(const LLGLTFMaterial* mat);
 
 // Whether a media URL is one of the browser's own pages, never broadcast
 bool fs_is_internal_media_url(const std::string& url);
-
-// LLVolumeGeometryManager::registerFace: the fade-in start a face's batch carries (FSRenderFadeIn, FSRenderFadeLOD),
-// -1 for none
-F32 fs_face_fade_start(LLDrawable* drawable, const LLViewerObject* pObj, U32 type);
 
 // LLVolumeGeometryManager::registerFace: whether a rigged face shows one of the avatar's bakes (skin SSS)
 bool fs_face_skin_bake(bool rigged, const LLGLTFMaterial* gltf_mat, const LLTextureEntry* te);
@@ -82,8 +76,7 @@ void fs_retake_skin_info(LLVOVolume* vol, const LLUUID& mesh_id, LLConstPointer<
 // FSRenderEffectiveDrawDistance: past the effective draw distance, an object shows only as far as its linkset's size
 // earns it (FSRenderEffectiveDrawDistanceScale metres per metre of radius, up to the draw distance). A linkset past
 // its distance is left out of its groups' batches (LLVolumeGeometryManager::rebuildGeom skips mFSDistanceHidden), so
-// no pass draws it, shadows included, and its textures are not requested. With FSRenderFadeIn it dissolves in as it
-// comes back, and with FSRenderFadeLOD out as it goes.
+// no pass draws it, shadows included, and its textures are not requested.
 // LLVOVolume::updateLOD: works out whether vol is past its distance; a change is queued for fs_flush_distance_cull
 void fs_update_distance_cull(LLVOVolume* vol);
 // LLPipeline::updateGeom: the groups of the objects whose verdict changed are marked for a rebuild

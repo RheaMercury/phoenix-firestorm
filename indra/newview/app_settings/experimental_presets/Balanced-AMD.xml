@@ -276,8 +276,6 @@
       <boolean>1</boolean>
       <key>FSPerfTextureUpdateSlicePasses</key>
       <integer>4</integer>
-      <key>FSPerfTextureUploadBudgetMB</key>
-      <real>0.0</real>
       <key>FSPerfTextureUploadFullRoomMB</key>
       <integer>4096</integer>
       <key>FSPerfTextureUploadPBO</key>
@@ -332,30 +330,16 @@
       <integer>8</integer>
       <key>FSRenderAlphaVBOITSlices</key>
       <integer>128</integer>
-      <key>FSRenderAlphaWBOIT</key>
-      <boolean>0</boolean>
       <key>FSRenderAnamorphicStreaks</key>
       <real>0.03999999910593033</real>
       <key>FSRenderAsyncOcclusionReadback</key>
       <boolean>1</boolean>
       <key>FSRenderAutoMaskRiggedAlpha</key>
       <boolean>0</boolean>
-      <key>FSRenderAvatarOcclusion</key>
-      <boolean>0</boolean>
-      <key>FSRenderAvatarOcclusionDistance</key>
-      <real>32.0</real>
-      <key>FSRenderAvatarOcclusionMaxAvatars</key>
-      <integer>4</integer>
-      <key>FSRenderAvatarOcclusionShadow</key>
-      <real>0.5</real>
-      <key>FSRenderAvatarOcclusionStrength</key>
-      <real>0.800000011920929</real>
       <key>FSRenderAvatarShadowCascades</key>
       <integer>1</integer>
       <key>FSRenderAvatarShadowDistance</key>
       <real>30.0</real>
-      <key>FSRenderAvatarTintOpaqueAlpha</key>
-      <real>0.0</real>
       <key>FSRenderAvatarTriangleBudget</key>
       <integer>0</integer>
       <key>FSRenderBentNormalStrength</key>
@@ -386,8 +370,6 @@
       <real>0.0</real>
       <key>FSRenderCheapAvatarAlpha</key>
       <boolean>1</boolean>
-      <key>FSRenderCheapAvatarAlphaCoverage</key>
-      <real>0.0</real>
       <key>FSRenderCheapAvatarAlphaCrowd</key>
       <integer>0</integer>
       <key>FSRenderCheapAvatarAlphaDistance</key>
@@ -486,12 +468,6 @@
       <boolean>1</boolean>
       <key>FSRenderFSRSharpness</key>
       <real>1.0</real>
-      <key>FSRenderFadeIn</key>
-      <boolean>0</boolean>
-      <key>FSRenderFadeInTime</key>
-      <real>0.6</real>
-      <key>FSRenderFadeLOD</key>
-      <boolean>0</boolean>
       <key>FSRenderFilmGrain</key>
       <real>0.0</real>
       <key>FSRenderFilmGrainSize</key>
@@ -540,8 +516,6 @@
       <integer>2</integer>
       <key>FSRenderHairAlphaThreshold</key>
       <real>0.8600000143051147</real>
-      <key>FSRenderHairTwoPass</key>
-      <boolean>0</boolean>
       <key>FSRenderHalation</key>
       <real>0.5</real>
       <key>FSRenderHeightFog</key>
@@ -734,8 +708,6 @@
       <real>2.0</real>
       <key>FSRenderSSGIStrength</key>
       <real>1.5</real>
-      <key>FSRenderSSRPrecise</key>
-      <boolean>0</boolean>
       <key>FSRenderSSRThicknessFraction</key>
       <real>0.02</real>
       <key>FSRenderScreenSpaceShadows</key>
@@ -750,8 +722,6 @@
       <real>1.0</real>
       <key>FSRenderScreenSpaceShadowsThickness</key>
       <real>0.25</real>
-      <key>FSRenderSeaHorizon</key>
-      <boolean>0</boolean>
       <key>FSRenderShadowAlphaCascades</key>
       <integer>1</integer>
       <key>FSRenderShadowBiasMetres</key>
@@ -1041,10 +1011,6 @@
       <real>4.5</real>
       <key>FSRenderWaterFogVariation</key>
       <real>1.0</real>
-      <key>FSRenderWaterRippleFoam</key>
-      <boolean>0</boolean>
-      <key>FSRenderWaterRippleFoamStrength</key>
-      <real>0.30000001192092896</real>
       <key>FSRenderWaterRippleObstacleWake</key>
       <boolean>1</boolean>
       <key>FSRenderWaterRippleObstacles</key>

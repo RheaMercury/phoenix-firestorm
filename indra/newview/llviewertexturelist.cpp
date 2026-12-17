@@ -1239,10 +1239,9 @@ F32 LLViewerTextureList::updateImagesCreateTextures(F32 max_time)
 
     LLTimer create_timer;
 
-    // <FS:Trish> FSPerfTextureUploadPBO / FSPerfTextureUploadBudgetMB
-    S64 fs_budget_bytes = 0;
+    // <FS:Trish> FSPerfTextureUploadPBO
     bool fs_track_uploads = false;
-    fsPrepareCreateTextures(fs_budget_bytes, fs_track_uploads);
+    fsPrepareCreateTextures(fs_track_uploads);
     S64 fs_upload_bytes = 0;
     // </FS:Trish>
     while (!mCreateTextureList.empty())
@@ -1287,7 +1286,7 @@ F32 LLViewerTextureList::updateImagesCreateTextures(F32 max_time)
         if (!redundant_load && !unwanted_load)
         // </FS:Trish>
         {
-           // <FS:Trish> FSPerfTextureUploadBudgetMB
+           // <FS:Trish> The upload log's bytes (FSPerfTextureUploadPBO, TextureFetchPipelineDiagnostics)
            if (fs_track_uploads)
            {
                fs_upload_bytes += fs_estimate_upload_bytes(imagep);
@@ -1318,16 +1317,9 @@ F32 LLViewerTextureList::updateImagesCreateTextures(F32 max_time)
         {
             break;
         }
-
-        // <FS:Trish> FSPerfTextureUploadBudgetMB: the rest wait for the next frame
-        if (fs_budget_bytes > 0 && fs_upload_bytes >= fs_budget_bytes)
-        {
-            break;
-        }
-        // </FS:Trish>
     }
 
-    fsFinishCreateTextures(fs_track_uploads, fs_upload_bytes, create_timer, fs_budget_bytes); // <FS:Trish/> and the downscale queue's filter
+    fsFinishCreateTextures(fs_track_uploads, fs_upload_bytes, create_timer); // <FS:Trish/> and the downscale queue's filter
 
     if (!mDownScaleQueue.empty() && gPipeline.mDownResMap.isComplete())
     {

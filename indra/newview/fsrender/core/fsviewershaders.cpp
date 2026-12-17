@@ -289,20 +289,6 @@ void add_specular_aa(LLGLSLShader* shader)
     }
 }
 
-// Fade-in (FSRenderFadeIn): the screen-door dissolve (fsFadeInF.glsl) for the world
-// G-buffer and alpha programs, never the HUD ones. Call before make_rigged_variant so the skinned
-// copy gets the define and the file too.
-void add_fade_in(LLGLSLShader* shader)
-{
-    static LLCachedControl<bool> enabled(gSavedSettings, "FSRenderFadeIn", false);
-
-    if (enabled)
-    {
-        shader->addPermutation("FS_FADE_IN", "1");
-        shader->mShaderFiles.push_back(make_pair("deferred/fsFadeInF.glsl", GL_FRAGMENT_SHADER));
-    }
-}
-
 // Terrain anti-tiling (FSRenderTerrainAntiTiling): 0 off, 1 macro variation, 2 hex tiling
 static S32 fs_terrain_anti_tiling_mode()
 {
@@ -398,9 +384,8 @@ void add_fs_vboit(LLGLSLShader& shader)
     shader.mShaderFiles.push_back(make_pair("deferred/fsVBOITF.glsl", GL_FRAGMENT_SHADER));
 }
 
-// Two-pass rigged alpha (FSRenderHairTwoPass, see LLDrawPoolAlpha::renderRiggedAlphaTwoPass):
-// FS_HAIR goes on the rigged world alpha shaders only. make_rigged_variant copies the defines, so the
-// static shader takes it off again before it is built.
+// FS_HAIR goes on the rigged world alpha shaders. make_rigged_variant copies the defines, so the
+// static shader takes it off again before it is built unless it needs it too (below).
 // Hybrid order-independent transparency (FSRenderAlphaHybridOIT, see LLDrawPoolAlpha::renderHybridOIT)
 // needs both on every world alpha shader, rigged and not: FS_HAIR for the core and fringe split,
 // FS_WBOIT for the fringe accumulation.
@@ -412,16 +397,15 @@ bool fs_plain_core_prepass_shaders()
     return plain;
 }
 
-bool fs_use_hair_two_pass()
+bool fs_use_fs_hair()
 {
-    static LLCachedControl<bool> two_pass(gSavedSettings, "FSRenderHairTwoPass", false);
     static LLCachedControl<bool> hybrid(gSavedSettings, "FSRenderAlphaHybridOIT", false);
-    return two_pass || hybrid || FSVBOIT::standalone() || fs_plain_core_prepass_shaders(); // FSRenderAlphaVBOIT on its own: the hybrid's shaders
+    return hybrid || FSVBOIT::standalone() || fs_plain_core_prepass_shaders(); // FSRenderAlphaVBOIT on its own: the hybrid's shaders
 }
 
 bool make_rigged_variant_fs_hair(LLGLSLShader& shader, LLGLSLShader& riggedShader)
 {
-    const bool hair = fs_use_hair_two_pass();
+    const bool hair = fs_use_fs_hair();
     const bool hybrid = gFSAlphaHybridOITShaders;
     const bool static_hair = hybrid || fs_plain_core_prepass_shaders(); // the static shader keeps FS_HAIR too
     if (hair)
@@ -863,12 +847,9 @@ void fs_add_water_features(LLGLSLShader& shader, bool underwater)
     static LLCachedControl<bool> water_foam_setting(gSavedSettings, "FSRenderWaterFoam", false);
     const bool water_foam = water_foam_setting && LLPipeline::sRenderTransparentWater;
     static LLCachedControl<bool> water_glints(gSavedSettings, "FSRenderSunGlints", false); // Sun glints
-    // Interactive ripples, and their churned-water foam, which borrows the shoreline
-    // foam's noise from fsWaterFoamF.glsl
-    // Weather: or the weather's rain rings (no foam from those alone)
+    // Interactive ripples
+    // Weather: or the weather's rain rings
     const bool water_ripples = FSWaterRipples::wanted();
-    static LLCachedControl<bool> water_ripple_foam_setting(gSavedSettings, "FSRenderWaterRippleFoam", false);
-    const bool water_ripple_foam = FSWaterRipples::enabled() && water_ripple_foam_setting;
     static LLCachedControl<bool> shore_swells(gSavedSettings, "FSRenderShoreSwells", false); // Shore swells
 
     // Shoreline foam
@@ -883,14 +864,6 @@ void fs_add_water_features(LLGLSLShader& shader, bool underwater)
     {
         shader.mShaderFiles.push_back(make_pair("environment/fsWaterRipplesF.glsl", GL_FRAGMENT_SHADER));
         shader.addPermutation("FS_WATER_RIPPLES", "1");
-        if (water_ripple_foam)
-        {
-            if (!water_foam)
-            {
-                shader.mShaderFiles.push_back(make_pair("environment/fsWaterFoamF.glsl", GL_FRAGMENT_SHADER));
-            }
-            shader.addPermutation("FS_WATER_RIPPLE_FOAM", "1");
-        }
     }
 
     if (underwater)
@@ -903,7 +876,7 @@ void fs_add_water_features(LLGLSLShader& shader, bool underwater)
     {
         shader.mShaderFiles.push_back(make_pair("environment/fsShoreSwellsF.glsl", GL_FRAGMENT_SHADER));
         shader.addPermutation("FS_SHORE_SWELLS", "1");
-        if (!water_foam && !water_ripple_foam)
+        if (!water_foam)
         {
             shader.mShaderFiles.push_back(make_pair("environment/fsWaterFoamF.glsl", GL_FRAGMENT_SHADER));
         }
@@ -921,12 +894,11 @@ void fs_add_water_features(LLGLSLShader& shader, bool underwater)
 
 bool fsBeginDeferredShaders(bool use_sun_shadow)
 {
-    // WBOIT: the non-rigged world alpha shaders get a second, explicitly located
-    // output. Explicit fragment output locations need GLSL 3.30.
-    // The hybrid OIT needs the same shaders and targets.
+    // WBOIT accumulation, for the hybrid OIT's fringe: the non-rigged world alpha shaders get a second,
+    // explicitly located output. Explicit fragment output locations need GLSL 3.30.
     // FSRenderAlphaVBOIT on its own (FSVBOIT::standalone) takes the hybrid's shaders too: its passes without the cores
     const bool fs_vboit_standalone = FSVBOIT::standalone();
-    const bool use_wboit = (gSavedSettings.getBOOL("FSRenderAlphaWBOIT") || gSavedSettings.getBOOL("FSRenderAlphaHybridOIT") || fs_vboit_standalone) &&
+    const bool use_wboit = (gSavedSettings.getBOOL("FSRenderAlphaHybridOIT") || fs_vboit_standalone) &&
         (gGLManager.mGLSLVersionMajor > 3 || (gGLManager.mGLSLVersionMajor == 3 && gGLManager.mGLSLVersionMinor >= 30));
     gFSAlphaWBOITShaders = false;
     gFSAlphaHybridOITShaders = use_wboit && (gSavedSettings.getBOOL("FSRenderAlphaHybridOIT") || fs_vboit_standalone);
@@ -1354,9 +1326,8 @@ bool fsCreateSoftenProgram(LLViewerShaderMgr& mgr)
 
     // Avatar skin lighting, before the coloured shadow file, which the fallback below pops
     fs_add_skin_lighting(gDeferredSoftenProgram, true);
-    // Soft occlusion around avatars (FSRenderAvatarOcclusion), likewise before it. Its values
-    // and capsules are uniforms (FSAvatarOcclusion::bind). Weather: the lying snow keeps off the
-    // capsules, so they are linked for it too, the occlusion at strength 0 when that is off.
+    // Weather: the avatar capsules, likewise before it. The lying snow keeps off them (fsSnowCoverF.glsl, linked
+    // above); they are uniforms (FSAvatarOcclusion::bind).
     if (FSAvatarOcclusion::linked())
     {
         gDeferredSoftenProgram.mShaderFiles.push_back(make_pair("deferred/fsAvatarOcclusionF.glsl", GL_FRAGMENT_SHADER));
@@ -2309,8 +2280,8 @@ bool fs_retry_after_failed_load(LLViewerShaderMgr& mgr, const char* phase, bool&
 // loadShadersDeferred, the rigged material programs
 void fs_add_rigged_material_permutations(LLGLSLShader& shader, U32 alpha_mode)
 {
-                // Two-pass rigged alpha, blended alpha mode only
-                if (alpha_mode == LLMaterial::DIFFUSE_ALPHA_MODE_BLEND && fs_use_hair_two_pass())
+                // The hair split, blended alpha mode only
+                if (alpha_mode == LLMaterial::DIFFUSE_ALPHA_MODE_BLEND && fs_use_fs_hair())
                 {
                     shader.addPermutation("FS_HAIR", "1");
                 }
@@ -2343,13 +2314,13 @@ void fs_add_alpha_split_permutations(LLGLSLShader* shader, bool rigged, bool hud
 {
             if (rigged)
             {
-                // Two-pass rigged alpha. The no discard program is never bound in the hair passes (nor the
+                // The hair split. The no discard program is never bound in the hair passes (nor the
                 // hybrid OIT or WBOIT ones): it has no FS_HAIR or FS_WBOIT, and no discards at all
                 if (no_discard)
                 {
                     shader->addPermutation("FS_NO_DISCARD", "1");
                 }
-                else if (fs_use_hair_two_pass())
+                else if (fs_use_fs_hair())
                 {
                     shader->addPermutation("FS_HAIR", "1");
                 }
@@ -2369,11 +2340,6 @@ void fs_add_alpha_pass_permutations(LLGLSLShader* shader, bool rigged, bool hud,
             {
                 shader->addPermutation("FS_WBOIT", "1");
                 add_fs_vboit(*shader); // FSRenderAlphaVBOIT
-            }
-            // Fade-in
-            if (!hud)
-            {
-                add_fade_in(shader);
             }
             // Soft particles
             if (!hud && !rigged)

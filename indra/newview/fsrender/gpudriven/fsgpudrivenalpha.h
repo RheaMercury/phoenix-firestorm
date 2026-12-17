@@ -68,7 +68,7 @@ typedef std::function<void(LLGLSLShader&)> fs_gdd_alpha_bind_t;
 enum EFSGDDAlphaPass
 {
     FS_GDD_ALPHA_PASS_NONE = -1,    // stays stock: HUDs, impostors, probes, depth of field, the WBOIT residual,
-                                    // FSRenderHairTwoPass outside the hybrid OIT
+                                    // FSRenderAlphaPlainCorePrepass's depth pass
     FS_GDD_ALPHA_PASS_FORWARD = 0,  // the plain sorted pass, rigged or not
     FS_GDD_ALPHA_PASS_PREPASS,      // hybrid OIT, FSRenderAlphaCorePrepass: depth only (fs_hair_pass 4)
     FS_GDD_ALPHA_PASS_CORE,         // hybrid OIT: the solid cores (fs_hair_pass 1)

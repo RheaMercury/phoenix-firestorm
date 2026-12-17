@@ -67,8 +67,8 @@ vec2 fsWaterRipples(vec2 view_offset, out float foam);
 #endif
 // </FS:Trish>
 
-// <FS:Trish> Detailed foam (fsWaterFoamF.glsl, linked for the shoreline or the churned-water foam)
-#if defined(FS_WATER_FOAM) || defined(FS_WATER_RIPPLE_FOAM)
+// <FS:Trish> Detailed foam (fsWaterFoamF.glsl, linked for the shoreline foam)
+#ifdef FS_WATER_FOAM
 #define FS_FOAM_DETAIL
 vec4 fsWaterFoamDetail(vec2 view_offset, float cover, vec2 flow, float footprint);
 #endif
@@ -173,7 +173,7 @@ void main()
     vec4 fb = vec4(waterFogColorLinear, 0.0);
 #endif
 
-    // <FS:Trish> Churned-water foam and the water line touch from the ripples share the
+    // <FS:Trish> The water line touch from the ripples shares the
     // shoreline foam's look
 //#ifdef FS_WATER_FOAM
 #if defined(FS_WATER_FOAM) || defined(FS_WATER_RIPPLES)

@@ -1,6 +1,6 @@
 /**
  * @file fsavatarocclusion.h
- * @brief Soft ambient occlusion around avatars from capsules on their skeletons (FSRenderAvatarOcclusion)
+ * @brief Capsules on the skeletons of the nearby avatars, which the lying snow keeps off (FSWeatherLyingSnow)
  *
  * $LicenseInfo:firstyear=2026&license=viewerlgpl$
  * Phoenix Firestorm Viewer Source Code
@@ -32,17 +32,12 @@
 
 class LLGLSLShader;
 
-// Avatars darken the ambient light around them: the ground under their feet, a wall they lean on,
-// the avatar next to them (GPU Gems 2 ch. 14 in its modern form, capsule occlusion as in The Last of
-// Us and Unreal's capsule shadows, with Quilez's sphere occlusion).
-//
-// Each frame, for the nearest avatars within range, a set of capsules is built on the CPU from
-// their skeleton joints (pelvis, spine, chest, neck, head, upper and lower arms and legs, feet),
-// sized by the avatar's own proportions, and uploaded in eye space as a uniform block. The soften
-// (sun and ambient) pass, through fsAvatarOcclusionF.glsl (FS_AVATAR_OCCLUSION), takes the analytic
-// occlusion of those capsules out of the ambient light of every pixel within an avatar's reach,
-// together with a soft shadow of the open sky above, and combines it with the screen-space ambient
-// occlusion by taking the darker of the two, so they don't add up where both see the avatar.
+// Weather: the lying snow keeps off the nearby avatars. While snow lies, each frame, for the nearest
+// avatars within range, a set of capsules is built on the CPU from their skeleton joints (pelvis,
+// spine, chest, neck, head, upper and lower arms and legs, feet), sized by the avatar's own
+// proportions, and uploaded in eye space as a uniform block. The snow cover in the soften (sun and
+// ambient) pass and the snow pass, through fsAvatarOcclusionF.glsl (FS_AVATAR_OCCLUSION,
+// fsAvatarCapsuleInside), takes no snow on and right around those capsules.
 // The joints are read on the main thread at render time, after the frame's pose update has finished.
 // Reflection probe captures get no capsules. Animesh (control avatars) are left out: their skeleton
 // need not be a human shape.
@@ -53,14 +48,11 @@ namespace FSAvatarOcclusion
     constexpr U32 MAX_AVATARS = 16;
     constexpr U32 CAPSULES_PER_AVATAR = 14;
 
-    // FSRenderAvatarOcclusion: whether the occlusion darkens anything
-    bool enabled();
-
-    // Weather: whether the soften program gets the permutation: for the occlusion, or for
-    // the lying snow (FSWeather::loaded() and FSWeatherLyingSnow), which keeps off the capsules
+    // Weather: whether the soften and snow pass programs get the permutation: for the lying snow
+    // (FSWeather::loaded() and FSWeatherLyingSnow), which keeps off the capsules
     bool linked();
 
-    // Builds this view's capsules and binds them for the bound soften program, which must have
+    // Builds this view's capsules and binds them for the bound program, which must have
     // been built with FS_AVATAR_OCCLUSION (a no-op otherwise). The eye space is the current
     // modelview's.
     void bind(LLGLSLShader& shader);

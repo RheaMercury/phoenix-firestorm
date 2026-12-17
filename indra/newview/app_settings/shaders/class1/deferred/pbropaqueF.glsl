@@ -205,13 +205,9 @@ float fsNormalMapAO(vec2 uv, vec3 n)
 }
 // </FS:Trish>
 
-#ifdef FS_FADE_IN
-void fsFadeIn(); // fsFadeInF.glsl
-#endif
-
 void main()
 {
-    // <FS:Trish> Weather: the avatar snow's derivatives, before any clip, fade-in or alpha discard
+    // <FS:Trish> Weather: the avatar snow's derivatives, before any clip or alpha discard
 #ifdef FS_AVATAR_WEATHER
     if (fs_av_slot > 0)
     {
@@ -219,9 +215,6 @@ void main()
     }
 #endif
     // </FS:Trish>
-#ifdef FS_FADE_IN
-    fsFadeIn();
-#endif
 
     vec4 basecolor = texture(diffuseMap, base_color_texcoord.xy).rgba;
     basecolor.rgb = srgb_to_linear(basecolor.rgb);

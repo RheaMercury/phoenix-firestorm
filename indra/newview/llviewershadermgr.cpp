@@ -1450,7 +1450,6 @@ bool LLViewerShaderMgr::loadShadersDeferred()
         gDeferredDiffuseProgram.mFeatures.mIndexedTextureChannels = LLGLSLShader::sIndexedTextureChannels;
         gDeferredDiffuseProgram.mShaderLevel = mShaderLevel[SHADER_DEFERRED];
         add_common_permutations(&gDeferredDiffuseProgram);
-        add_fade_in(&gDeferredDiffuseProgram); // <FS:Trish/>
         fs_attach_avatar_weather(gDeferredDiffuseProgram); // <FS:Trish/> Weather
         success = make_rigged_variant(gDeferredDiffuseProgram, gDeferredSkinnedDiffuseProgram);
         success = success && gDeferredDiffuseProgram.createShader();
@@ -1465,7 +1464,6 @@ bool LLViewerShaderMgr::loadShadersDeferred()
         gDeferredDiffuseAlphaMaskProgram.mFeatures.mIndexedTextureChannels = LLGLSLShader::sIndexedTextureChannels;
         gDeferredDiffuseAlphaMaskProgram.mShaderLevel = mShaderLevel[SHADER_DEFERRED];
         add_common_permutations(&gDeferredDiffuseAlphaMaskProgram);
-        add_fade_in(&gDeferredDiffuseAlphaMaskProgram); // <FS:Trish/>
         fs_attach_avatar_weather(gDeferredDiffuseAlphaMaskProgram); // <FS:Trish/> Weather
         success = make_rigged_variant(gDeferredDiffuseAlphaMaskProgram, gDeferredSkinnedDiffuseAlphaMaskProgram);
         success = success && gDeferredDiffuseAlphaMaskProgram.createShader();
@@ -1479,7 +1477,6 @@ bool LLViewerShaderMgr::loadShadersDeferred()
         gDeferredNonIndexedDiffuseAlphaMaskProgram.mShaderFiles.push_back(make_pair("deferred/diffuseAlphaMaskF.glsl", GL_FRAGMENT_SHADER));
         gDeferredNonIndexedDiffuseAlphaMaskProgram.mShaderLevel = mShaderLevel[SHADER_DEFERRED];
         add_common_permutations(&gDeferredNonIndexedDiffuseAlphaMaskProgram);
-        add_fade_in(&gDeferredNonIndexedDiffuseAlphaMaskProgram); // <FS:Trish/>
         fs_attach_avatar_weather(gDeferredNonIndexedDiffuseAlphaMaskProgram); // <FS:Trish/> Weather
         success = gDeferredNonIndexedDiffuseAlphaMaskProgram.createShader();
         llassert(success);
@@ -1493,7 +1490,6 @@ bool LLViewerShaderMgr::loadShadersDeferred()
         gDeferredNonIndexedDiffuseAlphaMaskNoColorProgram.mShaderFiles.push_back(make_pair("deferred/diffuseAlphaMaskNoColorF.glsl", GL_FRAGMENT_SHADER));
         gDeferredNonIndexedDiffuseAlphaMaskNoColorProgram.mShaderLevel = mShaderLevel[SHADER_DEFERRED];
         add_common_permutations(&gDeferredNonIndexedDiffuseAlphaMaskNoColorProgram);
-        add_fade_in(&gDeferredNonIndexedDiffuseAlphaMaskNoColorProgram); // <FS:Trish/>
         fs_attach_avatar_weather(gDeferredNonIndexedDiffuseAlphaMaskNoColorProgram); // <FS:Trish/> Weather
         success = gDeferredNonIndexedDiffuseAlphaMaskNoColorProgram.createShader();
         llassert(success);
@@ -1507,7 +1503,6 @@ bool LLViewerShaderMgr::loadShadersDeferred()
         gDeferredBumpProgram.mShaderFiles.push_back(make_pair("deferred/bumpF.glsl", GL_FRAGMENT_SHADER));
         gDeferredBumpProgram.mShaderLevel = mShaderLevel[SHADER_DEFERRED];
         add_common_permutations(&gDeferredBumpProgram);
-        add_fade_in(&gDeferredBumpProgram); // <FS:Trish/>
         add_specular_aa(&gDeferredBumpProgram); // <FS:Trish/>
         fs_attach_avatar_weather(gDeferredBumpProgram); // <FS:Trish/> Weather
         success = make_rigged_variant(gDeferredBumpProgram, gDeferredSkinnedBumpProgram);
@@ -1578,7 +1573,6 @@ bool LLViewerShaderMgr::loadShadersDeferred()
 
             add_common_permutations(&gDeferredMaterialProgram[i]);
             add_specular_aa(&gDeferredMaterialProgram[i]); // <FS:Trish/>
-            add_fade_in(&gDeferredMaterialProgram[i]); // <FS:Trish/>
 
             gDeferredMaterialProgram[i].mFeatures.hasSrgb = true;
             gDeferredMaterialProgram[i].mFeatures.calculatesAtmospherics = true;
@@ -1628,7 +1622,6 @@ bool LLViewerShaderMgr::loadShadersDeferred()
         gDeferredPBROpaqueProgram.clearPermutations();
 
         add_common_permutations(&gDeferredPBROpaqueProgram);
-        add_fade_in(&gDeferredPBROpaqueProgram); // <FS:Trish/>
         add_specular_aa(&gDeferredPBROpaqueProgram); // <FS:Trish/>
 
         fs_attach_avatar_weather(gDeferredPBROpaqueProgram); // <FS:Trish/> Weather
@@ -1744,7 +1737,6 @@ bool LLViewerShaderMgr::loadShadersDeferred()
 
         shader->mShaderLevel = mShaderLevel[SHADER_DEFERRED];
         add_specular_aa(shader); // <FS:Trish/>
-        add_fade_in(shader); // <FS:Trish/>
         fs_attach_avatar_weather(*shader); // <FS:Trish/> Weather: the rigged and hair split variants take it too
         // <FS:Trish> Two-pass rigged alpha
         //success = make_rigged_variant(*shader, gDeferredSkinnedPBRAlphaProgram);
@@ -2166,7 +2158,7 @@ bool LLViewerShaderMgr::loadShadersDeferred()
                 shader->addPermutation("IS_HUD", "1");
             }
 
-            fs_add_alpha_pass_permutations(shader, rigged, hud, no_discard, use_wboit); // <FS:Trish/> WBOIT, fade-in, soft particles (fsviewershaders.cpp)
+            fs_add_alpha_pass_permutations(shader, rigged, hud, no_discard, use_wboit); // <FS:Trish/> WBOIT, soft particles (fsviewershaders.cpp)
 
             shader->mShaderLevel = mShaderLevel[SHADER_DEFERRED];
 
@@ -2284,7 +2276,6 @@ bool LLViewerShaderMgr::loadShadersDeferred()
         gDeferredFullbrightProgram.mShaderLevel = mShaderLevel[SHADER_DEFERRED];
 
         add_common_permutations(&gDeferredFullbrightProgram);
-        add_fade_in(&gDeferredFullbrightProgram); // <FS:Trish/>
 
         success = make_rigged_variant(gDeferredFullbrightProgram, gDeferredSkinnedFullbrightProgram);
         success = gDeferredFullbrightProgram.createShader();
@@ -2328,7 +2319,6 @@ bool LLViewerShaderMgr::loadShadersDeferred()
         gDeferredFullbrightAlphaMaskProgram.mShaderLevel = mShaderLevel[SHADER_DEFERRED];
 
         add_common_permutations(&gDeferredFullbrightAlphaMaskProgram);
-        add_fade_in(&gDeferredFullbrightAlphaMaskProgram); // <FS:Trish/>
 
         success = make_rigged_variant(gDeferredFullbrightAlphaMaskProgram, gDeferredSkinnedFullbrightAlphaMaskProgram);
         success = success && gDeferredFullbrightAlphaMaskProgram.createShader();
@@ -2374,7 +2364,6 @@ bool LLViewerShaderMgr::loadShadersDeferred()
         gDeferredFullbrightAlphaMaskAlphaProgram.addPermutation("IS_ALPHA", "1");
 
         add_common_permutations(&gDeferredFullbrightAlphaMaskAlphaProgram);
-        add_fade_in(&gDeferredFullbrightAlphaMaskAlphaProgram); // <FS:Trish/>
 
         gDeferredFullbrightAlphaMaskAlphaProgram.mShaderLevel = mShaderLevel[SHADER_DEFERRED];
         // <FS:Trish> Two-pass rigged alpha
@@ -2433,7 +2422,6 @@ bool LLViewerShaderMgr::loadShadersDeferred()
         gDeferredFullbrightShinyProgram.mFeatures.hasReflectionProbes = true;
 
         add_common_permutations(&gDeferredFullbrightShinyProgram);
-        add_fade_in(&gDeferredFullbrightShinyProgram); // <FS:Trish/>
 
         success = make_rigged_variant(gDeferredFullbrightShinyProgram, gDeferredSkinnedFullbrightShinyProgram);
         success = success && gDeferredFullbrightShinyProgram.createShader();

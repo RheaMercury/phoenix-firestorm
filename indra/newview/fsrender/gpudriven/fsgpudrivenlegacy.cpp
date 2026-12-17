@@ -246,14 +246,12 @@ namespace
         R_HANDLE,
         R_NORMALS,
         R_RANGE,
-        R_FADING,                       // fading in (FSRenderFadeIn)
         R_ARENA,                        // + FSGDDArena::EFail
         R_COUNT = R_ARENA + FSGDDArena::FAIL_COUNT
     };
     const char* reason_name(U32 reason)
     {
-        static const char* names[] = { "rigged", "empty", "no texture", "texture without handle", "no normals", "index range",
-                                       "fading in" };
+        static const char* names[] = { "rigged", "empty", "no texture", "texture without handle", "no normals", "index range" };
         return reason < R_ARENA ? names[reason] : FSGDDArena::failName(reason - R_ARENA);
     }
 
@@ -756,10 +754,6 @@ namespace
             {   // pushBatch draws nothing for these; it may still bind, so it gets them
                 reason = R_EMPTY;
             }
-            else if (LLRenderPass::fsFadeInHidden(params) != 0.f)
-            {   // fade-in, or out (FSRenderFadeLOD): its fs_fade_hide uniform is set per batch, the stock way
-                reason = R_FADING;
-            }
             else
             {
                 fsGDDLap(FS_GDD_STAGE_WALK);
@@ -842,7 +836,7 @@ namespace
                 {
                     sStockRigged.push_back(&params);
                 }
-                if (reason == R_RIGGED || reason == R_FADING || reason >= R_ARENA)
+                if (reason == R_RIGGED || reason >= R_ARENA)
                 {   // a rigged batch's avatar mustn't be held; the others may come out differently next frame
                     sKeepable = false;
                 }

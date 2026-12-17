@@ -101,10 +101,10 @@ private:
     void fsShutdownLists(); // shutdown()
     void fsLogPipelineDiagnostics(F32 max_time); // updateImages(): TextureFetchPipelineDiagnostics
     void fsNoteVisibleFirst(LLViewerFetchedTexture* imagep, bool on_screen); // updateImageDecodePriority(): FSTextureVisibleFirstMax
-    // updateImagesCreateTextures(): FSPerfTextureUploadPBO / FSPerfTextureUploadBudgetMB around the creation loop,
+    // updateImagesCreateTextures(): FSPerfTextureUploadPBO and the upload log around the creation loop,
     // the downscale queue's filter and FSTextureDownscalesPerFrame
-    void fsPrepareCreateTextures(S64& fs_budget_bytes, bool& fs_track_uploads);
-    void fsFinishCreateTextures(bool fs_track_uploads, S64 fs_upload_bytes, LLTimer& create_timer, S64 fs_budget_bytes);
+    void fsPrepareCreateTextures(bool& fs_track_uploads);
+    void fsFinishCreateTextures(bool fs_track_uploads, S64 fs_upload_bytes, LLTimer& create_timer);
     void fsDownscaleCounts(S32& min_count, S32& fs_left);
     // updateImagesFetchTextures(): the lanes ahead of the sweep, FSPerfTextureSweepSeconds and
     // FSPerfParallelTexturePriority

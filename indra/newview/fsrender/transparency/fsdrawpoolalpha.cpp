@@ -1,6 +1,6 @@
 /**
  * @file fsdrawpoolalpha.cpp
- * @brief LLDrawPoolAlpha's Firestorm passes (order independent transparency, two-pass rigged alpha, low
+ * @brief LLDrawPoolAlpha's Firestorm passes (order independent transparency, the core prepasses, low
  * resolution particles) and the lazy preparation of its programs, kept out of lldrawpoolalpha.cpp.
  *
  * $LicenseInfo:firstyear=2026&license=viewerlgpl$
@@ -142,7 +142,7 @@ bool fs_alpha_groups_on_side(bool above_water)
 static bool sFSGlassSplit = false;
 
 // Weighted blended order-independent transparency: the non-rigged alpha shaders are
-// built with FS_WBOIT while FSRenderAlphaWBOIT is on. fs_wboit picks their output: 0 the stock
+// built with FS_WBOIT while FSRenderAlphaHybridOIT or FSRenderAlphaVBOIT is on. fs_wboit picks their output: 0 the stock
 // colour, 1 the weighted accumulation terms. Rigged variants are switched only by the hybrid OIT, which accumulates
 // the rigged fringe too.
 // FSRenderAlphaVBOIT: 3 the accumulation weighed by the transmittance (FSVBOIT::EOutput), with the
@@ -514,29 +514,6 @@ bool LLDrawPoolAlpha::fsPoolHasGlass()
     return false;
 }
 
-// Two-pass rigged alpha (FSRenderHairTwoPass). Layered alpha blended rigged mesh (hair,
-// clothing layers) can't be sorted within one mesh, and the stock pass writes depth for every
-// fragment it blends, so whichever layer happens to draw first hides the layers behind it, soft
-// edges included. Here the solid core of every layer (coverage at or above the threshold) is drawn
-// first and writes depth, so the cores are depth sorted per pixel. The soft fringe follows, blended
-// and depth tested against the cores but not writing depth, so the wisps can't cut holes into the
-// layers behind them. A last depth only pass writes the depth the stock pass would have written,
-// so everything drawn after (non-rigged alpha, WBOIT, water fog, depth of field) sees the stock
-// depth. Draws the split can't apply to (custom blend functions, shaders without FS_HAIR) are drawn
-// once, stock, in the first pass. Main camera and mirrors only; impostors and reflection probes keep
-// the stock pass. Returns false when the stock pass should run instead.
-// FSRenderAlphaCorePrepass. The core pass draws back to front, blended, writing depth, so every layer of a hair
-// mesh (and every avatar behind another) is lit in full where its core is, even under a nearer core that then
-// covers it. A fully opaque fragment (coverage at least 0.998, and at least the threshold) hides whatever is behind
-// it, so its depth can go down first: here, depth only, the shaders stopping before the lighting (fs_hair_pass 4).
-// The core pass then rejects the layers behind it before shading them, and draws the opaque fragment itself (same
-// program, same inputs, the same depth, which the depth test passes). What it draws is what it drew before: a
-// layer it rejects now would have been covered by a fully opaque one. Rigged draws only (hair and clothing layers,
-// where the overdraw is); the core's own draws, the same split. Not with FSRenderVRSRiggedAlpha, whose coarse
-// shading could reject a fragment in the core that this full rate pass found opaque, leaving depth without colour.
-// The depth goes down a little behind the surface (a polygon offset away from the camera): should a draw's vertices
-// come out a rounding step apart between the two passes (skin-once serving one and not the other), the core still
-// passes over its own prepass depth; it then writes its exact depth.
 // FSRenderAlphaVBOIT on its own: the GLTF scene's alpha, as forwardRender draws it before the first rigged pass
 void LLDrawPoolAlpha::renderGLTFAlpha()
 {
@@ -552,6 +529,18 @@ void LLDrawPoolAlpha::renderGLTFAlpha()
     gGL.setColorMask(true, false);
 }
 
+// FSRenderAlphaCorePrepass, in the hybrid OIT. The core pass draws back to front, blended, writing depth, so every
+// layer of a hair mesh (and every avatar behind another) is lit in full where its core is, even under a nearer core
+// that then covers it. A fully opaque fragment (coverage at least 0.998, and at least the threshold) hides whatever is
+// behind it, so its depth can go down first: here, depth only, the shaders stopping before the lighting
+// (fs_hair_pass 4). The core pass then rejects the layers behind it before shading them, and draws the opaque fragment
+// itself (same program, same inputs, the same depth, which the depth test passes). What it draws is what it drew
+// before: a layer it rejects now would have been covered by a fully opaque one. Rigged draws only (hair and clothing
+// layers, where the overdraw is); the core's own draws, the same split. Not with FSRenderVRSRiggedAlpha, whose coarse
+// shading could reject a fragment in the core that this full rate pass found opaque, leaving depth without colour.
+// The depth goes down a little behind the surface (a polygon offset away from the camera): should a draw's vertices
+// come out a rounding step apart between the two passes (skin-once serving one and not the other), the core still
+// passes over its own prepass depth; it then writes its exact depth.
 // FSRenderAlphaVBOIT on its own (vboit_only): whatever the setting, and the non-rigged alpha too. Without the hybrid's
 // cores, a nearly opaque layer (animesh ears, a solid hair cap) and the layers just behind it in the same voxel slice
 // blended evenly, and it looked half see-through; its fully opaque fragments as depth first reject those behind them.
@@ -612,20 +601,18 @@ void LLDrawPoolAlpha::renderCorePrepass(bool vboit_only)
 // fully opaque fragments (coverage at least 0.998) of every plain source-over draw, rigged and not, go down as depth
 // first, a little behind the surface as in renderCorePrepass, so the passes after reject what they hide and still
 // draw the opaque fragment itself. Fragments below that coverage blend as before. Rigged layers already hide each
-// other (their pass writes depth): for them it only skips lighting the hidden layers. With FSRenderHairTwoPass, the
-// rigged draws are left to its own prepass (FSRenderAlphaCorePrepass). Draws whose program has no fs_hair_pass (built
-// without the setting) are skipped by fsHairSplit, so they put down no depth.
+// other (their pass writes depth): for them it only skips lighting the hidden layers. Draws whose program has no
+// fs_hair_pass (built without the setting) are skipped by fsHairSplit, so they put down no depth.
 void LLDrawPoolAlpha::renderPlainCorePrepass()
 {
     static LLCachedControl<bool> plain(gSavedSettings, "FSRenderAlphaPlainCorePrepass", false);
-    static LLCachedControl<bool> two_pass(gSavedSettings, "FSRenderHairTwoPass", false);
     static LLCachedControl<bool> vrs_rigged(gSavedSettings, "FSRenderVRSRiggedAlpha", false);
     if (!plain || LLPipeline::sImpostorRender || gCubeSnapshot || LLPipeline::sRenderingHUDs || LLPipeline::sShadowRender)
     {
         return;
     }
     // FSRenderVRSRiggedAlpha: its coarse shading could reject a fragment this full rate pass found opaque
-    const bool rigged = !two_pass && !vrs_rigged && gPipeline.beginRiggedAlphaGroups() != gPipeline.endRiggedAlphaGroups();
+    const bool rigged = !vrs_rigged && gPipeline.beginRiggedAlphaGroups() != gPipeline.endRiggedAlphaGroups();
 
     LL_PROFILE_GPU_ZONE("alpha plain core prepass");
     setHairUniforms(0.f, false); // the prepass's own cut, 0.998: the shaders take the larger of it and fs_hair_cut
@@ -642,36 +629,6 @@ void LLDrawPoolAlpha::renderPlainCorePrepass()
     }
     // fsHairSplit left the programs it drew with at the depth only pass: back to plain output for the passes after
     setHairUniforms(0.f, true);
-}
-
-bool LLDrawPoolAlpha::renderRiggedAlphaTwoPass()
-{
-    static LLCachedControl<bool> two_pass(gSavedSettings, "FSRenderHairTwoPass", false);
-    static LLCachedControl<F32> threshold_setting(gSavedSettings, "FSRenderHairAlphaThreshold", 0.9f);
-
-    if (!two_pass || LLPipeline::sImpostorRender || gCubeSnapshot)
-    {
-        return false;
-    }
-
-    LL_PROFILE_ZONE_SCOPED_CATEGORY_DRAWPOOL;
-
-    const F32 threshold = llclamp((F32)threshold_setting, 0.05f, 1.f);
-    setHairUniforms(threshold, false);
-
-    renderCorePrepass(); // FSRenderAlphaCorePrepass
-    mHairPass = HAIR_CORE;
-    forwardRender(true);
-    mHairPass = HAIR_FRINGE;
-    forwardRender(true);
-    mHairPass = HAIR_DEPTH;
-    forwardRender(true);
-    mHairPass = HAIR_OFF;
-
-    // the same shaders draw rigged alpha everywhere else (probes, impostors, the other pool)
-    setHairUniforms(threshold, true);
-
-    return true;
 }
 
 // Every program the hair split draws with: the alpha programs' rigged variants and the static ones (which have FS_HAIR in
@@ -1230,7 +1187,7 @@ LLDrawPoolAlpha::FSGDDAlphaPassFlags LLDrawPoolAlpha::fsGDDAlphaPassFlags(bool d
 {
     // FSPerfGPUDrivenAlpha: runs of consecutive draws of a group as multi-draws, in their place
     // (fsgpudrivenalpha.cpp). Not for HUDs, impostors and reflection probes, the depth of field pass, the WBOIT
-    // residual phase, nor FSRenderHairTwoPass outside the hybrid OIT; their programs are bound as the stock ones are
+    // residual phase, nor FSRenderAlphaPlainCorePrepass's depth pass; their programs are bound as the stock ones are
     // (fs_bind_program).
     // FSRenderAlphaRiggedNoDiscard: whether this pass may draw rigged draws of the legacy alpha program that could
     // never fail the alpha test (FSAvatarAlpha::noDiscardDraw) with the program built without it. Only the plain

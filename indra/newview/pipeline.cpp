@@ -862,7 +862,6 @@ void LLPipeline::destroyGL()
     stop_glerror();
     unloadShaders();
     mHighlightFaces.clear();
-    FSLODFade::clear(); // <FS:Trish/> FSRenderFadeLOD: the old shapes it keeps hold vertex buffers
 
     resetDrawOrders();
 

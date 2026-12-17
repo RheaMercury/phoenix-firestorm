@@ -2448,16 +2448,10 @@ bool LLVOVolume::lodOrSculptChanged(LLDrawable *drawable, bool &compiled, bool &
     old_num_faces = old_volumep->getNumFaces();
     old_volumep = NULL;
 
-    FSLODFade::capture(drawable); // <FS:Trish/> FSRenderFadeLOD: the batches of the shape about to change
-
     {
         const LLVolumeParams &volume_params = getVolume()->getParams();
         setVolume(volume_params, 0);
     }
-
-    // <FS:Trish> FSRenderFadeLOD: kept to fade out if the detail changed (a LOD switch, or a mesh LOD arriving)
-    FSLODFade::commit(drawable, getVolume() && (getVolume()->getDetail() != old_lod || mSculptChanged));
-    // </FS:Trish>
 
     new_volumep = getVolume();
     new_lod = new_volumep->getDetail();
@@ -2760,12 +2754,7 @@ S32 LLVOVolume::setTEColor(const U8 te, const LLColor4& color)
         // nearly opaque, opaque/maskable). Scripted fades otherwise rebuilt the volume every step,
         // the vertex color update below covers the rest.
         //if (color.mV[3] != old_alpha)
-        // FSRenderAvatarTintOpaqueAlpha adds a class boundary at its threshold (0.999 while off: no extra class)
-        const F32 fs_tint_opaque = FSAvatarAlpha::tintOpaqueThreshold();
-        auto alpha_class = [fs_tint_opaque](F32 alpha)
-        {
-            return alpha == 0.f ? 0 : (fs_tint_opaque > 0.f && alpha < fs_tint_opaque) ? 1 : alpha < 0.999f ? 2 : alpha < 1.f ? 3 : 4;
-        };
+        auto alpha_class = [](F32 alpha) { return alpha == 0.f ? 0 : alpha < 0.999f ? 1 : alpha < 1.f ? 2 : 3; };
         if (alpha_class(color.mV[3]) != alpha_class(old_alpha))
         // </FS:Trish>
         {
@@ -5954,8 +5943,6 @@ void LLVolumeGeometryManager::registerFace(LLSpatialGroup* group, LLFace* facep,
         return;
     }
 
-    F32 fade_start = fs_face_fade_start(drawable, pObj, type); // <FS:Trish/> fade-in (FSRenderFadeIn, FSRenderFadeLOD)
-
     if (rigged)
     {
         // rigged meshes ignore their model matrix
@@ -6030,11 +6017,7 @@ void LLVolumeGeometryManager::registerFace(LLSpatialGroup* group, LLFace* facep,
 
     if (mat)
     {
-        // <FS:Trish> FSRenderAvatarTintOpaqueAlpha: such a face is in a deferred pool, and its tint counts as 1
-        //bool is_alpha = (facep->getPoolType() == LLDrawPool::POOL_ALPHA) || (te->getColor().mV[3] < 0.999f);
-        bool is_alpha = (facep->getPoolType() == LLDrawPool::POOL_ALPHA) ||
-            (te->getColor().mV[3] < 0.999f && !FSAvatarAlpha::tintOpaque(te, facep->getTexture(), facep->getViewerObject()));
-        // </FS:Trish>
+        bool is_alpha = (facep->getPoolType() == LLDrawPool::POOL_ALPHA) || (te->getColor().mV[3] < 0.999f);
         if (type == LLRenderPass::PASS_ALPHA)
         {
             shader_mask = mat->getShaderMask(LLMaterial::DIFFUSE_ALPHA_MODE_BLEND, is_alpha);
@@ -6091,7 +6074,6 @@ void LLVolumeGeometryManager::registerFace(LLSpatialGroup* group, LLFace* facep,
         // info->getSkinHash() == facep->getSkinHash())
         info->getSkinHash() == facep->getSkinHash() &&
         // </FS:Trish>
-        info->mFSFadeStart == fade_start && // <FS:Trish/> fade-in
         info->mFSSkinBake == skin_bake && // <FS:Trish/> skin SSS: bake faces apart, whatever texture batching allows
         info->mFSWeatherAvatar == weather_avatar && // <FS:Trish/> weather: one wearer a batch (already one a bridge)
         info->mFSWeatherFace == weather_face) // <FS:Trish/> weather: head bake faces apart
@@ -6133,7 +6115,6 @@ void LLVolumeGeometryManager::registerFace(LLSpatialGroup* group, LLFace* facep,
         draw_info->mShiny = shiny;
         draw_info->mFSGlowFree = glow_free; // <FS:Trish/>
         draw_info->mFSTintAboveMin = tint_above_min; // <FS:Trish/>
-        draw_info->mFSFadeStart = fade_start; // <FS:Trish/> fade-in
         draw_info->mFSSkinBake = skin_bake; // <FS:Trish/> skin SSS
         draw_info->mFSWeatherAvatar = weather_avatar; // <FS:Trish/> weather
         draw_info->mFSWeatherFace = weather_face; // <FS:Trish/> weather
@@ -6579,18 +6560,14 @@ void LLVolumeGeometryManager::rebuildGeom(LLSpatialGroup* group)
                     }
 
                     bool force_simple = (facep->getPixelArea() < FORCE_SIMPLE_RENDER_AREA);
-                    // <FS:Trish> FSRenderAvatarTintOpaqueAlpha: a nearly opaque tint on an opaque texture of an attachment is drawn opaque
-                    //U32 type = gPipeline.getPoolTypeFromTE(te, tex);
-                    // U32 type = gPipeline.getPoolTypeFromTE(te, tex);
+                    U32 type = gPipeline.getPoolTypeFromTE(te, tex);
+                    // <FS:Trish>
                     // if (is_pbr && gltf_mat && gltf_mat->mAlphaMode != LLGLTFMaterial::ALPHA_MODE_BLEND)
                     // {
                     //     type = LLDrawPool::POOL_GLTF_PBR;
                     // }
                     // else
                     // if (type != LLDrawPool::POOL_ALPHA && force_simple)
-                    U32 type = gPipeline.getPoolTypeFromTE(te, tex, FSAvatarAlpha::tintOpaque(te, tex, vobj));
-                    // </FS:Trish>
-                    // <FS:Trish>
                     if (is_pbr && gltf_mat)
                     {
                     // </FS:Trish>
@@ -7392,12 +7369,6 @@ U32 LLVolumeGeometryManager::genDrawInfo(LLSpatialGroup* group, U32 mask, LLFace
             }
 
             F32 blinn_phong_alpha = te->getColor().mV[3];
-            // <FS:Trish> FSRenderAvatarTintOpaqueAlpha: as the pool type was chosen (opaque above the threshold)
-            if (blinn_phong_alpha < 0.999f && FSAvatarAlpha::tintOpaque(te, tex, facep->getViewerObject()))
-            {
-                blinn_phong_alpha = 1.f;
-            }
-            // </FS:Trish>
             bool use_legacy_bump = te->getBumpmap() && (te->getBumpmap() < 18) && (!mat || mat->getNormalID().isNull());
             bool blinn_phong_opaque = blinn_phong_alpha >= 0.999f;
             bool blinn_phong_transparent = blinn_phong_alpha < 0.999f;

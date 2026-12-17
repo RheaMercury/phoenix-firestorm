@@ -692,7 +692,6 @@ void FSSceneImpostors::render(LLCamera& camera)
     static LLStaticHashedString s_depth_map("fs_impostor_depth");
     static LLStaticHashedString s_imp_depth("fs_imp_depth");
     static LLStaticHashedString s_keep("fs_imp_keep_gbuffer");
-    static LLStaticHashedString s_fade("fs_impostor_fade");
     static LLStaticHashedString s_normal_rot("fs_imp_normal_rot");
 
     const S32 specular_channel = shader.enableTexture(LLViewerShaderMgr::SPECULAR_MAP);
@@ -708,7 +707,6 @@ void FSSceneImpostors::render(LLCamera& camera)
     {
         shader.uniform1i(s_depth_map, depth_unit);
         shader.uniform1f(s_keep, 1.f);
-        shader.uniform1f(s_fade, 0.f);
 
         gGL.matrixMode(LLRender::MM_MODELVIEW);
         gGL.loadMatrix(gGLModelView);

@@ -202,7 +202,7 @@ S32 fs_bind_water_foam(LLGLSLShader* shader, LLRenderTarget& water_dis)
     static LLStaticHashedString s_params("fs_foam_params");
     static LLStaticHashedString s_foam_depth("fs_foam_depth");
 
-    // fsWaterFoamF.glsl is also linked for the ripples' churned-water foam, which takes the phase
+    // fsWaterFoamF.glsl is also linked for the shore swells' breaking foam, which takes the phase
     // and the detail setting from here with the shoreline foam off too
     if (shader->getUniformLocation(s_params) < 0)
     {

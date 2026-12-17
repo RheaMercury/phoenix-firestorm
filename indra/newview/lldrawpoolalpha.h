@@ -59,7 +59,7 @@ public:
     /*virtual*/ void renderPostDeferred(S32 pass);
     /*virtual*/ S32  getNumPasses() { return 1; }
 
-    // <FS:Trish> Weighted blended order-independent transparency (FSRenderAlphaWBOIT)
+    // <FS:Trish> Weighted blended order-independent transparency (the hybrid OIT's fringe, FSRenderAlphaVBOIT)
     enum EWBOITPhase
     {
         WBOIT_OFF = 0,      // stock sorted alpha, every draw

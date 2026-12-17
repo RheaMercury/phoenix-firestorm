@@ -1051,7 +1051,6 @@ set(viewer_FSRENDER_SOURCE_FILES
     fsrender/gbuffer/pipeline_gbuffer.cpp
     fsrender/geometry/fsdrawpool.cpp
     fsrender/geometry/fsgpuocclusion.cpp
-    fsrender/geometry/fslodfade.cpp
     fsrender/geometry/fsmeshlodrebuild.cpp
     fsrender/geometry/fsparallelcull.cpp
     fsrender/geometry/fsparallelgeometry.cpp
@@ -2118,7 +2117,6 @@ set(viewer_FSRENDER_HEADER_FILES
     fsrender/geometry/fsdrawpool.h
     fsrender/geometry/fsdrawinfomembers.h
     fsrender/geometry/fsgpuocclusion.h
-    fsrender/geometry/fslodfade.h
     fsrender/geometry/fsmeshlodrebuild.h
     fsrender/geometry/fsparallelcull.h
     fsrender/geometry/fsparallelgeometry.h

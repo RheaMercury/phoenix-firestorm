@@ -11821,17 +11821,6 @@ Change of this parameter will affect the layout of buttons in notification toast
     <key>Value</key>
     <integer>48</integer>
   </map>
-  <key>FSRenderSSRPrecise</key>
-  <map>
-    <key>Comment</key>
-    <string>Screen space reflections: a ray that passes behind something nearer the camera (an avatar) and comes out behind a surface beyond it counts as hitting that surface, where it shows again beside the nearer one. Otherwise such rays miss and show the reflection probes, a hole in the reflection in the shape of the avatar.</string>
-    <key>Persist</key>
-    <integer>1</integer>
-    <key>Type</key>
-    <string>Boolean</string>
-    <key>Value</key>
-    <integer>0</integer>
-  </map>
   <key>RenderScreenSpaceReflectionMaxThickness</key>
   <map>
     <key>Comment</key>
@@ -28412,21 +28401,10 @@ Change of this parameter will affect the layout of buttons in notification toast
       <key>Value</key>
       <integer>0</integer>
     </map>
-    <key>FSRenderAlphaWBOIT</key>
-    <map>
-      <key>Comment</key>
-      <string>Blend transparent surfaces with weighted blended order-independent transparency (WBOIT) instead of sorted alpha blending.</string>
-      <key>Persist</key>
-      <integer>1</integer>
-      <key>Type</key>
-      <string>Boolean</string>
-      <key>Value</key>
-      <integer>0</integer>
-    </map>
     <key>FSRenderAlphaVBOIT</key>
     <map>
       <key>Comment</key>
-      <string>EXPERIMENTAL. Order-independent transparency of its own, or weights for FSRenderAlphaHybridOIT. On its own (FSRenderAlphaHybridOIT off; FSRenderAlphaWBOIT then doesn't matter), all blended alpha, rigged alpha (hair, clothing layers) too, takes two passes: a low resolution splat and the accumulation. With FSRenderAlphaHybridOIT, its order-independent part. Either way it weighs each transparent layer by how much light really reaches it through the layers in front, measured in a low resolution grid of depth slices (adaptive voxel-based order-independent transparency, Drobot 2025), instead of guessing from its distance. Layers more than a slice apart then hide each other as sorted blending would, in any order. Needs OpenGL 4.3. Changing it rebuilds the shaders.</string>
+      <string>EXPERIMENTAL. Order-independent transparency of its own, or weights for FSRenderAlphaHybridOIT. On its own (FSRenderAlphaHybridOIT off), all blended alpha, rigged alpha (hair, clothing layers) too, takes two passes: a low resolution splat and the accumulation. With FSRenderAlphaHybridOIT, its order-independent part. Either way it weighs each transparent layer by how much light really reaches it through the layers in front, measured in a low resolution grid of depth slices (adaptive voxel-based order-independent transparency, Drobot 2025), instead of guessing from its distance. Layers more than a slice apart then hide each other as sorted blending would, in any order. Needs OpenGL 4.3. Changing it rebuilds the shaders.</string>
       <key>Persist</key>
       <integer>1</integer>
       <key>Type</key>
@@ -28503,7 +28481,7 @@ Change of this parameter will affect the layout of buttons in notification toast
     <key>FSRenderAlphaGlassScattering</key>
     <map>
       <key>Comment</key>
-      <string>EXPERIMENTAL. With FSRenderAlphaWBOIT or FSRenderAlphaHybridOIT (and FSRenderAlphaVBOIT on top): glass-like transparent surfaces (smooth, non-metallic PBR alpha; legacy blended materials with shininess or a glossy specular) tint what is behind them by their colour, refract it by their normal and blur it by their roughness (McGuire and Mara 2016, phenomenological scattering for order-independent transparency). Main view only; particles, rigged meshes (hair) and plain alpha without a material are never treated as glass. No shader rebuild.</string>
+      <string>EXPERIMENTAL. With FSRenderAlphaHybridOIT or FSRenderAlphaVBOIT: glass-like transparent surfaces (smooth, non-metallic PBR alpha; legacy blended materials with shininess or a glossy specular) tint what is behind them by their colour, refract it by their normal and blur it by their roughness (McGuire and Mara 2016, phenomenological scattering for order-independent transparency). Main view only; particles, rigged meshes (hair) and plain alpha without a material are never treated as glass. No shader rebuild.</string>
       <key>Persist</key>
       <integer>1</integer>
       <key>Type</key>
@@ -28852,28 +28830,6 @@ Change of this parameter will affect the layout of buttons in notification toast
       <key>Value</key>
       <integer>512</integer>
     </map>
-    <key>FSRenderWaterRippleFoam</key>
-    <map>
-      <key>Comment</key>
-      <string>White water where the rippling surface is steep or churned: wakes of fast movers and splashes. Needs FSRenderWaterRipples. Rebuilds the water shaders when changed.</string>
-      <key>Persist</key>
-      <integer>1</integer>
-      <key>Type</key>
-      <string>Boolean</string>
-      <key>Value</key>
-      <integer>0</integer>
-    </map>
-    <key>FSRenderWaterRippleFoamStrength</key>
-    <map>
-      <key>Comment</key>
-      <string>How easily churned water turns white, and how opaque that foam is (0 to 4).</string>
-      <key>Persist</key>
-      <integer>1</integer>
-      <key>Type</key>
-      <string>F32</string>
-      <key>Value</key>
-      <real>0.3</real>
-    </map>
     <key>FSRenderWaterWindStrength</key>
     <map>
       <key>Comment</key>
@@ -28899,7 +28855,7 @@ Change of this parameter will affect the layout of buttons in notification toast
     <key>FSRenderWaterRippleObstacleWake</key>
     <map>
       <key>Comment</key>
-      <string>When the wind moves the water, objects standing in it shed a faint wake downstream, and foam gathers on their upstream side (with FSRenderWaterRippleFoam). Needs FSRenderWaterRippleObstacles, FSRenderWindEffects and FSRenderWaterWindStrength above 0.</string>
+      <string>When the wind moves the water, objects standing in it shed a faint wake downstream. Needs FSRenderWaterRippleObstacles, FSRenderWindEffects and FSRenderWaterWindStrength above 0.</string>
       <key>Persist</key>
       <integer>1</integer>
       <key>Type</key>
@@ -29460,24 +29416,13 @@ Change of this parameter will affect the layout of buttons in notification toast
     <key>FSRenderAlphaHash</key>
     <map>
       <key>Comment</key>
-      <string>EXPERIMENTAL. With FSRenderAlphaCoverage and TAA (FSR: FSRenderFSRAlphaHash): alpha masked surfaces (wire, fences, leaves, grilles) test their alpha against a cutoff that varies a little per pixel and per frame, so the frames average their soft edges into a steady, anti-aliased edge instead of one that flickers under the jitter. 0 is the hard test, 0.5 varies it by a quarter either way, 1 by half. Shadows always use the hard test.</string>
+      <string>EXPERIMENTAL. With FSRenderAlphaCoverage and TAA (not with FSR): alpha masked surfaces (wire, fences, leaves, grilles) test their alpha against a cutoff that varies a little per pixel and per frame, so the frames average their soft edges into a steady, anti-aliased edge instead of one that flickers under the jitter. 0 is the hard test, 0.5 varies it by a quarter either way, 1 by half. Shadows always use the hard test.</string>
       <key>Persist</key>
       <integer>1</integer>
       <key>Type</key>
       <string>F32</string>
       <key>Value</key>
       <real>0.5</real>
-    </map>
-    <key>FSRenderFSRAlphaHash</key>
-    <map>
-      <key>Comment</key>
-      <string>EXPERIMENTAL. FSRenderAlphaHash while FSR runs instead of TAA. FSR takes alpha masked edges that are cut one frame and kept the next as changed content, so leaves and fences shimmer: 0 (the hard test) by default.</string>
-      <key>Persist</key>
-      <integer>1</integer>
-      <key>Type</key>
-      <string>F32</string>
-      <key>Value</key>
-      <real>0.0</real>
     </map>
     <key>FSRenderAlphaCoverageStrength</key>
     <map>
@@ -29545,17 +29490,6 @@ Change of this parameter will affect the layout of buttons in notification toast
       <key>Value</key>
       <integer>1</integer>
     </map>
-    <key>FSRenderAvatarTintOpaqueAlpha</key>
-    <map>
-      <key>Comment</key>
-      <string>EXPERIMENTAL. 0 is off. Set to 0.5-0.999: faces of attachments (rigged mesh bodies and clothing included, HUDs not) whose texture has no alpha channel and whose face colour alpha is at least this are drawn opaque in the deferred pass, as if their alpha were 1, instead of blended in the forward alpha pass. Many bodies and clothes are tinted to 0.95 or so without meaning to be see-through, and the forward alpha pass is the costliest place to draw them. Changes the picture: those faces lose their slight transparency, and take deferred lighting, shadows and screen-space effects like opaque surfaces. 0.95 is a sensible start. Changing it rebuilds every object.</string>
-      <key>Persist</key>
-      <integer>1</integer>
-      <key>Type</key>
-      <string>F32</string>
-      <key>Value</key>
-      <real>0.0</real>
-    </map>
     <key>FSRenderCheapAvatarAlphaCrowd</key>
     <map>
       <key>Comment</key>
@@ -29566,17 +29500,6 @@ Change of this parameter will affect the layout of buttons in notification toast
       <string>S32</string>
       <key>Value</key>
       <integer>0</integer>
-    </map>
-    <key>FSRenderCheapAvatarAlphaCoverage</key>
-    <map>
-      <key>Comment</key>
-      <string>EXPERIMENTAL. With FSRenderCheapAvatarAlpha on: 0 is off. Otherwise, another avatar whose box on screen covers less than this share of the view (0.02 is 2 percent, about a 180 pixel square at 1080p) has its transparent parts lit cheaply, whatever its distance: a small avatar on screen can't show the difference. Changes the picture where it applies, as the distance does.</string>
-      <key>Persist</key>
-      <integer>1</integer>
-      <key>Type</key>
-      <string>F32</string>
-      <key>Value</key>
-      <real>0.0</real>
     </map>
     <key>FSRenderAutoMaskRiggedAlpha</key>
     <map>
@@ -29842,87 +29765,10 @@ Change of this parameter will affect the layout of buttons in notification toast
       <key>Value</key>
       <real>0.1</real>
     </map>
-    <key>FSRenderAvatarOcclusion</key>
-    <map>
-      <key>Comment</key>
-      <string>EXPERIMENTAL. Soft occlusion around avatars: capsules built each frame on the skeletons of the nearest avatars take ambient light away from what is around them (the ground under their feet, walls and furniture next to them, other avatars), with a soft shadow of the open sky above them. Combined with screen-space ambient occlusion by taking the darker of the two. Rebuilds shaders.</string>
-      <key>Persist</key>
-      <integer>1</integer>
-      <key>Type</key>
-      <string>Boolean</string>
-      <key>Value</key>
-      <integer>0</integer>
-    </map>
-    <key>FSRenderAvatarOcclusionStrength</key>
-    <map>
-      <key>Comment</key>
-      <string>EXPERIMENTAL. Strength of the soft occlusion around avatars, 0-1.</string>
-      <key>Persist</key>
-      <integer>1</integer>
-      <key>Type</key>
-      <string>F32</string>
-      <key>Value</key>
-      <real>0.8</real>
-    </map>
-    <key>FSRenderAvatarOcclusionShadow</key>
-    <map>
-      <key>Comment</key>
-      <string>EXPERIMENTAL. Strength of the soft shadow avatars cast against the open sky above them (ambient light only), 0-1; 0 leaves only the occlusion close around them.</string>
-      <key>Persist</key>
-      <integer>1</integer>
-      <key>Type</key>
-      <string>F32</string>
-      <key>Value</key>
-      <real>0.5</real>
-    </map>
-    <key>FSRenderAvatarOcclusionMaxAvatars</key>
-    <map>
-      <key>Comment</key>
-      <string>EXPERIMENTAL. Soft occlusion around avatars: how many of the nearest avatars get capsules, 1-16.</string>
-      <key>Persist</key>
-      <integer>1</integer>
-      <key>Type</key>
-      <string>S32</string>
-      <key>Value</key>
-      <integer>4</integer>
-    </map>
-    <key>FSRenderAvatarOcclusionDistance</key>
-    <map>
-      <key>Comment</key>
-      <string>EXPERIMENTAL. Soft occlusion around avatars: only avatars within this many meters of the camera, 4-256.</string>
-      <key>Persist</key>
-      <integer>1</integer>
-      <key>Type</key>
-      <string>F32</string>
-      <key>Value</key>
-      <real>32.0</real>
-    </map>
-    <key>FSRenderFadeIn</key>
-    <map>
-      <key>Comment</key>
-      <string>EXPERIMENTAL. Newly arrived objects dissolve into view over FSRenderFadeInTime instead of popping in. Attachments and HUDs are not faded. Rebuilds shaders.</string>
-      <key>Persist</key>
-      <integer>1</integer>
-      <key>Type</key>
-      <string>Boolean</string>
-      <key>Value</key>
-      <integer>0</integer>
-    </map>
-    <key>FSRenderFadeInTime</key>
-    <map>
-      <key>Comment</key>
-      <string>Seconds a newly arrived object takes to fade into view with FSRenderFadeIn.</string>
-      <key>Persist</key>
-      <integer>1</integer>
-      <key>Type</key>
-      <string>F32</string>
-      <key>Value</key>
-      <real>0.6</real>
-    </map>
     <key>FSRenderEffectiveDrawDistance</key>
     <map>
       <key>Comment</key>
-      <string>EXPERIMENTAL. Metres past which an object shows only as far as its linkset's size earns it (FSRenderEffectiveDrawDistanceScale metres per metre of the radius of the sphere around the whole linkset, up to the draw distance, RenderFarClip, which still tells the region what to send). A linkset past its distance is left out of its groups' batches: not drawn, no shadow, no textures requested. It shows again once 10% inside it. With FSRenderFadeIn it dissolves back in, with FSRenderFadeLOD also out. Avatars, attachments, animated objects, HUDs, selected objects and what you sit on always show. 0 (or at least the draw distance) turns it off.</string>
+      <string>EXPERIMENTAL. Metres past which an object shows only as far as its linkset's size earns it (FSRenderEffectiveDrawDistanceScale metres per metre of the radius of the sphere around the whole linkset, up to the draw distance, RenderFarClip, which still tells the region what to send). A linkset past its distance is left out of its groups' batches: not drawn, no shadow, no textures requested. It shows again once 10% inside it. Avatars, attachments, animated objects, HUDs, selected objects and what you sit on always show. 0 (or at least the draw distance) turns it off.</string>
       <key>Persist</key>
       <integer>1</integer>
       <key>Type</key>
@@ -30161,32 +30007,10 @@ Change of this parameter will affect the layout of buttons in notification toast
       <key>Value</key>
       <integer>192</integer>
     </map>
-    <key>FSPerfTextureUploadBudgetMB</key>
-    <map>
-      <key>Comment</key>
-      <string>EXPERIMENTAL. Maximum megabytes of texture data (including mipmaps) uploaded to the GPU per frame on the main thread; the rest wait for following frames, most important (boosted, then largest on screen) first. At least one texture is uploaded per frame. Not applied on the teleport screen. 0 = off (time budget only).</string>
-      <key>Persist</key>
-      <integer>1</integer>
-      <key>Type</key>
-      <string>F32</string>
-      <key>Value</key>
-      <real>0.0</real>
-    </map>
-    <key>FSRenderHairTwoPass</key>
-    <map>
-      <key>Comment</key>
-      <string>Draw rigged alpha-blended mesh (hair, clothing layers) in two passes: the solid core of each layer (alpha at or above FSRenderHairAlphaThreshold) first, writing depth, then the soft fringe blended over it without writing depth, then a depth-only pass. Fixes inner hair layers drawing over outer ones and see-through hair. Changing it rebuilds the shaders.</string>
-      <key>Persist</key>
-      <integer>1</integer>
-      <key>Type</key>
-      <string>Boolean</string>
-      <key>Value</key>
-      <integer>0</integer>
-    </map>
     <key>FSRenderHairAlphaThreshold</key>
     <map>
       <key>Comment</key>
-      <string>With FSRenderHairTwoPass or FSRenderAlphaHybridOIT: alpha at or above which a rigged alpha fragment counts as solid core (depth sorted). Lower values sort more of each layer, but their soft edges get harder. Clamped to 0.05-1.0.</string>
+      <string>With FSRenderAlphaHybridOIT, FSRenderAlphaVBOIT or FSRenderAlphaPlainCorePrepass: alpha at or above which a rigged alpha fragment counts as solid core (depth sorted). Lower values sort more of each layer, but their soft edges get harder. Clamped to 0.05-1.0.</string>
       <key>Persist</key>
       <integer>1</integer>
       <key>Type</key>
@@ -30197,7 +30021,7 @@ Change of this parameter will affect the layout of buttons in notification toast
     <key>FSRenderAlphaCorePrepass</key>
     <map>
       <key>Comment</key>
-      <string>EXPERIMENTAL. With FSRenderHairTwoPass or FSRenderAlphaHybridOIT: before the solid core pass, draw the fully opaque parts of rigged alpha (hair, clothing layers) as depth only, so the layers they hide are skipped instead of lit and then covered. The picture is the same. Costs one cheap extra pass over rigged alpha; pays off where hair and avatars overlap. Not with FSRenderVRSRiggedAlpha.</string>
+      <string>EXPERIMENTAL. With FSRenderAlphaHybridOIT, FSRenderAlphaVBOIT or FSRenderAlphaPlainCorePrepass: before the solid core pass, draw the fully opaque parts of rigged alpha (hair, clothing layers) as depth only, so the layers they hide are skipped instead of lit and then covered. The picture is the same. Costs one cheap extra pass over rigged alpha; pays off where hair and avatars overlap. Not with FSRenderVRSRiggedAlpha.</string>
       <key>Persist</key>
       <integer>1</integer>
       <key>Type</key>
@@ -30274,7 +30098,7 @@ Change of this parameter will affect the layout of buttons in notification toast
     <key>FSRenderAlphaHybridOIT</key>
     <map>
       <key>Comment</key>
-      <string>Hybrid order-independent transparency: the solid part of every alpha-blended surface, rigged or not (alpha at or above FSRenderHairAlphaThreshold), is drawn first and writes depth, and the soft rest of all of them is blended order independently (WBOIT) against it. Fixes hair showing through or cutting holes into glass and other alpha, and layers of one mesh drawing in the wrong order. Main view only. Replaces FSRenderHairTwoPass and FSRenderAlphaWBOIT there while on. Changing it rebuilds the shaders.</string>
+      <string>Hybrid order-independent transparency: the solid part of every alpha-blended surface, rigged or not (alpha at or above FSRenderHairAlphaThreshold), is drawn first and writes depth, and the soft rest of all of them is blended order independently (WBOIT) against it. Fixes hair showing through or cutting holes into glass and other alpha, and layers of one mesh drawing in the wrong order. Main view only. Changing it rebuilds the shaders.</string>
       <key>Persist</key>
       <integer>1</integer>
       <key>Type</key>
@@ -33465,17 +33289,6 @@ Change of this parameter will affect the layout of buttons in notification toast
       <key>Value</key>
       <real>0.5</real>
     </map>
-    <key>FSRenderFadeLOD</key>
-    <map>
-      <key>Comment</key>
-      <string>EXPERIMENTAL. With FSRenderFadeIn: when an object changes detail level (its LOD, or a better mesh LOD arriving), its old and new shapes cross-dissolve over FSRenderFadeInTime with the fade-in's screen-door pattern instead of switching in one frame, and an avatar the rank cut turns from impostor to full detail dissolves its impostor away over it. Opaque and alpha-masked surfaces of objects in the main view; not attachments, animated objects, blended alpha or glow. Off: as before.</string>
-      <key>Persist</key>
-      <integer>1</integer>
-      <key>Type</key>
-      <string>Boolean</string>
-      <key>Value</key>
-      <integer>0</integer>
-    </map>
     <key>FSRenderProbeRefreshBlend</key>
     <map>
       <key>Comment</key>
@@ -34568,17 +34381,6 @@ Change of this parameter will affect the layout of buttons in notification toast
       <string>Boolean</string>
       <key>Value</key>
       <integer>1</integer>
-    </map>
-    <key>FSRenderSeaHorizon</key>
-    <map>
-      <key>Comment</key>
-      <string>With the camera above water and not on mainland, draw the sky below the horizon as the distant sea, the sky mirrored in it, so the sea meets the horizon instead of ending at the draw distance with sky showing below the horizon.</string>
-      <key>Persist</key>
-      <integer>1</integer>
-      <key>Type</key>
-      <string>Boolean</string>
-      <key>Value</key>
-      <integer>0</integer>
     </map>
     <key>FSPerfGroupRebuildBudgetMs</key>
     <map>

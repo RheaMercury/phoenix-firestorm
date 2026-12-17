@@ -44,7 +44,7 @@ vec4 diffuseLookup(vec2 texcoord)
 #define NON_INDEXED_NO_COLOR 3
 
 #ifdef FS_WBOIT
-// Weighted blended order-independent transparency (FSRenderAlphaWBOIT, see fsWBOITCompositeF).
+// Weighted blended order-independent transparency (the hybrid OIT's fringe and FSRenderAlphaVBOIT, see fsWBOITCompositeF).
 // Same block in class2 alphaF, class1 fullbrightF, class3 materialF and class2 pbralphaF.
 layout(location = 0) out vec4 frag_color;
 layout(location = 1) out vec4 fs_wboit_weight;
@@ -70,7 +70,7 @@ out vec4 frag_color;
 #endif
 
 #ifdef FS_HAIR
-// Two-pass rigged alpha (FSRenderHairTwoPass, see LLDrawPoolAlpha::renderRiggedAlphaTwoPass).
+// The hair split: core and fringe (LLDrawPoolAlpha::renderHybridOIT) and the core prepasses.
 // Same block in class2 alphaF, class1 fullbrightF, class3 materialF and class2 pbralphaF.
 // fs_hair_pass: 0 stock, 1 solid core only (coverage >= fs_hair_cut, writes depth),
 // 2 soft fringe only (coverage < fs_hair_cut, depth tested only), 3 depth only.
@@ -175,10 +175,6 @@ vec3 calcLegacyPointLightDiffuse(vec3 diffuse,
                     vec3 lp, vec3 ld, vec3 lightColor,
                     float lightSize, float falloff, float is_pointlight);
 
-#ifdef FS_FADE_IN
-void fsFadeIn(); // fsFadeInF.glsl
-#endif
-
 // <FS:Trish> Soft particles (FSRenderSoftParticles)
 #ifdef FS_SOFT_PARTICLES
 float fsSoftParticleFade(vec3 pos); // fsSoftParticlesF.glsl
@@ -205,7 +201,7 @@ const float FS_FROXEL_LOCAL_NL = 0.5;
 
 void main()
 {
-    // <FS:Trish> Weather: the avatar snow's derivatives, before any clip, fade-in or alpha discard
+    // <FS:Trish> Weather: the avatar snow's derivatives, before any clip or alpha discard
 #ifdef FS_AVATAR_WEATHER
     if (fs_av_slot > 0)
     {
@@ -213,9 +209,6 @@ void main()
     }
 #endif
     // </FS:Trish>
-#ifdef FS_FADE_IN
-    fsFadeIn();
-#endif
     mirrorClip(vary_position);
 
     // <FS:Trish> The screen position from the window position: vary_fragcoord is clip space with

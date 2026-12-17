@@ -925,12 +925,6 @@ void LLDrawPoolAvatar::renderAvatars(LLVOAvatar* single_avatar, S32 pass)
             fsRenderImpostor(avatarp);
             // </FS:Trish>
         }
-        // <FS:Trish> FSRenderFadeLOD: an avatar just drawn fully again dissolves its impostor away
-        else
-        {
-            fsRenderImpostorFadeOut(avatarp, impostor, normal_channel, specular_channel);
-        }
-        // </FS:Trish>
         return;
     }
 

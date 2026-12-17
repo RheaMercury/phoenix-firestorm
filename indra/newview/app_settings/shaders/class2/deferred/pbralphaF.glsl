@@ -54,7 +54,7 @@ uniform vec3 moon_dir;
 uniform int classic_mode;
 
 #ifdef FS_WBOIT
-// Weighted blended order-independent transparency (FSRenderAlphaWBOIT, see fsWBOITCompositeF).
+// Weighted blended order-independent transparency (the hybrid OIT's fringe and FSRenderAlphaVBOIT, see fsWBOITCompositeF).
 // Same block in class2 alphaF, class1 fullbrightF, class3 materialF and class2 pbralphaF.
 layout(location = 0) out vec4 frag_color;
 layout(location = 1) out vec4 fs_wboit_weight;
@@ -156,7 +156,7 @@ float fsGlassTerms(float a, float g, vec3 tint, vec3 bend, float rough, out vec4
 // </FS:Trish>
 
 #ifdef FS_HAIR
-// Two-pass rigged alpha (FSRenderHairTwoPass, see LLDrawPoolAlpha::renderRiggedAlphaTwoPass).
+// The hair split: core and fringe (LLDrawPoolAlpha::renderHybridOIT) and the core prepasses.
 // Same block in class2 alphaF, class1 fullbrightF, class3 materialF and class2 pbralphaF.
 // fs_hair_pass: 0 stock, 1 solid core only (coverage >= fs_hair_cut, writes depth),
 // 2 soft fringe only (coverage < fs_hair_cut, depth tested only), 3 depth only.
@@ -296,10 +296,6 @@ vec3 pbrCalcPointLightOrSpotLight(vec3 diffuseColor, vec3 specularColor,
 vec3 fsPbrMultiscatterComp(vec3 specularColor, float perceptualRoughness, vec3 n, vec3 v);
 // </FS:Trish>
 
-#ifdef FS_FADE_IN
-void fsFadeIn(); // fsFadeInF.glsl
-#endif
-
 // <FS:Trish> Cheap avatar alpha (fsavataralpha.cpp, FSRenderCheapAvatarAlpha): the per draw flag of the
 // legacy alpha program (class2 alphaF.glsl, named for its first use there, particles), 0 for every other
 // draw. Bit 2: cheap lighting, as alphaF takes it: one sun shadow tap, the sky probe alone and the four
@@ -319,7 +315,7 @@ const float FS_FROXEL_LOCAL_PBR = PUNCTUAL_LIGHT_SCALE * 0.5 / 3.14159265;
 
 void main()
 {
-    // <FS:Trish> Weather: the avatar snow's derivatives, before any clip, fade-in or alpha discard
+    // <FS:Trish> Weather: the avatar snow's derivatives, before any clip or alpha discard
 #ifdef FS_AVATAR_WEATHER
     if (fs_av_slot > 0)
     {
@@ -327,9 +323,6 @@ void main()
     }
 #endif
     // </FS:Trish>
-#ifdef FS_FADE_IN
-    fsFadeIn();
-#endif
 
     vec3 color = vec3(0,0,0);
 

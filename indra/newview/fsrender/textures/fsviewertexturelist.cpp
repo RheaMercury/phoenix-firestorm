@@ -2,7 +2,7 @@
  * @file fsviewertexturelist.cpp
  * @brief Firestorm additions to LLViewerTextureList: the fetch lanes ahead of the priority sweep (ready
  * requests, newly visible, visible first, the urgent scan and the fetch priority refresh), the settled-texture
- * test of FSPerfTextureUpdateSlice, the upload queue's order, budget and log, the downscale queue's filter,
+ * test of FSPerfTextureUpdateSlice, the upload queue's order and log, the downscale queue's filter,
  * the upload encode settings for worker threads and the texture memory breakdown. Split from
  * llviewertexturelist.cpp (2026-12-11), code moved unchanged. The members are declared in
  * fsviewertexturelistmembers.h, inside the class.
@@ -221,7 +221,7 @@ void fs_report_serial_faces(FSTexturePriorityFaces* fs_out, F32 max_vsize, bool 
     }
 }
 
-// FSPerfTextureUploadBudgetMB / FSPerfTextureUploadPBO
+// The upload log (FSPerfTextureUploadPBO, TextureFetchPipelineDiagnostics)
 // Bytes a texture's GL upload moves: the decoded level, plus a third for its mip chain.
 S64 fs_estimate_upload_bytes(LLViewerFetchedTexture* imagep)
 {
@@ -302,7 +302,7 @@ namespace
     }
 
     // Per-frame upload bytes and time, logged every 60 seconds while any upload happened.
-    void fs_record_upload_frame(S64 bytes, F32 seconds, size_t queue_left, S64 budget_bytes)
+    void fs_record_upload_frame(S64 bytes, F32 seconds, size_t queue_left)
     {
         static LLFrameTimer log_timer;
         static S64 total_bytes = 0;
@@ -310,7 +310,6 @@ namespace
         static F32 max_frame_seconds = 0.f;
         static U32 frames = 0;
         static U32 upload_frames = 0;
-        static U32 budget_limited_frames = 0;
         static size_t max_queue_left = 0;
 
         ++frames;
@@ -320,10 +319,6 @@ namespace
             total_bytes += bytes;
             max_frame_bytes = llmax(max_frame_bytes, bytes);
             max_frame_seconds = llmax(max_frame_seconds, seconds);
-        }
-        if (budget_bytes > 0 && bytes >= budget_bytes && queue_left > 0)
-        {
-            ++budget_limited_frames;
         }
         max_queue_left = llmax(max_queue_left, queue_left);
 
@@ -347,8 +342,6 @@ namespace
                                 << " avg_mb_per_upload_frame=" << (F64)total_bytes / MB / llmax(upload_frames, 1U)
                                 << " max_frame_mb=" << (F64)max_frame_bytes / MB
                                 << " max_frame_ms=" << max_frame_seconds * 1000.f
-                                << " budget_mb=" << (F64)budget_bytes / MB
-                                << " budget_limited_frames=" << budget_limited_frames
                                 << " max_queue_left=" << max_queue_left
                                 << " pbo=" << (FSTextureUpload::isPBOEnabled() ? 1 : 0)
                                 << " pbo_mb=" << (F64)pbo.mPBOBytes / MB
@@ -368,7 +361,6 @@ namespace
         max_frame_seconds = 0.f;
         frames = 0;
         upload_frames = 0;
-        budget_limited_frames = 0;
         max_queue_left = 0;
     }
 }
@@ -411,18 +403,15 @@ void LLViewerTextureList::fsNoteNewlyVisible(LLDrawable* drawablep)
 static size_t s_fs_create_left = 0;
 
 // From updateImagesCreateTextures(), ahead of the creation loop
-void LLViewerTextureList::fsPrepareCreateTextures(S64& fs_budget_bytes, bool& fs_track_uploads)
+void LLViewerTextureList::fsPrepareCreateTextures(bool& fs_track_uploads)
 {
-    // FSPerfTextureUploadPBO / FSPerfTextureUploadBudgetMB
+    // FSPerfTextureUploadPBO
     static LLCachedControl<bool> fs_upload_pbo(gSavedSettings, "FSPerfTextureUploadPBO", false);
-    static LLCachedControl<F32> fs_upload_budget_mb(gSavedSettings, "FSPerfTextureUploadBudgetMB", 0.f);
     static LLCachedControl<bool> fs_upload_diagnostics(gSavedSettings, "TextureFetchPipelineDiagnostics", false);
     static LLCachedControl<U32> fs_upload_ring_mb(gSavedSettings, "FSPerfTextureUploadRingMB", 192);
     FSTextureUpload::setRingSizeMB(fs_upload_ring_mb);
     FSTextureUpload::setPBOEnabled(fs_upload_pbo);
-    // No budget on the teleport screen: nothing is drawn there, so a long frame costs nothing
-    fs_budget_bytes = (fs_upload_budget_mb > 0.f && !gTeleportDisplay) ? (S64)(fs_upload_budget_mb * 1048576.f) : 0;
-    fs_track_uploads = fs_upload_pbo || fs_upload_budget_mb > 0.f || fs_upload_diagnostics;
+    fs_track_uploads = fs_upload_pbo || fs_upload_diagnostics;
     // The list is served in arrival order within the frame's time budget, which after a teleport put
     // the destination's textures behind everything decoded on the way; now always the boosted and the
     // largest on screen first (cheap: the list rarely holds more than a few hundred)
@@ -430,7 +419,7 @@ void LLViewerTextureList::fsPrepareCreateTextures(S64& fs_budget_bytes, bool& fs
     // a list longer than it was left has new ones), and every few frames for on-screen size changes and
     // the age promotion: a backlog of thousands was popped, sorted and refilled every frame.
     static U32 s_fs_create_sorted = 0;
-    if ((fs_budget_bytes > 0 || mCreateTextureList.size() > 1) &&
+    if (mCreateTextureList.size() > 1 &&
         (mCreateTextureList.size() > s_fs_create_left || gFrameCount - s_fs_create_sorted >= 15))
     {
         fs_sort_create_queue(mCreateTextureList);
@@ -439,14 +428,14 @@ void LLViewerTextureList::fsPrepareCreateTextures(S64& fs_budget_bytes, bool& fs
 }
 
 // From updateImagesCreateTextures(), after the creation loop
-void LLViewerTextureList::fsFinishCreateTextures(bool fs_track_uploads, S64 fs_upload_bytes, LLTimer& create_timer, S64 fs_budget_bytes)
+void LLViewerTextureList::fsFinishCreateTextures(bool fs_track_uploads, S64 fs_upload_bytes, LLTimer& create_timer)
 {
     s_fs_create_left = mCreateTextureList.size();
 
-    // FSPerfTextureUploadBudgetMB / FSPerfTextureUploadPBO
+    // FSPerfTextureUploadPBO, TextureFetchPipelineDiagnostics
     if (fs_track_uploads)
     {
-        fs_record_upload_frame(fs_upload_bytes, create_timer.getElapsedTimeF32(), mCreateTextureList.size(), fs_budget_bytes);
+        fs_record_upload_frame(fs_upload_bytes, create_timer.getElapsedTimeF32(), mCreateTextureList.size());
     }
 
     // Entries whose texture no longer needs shrinking (its wanted level came back, or it was

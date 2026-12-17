@@ -245,10 +245,7 @@ static bool gltf_blend_has_transparency(const LLGLTFMaterial* mat)
     return mat->mTextureId[LLGLTFMaterial::GLTF_TEXTURE_INFO_BASE_COLOR].notNull();
 }
 
-// <FS:Trish> FSRenderAvatarTintOpaqueAlpha
-//U32 LLPipeline::getPoolTypeFromTE(const LLTextureEntry* te, LLViewerTexture* imagep)
-U32 LLPipeline::getPoolTypeFromTE(const LLTextureEntry* te, LLViewerTexture* imagep, bool fs_tint_opaque)
-// </FS:Trish>
+U32 LLPipeline::getPoolTypeFromTE(const LLTextureEntry* te, LLViewerTexture* imagep)
 {
     if (!te || !imagep)
     {
@@ -258,8 +255,7 @@ U32 LLPipeline::getPoolTypeFromTE(const LLTextureEntry* te, LLViewerTexture* ima
     LLMaterial* mat = te->getMaterialParams().get();
     LLGLTFMaterial* gltf_mat = te->getGLTFRenderMaterial();
 
-    //bool color_alpha = te->getColor().mV[3] < 0.999f;
-    bool color_alpha = te->getColor().mV[3] < 0.999f && !fs_tint_opaque; // <FS:Trish/> FSRenderAvatarTintOpaqueAlpha
+    bool color_alpha = te->getColor().mV[3] < 0.999f;
     bool alpha = color_alpha;
     if (imagep)
     {

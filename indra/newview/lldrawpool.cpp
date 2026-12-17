@@ -567,7 +567,6 @@ void LLRenderPass::pushRiggedMaskBatches(U32 type, bool texture, bool batch_text
 void LLRenderPass::applyModelMatrix(const LLDrawInfo& params)
 {
     applyModelMatrix(params.mModelMatrix);
-    fsApplyFadeIn(params); // <FS:Trish/>
     fsApplySkinExclude(params); // <FS:Trish/>
     fsApplyAvatarWeather(params); // <FS:Trish/>
 }

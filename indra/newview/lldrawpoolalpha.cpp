@@ -270,15 +270,8 @@ void LLDrawPoolAlpha::renderPostDeferred(S32 pass)
     renderPlainCorePrepass(); // <FS:Trish/> FSRenderAlphaPlainCorePrepass: fully opaque blended fragments as depth first (fsdrawpoolalpha.cpp)
     if (!LLPipeline::sRenderingHUDs)
     {
-        // <FS:Trish> Two-pass rigged alpha (hair), when FSRenderHairTwoPass is on
-        //// first pass, render rigged objects only and render to depth buffer
-        //forwardRender(true);
-        if (!renderRiggedAlphaTwoPass())
-        {
         // first pass, render rigged objects only and render to depth buffer
         forwardRender(true);
-        }
-        // </FS:Trish>
     }
 
     // <FS:Trish> Weighted blended order-independent transparency. Rigged alpha (hair, clothing
@@ -1223,10 +1216,7 @@ void LLDrawPoolAlpha::renderAlpha(U32 mask, bool depth_only, bool rigged, EWBOIT
                         reset_minimum_alpha = true;
                     }
 
-                    // <FS:Trish> Fade-in: applyModelMatrix set it before this batch's program was bound
-                    LLRenderPass::fsApplyFadeIn(params);
-                    // </FS:Trish>
-                    // <FS:Trish> Weather: so did the avatar's slot. The batch's own wearer, not fs_avatar: that one
+                    // <FS:Trish> Weather: applyModelMatrix set the avatar's slot before this batch's program was bound. The batch's own wearer, not fs_avatar: that one
                     // also names a HUD's wearer, and a worn prim's only while FSRenderCheapAvatarAlpha is on.
                     LLRenderPass::fsApplyAvatarWeather(params);
                     // </FS:Trish>

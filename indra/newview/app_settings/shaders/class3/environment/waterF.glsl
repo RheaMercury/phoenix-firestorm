@@ -129,9 +129,8 @@ float ndcZFromScreenDepth(float d); // <FS:Trish/> FSRenderReverseZ
 float fsWaterFoam(vec2 screen_tc, vec3 pos, vec3 up, vec2 view_offset);
 #endif
 
-// <FS:Trish> Detailed foam (fsWaterFoamF.glsl, linked for the shoreline, the churned-water or the
-// breaking swells' foam)
-#if defined(FS_WATER_FOAM) || defined(FS_WATER_RIPPLE_FOAM) || defined(FS_SHORE_SWELLS)
+// <FS:Trish> Detailed foam (fsWaterFoamF.glsl, linked for the shoreline or the breaking swells' foam)
+#if defined(FS_WATER_FOAM) || defined(FS_SHORE_SWELLS)
 #define FS_FOAM_DETAIL
 vec4 fsWaterFoamDetail(vec2 view_offset, float cover, vec2 flow, float footprint);
 #endif
@@ -513,7 +512,7 @@ void main()
     color += fsWaterGlint(pos.xyz, wavef, up, v, normalize(light_dir), view.xy) * sunlit_linear * shadow * atten * fade;
 #endif
 
-    // <FS:Trish> Churned-water foam and the water line touch from the ripples share the
+    // <FS:Trish> The water line touch from the ripples shares the
     // shoreline foam's look
 //#ifdef FS_WATER_FOAM
 #if defined(FS_WATER_FOAM) || defined(FS_WATER_RIPPLES) || defined(FS_SHORE_SWELLS)

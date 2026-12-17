@@ -407,11 +407,11 @@ public:
     void dirtyAvatarOnlyParticles();
     std::vector<LLPointer<LLDrawable> > mAvatarOnlyActivated; // static selected roots given a bridge for the snapshot
 
-    // Weighted blended order-independent transparency (FSRenderAlphaWBOIT). One target,
+    // Weighted blended order-independent transparency (the hybrid OIT's fringe, FSRenderAlphaVBOIT). One target,
     // two colour attachments: RGBA16F rgb = sum(colour * alpha * weight), a = product(1 - alpha),
     // and R16F sum(alpha * weight). Shares the main camera's depth buffer, never written.
     LLRenderTarget          mWBOITTarget;
-    bool                    canUseWBOIT();              // this alpha pass may accumulate (main camera, setting on)
+    bool                    canUseWBOIT();              // this alpha pass may accumulate (main camera, an OIT setting on)
     // clear and bind mWBOITTarget, false if it can't be had. glass_draws: FSRenderAlphaGlassScattering's scene copy and
     // glass composite are needed (the pool has glass-like draws, LLDrawPoolAlpha::fsPoolHasGlass)
     bool                    beginWBOIT(bool glass_draws = true);

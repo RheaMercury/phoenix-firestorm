@@ -160,7 +160,6 @@
 #include "fsrender/shadows/fsshadowdepthfit.h" // <FS:Trish/>
 #include "fsrender/shadows/fsshadowscreenfilter.h" // <FS:Trish/>
 #include "fsrender/shadows/fsshadowbias.h" // <FS:Trish/> FSRenderShadowBiasMetric, FSRenderShadowCascadeBand
-#include "fsrender/geometry/fslodfade.h" // <FS:Trish/> FSRenderFadeLOD
 
 #include "llenvironment.h"
 
@@ -178,7 +177,7 @@
 #include "fsrender/environment/fswindfield.h" // <FS:Trish/> FSRenderWindEffects
 #include "fsrender/transparency/fssoftparticles.h" // <FS:Trish/> FSRenderSoftParticles
 #include "fsrender/transparency/fslowresparticles.h" // <FS:Trish/> FSRenderLowResParticles
-#include "fsrender/avatars/fsavatarocclusion.h" // <FS:Trish/> FSRenderAvatarOcclusion
+#include "fsrender/avatars/fsavatarocclusion.h" // <FS:Trish/> the avatar capsules the lying snow keeps off
 #include "fsrender/geometry/fsparallelcull.h" // <FS:Trish/> FSPerfParallelShadowCull
 #include "fsrender/shadows/fsshadowcasterculling.h" // <FS:Trish/> FSPerfShadowCasterCulling
 #include "fsrender/gpudriven/fsgpudrivendraws.h" // <FS:Trish/> FSPerfGPUDrivenDraws

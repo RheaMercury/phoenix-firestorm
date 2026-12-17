@@ -435,15 +435,14 @@ void fs_render_taa_overlays(LLPipeline& pipe, bool debug_alpha)
 }
 // </FS:Trish>
 
-// <FS:Trish> Weighted blended order-independent transparency (McGuire and Bavoil 2013), behind
-// FSRenderAlphaWBOIT. The alpha pools accumulate their source-over draws into mWBOITTarget and
+// <FS:Trish> Weighted blended order-independent transparency (McGuire and Bavoil 2013), for the
+// hybrid OIT's fringe and FSRenderAlphaVBOIT. The alpha pools accumulate their source-over draws into mWBOITTarget and
 // composite the weighted average over the scene once per pool, so the water surface still goes
 // between the under and above water alpha.
 bool LLPipeline::canUseWBOIT()
 {
-    static LLCachedControl<bool> wboit(gSavedSettings, "FSRenderAlphaWBOIT", false);
     static LLCachedControl<bool> hybrid(gSavedSettings, "FSRenderAlphaHybridOIT", false); // its fringes accumulate here
-    if (!(wboit || hybrid || FSVBOIT::standalone()) || !gFSAlphaWBOITShaders || !gFSWBOITCompositeProgram.isComplete())
+    if (!(hybrid || FSVBOIT::standalone()) || !gFSAlphaWBOITShaders || !gFSWBOITCompositeProgram.isComplete())
     {
         if (mWBOITTarget.isComplete() && !mWBOITTarget.isBoundInStack())
         {

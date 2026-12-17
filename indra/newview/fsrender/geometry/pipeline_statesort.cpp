@@ -478,8 +478,6 @@ void LLPipeline::postSort(LLCamera &camera)
     }
     }
 
-    FSLODFade::pushFadingOut(sCull); // <FS:Trish/> FSRenderFadeLOD: old shapes still fading out (main view only)
-
     /*bool use_transform_feedback = gTransformPositionProgram.mProgramObject && !mMeshDirtyGroup.empty();
 
     if (use_transform_feedback)

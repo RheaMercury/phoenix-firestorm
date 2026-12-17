@@ -1,7 +1,7 @@
 /**
  * @file fsvovolume.cpp
  * @brief LLVOVolume's and LLVolumeGeometryManager's Firestorm code (terse update resyncs, reflection probe
- * registration, mesh face swaps, media URL filter, fade-in and skin bake batching), kept out of llvovolume.cpp
+ * registration, mesh face swaps, media URL filter, skin bake batching), kept out of llvovolume.cpp
  *
  * $LicenseInfo:firstyear=2026&license=viewerlgpl$
  * Phoenix Firestorm Viewer Source Code
@@ -337,33 +337,6 @@ bool fs_is_internal_media_url(const std::string& url)
     return false;
 }
 
-// Fade-in (FSRenderFadeIn): an object fades into view from the first time its faces
-// are batched, which is when it is ready to be drawn. Its batches carry that time while the fade
-// lasts and so are kept apart from batches of objects that arrived at another time. Attachments
-// and HUDs come and go with their avatar and stay as they are.
-F32 fs_face_fade_start(LLDrawable* drawable, const LLViewerObject* pObj, U32 type)
-{
-    F32 fade_start = -1.f;
-    {
-        if (drawable->mFSFadeStart < 0.f)
-        {
-            drawable->mFSFadeStart = (F32)gFrameTimeSeconds;
-        }
-        static LLCachedControl<bool> fade_in(gSavedSettings, "FSRenderFadeIn", false);
-        static LLCachedControl<F32> fade_time(gSavedSettings, "FSRenderFadeInTime", 0.6f);
-        if (fade_in && !pObj->isAttachment() && (F32)gFrameTimeSeconds - drawable->mFSFadeStart < (F32)fade_time)
-        {
-            fade_start = drawable->mFSFadeStart;
-        }
-        // FSRenderFadeLOD: the new shape of an object that just changed detail fades in as its old one fades out
-        else if (fade_in && !pObj->isAttachment())
-        {
-            fade_start = FSLODFade::fadeInStart(drawable, type);
-        }
-    }
-    return fade_start;
-}
-
 // Skin SSS (FSRenderSkinBakesOnly): whether this rigged face shows one of the avatar's bakes
 // (Bakes on Mesh). The texture entry keeps the IMG_USE_BAKED_* id while the face draws the avatar's
 // composited bake (LLViewerObject::refreshBakeTexture swaps only the image); PBR uses its base colour.
@@ -654,7 +627,6 @@ void fs_flush_distance_cull()
     }
     std::vector<LLPointer<LLDrawable> > work;
     work.swap(list);
-    const F32 now = (F32)gFrameTimeSeconds;
     for (LLPointer<LLDrawable>& drawable : work)
     {
         if (drawable.isNull() || drawable->isDead())
@@ -665,16 +637,6 @@ void fs_flush_distance_cull()
         if (!group || group->isDead())
         {
             continue;
-        }
-        if (drawable->mFSDistanceHidden)
-        {
-            // FSRenderFadeLOD: its batches as they are now fade out as the group is rebuilt without it
-            FSLODFade::capture(drawable);
-            FSLODFade::commit(drawable, true);
-        }
-        else
-        {
-            drawable->mFSFadeStart = now; // FSRenderFadeIn: dissolves back into view
         }
         group->dirtyGeom();
         gPipeline.markRebuild(group);

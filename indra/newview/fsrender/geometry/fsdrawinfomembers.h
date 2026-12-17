@@ -38,12 +38,6 @@ public:
     // above the alpha pass's minimum alpha, so with a texture without alpha channel none of its fragments could
     // fail the alpha test (FSAvatarAlpha::noDiscardDraw). Set by registerFace; false means unknown.
     bool mFSTintAboveMin = false;
-    // Fade-in (FSRenderFadeIn): while the faces of this batch are fading into view, when
-    // their object's fade began (LLDrawable::mFSFadeStart); -1 for a batch that isn't fading
-    F32 mFSFadeStart = -1.f;
-    // FSRenderFadeLOD (fslodfade.h): a batch of an object's old shape, kept after its group was rebuilt
-    // for a new detail level; it fades out from mFSFadeStart as the new batches fade in
-    bool mFSFadeOut = false;
     // Skin SSS (FSRenderSkinBakesOnly): the faces of this batch are textured with one of the
     // avatar's bakes (Bakes on Mesh: an IMG_USE_BAKED_* diffuse, or PBR base colour), set by registerFace,
     // which never puts bake and other faces in one batch

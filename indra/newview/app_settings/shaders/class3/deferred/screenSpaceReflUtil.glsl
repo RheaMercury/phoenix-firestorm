@@ -43,7 +43,6 @@ uniform float maxZDepth;
 uniform float maxRoughness;
 uniform vec2 ssrJitterOffset;
 uniform int hizMipCount;
-uniform int ssrPrecise; // <FS:Trish/> FSRenderSSRPrecise
 // <FS:Trish> GCP hit tests: surface thickness as a fraction of view depth (FSRenderSSRThicknessFraction,
 // capped by maxThickness, which stays in metres), and how much a hit's pixels may be magnified in the
 // reflection before it fades (RenderScreenSpaceReflectionMaxStretch)
@@ -170,14 +169,12 @@ float ssrThickness(float viewZ)
 
 // <FS:Trish> Validate candidates while marching, so rejecting a foreground surface does not terminate
 // the entire reflection ray. Depth and normals belong to the scene map's camera space.
-// crossed: the ray went behind a nearer surface in front of this one and came out behind this one,
-// so it passed through it where the screen cannot show (FSRenderSSRPrecise); no thickness test.
 // overshoot: how far behind the surface the ray went at the hit cell, in thickness allowances (GCP)
 // hitDepth, hitInfo: for an accepted candidate (a result above zero), the hit pixel's stored depth and,
 // in xyz, the surface normal from its four neighbours' central differences and, in w, the fringe weight,
 // both as the filtering stage in tapScreenSpaceReflection uses them, so it does not fetch and reconstruct
 // the same five pixels again. Meaningless when the candidate is rejected.
-float ssrHitConfidence(vec3 hit, vec3 viewRay, bool crossed, float overshoot, out float hitDepth, out vec4 hitInfo)
+float ssrHitConfidence(vec3 hit, vec3 viewRay, float overshoot,out float hitDepth, out vec4 hitInfo)
 {
     hitDepth = 1.0;
     hitInfo = vec4(0.0);
@@ -200,22 +197,16 @@ float ssrHitConfidence(vec3 hit, vec3 viewRay, bool crossed, float overshoot, ou
     // out in blocks under the old hard cut
     //float confidence = 1.0 - smoothstep(0.0, maxThickness, length(surface - ray));
     //confidence *= confidence;
-    //if (crossed)
-    //    confidence = 1.0;
     //if (confidence < 0.95)
     //    return 0.0;
-    float confidence = 1.0;
-    if (!crossed)
-    {
-        float endThickness = ssrThickness(surface.z);
-        float endError = length(surface - ray);
-        if (endError > endThickness)
-            return 0.0;
-        confidence = (1.0 - smoothstep(0.1 * endThickness, endThickness, endError)) *
-                     (1.0 - smoothstep(1.0, 2.0, overshoot));
-        if (confidence < 0.01)
-            return 0.0;
-    }
+    float endThickness = ssrThickness(surface.z);
+    float endError = length(surface - ray);
+    if (endError > endThickness)
+        return 0.0;
+    float confidence = (1.0 - smoothstep(0.1 * endThickness, endThickness, endError)) *
+                       (1.0 - smoothstep(1.0, 2.0, overshoot));
+    if (confidence < 0.01)
+        return 0.0;
     // </FS:Trish>
 
     // All five samples are at pixel centres. Using the subpixel ray hit as the centre
@@ -320,10 +311,6 @@ vec4 hiZTrace(vec3 origin, vec3 dir, vec3 viewRay, int maxIterations, out float 
     float t = 0.0;
     // <FS:Trish>
     float hitConfidence = 0.0;
-    // FSRenderSSRPrecise: whether the ray is behind a surface nearer the camera (an avatar standing
-    // before a wall, say), and that surface's view depth at the last cell it covered
-    bool occluded = false;
-    float occluderZ = 0.0;
     hitDepth = 1.0;
     hitInfo = vec4(0.0);
     // </FS:Trish>
@@ -385,12 +372,7 @@ vec4 hiZTrace(vec3 origin, vec3 dir, vec3 viewRay, int maxIterations, out float 
 
         int mipOffset = hit ? -1 : 1;
 
-        // <FS:Trish> FSRenderSSRPrecise: in front of everything in this cell, so no longer behind anything
-        bool crossed = false;
-        if (!hit)
-            occluded = false;
-        float overshoot = 0.0; // GCP: behind the surface at this cell, in thickness allowances
-        // </FS:Trish>
+        float overshoot = 0.0; // <FS:Trish/> GCP: behind the surface at this cell, in thickness allowances
 
         // Thickness gate at mip 0 (matches Godot depth_tolerance check):
         // Linearize depths and reject if surface is too far behind ray.
@@ -402,11 +384,7 @@ vec4 hiZTrace(vec3 origin, vec3 dir, vec3 viewRay, int maxIterations, out float 
             float z0 = fsSSRScenePosition(pos.xy, ssrStdDepth(cellDepth)).z;
             float z1 = fsSSRScenePosition(pos.xy, ssrStdDepth(pos.z)).z;
             // </FS:Trish>
-            // <FS:Trish> FSRenderSSRPrecise: a ray that passes behind a nearer surface and comes out
-            // behind a farther one went through the farther one somewhere the nearer one hides. That
-            // is a hit on the farther surface, taken where it shows again, rather than a miss that
-            // showed the probes in the outline of the nearer surface: a hole in the shape of an avatar
-            // behind its reflection.
+            // <FS:Trish>
             //if ((z0 - z1) > maxThickness)
             //{
             //    hit = false;
@@ -421,17 +399,8 @@ vec4 hiZTrace(vec3 origin, vec3 dir, vec3 viewRay, int maxIterations, out float 
             overshoot = max(z0 - z1, 0.0) / max(thickness, 1e-4);
             if (overshoot > 2.0)
             {
-                if (ssrPrecise != 0 && occluded && z0 < occluderZ - max(thickness, 0.5))
-                {
-                    crossed = true;
-                }
-                else
-                {
-                    hit = false;
-                    mipOffset = 0;  // Stay at mip 0, march cell-by-cell.
-                    occluded = true;
-                    occluderZ = z0;
-                }
+                hit = false;
+                mipOffset = 0;  // Stay at mip 0, march cell-by-cell.
             }
             // </FS:Trish>
         }
@@ -442,7 +411,7 @@ vec4 hiZTrace(vec3 origin, vec3 dir, vec3 viewRay, int maxIterations, out float 
             float candidateT = facingCamera ? t : max(t, depthT);
             // An accepted candidate ends the march (the level drops below 0 with t at candidateT), so the
             // last call's hitDepth and hitInfo belong to the returned hit
-            hitConfidence = ssrHitConfidence(origin + rayDir * candidateT, viewRay, crossed, overshoot, hitDepth, hitInfo);
+            hitConfidence = ssrHitConfidence(origin + rayDir * candidateT, viewRay, overshoot, hitDepth, hitInfo);
             if (hitConfidence <= 0.0)
             {
                 // The ray may pass behind a camera-visible foreground surface without

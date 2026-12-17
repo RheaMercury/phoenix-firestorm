@@ -8,8 +8,6 @@
   <map>
     <key>FSRenderCreaseAORadius</key>
     <real>0.2</real>
-    <key>FSRenderSSRPrecise</key>
-    <boolean>1</boolean>
     <key>FSRenderSunRaysAnisotropy</key>
     <real>0.6</real>
     <key>FSRenderSunRaysDistance</key>

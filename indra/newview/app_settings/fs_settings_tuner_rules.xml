@@ -889,19 +889,6 @@
     <key>description</key><string>Turns screen-space indirect light off.</string>
   </map>
   <map>
-    <key>id</key><string>avatar_occlusion_off</string>
-    <key>bound</key><string>gpu</string>
-    <key>zones</key><array><string>gpu:atmospherics</string></array>
-    <key>min_ms</key><real>1.5</real>
-    <key>fraction</key><real>0.15</real>
-    <key>when</key><array><string>FSRenderAvatarOcclusion eq 1</string></array>
-    <key>set</key><array>
-      <map><key>setting</key><string>FSRenderAvatarOcclusion</string><key>value</key><string>0</string></map>
-    </array>
-    <key>looks</key><string>No soft ambient shadow around avatars</string>
-    <key>description</key><string>Turns the soft occlusion around avatars off, which the full-screen lighting pass computes for every pixel.</string>
-  </map>
-  <map>
     <key>id</key><string>clustered_lights_gpu</string>
     <key>bound</key><string>gpu</string>
     <key>zones</key><array><string>gpu:local lights</string><string>gpu:fullscreen lights</string></array>
@@ -1123,19 +1110,6 @@
     <key>description</key><string>With 8 or more avatars drawn in full, the transparent parts of every other avatar are lit cheaply, whatever their distance.</string>
   </map>
   <map>
-    <key>id</key><string>cheap_avatar_alpha_coverage</string>
-    <key>bound</key><string>gpu</string>
-    <key>zones</key><array><string>gpu:alpha avatars</string></array>
-    <key>min_ms</key><real>0.3</real>
-    <key>fraction</key><real>0.15</real>
-    <key>when</key><array><string>FSRenderCheapAvatarAlpha eq 1</string><string>FSRenderCheapAvatarAlphaCoverage eq 0</string></array>
-    <key>set</key><array>
-      <map><key>setting</key><string>FSRenderCheapAvatarAlphaCoverage</string><key>value</key><string>0.02</string></map>
-    </array>
-    <key>looks</key><string>None expected on small avatars</string>
-    <key>description</key><string>Avatars that cover less than 2 percent of the view have their transparent parts lit cheaply, whatever their distance.</string>
-  </map>
-  <map>
     <key>id</key><string>avatar_triangle_budget</string>
     <key>bound</key><string>gpu</string>
     <key>zones</key><array><string>gpu:gbuffer rigged</string><string>gpu:alpha avatars</string><string>gpu:shadow rigged</string></array>
@@ -1147,19 +1121,6 @@
     </array>
     <key>looks</key><string>The heaviest bodies, hair and clothing of nearby avatars show less detail</string>
     <key>description</key><string>Each other avatar gets about 300000 triangles: while over, its heaviest rigged mesh drops one level of detail.</string>
-  </map>
-  <map>
-    <key>id</key><string>hair_two_pass_off</string>
-    <key>bound</key><string>gpu</string>
-    <key>zones</key><array><string>gpu:alpha avatars</string></array>
-    <key>min_ms</key><real>0.6</real>
-    <key>fraction</key><real>0.3</real>
-    <key>when</key><array><string>FSRenderHairTwoPass eq 1</string><string>FSRenderAlphaHybridOIT eq 0</string></array>
-    <key>set</key><array>
-      <map><key>setting</key><string>FSRenderHairTwoPass</string><key>value</key><string>0</string></map>
-    </array>
-    <key>looks</key><string>Inner hair layers may draw over outer ones again</string>
-    <key>description</key><string>Rigged alpha mesh is drawn in one pass instead of a solid core, a blended fringe and a depth pass.</string>
   </map>
   <map>
     <key>id</key><string>ssr_max_roughness</string>

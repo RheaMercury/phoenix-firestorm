@@ -1,6 +1,6 @@
 /**
  * @file fswaterripples.h
- * @brief Interactive water: ripples, wakes, entry splashes and churned-water foam (FSRenderWaterRipples)
+ * @brief Interactive water: ripples, wakes and entry splashes (FSRenderWaterRipples)
  *
  * $LicenseInfo:firstyear=2026&license=viewerlgpl$
  * Phoenix Firestorm Viewer Source Code
@@ -38,7 +38,7 @@ class LLVertexBuffer;
 // and moving objects that cross the water plane, as capsules from where they were to where they
 // are (wakes stay continuous at any frame rate), then advances a damped wave equation by a fixed
 // 1/60 s. The water shaders (fsWaterRipplesF.glsl) tilt their normal by the slope of the height
-// field, and with FSRenderWaterRippleFoam draw foam where it is steep.
+// field.
 //
 // Everything is off and nothing is allocated or gathered unless FSRenderWaterRipples is on.
 // Weather

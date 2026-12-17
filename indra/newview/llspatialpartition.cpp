@@ -61,7 +61,6 @@
 #include "llselectmgr.h"
 #include "fsrender/geometry/fsgpuocclusion.h" // <FS:Trish/> FSRenderGPUOcclusionCulling
 #include "fsrender/geometry/fsspatialpartition.h" // <FS:Trish/> the fork's shadow cache notes and alpha sort check
-#include "fsrender/geometry/fslodfade.h" // <FS:Trish/> FSRenderFadeLOD
 #include "fsrender/shadows/fsshadowcasterculling.h" // <FS:Trish/> FSPerfShadowCasterCulling
 // </FS:Beq>
 #include "rlvactions.h"     // <FS:Zi> Optionally treat @touchthis exceptions as ignore touch
@@ -153,7 +152,6 @@ LLSpatialGroup::~LLSpatialGroup()
 
 void LLSpatialGroup::clearDrawMap()
 {
-    FSLODFade::onClearDrawMap(this); // <FS:Trish/> FSRenderFadeLOD: an old shape kept from this map starts fading out
     mDrawMap.clear();
 }
 

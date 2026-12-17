@@ -64,14 +64,13 @@ namespace
 {
     // FSRenderAlphaHash: the hashed alpha test's strength and a new noise offset each frame, carried by the jitter
     // (FSTAAJitter::alphaHash), so only the jittered main view gets it.
-    // FSR its own (FSRenderFSRAlphaHash, off by default): TAA's resolve averages the dithered cutoff into a soft edge, but
-    // FSR takes each frame's leaf edges, opaque one frame and cut the next, as changed content (their depth and colour
-    // flip): masked trees and fences shimmered and jumped around their outlines.
+    // None under FSR: TAA's resolve averages the dithered cutoff into a soft edge, but FSR takes each frame's leaf
+    // edges, opaque one frame and cut the next, as changed content (their depth and colour flip): masked trees and
+    // fences shimmered and jumped around their outlines.
     void fs_set_alpha_hash(bool fsr)
     {
         static LLCachedControl<F32> hash(gSavedSettings, "FSRenderAlphaHash", 0.5f);
-        static LLCachedControl<F32> fsr_hash(gSavedSettings, "FSRenderFSRAlphaHash", 0.f);
-        FSTAAJitter::setAlphaHash(llclamp((F32)(fsr ? fsr_hash : hash), 0.f, 1.f),
+        FSTAAJitter::setAlphaHash(fsr ? 0.f : llclamp((F32)hash, 0.f, 1.f),
                                   (F32)(LLFrameTimer::getFrameCount() % 64) * 5.588238f);
     }
     constexpr U32 JITTER_PHASES = 8;

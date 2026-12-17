@@ -35,7 +35,7 @@ class LLGLSLShader;
 // After Drobot, "Adaptive Voxel-Based Order Independent Transparency" (SIGGRAPH 2025 Advances in Real-Time
 // Rendering, https://advances.realtimerendering.com/s2025/content/AVBOIT_SIG2025_MDROBOT-final.pdf).
 //
-// Rides on FSRenderAlphaWBOIT (and the hybrid OIT's fringe): the same accumulated draws, targets and composite,
+// Rides on the WBOIT accumulation (the hybrid OIT's fringe, or all alpha on its own): the same draws, targets and composite,
 // with the weight of each fragment the transmittance in front of it instead of WBOIT's guess from its distance.
 // Per alpha pool, before the accumulation (LLDrawPoolAlpha::renderOITAccumulation):
 //  1. splat: the accumulated draws once more, rasterised over a low resolution grid (FSRenderAlphaVBOITResolution)
@@ -64,7 +64,7 @@ namespace FSVBOIT
     // For the shader loader: the setting is on and the driver can run it, so the WBOIT programs get FS_VBOIT and
     // fsVBOITF.glsl (LLViewerShaderMgr::loadShadersDeferred)
     bool wanted();
-    // FSRenderAlphaVBOIT on its own (without FSRenderAlphaHybridOIT; FSRenderAlphaWBOIT doesn't matter): all blended
+    // FSRenderAlphaVBOIT on its own (without FSRenderAlphaHybridOIT): all blended
     // alpha, rigged too, is splatted and accumulated weighed by the transmittance, the hybrid OIT's passes without its
     // solid cores (renderHybridOIT). wanted() too.
     bool standalone();

@@ -126,8 +126,8 @@ namespace
         return AC_MASK_TEXTURE;
     }
 
-    // Histogram of the face colour alpha of the tinted rigged alpha faces (any texture): which threshold of
-    // FSRenderAvatarTintOpaqueAlpha would take how much out of the blend pass
+    // Histogram of the face colour alpha of the tinted rigged alpha faces (any texture): how many are nearly
+    // opaque, half or sheer
     enum TintBucket
     {
         TB_NEAR_OPAQUE,     // [0.95, 0.999)
@@ -342,9 +342,8 @@ namespace
                                      << "%). Hidden (face colour alpha 0, not drawn, left out above): " << drawn_sum.mHiddenFaces
                                      << " faces " << (drawn_sum.mHiddenTris + 500) / 1000 << "k triangles" << LL_ENDL;
 
-            // Which FSRenderAvatarTintOpaqueAlpha threshold would take how much out of the blend pass: the
-            // tinted rigged faces by their face colour alpha, those with an opaque texture apart (only those can
-            // be drawn opaque in the deferred pass; a texture with alpha has to blend whatever the tint)
+            // The tinted rigged faces by their face colour alpha, those with an opaque texture apart (their tint
+            // alone sends them to the blend pass; a texture with alpha has to blend whatever the tint)
             std::string tints;
             for (S32 b = 0; b < TB_COUNT; ++b)
             {

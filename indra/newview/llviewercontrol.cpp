@@ -1724,7 +1724,6 @@ void settings_setup_listeners()
     setting_setup_signal_listener(gSavedSettings, "OctreeStaticObjectSizeFactor", handleRepartition);
     setting_setup_signal_listener(gSavedSettings, "OctreeDistanceFactor", handleRepartition);
     setting_setup_signal_listener(gSavedSettings, "OctreeMaxNodeCapacity", handleRepartition);
-    setting_setup_signal_listener(gSavedSettings, "FSRenderAvatarTintOpaqueAlpha", handleRepartition); // <FS:Trish/> every face's pool is chosen again
     setting_setup_signal_listener(gSavedSettings, "FSRenderAutoMaskRiggedAlpha", handleRepartition); // <FS:Trish/> every face's pass is chosen again
     setting_setup_signal_listener(gSavedSettings, "OctreeAlphaDistanceFactor", handleRepartition);
     setting_setup_signal_listener(gSavedSettings, "OctreeAttachmentSizeFactor", handleRepartition);
@@ -1748,9 +1747,7 @@ void settings_setup_listeners()
     setting_setup_signal_listener(gSavedSettings, "FSRenderShadowTexelSnap", handleShadowsResized); // <FS:Trish/> FSRenderShadowSquareMaps
     setting_setup_signal_listener(gSavedSettings, "FSRenderShadowFastFilter", handleSetShaderChanged); // <FS:Trish/>
     setting_setup_signal_listener(gSavedSettings, "FSRenderShadowSmoothPCF", handleSetShaderChanged); // <FS:Trish/>
-    setting_setup_signal_listener(gSavedSettings, "FSRenderAlphaWBOIT", handleSetShaderChanged); // <FS:Trish/>
     setting_setup_signal_listener(gSavedSettings, "FSRenderAlphaVBOIT", handleSetShaderChanged); // <FS:Trish/>
-    setting_setup_signal_listener(gSavedSettings, "FSRenderHairTwoPass", handleSetShaderChanged); // <FS:Trish/>
     setting_setup_signal_listener(gSavedSettings, "FSRenderAlphaRiggedNoDiscard", handleSetShaderChanged); // <FS:Trish/> builds the no discard rigged alpha program
     setting_setup_signal_listener(gSavedSettings, "FSRenderAlphaHybridOIT", handleSetShaderChanged); // <FS:Trish/>
     setting_setup_signal_listener(gSavedSettings, "FSRenderAlphaPlainCorePrepass", handleSetShaderChanged); // <FS:Trish/> FS_HAIR on the alpha shaders
@@ -1760,7 +1757,6 @@ void settings_setup_listeners()
     setting_setup_signal_listener(gSavedSettings, "FSRenderWaterFoam", handleSetShaderChanged); // <FS:Trish/>
     setting_setup_signal_listener(gSavedSettings, "FSRenderSunGlints", handleSetShaderChanged); // <FS:Trish/>
     setting_setup_signal_listener(gSavedSettings, "FSRenderWaterRipples", handleSetShaderChanged); // <FS:Trish/>
-    setting_setup_signal_listener(gSavedSettings, "FSRenderWaterRippleFoam", handleSetShaderChanged); // <FS:Trish/>
     setting_setup_signal_listener(gSavedSettings, "FSRenderShoreSwells", handleSetShaderChanged); // <FS:Trish/>
     setting_setup_signal_listener(gSavedSettings, "FSRenderWaterRippleObstacles", handleSetShaderChanged); // <FS:Trish/>
     // <FS:Trish> Weather: the weather shaders are loaded while FSWeather::loaded() (the weather on, kept ready with
@@ -1769,7 +1765,7 @@ void settings_setup_listeners()
     // ripples off (FSWaterRipples::wanted), and the rain to the ripple simulation either way, so rain rings (medium weather quality and up)
     // reloads while the weather is loaded. The lying snow links the avatar
     // capsules into the soften program (FSAvatarOcclusion::linked), so FSWeatherLyingSnow reloads it while the weather
-    // is loaded and FSRenderAvatarOcclusion, which links them anyway, is off. puddle trails (medium weather quality and up) adds or drops the
+    // is loaded. Puddle trails (medium weather quality and up) adds or drops the
     // puddle ripple program while the weather is loaded
     FSWeather::instance().refreshLoaded(); // from the saved settings, so the first toggle compares right
     setting_setup_signal_listener(gSavedSettings, "FSWeatherEnabled", [](const LLSD& v)
@@ -1777,7 +1773,7 @@ void settings_setup_listeners()
     setting_setup_signal_listener(gSavedSettings, "FSWeatherKeepReady", [](const LLSD& v)
         { if (FSWeather::instance().refreshLoaded()) handleSetShaderChanged(v); });
     setting_setup_signal_listener(gSavedSettings, "FSWeatherLyingSnow", [](const LLSD& v)
-        { if (FSWeather::instance().loaded() && !gSavedSettings.getBOOL("FSRenderAvatarOcclusion")) handleSetShaderChanged(v); });
+        { if (FSWeather::instance().loaded()) handleSetShaderChanged(v); });
     setting_setup_signal_listener(gSavedSettings, "FSWeatherQuality", [](const LLSD& v)
         { if (FSWeather::instance().loaded()) handleSetShaderChanged(v); }); // rain rings and puddle trails
     // </FS:Trish>
@@ -1846,13 +1842,11 @@ void settings_setup_listeners()
     setting_setup_signal_listener(gSavedSettings, "FSRenderReverseZ", handleSetShaderChanged); // <FS:Trish/> REVERSE_Z global define, and the render targets' depth format
     setting_setup_signal_listener(gSavedSettings, "FSRenderTAA", handleSetShaderChanged); // <FS:Trish/> FS_TAA_LOD_BIAS global define (FSRenderTAATextureBias)
     setting_setup_signal_listener(gSavedSettings, "FSRenderFSR", handleSetShaderChanged); // <FS:Trish/> FS_TAA_LOD_BIAS for its jitter, and FSR's context
-    setting_setup_signal_listener(gSavedSettings, "FSRenderFadeIn", handleSetShaderChanged); // <FS:Trish/>
     setting_setup_signal_listener(gSavedSettings, "FSRenderAlphaCoverage", handleSetShaderChanged); // <FS:Trish/>
     setting_setup_signal_listener(gSavedSettings, "FSRenderSoftParticles", handleSetShaderChanged); // <FS:Trish/>
     setting_setup_signal_listener(gSavedSettings, "FSRenderBicubicUpsample", handleSetShaderChanged); // <FS:Trish/>
     setting_setup_signal_listener(gSavedSettings, "FSRenderTerrainAntiTiling", handleSetShaderChanged); // <FS:Trish/>
     setting_setup_signal_listener(gSavedSettings, "FSRenderLocalLightShadows", handleLocalLightShadowsChanged); // <FS:Trish/>
-    setting_setup_signal_listener(gSavedSettings, "FSRenderAvatarOcclusion", handleSetShaderChanged); // <FS:Trish/>
     setting_setup_signal_listener(gSavedSettings, "FSRenderAlphaCoverageStrength", [](const LLSD&) { LLViewerShaderMgr::fsMarkAllUniformsDirty(); }); // <FS:Trish/> a uniform, the shadow programs need a nudge
     setting_setup_signal_listener(gSavedSettings, "FSRenderGTAO", handleSetShaderChanged); // <FS:Trish/>
     setting_setup_signal_listener(gSavedSettings, "FSRenderGTAOSlices", handleSetShaderChanged); // <FS:Trish/>

@@ -47,7 +47,7 @@ float fsDiffuseLookupLod(vec2 texcoord)
 #endif
 
 #ifdef FS_WBOIT
-// Weighted blended order-independent transparency (FSRenderAlphaWBOIT, see fsWBOITCompositeF).
+// Weighted blended order-independent transparency (the hybrid OIT's fringe and FSRenderAlphaVBOIT, see fsWBOITCompositeF).
 // Same block in class2 alphaF, class1 fullbrightF, class3 materialF and class2 pbralphaF.
 layout(location = 0) out vec4 frag_color;
 layout(location = 1) out vec4 fs_wboit_weight;
@@ -72,7 +72,7 @@ out vec4 frag_color;
 #endif
 
 #ifdef FS_HAIR
-// Two-pass rigged alpha (FSRenderHairTwoPass, see LLDrawPoolAlpha::renderRiggedAlphaTwoPass).
+// The hair split: core and fringe (LLDrawPoolAlpha::renderHybridOIT) and the core prepasses.
 // Same block in class2 alphaF, class1 fullbrightF, class3 materialF and class2 pbralphaF.
 // fs_hair_pass: 0 stock, 1 solid core only (coverage >= fs_hair_cut, writes depth),
 // 2 soft fringe only (coverage < fs_hair_cut, depth tested only), 3 depth only.
@@ -121,10 +121,6 @@ vec3 fsWeatherHazeOver(vec3 color, vec3 pos, vec3 light_dir, vec3 sunlit, vec3 a
 
 void mirrorClip(vec3 pos);
 
-#ifdef FS_FADE_IN
-void fsFadeIn(); // fsFadeInF.glsl
-#endif
-
 // <FS:Trish> Soft particles (FSRenderSoftParticles)
 #ifdef FS_SOFT_PARTICLES
 float fsSoftParticleFade(vec3 pos); // fsSoftParticlesF.glsl
@@ -134,9 +130,6 @@ vec4 fsSoftParticleApply(vec4 color, float fade);
 
 void main()
 {
-#ifdef FS_FADE_IN
-    fsFadeIn();
-#endif
     mirrorClip(vary_position);
 #ifdef IS_ALPHA
     waterClip(vary_position.xyz);

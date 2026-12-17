@@ -10,7 +10,7 @@
 // surface: fine noise under larger gust patches, world anchored and carried downwind, which the
 // wave equation turns into moving catspaw ripples. The push is sized to the damping, so it
 // settles instead of building up. The surface current that carries everything downwind is a
-// moving frame (fswaterripples.cpp), not a resample; only the foam goes a little faster.
+// moving frame (fswaterripples.cpp), not a resample.
 //
 // With FS_WATER_RIPPLE_OBSTACLES (FSRenderWaterRippleObstacles), the obstacle mask
 // (fsWaterObstacleF.glsl) marks the cells where something solid stands in the water: posts,
@@ -18,8 +18,7 @@
 // instead of an obstacle's (a mirror), so waves reflect off obstacles and bend through the gaps
 // between them. Each cell keeps its obstacle flag in alpha for its neighbours' next step, so the
 // mask costs one read per cell. Shallow water over terrain calms the ripples before the shore, and
-// in a surface current the downstream sides of obstacles shed a faint alternating wake while the
-// upstream sides gather a touch of foam.
+// in a surface current the downstream sides of obstacles shed a faint alternating wake.
 //
 // The water line (FSRenderWaterRippleWaterline): the water laps against still obstacles, even in
 // still air with nobody about. Laps are separate events at random: lap spots sit on a jittered
@@ -45,22 +44,22 @@
 
 out vec4 frag_color;
 
-uniform sampler2D fs_ripple_prev; // r height (m), g height a step earlier, b foam
+uniform sampler2D fs_ripple_prev; // r height (m), g height a step earlier, b unused, a obstacle flag
 uniform vec2 fs_ripple_shift;     // whole cells the grid moved since fs_ripple_prev was written
-uniform vec4 fs_ripple_sim;       // x (speed * step / cell)^2, y kept per step, z foam kept per step, w foam gain (0 = none)
+uniform vec4 fs_ripple_sim;       // x (speed * step / cell)^2, y kept per step, zw unused
 uniform vec2 fs_ripple_cell;      // x cell size in metres, y cells across
 uniform int fs_ripple_count;      // sources splatted in this step
 uniform vec4 fs_ripple_seg[FS_RIPPLE_MAX_SOURCES]; // capsule axis: xy its start, zw from there to its end, in cells
 // x radius in cells, y height added at the centre (m), z 1 / the axis's squared length, w 1 / the squared radius
 uniform vec4 fs_ripple_src[FS_RIPPLE_MAX_SOURCES];
-uniform vec4 fs_ripple_wind;      // x wind push per step (m, 0 = no wind), y gusts (0 to 1), zw foam's extra drift (cells per step)
+uniform vec4 fs_ripple_wind;      // x wind push per step (m, 0 = no wind), y gusts (0 to 1), zw unused
 uniform vec4 fs_ripple_wind_o1;   // noise coordinates at the grid's corner: xy fine layer 1, zw fine layer 2
 uniform vec4 fs_ripple_wind_o2;   // xy gust patch noise coordinates at the corner, z fine layer 1 weight, w fine layer 2 weight
 uniform vec3 fs_ripple_wind_s;    // noise cells per grid cell: fine layer 1, fine layer 2, gust patches
 #ifdef FS_WATER_RIPPLE_OBSTACLES
 uniform sampler2D fs_ripple_obst_map; // fsWaterObstacleF.glsl: r inside distance, g outside distance, b water depth (m), a 0 on a water line
 uniform vec4 fs_ripple_obst;      // xy added to a cell centre for its mask texel, z damping per step in the shallows, w 1 with a mask
-uniform vec4 fs_ripple_wake;      // xy surface current direction, z wake push per step (m, 0 = none), w upstream foam (0 = none)
+uniform vec4 fs_ripple_wake;      // xy surface current direction, z wake push per step (m, 0 = none), w unused
 uniform vec2 fs_ripple_wake_osc;  // the shedding's sin(phase) and sin(2 phase)
 uniform vec4 fs_ripple_waterline; // x push per step at a lap's peak (m, 0 = off), y this step's time (s), z mean slot (s), w a lap's length (s)
 uniform vec4 fs_ripple_waterline_o; // xy the lap spot lattice's coordinates at the grid's corner, z lattice cells per grid cell, w a lap's reach (lattice cells)
@@ -397,7 +396,7 @@ void main()
     // Facing out of the obstacles beside this cell (zero in open water)
     vec2 out_dir = vec2(sl - sr, sd - su);
     float down_stream = 0.0;
-    if (fs_ripple_wake.z > 0.0 || fs_ripple_wake.w > 0.0)
+    if (fs_ripple_wake.z > 0.0)
     {
         if (dot(out_dir, out_dir) > 0.0)
         {
@@ -496,40 +495,5 @@ void main()
 #endif
     // </FS:Trish>
 
-    // Churned water: where the surface is steep it turns white, and the foam lingers and fades
-    float foam_was = here.b;
-    if (fs_ripple_sim.w > 0.0 && (fs_ripple_wind.z != 0.0 || fs_ripple_wind.w != 0.0))
-    {
-        // Foam rides on top and the wind pushes it on a little: read it from a fraction of a
-        // cell upwind, blending the four cells around
-        vec2 from = vec2(at) - fs_ripple_wind.zw;
-        vec2 base = floor(from);
-        vec2 f = from - base;
-        ivec2 b = ivec2(base);
-        float f00 = fsRippleSafe(fsRippleCell(b, res).b);
-        float f10 = fsRippleSafe(fsRippleCell(b + ivec2(1, 0), res).b);
-        float f01 = fsRippleSafe(fsRippleCell(b + ivec2(0, 1), res).b);
-        float f11 = fsRippleSafe(fsRippleCell(b + ivec2(1, 1), res).b);
-        foam_was = mix(mix(f00, f10, f.x), mix(f01, f11, f.x), f.y);
-    }
-    float foam = fsRippleSafe(foam_was) * fs_ripple_sim.z;
-    if (fs_ripple_sim.w > 0.0)
-    {
-        vec2 grad = vec2(hr - hl, hu - hd) / (2.0 * max(fs_ripple_cell.x, 1e-3));
-        float churn = length(grad) * fs_ripple_sim.w;
-        foam = max(foam, smoothstep(0.5, 1.0, churn));
-#ifdef FS_WATER_RIPPLE_OBSTACLES
-        // The current piles up against the upstream side of an obstacle
-        if (fs_ripple_wake.w > 0.0 && down_stream < -0.3)
-        {
-            foam = max(foam, fs_ripple_wake.w * (-down_stream - 0.3) / 0.7);
-        }
-#endif
-    }
-    else
-    {
-        foam = 0.0;
-    }
-
-    frag_color = vec4(h_new, h, clamp(foam, 0.0, 1.0), 0.0); // alpha 0: open water
+    frag_color = vec4(h_new, h, 0.0, 0.0); // alpha 0: open water
 }

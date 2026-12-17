@@ -50,7 +50,7 @@ private:
     // glass attachment or glass composite for this pool this frame. False too while the setting is off.
     bool fsPoolHasGlass();
 
-    // Two-pass rigged alpha (FSRenderHairTwoPass). The values are the shaders' fs_hair_pass.
+    // The hair split's passes (the hybrid OIT, the core prepasses). The values are the shaders' fs_hair_pass.
     enum EHairPass
     {
         HAIR_OFF = 0,   // stock: one sorted, blended, depth writing pass
@@ -65,7 +65,6 @@ private:
     // FSRenderAlphaPlainCorePrepass: the same for the plain sorted passes, rigged and not
     void renderPlainCorePrepass();
     void renderGLTFAlpha();             // FSRenderAlphaVBOIT on its own: the GLTF alpha the core pass drew
-    bool renderRiggedAlphaTwoPass();
     void setHairUniforms(F32 threshold, bool reset);
     // FSPerfAlphaCorePrepassAtCut: the hair programs' prepass cut, the threshold (true) or fully opaque only (false)
     void setHairOpaqueAtCut(bool at_cut);

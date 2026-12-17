@@ -68,7 +68,6 @@ uniform int cube_snapshot;
 
 uniform float fs_moon_corona;   // strength, 0 when off or while the moon isn't the light
 uniform vec4 fs_twilight;       // xyz the sun's direction (sky space, y up), w strength through twilight, 0 otherwise
-uniform vec4 fs_sea_horizon;    // rgb the water fog colour, w 1 to draw the sea below the horizon, 0 otherwise
 // <FS:Trish> Weather: thunder, the lightning flash's glow (pipeline.cpp fs_bind_flash): fs_flash xyz toward the strike
 // (sky space, y up), w its strength, 0 none; fs_flash_h the sine of its cloud base's height. Brightest on the cloud base
 // toward the strike, a faint wash over the rest; faded at the horizon.
@@ -220,18 +219,6 @@ void main()
     // Get relative position
     vec3 rel_pos = pos.xyz - camPosLocal.xyz + vec3(0, 50, 0);
 
-    // The sea to the horizon: below the horizon, what the distant sea shows at that angle is the sky
-    // mirrored in it, so the sky is worked out for the mirrored direction and then dimmed and tinted
-    // by how much of it the water reflects (Fresnel, about all of it at grazing angles).
-    float sea_reflect = 1.0;
-    bool sea = fs_sea_horizon.w > 0.0 && rel_pos.y < 0.0;
-    if (sea)
-    {
-        float cos_v = clamp(-rel_pos.y / max(length(rel_pos), 1e-4), 0.0, 1.0);
-        sea_reflect = 0.02 + 0.98 * pow(1.0 - cos_v, 5.0);
-        rel_pos.y = -rel_pos.y;
-    }
-
     // Adj position vector to clamp altitude
     if (rel_pos.y > 0.)
     {
@@ -359,12 +346,6 @@ void main()
             color.rgb += fsNorthernLights(rel_pos_norm);
         }
         // </FS:Trish>
-        // the sea: what it doesn't reflect is the water's own colour, lit like the sky
-        if (sea)
-        {
-            vec3 body = fs_sea_horizon.rgb * (ambient_color + sunlight * 0.5);
-            color.rgb = mix(body, color.rgb, sea_reflect);
-        }
         color.rgb = clamp(color.rgb, vec3(0), vec3(5));
 
         frag_data[2] = vec4(0.0,0.0,0.0,GBUFFER_FLAG_SKIP_ATMOS);

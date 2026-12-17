@@ -1,8 +1,8 @@
 /**
  * @file fsdrawpool.cpp
- * @brief LLRenderPass's Firestorm code (fade-in and skin SSS uniforms, palette uploads once per program or
+ * @brief LLRenderPass's Firestorm code (skin SSS uniforms, palette uploads once per program or
  * into the palette buffer), kept out of lldrawpool.cpp, and LLDrawPoolAvatar's (shadow pass detail, impostor
- * depth and fade out), kept out of lldrawpoolavatar.cpp.
+ * depth), kept out of lldrawpoolavatar.cpp.
  *
  * $LicenseInfo:firstyear=2026&license=viewerlgpl$
  * Phoenix Firestorm Viewer Source Code
@@ -50,8 +50,6 @@
 #include "fsrender/geometry/fsskinonce.h"
 #include "fsrender/gbuffer/fsmotionvectors.h" // Object motion vectors: impostor cards
 #include "fsavatarweather.h" // Weather
-
-extern bool gCubeSnapshot; // FSRenderFadeLOD
 
 // Skin SSS (FSRenderSkinSSS): which rigged batches don't mark their pixels as avatar skin. An
 // animesh (attached ears, tails, wings) never does; with FSRenderSkinBakesOnly only faces showing one of
@@ -177,69 +175,6 @@ void LLRenderPass::fsApplyAvatarWeatherView()
         FSAvatarWeather::instance().bindSnow(*shader, true); // the records carry the slots
     }
 }
-// Fade-in (FSRenderFadeIn): an object's batches carry the time its faces were first
-// batched for as long as it fades in (LLVolumeGeometryManager::registerFace); the world programs
-// dissolve it into view with a screen-door pattern (fsFadeInF.glsl) as this falls from 1 to 0
-// static
-F32 LLRenderPass::fsFadeInHidden(const LLDrawInfo& params)
-{
-    if (params.mFSFadeStart < 0.f)
-    {
-        return 0.f;
-    }
-    static LLCachedControl<F32> fade_time(gSavedSettings, "FSRenderFadeInTime", 0.6f);
-    const F32 duration = fade_time;
-    const F32 elapsed = (F32)gFrameTimeSeconds - params.mFSFadeStart;
-    // FSRenderFadeLOD: a batch of an object's old shape shows where its new shape is still hidden, given
-    // as minus that part (never 0, which would show it whole)
-    if (params.mFSFadeOut)
-    {
-        if (duration <= 0.f || elapsed >= duration)
-        {
-            return -1.e-4f;
-        }
-        const F32 x = llmax(elapsed, 0.f) / duration;
-        return -llmax(1.f - x * x * (3.f - 2.f * x), 1.e-4f);
-    }
-    if (duration <= 0.f || elapsed >= duration)
-    {
-        return 0.f;
-    }
-    const F32 x = llmax(elapsed, 0.f) / duration;
-    return 1.f - x * x * (3.f - 2.f * x); // smoothstep: eases in and out of the dissolve
-}
-
-// static
-void LLRenderPass::fsApplyFadeIn(const LLDrawInfo& params)
-{
-    static LLCachedControl<bool> fade_in(gSavedSettings, "FSRenderFadeIn", false);
-    if (!fade_in)
-    {
-        return;
-    }
-    LLGLSLShader* shader = LLGLSLShader::sCurBoundShaderPtr;
-    if (!shader)
-    {
-        return;
-    }
-    const F32 hidden = fsFadeInHidden(params);
-
-    // Nearly every batch leaves it at 0, so the program is only touched when the value or the
-    // program changes (once a frame at least, in case a program was rebuilt and lost it)
-    static LLGLSLShader* last_shader = nullptr;
-    static F32 last_hidden = 0.f;
-    static U32 last_frame = 0;
-    const U32 frame = LLFrameTimer::getFrameCount();
-    if (shader == last_shader && hidden == last_hidden && frame == last_frame)
-    {
-        return;
-    }
-    last_shader = shader;
-    last_hidden = hidden;
-    last_frame = frame;
-    shader->uniform1f(LLShaderMgr::FS_FADE_HIDE, hidden);
-}
-
 // Whether the bound program already has palette build `serial` (LLGLSLShader::mFSPaletteSerial);
 // records it as uploaded otherwise. Serials are unique per build and kept while the joints don't move.
 static inline bool fs_palette_uploaded(U32 serial)
@@ -328,36 +263,6 @@ void LLDrawPoolAvatar::fsRenderImpostor(LLVOAvatar* avatarp)
     }
 }
 
-// FSRenderFadeLOD: an avatar the rank cut just turned from impostor to fully drawn
-// keeps its impostor for a moment, dissolving away over it (impostorF.glsl), instead of the
-// sprite vanishing in one frame. The main view's G-buffer pass only.
-// static
-void LLDrawPoolAvatar::fsRenderImpostorFadeOut(LLVOAvatar* avatarp, bool impostor, S32 normal_channel, S32 specular_channel)
-{
-    if (!impostor && sVertexProgram == &gDeferredImpostorProgram && !LLPipeline::sReflectionRender &&
-        !LLPipeline::sShadowRender && !LLPipeline::sImpostorRender && !gCubeSnapshot &&
-        avatarp->mImpostor.isComplete() && LLVOAvatar::AOA_NORMAL == avatarp->getOverallAppearance())
-    {
-        const F32 fade = avatarp->fsImpostorFadeOut();
-        if (fade > 0.f)
-        {
-            static LLStaticHashedString s_impostor_fade("fs_impostor_fade");
-            const U32 num_tex = avatarp->mImpostor.getNumTextures();
-            if (normal_channel > -1 && num_tex >= 3)
-            {
-                avatarp->mImpostor.bindTexture(2, normal_channel);
-            }
-            if (specular_channel > -1 && num_tex >= 2)
-            {
-                avatarp->mImpostor.bindTexture(1, specular_channel);
-            }
-            sVertexProgram->uniform1f(s_impostor_fade, fade);
-            avatarp->renderImpostor(avatarp->getMutedAVColor(), sDiffuseChannel);
-            sVertexProgram->uniform1f(s_impostor_fade, 0.f);
-            FSMotionVectors::noteImpostorDraw(avatarp, false);
-        }
-    }
-}
 
 // LLDrawPoolGlow::renderPostDeferred: Glow writes alpha only, and a reflection probe's cube maps have no alpha (R11G11B10 or RGB8):
 // in a probe face this drew every glowing batch for nothing

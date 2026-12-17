@@ -169,7 +169,7 @@ float fs_av_cover(float snow, float f, vec2 uv)
 }
 
 // The snow texture's screen derivatives, set by fs_avatar_weather_derivs at the top of the caller's main(), before any
-// mirror clip, fade-in or alpha discard (derivatives after a discard are undefined), as fs_snow_derivs does for the
+// mirror clip or alpha discard (derivatives after a discard are undefined), as fs_snow_derivs does for the
 // lying snow; zero when it was not called
 vec2 fs_av_st_dx = vec2(0.0);
 vec2 fs_av_st_dy = vec2(0.0);

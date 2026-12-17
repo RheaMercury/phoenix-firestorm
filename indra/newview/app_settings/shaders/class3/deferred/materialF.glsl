@@ -87,7 +87,7 @@ vec3 srgb_to_linear(vec3 cs);
 vec3 linear_to_srgb(vec3 cs);
 
 #ifdef FS_HAIR
-// Two-pass rigged alpha (FSRenderHairTwoPass, see LLDrawPoolAlpha::renderRiggedAlphaTwoPass).
+// The hair split: core and fringe (LLDrawPoolAlpha::renderHybridOIT) and the core prepasses.
 // Same block in class2 alphaF, class1 fullbrightF, class3 materialF and class2 pbralphaF.
 // fs_hair_pass: 0 stock, 1 solid core only (coverage >= fs_hair_cut, writes depth),
 // 2 soft fringe only (coverage < fs_hair_cut, depth tested only), 3 depth only.
@@ -127,7 +127,7 @@ float fsSpecularAARoughness(float perceptualRoughness, vec3 n, vec3 mapNormal);
 #if (DIFFUSE_ALPHA_MODE == DIFFUSE_ALPHA_MODE_BLEND)
 
 #ifdef FS_WBOIT
-// Weighted blended order-independent transparency (FSRenderAlphaWBOIT, see fsWBOITCompositeF).
+// Weighted blended order-independent transparency (the hybrid OIT's fringe and FSRenderAlphaVBOIT, see fsWBOITCompositeF).
 // Same block in class2 alphaF, class1 fullbrightF, class3 materialF and class2 pbralphaF.
 layout(location = 0) out vec4 frag_color;
 layout(location = 1) out vec4 fs_wboit_weight;
@@ -511,13 +511,9 @@ float getShadow(vec3 pos, vec3 norm)
 #endif
 }
 
-#ifdef FS_FADE_IN
-void fsFadeIn(); // fsFadeInF.glsl
-#endif
-
 void main()
 {
-    // <FS:Trish> Weather: the avatar snow's derivatives, before any clip, fade-in or alpha discard
+    // <FS:Trish> Weather: the avatar snow's derivatives, before any clip or alpha discard
 #ifdef FS_AVATAR_WEATHER
     if (fs_av_slot > 0)
     {
@@ -525,9 +521,6 @@ void main()
     }
 #endif
     // </FS:Trish>
-#ifdef FS_FADE_IN
-    fsFadeIn();
-#endif
     // diffcol == diffuse map combined with vertex color
     vec4 diffcol = texture(diffuseMap, vary_texcoord0.xy);
     diffcol.rgb *= vertex_color.rgb;

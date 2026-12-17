@@ -56,12 +56,11 @@ void fs_add_common_permutations(LLGLSLShader* shader);
 // Permutations the stock programs take in loadShadersDeferred (each adds its define and file only while its
 // setting is on). Those that note it are called before make_rigged_variant, so the skinned copy gets them too.
 void add_specular_aa(LLGLSLShader* shader);          // FSRenderSpecularAA, before make_rigged_variant
-void add_fade_in(LLGLSLShader* shader);              // FSRenderFadeIn, before make_rigged_variant
 void add_terrain_anti_tiling(LLGLSLShader* shader);  // FSRenderTerrainAntiTiling
 void add_bicubic(LLGLSLShader* shader);              // FSRenderBicubicUpsample
 void add_soft_particles(LLGLSLShader* shader);       // FSRenderSoftParticles, after make_rigged_variant
 void add_fs_vboit(LLGLSLShader& shader);             // FSRenderAlphaVBOIT, with FS_WBOIT
-bool fs_use_hair_two_pass();                         // FSRenderHairTwoPass, the hybrid OIT or standalone VBOIT
+bool fs_use_fs_hair();                               // FS_HAIR on the rigged alpha: the hybrid OIT, standalone VBOIT or the plain core prepass
 bool make_rigged_variant_fs_hair(LLGLSLShader& shader, LLGLSLShader& riggedShader); // FS_HAIR on the rigged copy
 void fs_add_skin_lighting(LLGLSLShader& shader, bool sun);  // FSRenderSkinSSS options in the light passes
 void fs_add_spot_shadow_extra(LLGLSLShader& shader);        // FSRenderSpotShadowCount, coloured projector shadows
@@ -98,7 +97,7 @@ bool fs_create_light_program(LLShaderMgr& mgr, LLGLSLShader& shader);
 void fsLoadBatchedPointLights(LLViewerShaderMgr& mgr, bool success);
 void fsLoadClusteredLights(LLViewerShaderMgr& mgr, bool success);
 void fsLoadBatchedSpotLights(LLViewerShaderMgr& mgr, bool success);
-void fs_add_rigged_material_permutations(LLGLSLShader& shader, U32 alpha_mode); // FSRenderHairTwoPass, hybrid OIT
+void fs_add_rigged_material_permutations(LLGLSLShader& shader, U32 alpha_mode); // the hair split, hybrid OIT
 void fs_add_material_permutations(LLGLSLShader& shader, U32 alpha_mode, bool use_wboit); // WBOIT, hybrid OIT
 void fs_add_alpha_split_permutations(LLGLSLShader* shader, bool rigged, bool hud, bool no_discard); // the alpha programs
 void fs_add_alpha_pass_permutations(LLGLSLShader* shader, bool rigged, bool hud, bool no_discard, bool use_wboit);

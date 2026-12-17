@@ -1103,7 +1103,7 @@ void fsGDDCommonReleaseGL()
 //    built, with new storage each time, so draws of earlier frames still in flight keep reading what they had;
 //    a kept pass that is used again uploads nothing, its buffers are only bound again. The GPU occlusion culling
 //    (fsgpuocclusion.cpp) copies its inputs from wherever they are, so it reads the kept ones the same way.
-//  - Not kept: rigged passes (their palettes move every frame), passes with a batch fading in, rigged in a static
+//  - Not kept: rigged passes (their palettes move every frame), rigged in a static
 //    pass, or turned down by the arena (no room, copy budget: it may fit next frame), and anything while a verify
 //    setting is on.
 // Passes not used for a while are let go of (they hold draw infos, and through them vertex buffers and textures),

@@ -55,7 +55,7 @@ bool fs_texture_settled(LLViewerFetchedTexture* imagep);
 void fs_take_precomputed_faces(const FSTexturePriorityFaces* fs_pre, F32& max_vsize, bool& on_screen, U32& face_count);
 void fs_report_serial_faces(FSTexturePriorityFaces* fs_out, F32 max_vsize, bool on_screen, U32 face_count, bool fs_only_occluded);
 
-// FSPerfTextureUploadBudgetMB: bytes a texture's GL upload moves
+// The upload log: bytes a texture's GL upload moves
 S64 fs_estimate_upload_bytes(LLViewerFetchedTexture* imagep);
 
 // The downscale queue: FSPerfGPUDrivenPBRBindless (true: the rest wait a frame) and FSTextureReleaseFaceless
