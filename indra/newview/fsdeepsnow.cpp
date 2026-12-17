@@ -90,7 +90,7 @@ void FSDeepSnow::update()
     LLGLSLShader& program = gFSDeepSnowNodeProgram;
     LLGLSLShader& vert_program = gFSDeepSnowVertProgram;
     LLVertexBuffer* screen_tri = gPipeline.mScreenTriangleVB;
-    if (gCubeSnapshot || mFailed || !shelter.target() || !memory.current() || !program.isComplete() || !vert_program.isComplete()
+    if (gCubeSnapshot || LLPipeline::isAvatarOnlyRender() || mFailed || !shelter.target() || !memory.current() || !program.isComplete() || !vert_program.isComplete()
         || !gFSDeepSnowProgram.isComplete() || !screen_tri || !LLRender::sGBufferNormHDR
         || !isAgentAvatarValid() || !gAgent.getRegion() || gAgent.getTeleportState() != LLAgent::TELEPORT_NONE)
     {
@@ -349,7 +349,7 @@ void FSDeepSnow::render(LLCamera& camera)
     if (mNodesFrame != gFrameCount || !mNodes.isComplete() || !mVerts.isComplete() || !mVAO || !program.isComplete()
         || &camera != LLViewerCamera::getInstance() || LLViewerCamera::sCurCameraID != LLViewerCamera::CAMERA_WORLD
         || gCubeSnapshot || LLPipeline::sShadowRender || LLPipeline::sShelterRender || LLPipeline::sReflectionRender
-        || LLPipeline::sImpostorRender || LLPipeline::sRenderingHUDs)
+        || LLPipeline::sImpostorRender || LLPipeline::sRenderingHUDs || LLPipeline::isAvatarOnlyRender())
     {
         return;
     }

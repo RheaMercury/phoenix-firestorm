@@ -658,8 +658,8 @@ namespace
 
     bool lens_drops_active()
     {
-        // also once after it goes off, to forget its drops and film
-        return FSWeather::instanceExists() &&
+        // also once after it goes off, to forget its drops and film; not over an avatars only snapshot, which keeps them
+        return FSWeather::instanceExists() && !LLPipeline::isAvatarOnlyRender() &&
                ((FSWeather::instance().lensDrops() && FSWeather::instance().active()) || !sLensDrops.drops().empty() ||
                 sLensFilm.any());
     }
@@ -1082,8 +1082,8 @@ void render_part(Part part, LLRenderTarget* display_target)
     const bool display = part == Part::Display;
     LLGLSLShader& shader = display ? gFSPrecipitationDisplayProgram : gFSPrecipitationProgram;
     if (!weather.active() || gCubeSnapshot || LLPipeline::sUnderWaterRender || LLPipeline::sReflectionRender ||
-        LLPipeline::sShadowRender || LLPipeline::sImpostorRender || LLPipeline::sRenderingHUDs || !shader.isComplete() ||
-        !gPipeline.mRT || !gPipeline.mRT->screen.isComplete())
+        LLPipeline::sShadowRender || LLPipeline::sImpostorRender || LLPipeline::sRenderingHUDs || LLPipeline::isAvatarOnlyRender() ||
+        !shader.isComplete() || !gPipeline.mRT || !gPipeline.mRT->screen.isComplete())
     {
         if (fsweathersnap::recording())
         {

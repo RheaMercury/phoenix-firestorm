@@ -677,7 +677,7 @@ void FSPuddleRipples::loadShaders(S32 shader_level)
 void FSPuddleRipples::update(LLVertexBuffer* screen_triangle)
 {
     // Main view only, once a frame
-    if (gCubeSnapshot || LLPipeline::sRenderingHUDs || LLPipeline::sReflectionRender || !screen_triangle)
+    if (gCubeSnapshot || LLPipeline::sRenderingHUDs || LLPipeline::sReflectionRender || LLPipeline::isAvatarOnlyRender() || !screen_triangle)
     {
         return;
     }
