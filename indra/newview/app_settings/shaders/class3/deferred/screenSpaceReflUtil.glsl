@@ -344,9 +344,16 @@ vec4 hiZTrace(vec3 origin, vec3 dir, vec3 viewRay, int maxIterations, out float 
         t = min(posT.x, posT.y);
     }
 
+    // <FS:Trish> No hit beyond maxZDepth is accepted (ssrHitConfidence rejects it), and an accepted hit lies within the
+    // thickness allowance (at most maxThickness) of the ray: a ray going away from the camera that is past both can only
+    // miss. It stops there, instead of climbing and descending the pyramid all the way to the screen's edge, which most
+    // rays toward the sky did until they ran out of iterations. The same hits, in fewer iterations.
+    float fsFarZ = projectDepth(vec3(0.0, 0.0, -(maxZDepth + maxThickness)));
+    // </FS:Trish>
     for (int i = 0; i < maxIterations && curLevel >= 0 && t < tMax; i++)
     {
         vec3 pos = origin + rayDir * t;
+        if (!facingCamera && pos.z > fsFarZ) break; // <FS:Trish/> past the farthest possible hit, see fsFarZ
 
         // Cell lookup at current mip level.
         vec2 cellCount = vec2(max(1, int(screen_res.x) >> curLevel),

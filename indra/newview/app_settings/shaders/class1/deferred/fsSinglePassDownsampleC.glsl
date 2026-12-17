@@ -93,7 +93,13 @@ shared float sA[64 * 64];
 shared float sB[32 * 32];
 shared uint sIsLast;
 
-ivec2 gSize[13];                    // the size of every level of the chain, the source's at 0
+// The size of level i of the chain (the source's at 0): halved and rounded down i times, never below 1, which is the
+// source's size shifted right by i. Worked out where it is needed: as a per-thread array indexed by the level it sat
+// in local memory.
+ivec2 fsLevelSize(int i)
+{
+    return max(fs_spd_src_size >> i, ivec2(1));
+}
 
 void fsStore(int level, ivec2 p, float v)
 {
@@ -165,7 +171,7 @@ float fsFetch(int level, int base, ivec2 p, ivec2 origin)
 // Texel g of a level from the one below it (the group's part of which starts at src_origin)
 float fsReduce(int level, int base, ivec2 g, ivec2 src_origin)
 {
-    ivec2 src_size = gSize[level - 1];
+    ivec2 src_size = fsLevelSize(level - 1);
     ivec2 src_last = src_size - ivec2(1);
     ivec2 b = g * 2;    // always inside the source
     bool extra_x = false;
@@ -176,8 +182,8 @@ float fsReduce(int level, int base, ivec2 g, ivec2 src_origin)
         extra_y = (src_size.y & 1) == 1;
         if (fs_spd_rule == 2)
         {
-            extra_x = extra_x && g.x == gSize[level].x - 1;
-            extra_y = extra_y && g.y == gSize[level].y - 1;
+            extra_x = extra_x && g.x == fsLevelSize(level).x - 1;
+            extra_y = extra_y && g.y == fsLevelSize(level).y - 1;
         }
     }
     int nx = extra_x ? 3 : 2;
@@ -210,7 +216,7 @@ void fsPhase(int base, int top, ivec2 tile)
     cnt[steps] = ivec2(64 >> steps);
     for (int k = steps; k > 1; --k)
     {
-        ivec2 below = gSize[base + k - 1];
+        ivec2 below = fsLevelSize(base + k - 1);
         ivec2 extra = (fs_spd_rule != 0) ? (below & ivec2(1)) : ivec2(0);
         cnt[k - 1] = cnt[k] * 2 + extra;
     }
@@ -221,7 +227,7 @@ void fsPhase(int base, int top, ivec2 tile)
         int level = base + k;
         ivec2 origin = tile * (64 >> k);
         ivec2 src_origin = tile * (64 >> (k - 1));
-        ivec2 size = gSize[level];
+        ivec2 size = fsLevelSize(level);
         int own = 64 >> k;
         int count = cnt[k].x * cnt[k].y;
         for (int i = lid; i < count; i += 256)
@@ -253,12 +259,6 @@ void fsPhase(int base, int top, ivec2 tile)
 
 void main()
 {
-    gSize[0] = fs_spd_src_size;
-    for (int i = 1; i < 13; ++i)
-    {
-        gSize[i] = max(gSize[i - 1] >> 1, ivec2(1));
-    }
-
     int levels = fs_spd_levels;
     fsPhase(0, min(levels, 6), ivec2(gl_WorkGroupID.xy));
     if (levels <= 6)
