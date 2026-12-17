@@ -98,7 +98,7 @@ private:
     // renderAlpha's program switches: the pass's preparation and full bind at a program's first bind in the pass
     void fsBindProgram(LLGLSLShader& shader, std::vector<LLGLSLShader*>& fs_pass_programs, LLGLSLShader*& fs_glow_return,
                        bool& fs_glow_rebind);
-    // renderAlpha's FSPerfGPUDrivenAlpha and FSRenderAlphaRiggedNoDiscard flags for the pass
+    // renderAlpha's the GPU-driven alpha pass and FSRenderAlphaRiggedNoDiscard flags for the pass
     struct FSGDDAlphaPassFlags
     {
         bool fs_no_discard;

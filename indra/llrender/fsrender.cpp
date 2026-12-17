@@ -148,7 +148,7 @@ void LLRender::invalidateFastBinds()
 // LLTexUnit::setTextureAddressModeFast(): true when the texture took the mode here.
 bool LLTexUnit::fsAddressModeWritable(eTextureAddressMode mode, eTextureType tex_type)
 {
-    // FSPerfGPUDrivenPBRBindless: a texture that had a bindless handle can't take new parameters,
+    // Bindless textures: a texture that had a bindless handle can't take new parameters,
     // its image moves to a copy (bound here) first
     // Only 2D textures get handles; one that is locked and already has this mode keeps it
     if (tex_type == TT_TEXTURE)
@@ -165,7 +165,7 @@ bool LLTexUnit::fsAddressModeWritable(eTextureAddressMode mode, eTextureType tex
 // LLTexUnit::setTextureFilteringOptionFast(): true when the texture took the filtering here.
 bool LLTexUnit::fsFilteringOptionWritable(eTextureFilterOptions option, eTextureType tex_type)
 {
-    // FSPerfGPUDrivenPBRBindless: a texture that had a bindless handle can't take new parameters,
+    // Bindless textures: a texture that had a bindless handle can't take new parameters,
     // its image moves to a copy (bound here) first
     // Only 2D textures get handles; one that is locked and already has this filtering keeps it
     if (tex_type == TT_TEXTURE)

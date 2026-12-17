@@ -1,6 +1,6 @@
 /**
  * @file fsskinpalettebuffer.h
- * @brief Rigged mesh joint palettes written once per frame into one uniform buffer (FSPerfRiggedPaletteBuffer)
+ * @brief Rigged mesh joint palettes written once per frame into one uniform buffer (with GPU-driven drawing on)
  *
  * $LicenseInfo:firstyear=2026&license=viewerlgpl$
  * Phoenix Firestorm Viewer Source Code
@@ -38,12 +38,12 @@ class LLVector3;
 // Stock rigged drawing uploads each draw's joint palette (up to 110 3x4 matrices) into the bound
 // program's matrixPalette uniform, again for every program, pass and shadow cascade that draws the
 // same mesh: in a crowd over a thousand uploads and a few MB a frame, all of it recorded and
-// replayed by the render thread. With FSPerfRiggedPaletteBuffer the rigged programs read the
+// replayed by the render thread. With GPU-driven drawing on (FSPerfGPUDriven) the rigged programs read the
 // palette from the uniform block FSSkinPalette instead (objectSkinV.glsl, FS_SKIN_PALETTE_BUFFER),
 // and each palette build (MatrixPaletteCache::mFSBuildSerial) is written once a frame into one
 // buffer; a draw only binds its range.
 //
-// FSPerfGPUDrivenRigged multi-draws (fsgpudrivenmaterials.cpp, fsgpudrivenpbr.cpp, fsgpudrivenlegacy.cpp) bind the same buffer whole as a shader
+// The GPU-driven rigged multi-draws (fsgpudrivenmaterials.cpp, fsgpudrivenpbr.cpp, fsgpudrivenlegacy.cpp) bind the same buffer whole as a shader
 // storage buffer instead (objectSkinV.glsl built with FS_GDD_RIGGED) and give each command its palette's
 // offset in vec4s. Offsets hold only while the storage does: it is orphaned at the first palette of a frame
 // and when it fills up (all offsets start over in the new storage), which generation() counts; a multi-draw
@@ -69,13 +69,13 @@ static_assert((FS_GDD_WEATHER_FACE_BIT & (FS_GDD_SKIN_EXCLUDE_BIT | (FS_GDD_WEAT
 static_assert((FS_GDD_SKIN_KEPT_BITS & FS_GDD_PALETTE_OFFSET_MASK) == 0, "the kept bits must not overlap the palette offset");
 // The slot bits of a batch's record (FSAvatarWeather::slot of its LLDrawInfo::mFSWeatherAvatar, and the face bit)
 U32 fsGDDWeatherSlotBits(const LLDrawInfo& params);
-// Mixed into a kept pass's input hash (FSPerfGPUDrivenBuildCache): its records' slots hold only while no slot changed
+// Mixed into a kept pass's input hash (the build cache, fsgddcommon.cpp): its records' slots hold only while no slot changed
 // (FSAvatarWeather::slotGeneration) and outside impostor drawing (where every slot is 0)
 U64 fsGDDWeatherCacheSalt();
 
 namespace FSSkinPaletteBuffer
 {
-    // FSPerfRiggedPaletteBuffer is on; the shaders are built for it while this holds
+    // GPU-driven drawing is on (fsGDDEnabled); the shaders are built for the palette buffer while this holds
     bool wanted();
 
     // Whether the shaders now loaded read the block (set where the global defines are made)
@@ -94,7 +94,7 @@ namespace FSSkinPaletteBuffer
     // The GL buffer (0 before the first palette)
     U32 glName();
 
-    // FSPerfGPUDrivenRigged multi-draws (fsgpudrivenpbr.cpp, fsgpudrivenlegacy.cpp): whether the stock rigged
+    // The GPU-driven rigged multi-draws (fsgpudrivenpbr.cpp, fsgpudrivenlegacy.cpp): whether the stock rigged
     // loops draw the batch at all (LLRenderPass::uploadMatrixPalette: an avatar, a skin, and its palette built,
     // i.e. the skin loaded). Builds the palette if this frame hasn't yet, as the stock loop would.
     bool drawable(LLDrawInfo& params);

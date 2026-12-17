@@ -1,6 +1,6 @@
 /**
  * @file fsgpudrivenlegacy.cpp
- * @brief GPU-driven draws for the deferred legacy (non PBR) opaque passes (FSPerfGPUDrivenLegacy)
+ * @brief GPU-driven draws for the deferred legacy (non PBR) opaque passes (the GPU-driven legacy passes)
  *
  * $LicenseInfo:firstyear=2026&license=viewerlgpl$
  * Phoenix Firestorm Viewer Source Code
@@ -31,7 +31,7 @@
 // indexed texture shaders pick from by the vertex's texture index) or one bind and a texture matrix, a minimum
 // alpha uniform in the masked passes, a vertex buffer bind and a glDrawRangeElements.
 //
-// With FSPerfGPUDrivenLegacy on, the batches come out of a vertex arena instead (fsgddarena.h: a GPU side copy
+// With GPU-driven drawing on, the batches come out of a vertex arena instead (fsgddarena.h: a GPU side copy
 // of the position, normal, texcoord0 and colour regions and the 16 bit indices of their vertex buffers; the
 // texture index is the w of the position, so it comes along; normals are optional, fullbright buffers have
 // none), and each batch is one 20 byte indirect draw command plus a record: which model matrices (in a storage
@@ -42,7 +42,7 @@
 // FS_GDD_LEGACY pick the handle the vertex's texture index selects, exactly as diffuseLookup picks a unit; the
 // fragment shaders are the stock ones with diffuseLookup and minimum_alpha replaced.
 //
-// The texture handles are those of FSPerfGPUDrivenPBRBindless (fsgpudrivenpbr.cpp: a sampler per texture
+// The texture handles are the PBR pass's bindless ones (fsgpudrivenpbr.cpp: a sampler per texture
 // state, dropped before LLImageGL changes a texture), so this needs bindless textures, which are only used on
 // NVIDIA; without them the passes stay as they are, since binding textures is most of what this saves.
 //
@@ -58,7 +58,7 @@
 // compares them with their vertex buffers, checks for GL errors, and logs statistics every 10 seconds
 // (FSPerfGPUDrivenLegacyStats logs only the statistics).
 //
-// FSPerfGPUDrivenRigged (with FSPerfRiggedPaletteBuffer, fsskinpalettebuffer.h): the rigged passes of the same
+// Rigged (with the palette buffer, fsskinpalettebuffer.h): the rigged passes of the same
 // pools (PASS_SIMPLE_RIGGED, PASS_ALPHA_MASK_RIGGED, PASS_FULLBRIGHT_RIGGED, PASS_FULLBRIGHT_ALPHA_MASK_RIGGED:
 // pushRiggedBatches / pushRiggedMaskBatches with the stock program's skinned variant bound) the same way, as
 // in the legacy material passes (fsgpudrivenmaterials.cpp). The skinned programs are built from the stock
@@ -73,7 +73,7 @@
 // (FSSkinPaletteBuffer::place), the stock fallbacks' too; should the buffer still be replaced mid pass, the
 // multi-draws left are drawn the stock way.
 //
-// FSPerfGPUDrivenBuildCache (fsgddcommon.cpp): a non rigged pass given the same batches as in an earlier frame uses
+// The build cache (fsgddcommon.cpp): a non rigged pass given the same batches as in an earlier frame uses
 // the commands, records and texture lists built then, from their own buffers, once the texture handles and arena
 // copies they name are found to be the same; only its matrices are looked up again.
 
@@ -125,16 +125,16 @@ namespace
 
     // everything diffuseV.glsl reads (fullbrightV.glsl: all but the normal, which fullbright buffers lack), an
     // eighth of the arena's size limit for indices
-    FSGDDArena sArena("FSPerfGPUDrivenLegacy arena",
+    FSGDDArena sArena("GPU-driven legacy arena",
                       { LLVertexBuffer::TYPE_VERTEX, LLVertexBuffer::TYPE_NORMAL, LLVertexBuffer::TYPE_TEXCOORD0,
                         LLVertexBuffer::TYPE_COLOR },
                       256, 8, LLVertexBuffer::MAP_NORMAL);
-    // FSPerfGPUDrivenRigged: the same plus the joint weights, for the rigged passes, so rigged buffers neither
+    // Rigged: the same plus the joint weights, for the rigged passes, so rigged buffers neither
     // crowd the static ones out nor make every vertex of the first arena carry weights. The same size limit, its own.
     // Most rigged meshes are PBR or have materials now, so this one usually holds a few MB: with
     // FSAutoSizeResources and no peak remembered it starts at an eighth of the usual first size (its 66 MB
     // first allocation held 1 MB in a busy scene).
-    FSGDDArena sRiggedArena("FSPerfGPUDrivenRigged legacy arena",
+    FSGDDArena sRiggedArena("GPU-driven rigged legacy arena",
                             { LLVertexBuffer::TYPE_VERTEX, LLVertexBuffer::TYPE_NORMAL, LLVertexBuffer::TYPE_TEXCOORD0,
                               LLVertexBuffer::TYPE_COLOR, LLVertexBuffer::TYPE_WEIGHT4 },
                             256, 8, LLVertexBuffer::MAP_NORMAL, 8);
@@ -175,7 +175,7 @@ namespace
         const char* mName;
         bool mMask;             // pushMaskBatches: minimum alpha per batch
         bool mNormals;          // the program reads normals
-        U32 mRiggedType;        // FSPerfGPUDrivenRigged: the rigged pass (the stock program's skinned variant)
+        U32 mRiggedType;        // the rigged pass (the stock program's skinned variant)
         const char* mRiggedName;
     };
 
@@ -197,7 +197,7 @@ namespace
 
     // A program slot: the pass index, plus P_COUNT for its rigged program
     constexpr U32 SLOT_COUNT = P_COUNT * 2;
-    LLGLSLShader sRiggedPrograms[P_COUNT];      // FSPerfGPUDrivenRigged, by pass
+    LLGLSLShader sRiggedPrograms[P_COUNT];      // the rigged ones, by pass
 
     bool slot_rigged(U32 slot)
     {
@@ -248,7 +248,7 @@ namespace
     FSGDDBuffer sTextureBuffer;
     GLuint sQuery = 0;
 
-    // The buffers the pass being drawn reads (the ones above, or with FSPerfGPUDrivenBuildCache a kept pass's), and
+    // The buffers the pass being drawn reads (the ones above, or with the build cache a kept pass's), and
     // which of them execute uploads to
     enum EUpload
     {
@@ -280,10 +280,10 @@ namespace
     std::vector<LLDrawInfo*> sCommandParams;    // per command: its batch (verify, and the stock fallback)
     // consecutive batches mostly share their matrices: the last answers skip the map lookups
     U32 sPassSerial = 1;    // the pass being built; textures remember their handle by it (mFSGDDPass), also
-                            // for FSPerfGPUDrivenMaterials (fsGDDBeginTexturePass)
+                            // for the GPU-driven legacy material passes (fsGDDBeginTexturePass)
     std::vector<FSGDDTextureUse>* sRecordedTextures = nullptr;     // fsGDDRecordTextureUses
 
-    // FSPerfGPUDrivenBuildCache: the kept passes, and by their slot what the build made besides the buffers
+    // The build cache: the kept passes, and by their slot what the build made besides the buffers
     constexpr U32 FS_GDD_LEGACY_KEPT = 16;
     FSGDDBuildCache sCache(FS_GDD_BUILDER_LEGACY, FS_GDD_LEGACY_KEPT);
     struct Kept
@@ -378,7 +378,7 @@ namespace
             sInputsReady[slot] = bind_inputs(shader, slot_rigged(slot), sRecordAttrib[slot]) ? 1 : -1;
             if (sInputsReady[slot] < 0)
             {
-                LL_WARNS("Rendering") << "FSPerfGPUDrivenLegacy: " << shader.mName << " lacks its storage blocks or draw "
+                LL_WARNS("Rendering") << "GPU-driven legacy: " << shader.mName << " lacks its storage blocks or draw "
                                       << "record attribute, or reads an attribute the arena doesn't hold; its batches "
                                       << "are drawn as before" << LL_ENDL;
             }
@@ -419,14 +419,13 @@ void fsGDDLegacyLoadShaders()
 {
     fsGDDLegacyUnloadShaders();
 
-    static LLCachedControl<bool> enabled(gSavedSettings, "FSPerfGPUDrivenLegacy", false);
-    if (!enabled)
+    if (!fsGDDBindlessEnabled())
     {
         return;
     }
     if (!gGLManager.mFSHasGPUDrivenDraws)
     {
-        LL_INFOS_ONCE("ShaderLoading") << "FSPerfGPUDrivenLegacy: needs OpenGL 4.3 with GL_ARB_multi_draw_indirect and "
+        LL_INFOS_ONCE("ShaderLoading") << "GPU-driven legacy: needs OpenGL 4.3 with GL_ARB_multi_draw_indirect and "
                                        << "GL_ARB_shader_storage_buffer_object; legacy batches are drawn as before" << LL_ENDL;
         return;
     }
@@ -434,19 +433,19 @@ void fsGDDLegacyLoadShaders()
     glGetIntegerv(GL_MAX_VERTEX_SHADER_STORAGE_BLOCKS, &vs_blocks);
     if (vs_blocks < 2)
     {
-        LL_INFOS_ONCE("ShaderLoading") << "FSPerfGPUDrivenLegacy: needs two shader storage blocks in the vertex shader, "
+        LL_INFOS_ONCE("ShaderLoading") << "GPU-driven legacy: needs two shader storage blocks in the vertex shader, "
                                        << "the driver offers " << vs_blocks << "; legacy batches are drawn as before" << LL_ENDL;
         return;
     }
     // without bindless textures every batch would still bind its textures, which is most of what this saves
     if (!fsGDDBindlessSetup())
     {
-        LL_INFOS_ONCE("ShaderLoading") << "FSPerfGPUDrivenLegacy: needs bindless textures (NVIDIA GPUs only); "
+        LL_INFOS_ONCE("ShaderLoading") << "GPU-driven legacy: needs bindless textures (NVIDIA GPUs only); "
                                        << "legacy batches are drawn as before" << LL_ENDL;
         return;
     }
 
-    // FSPerfGPUDrivenRigged: the skinned programs too (optional: without them the rigged passes stay stock)
+    // Rigged: the skinned programs too (optional: without them the rigged passes stay stock)
     const bool rigged = fsGDDRiggedLoadable(vs_blocks);
     for (U32 slot = 0; slot < SLOT_COUNT; ++slot)
     {
@@ -461,7 +460,7 @@ void fsGDDLegacyLoadShaders()
         }
         if (!create_program(slot))
         {
-            LL_WARNS("ShaderLoading") << "FSPerfGPUDrivenLegacy: " << program_of(slot).mName << " failed to build, "
+            LL_WARNS("ShaderLoading") << "GPU-driven legacy: " << program_of(slot).mName << " failed to build, "
                                       << "its batches are drawn as before" << LL_ENDL;
             program_of(slot).unload();
         }
@@ -480,7 +479,6 @@ void fsGDDLegacyReleaseGL()
     sIndirectBuffer.release();
     sRecordBuffer.release();
     sTextureBuffer.release();
-    sMatrices.release();
     fsGDDDeleteQuery(sQuery);
 }
 
@@ -533,7 +531,7 @@ namespace
         sTextures.push_back({ (U32)(handle & 0xFFFFFFFFull), (U32)(handle >> 32) });
     }
 
-    // FSPerfGPUDrivenBuildCache: the kept pass, if what it names is still where it was (the texture handles, the
+    // The build cache: the kept pass, if what it names is still where it was (the texture handles, the
     // arena copies); then its ops, commands, records and texture lists are the pass's, its buffers the ones drawn
     // from, and the matrix table holds its matrices. False, with nothing taken, otherwise.
     bool use_kept(FSGDDKeptPass& kept, FSGDDArena& arena, U32 frame, const glm::mat4& proj, const glm::mat4& view)
@@ -573,9 +571,9 @@ namespace
         sTextures = k.mTextures;
         sCommandParams = k.mParams;
         sUploads = 0;
-        sMatrices.begin(proj, view, true, true);
+        sMatrices.begin(proj, view, true);
         if (!sMatrices.replay(kept.mMatrices, proj, view, sRemap))
-        {   // the matrices are at other indices than the kept records say (FSPerfGPUDrivenSharedMatrices): the
+        {   // the matrices are at other indices than the kept records say (the shared matrix table): the
             // records follow, kept so, and go up again
             for (Record& record : sRecords)
             {
@@ -593,7 +591,7 @@ namespace
         return true;
     }
 
-    // FSPerfGPUDrivenBuildCache: keeps the pass just built, which then uploads to and draws from the kept buffers
+    // The build cache: keeps the pass just built, which then uploads to and draws from the kept buffers
     void keep(U64 key, U64 hash, LLCullResult::drawinfo_iterator begin, LLCullResult::drawinfo_iterator end, U32 batches)
     {
         FSGDDKeptPass* kept = sCache.claim(key);
@@ -621,7 +619,7 @@ namespace
         sCache.countKept();
     }
 
-    // Turns the pass's batches into ops (in the stock order) and commands. cache: FSPerfGPUDrivenBuildCache may
+    // Turns the pass's batches into ops (in the stock order) and commands. cache: the build cache may
     // keep the pass, or use a kept one (key: which pass this is).
     void build(const PassInfo& pass, LLCullResult::drawinfo_iterator begin, LLCullResult::drawinfo_iterator end, bool cache, U64 key)
     {
@@ -666,7 +664,7 @@ namespace
         sCommandParams.clear();
         sStockRigged.clear();
         fsGDDBeginTexturePass();
-        sMatrices.begin(proj, view, true, true);   // texture matrix 0: identity
+        sMatrices.begin(proj, view, true);   // texture matrix 0: identity
         U32 batches = 0;
         if (cache)
         {
@@ -945,7 +943,7 @@ namespace
         }
         const PassInfo& pass = pass_of(slot);
 
-        // a kept pass used again (FSPerfGPUDrivenBuildCache) has its commands, records and texture lists up already
+        // a kept pass used again (the build cache) has its commands, records and texture lists up already
         if (sUploads & UPLOAD_COMMANDS)
         {
             sCurIndirect->upload(GL_DRAW_INDIRECT_BUFFER, sCommands.data(), sCommands.size() * sizeof(FSGDDDrawCommand));
@@ -987,7 +985,7 @@ namespace
             if (sRiggedPass && FSSkinPaletteBuffer::generation() != sPaletteGeneration)
             {   // the palette buffer was replaced after the offsets were taken (not expected: place() put every
                 // palette of the pass in it); the run the stock way, which binds each palette again
-                LL_WARNS_ONCE("Rendering") << "FSPerfGPUDrivenRigged: the palette buffer was replaced mid legacy pass" << LL_ENDL;
+                LL_WARNS_ONCE("Rendering") << "GPU-driven rigged: the palette buffer was replaced mid legacy pass" << LL_ENDL;
                 if (gdd)
                 {
                     finish_inputs(slot);
@@ -1014,7 +1012,7 @@ namespace
                     }
                     // not expected (fsGDDDrawLegacy bound the program once already); the rest of the pass goes
                     // the stock way, in order
-                    LL_WARNS_ONCE("Rendering") << "FSPerfGPUDrivenLegacy: a program failed to bind mid pass" << LL_ENDL;
+                    LL_WARNS_ONCE("Rendering") << "GPU-driven legacy: a program failed to bind mid pass" << LL_ENDL;
                     for (size_t i = &op - sOps.data(); i < sOps.size(); ++i)
                     {
                         const Op& rest = sOps[i];
@@ -1133,13 +1131,12 @@ bool fsGDDDrawLegacy(LLRenderPass& pool, U32 type)
         fsGDDSweepHandles(sweep_frame);
     }
 
-    static LLCachedControl<bool> enabled(gSavedSettings, "FSPerfGPUDrivenLegacy", false);
-    if (!enabled || !gGLManager.mFSHasGPUDrivenDraws || !fsGDDBindlessReady() || LLPipeline::sShadowRender ||
+    if (!fsGDDBindlessEnabled() || !gGLManager.mFSHasGPUDrivenDraws || !fsGDDBindlessReady() || LLPipeline::sShadowRender ||
         LLPipeline::sRenderingHUDs)
     {
         return false;
     }
-    // the slot: the pass, or (FSPerfGPUDrivenRigged) its rigged pass
+    // the slot: the pass, or its rigged pass
     U32 slot = SLOT_COUNT;
     for (U32 p = 0; p < P_COUNT; ++p)
     {
@@ -1196,13 +1193,13 @@ bool fsGDDDrawLegacy(LLRenderPass& pool, U32 type)
     sPassArena = sRiggedPass ? &sRiggedArena : &sArena;
     {
         LL_PROFILE_ZONE_NAMED_CATEGORY_DRAWPOOL("gdd legacy build");
-        // FSPerfGPUDrivenBuildCache: not while verifying, which checks what a build makes
-        const bool cache = !verify && FSGDDBuildCache::enabled();
+        // the build cache: not while verifying, which checks what a build makes
+        const bool cache = !verify;
         build(pass, begin, end, cache, ((U64)type << 32) | slot);
     }
     if (sRiggedPass && !sCommands.empty() && !assign_palettes())
     {   // no buffer, or it never held still: the stock loop draws the pass
-        LL_WARNS_ONCE("Rendering") << "FSPerfGPUDrivenRigged: the joint palettes could not be put in the palette buffer; "
+        LL_WARNS_ONCE("Rendering") << "GPU-driven rigged: the joint palettes could not be put in the palette buffer; "
                                    << "a rigged legacy pass is drawn as before" << LL_ENDL;
         return false;
     }

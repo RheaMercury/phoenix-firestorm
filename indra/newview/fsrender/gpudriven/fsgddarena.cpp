@@ -1,6 +1,6 @@
 /**
  * @file fsgddarena.cpp
- * @brief Vertex arenas for GPU-driven draws (FSPerfGPUDrivenDraws, FSPerfGPUDrivenPBR)
+ * @brief Vertex arenas for GPU-driven draws (FSPerfGPUDriven)
  *
  * $LicenseInfo:firstyear=2026&license=viewerlgpl$
  * Phoenix Firestorm Viewer Source Code
@@ -126,18 +126,13 @@ namespace
         return auto_size;
     }
 
-    // FSGDDArenaReleaseFreed. A rebuild makes new vertex buffers and frees the old ones, but an arena only let go of
+    // Freed buffers' copies. A rebuild makes new vertex buffers and frees the old ones, but an arena only let go of
     // the old ones' copies at its sweep, once they had gone FS_GDD_EVICT_AFTER frames undrawn (20 s or so): an object
     // rebuilt every few frames (moving, flexible, animated, an avatar changing LOD) left a trail of dead copies that
-    // filled the arena, and the arena grew over them. Now a destroyed buffer that had a copy says so
-    // (LLVertexBuffer::fsNoteArenaDeath) and each arena lets its copy go at its next frame.
-    bool fs_release_freed()
-    {
-        static LLCachedControl<bool> release(gSavedSettings, "FSGDDArenaReleaseFreed", true);
-        return release;
-    }
+    // filled the arena, and the arena grew over them. So a destroyed buffer that had a copy says so
+    // (LLVertexBuffer::fsNoteArenaDeath) and each arena lets its copy go at its next frame (releaseFreed).
 
-    // FSGDDArenaTrimAtCap. With the texture discard bias at its cap the textures are as blurry as the bias can make
+    // Trimming at the cap. With the texture discard bias at its cap the textures are as blurry as the bias can make
     // them, and what the arenas hold beyond their use is memory they could have:
     //  - before growing, an arena drops the copies no pass drew for FS_GDD_TIGHT_STALE_EVICT_AFTER frames (about a
     //    second) instead of FS_GDD_STALE_EVICT_AFTER: a spike of new copies (the camera turning, avatars rezzing)
@@ -148,8 +143,7 @@ namespace
     constexpr U32 FS_GDD_TIGHT_STALE_EVICT_AFTER = 30;
     bool fs_trim_at_cap()
     {
-        static LLCachedControl<bool> trim(gSavedSettings, "FSGDDArenaTrimAtCap", true);
-        return trim && LLViewerTexture::sFSBiasAtCap;
+        return LLViewerTexture::sFSBiasAtCap;
     }
 
     // FSVertexMemory and the arenas' shared size limit (limits): every arena. Arenas are statics of their passes that live as long as the
@@ -160,7 +154,7 @@ namespace
         return arenas;
     }
 
-    // FSPerfGDDArenaSmoothGrowth. A growth of a big arena stalled the render thread for most of a second
+    // Smooth growth. A growth of a big arena stalled the render thread for most of a second
     // (736 ms with 209516 page faults when the PBR arena went from 10 to 15 million vertices, about 860 MB):
     //  - The new buffers are made with immutable storage and no client access (glBufferStorage, flags 0, GL 4.4)
     //    rather than glBufferData: the driver can place them in video memory only, instead of backing them with
@@ -176,12 +170,6 @@ namespace
     constexpr F32 FS_GDD_EARLY_GROW_SLOW_FRAME = 0.1f;
     U32 sEarlyGrowFrame = 0;            // frame of the last early growth, any arena
     U32 sCommitFrame = U32_MAX;         // frame the last growth was put in place, any arena
-
-    bool fs_smooth_growth()
-    {
-        static LLCachedControl<bool> smooth(gSavedSettings, "FSPerfGDDArenaSmoothGrowth", false);
-        return smooth;
-    }
 
     // Seconds since the agent arrived in its region or was last teleporting. The region pointer is only
     // compared, never followed.
@@ -410,8 +398,8 @@ GLuint FSGDDArena::allocBuffer(U32 new_bytes, bool& checked)
     {
         clear_glerror();
     }
-    if (glBufferStorage && fs_smooth_growth())
-    {   // FSPerfGDDArenaSmoothGrowth: video memory only; the arena is only ever written by copies on the GPU
+    if (glBufferStorage)
+    {   // smooth growth: video memory only; the arena is only ever written by copies on the GPU
         glBufferStorage(GL_COPY_WRITE_BUFFER, new_bytes, nullptr, 0);
     }
     else
@@ -502,16 +490,13 @@ bool FSGDDArena::resolveGrowth()
             return true;
         }
     }
-    if (fs_smooth_growth())
+    // smooth growth: one growth put in place per frame over all arenas; this one keeps drawing from its old buffers
+    // until a frame no other arena grew in
+    if (sCommitFrame == mFrame)
     {
-        // FSPerfGDDArenaSmoothGrowth: one growth put in place per frame over all arenas; this one keeps
-        // drawing from its old buffers until a frame no other arena grew in
-        if (sCommitFrame == mFrame)
-        {
-            return false;
-        }
-        sCommitFrame = mFrame;
+        return false;
     }
+    sCommitFrame = mFrame;
     commitGrowth();
     return true;
 }
@@ -667,7 +652,7 @@ bool FSGDDArena::allocate(U32 verts, U32 indices, U32 frame, U32& vertex_offset,
             {
                 mStaleEvictFrame = frame;
                 const U64 before = usedBytes();
-                evict(frame, staleEvictFrames()); // FSGDDArenaTrimAtCap: sooner at the cap
+                evict(frame, staleEvictFrames()); // sooner at the cap (fs_trim_at_cap)
                 stale_bytes = before - usedBytes();
                 if (stale_bytes && fit())
                 {
@@ -790,7 +775,7 @@ void FSGDDArena::beginFrame(U32 frame)
         mIndices.release(mHeld[i + 2], mHeld[i + 3]);
     }
     mHeld.clear();
-    releaseFreed(frame); // FSGDDArenaReleaseFreed
+    releaseFreed(frame); // the copies of freed buffers
     // A frame went by without the arena filling up: the next time it does is worth a warning
     if (mInFull && frame - mLastFullFrame > 1)
     {
@@ -833,10 +818,10 @@ void FSGDDArena::beginFrame(U32 frame)
             // unless video memory is over its budget already: then the driver is paging to system memory and
             // every frame pays for it, and the textures can't shrink any further, so the unused part of the
             // arena is the one thing that can still be given back.
-            // FSGDDArenaTrimAtCap: given back at the cap too (see fs_trim_at_cap)
+            // and given back at the cap too (see fs_trim_at_cap)
             (!LLViewerTexture::sFSBiasAtCap || LLViewerTexture::sFreeVRAMMegabytes <= 0.f || fs_trim_at_cap()))
         {
-            // FSGDDArenaTrimAtCap: the refill takes less than half of what this gives back, so it waits for that
+            // at the cap the refill takes less than half of what this gives back, so it waits for that
             // room (shown a frame later) without the usual headroom, as after a shrink to fit
             if (fs_trim_at_cap())
             {
@@ -868,20 +853,13 @@ void FSGDDArena::beginFrame(U32 frame)
             fitWhenTight(now);
         }
     }
-    if (fs_smooth_growth())
-    {
-        growEarly(frame);
-    }
+    growEarly(frame);
 }
 
-// FSGDDArenaReleaseFreed: the copies of buffers destroyed since the last frame go now (see fs_release_freed). A copy
-// drawn last frame goes at the next one, as a changed copy does: commands recorded last frame may still read it.
+// The copies of buffers destroyed since the last frame go now (see "Freed buffers' copies" at the top). A copy drawn
+// last frame goes at the next one, as a changed copy does: commands recorded last frame may still read it.
 void FSGDDArena::releaseFreed(U32 frame)
 {
-    if (!fs_release_freed())
-    {
-        return;
-    }
     LLVertexBuffer::fsTakeArenaDeaths(mDeadRead, mDead);
     if (mDead.empty() || mEntries.empty())
     {
@@ -922,7 +900,7 @@ void FSGDDArena::releaseFreed(U32 frame)
     mDead.clear();
 }
 
-// FSGDDArenaTrimAtCap: see fs_trim_at_cap
+// Trimming at the cap: see fs_trim_at_cap
 U32 FSGDDArena::staleEvictFrames() const
 {
     return fs_trim_at_cap() ? FS_GDD_TIGHT_STALE_EVICT_AFTER : FS_GDD_STALE_EVICT_AFTER;
@@ -965,8 +943,6 @@ std::string FSGDDArena::memorySummary(U64& allocated, U64& used, U64& growing, U
 // FSVertexMemory, FSVBOPoolTightKeepSeconds (see fsgddarena.h)
 void fsVertexMemoryTick()
 {
-    LLVertexBuffer::fsSetArenaDeathNotices(fs_release_freed());
-
     // FSVBOPoolTightKeepSeconds: the pool keeps freed buffers 5 s for reuse (LLDefaultVBOPool::clean), and they count
     // as vertex memory all that time. While textures are being cut for room, they go sooner. 5 or more: as before.
     static LLCachedControl<F32> keep_seconds(gSavedSettings, "FSVBOPoolTightKeepSeconds", 1.f);
@@ -1008,7 +984,7 @@ void fsVertexMemoryTick()
                                            "to the pool's sizes) and %u MB freed and kept for reuse; GPU-driven arenas %u MB "
                                            "allocated, %u MB of it in use (allocated/in use: %s), growths waiting %u MB; "
                                            "last 30 s: %u arena copies of freed buffers let go "
-                                           "(%u MB, FSGDDArenaReleaseFreed), %u kept pool buffers freed under memory pressure "
+                                           "(%u MB), %u kept pool buffers freed under memory pressure "
                                            "(%u MB, FSVBOPoolTightKeepSeconds); texture bias %.2f%s",
                                            mb(LLVertexBuffer::getBytesAllocated()), mb(held), mb(asked), mb(held > asked ? held - asked : 0),
                                            mb(cached), mb(arena_allocated), mb(arena_used), arenas.c_str(), mb(arena_growing),
@@ -1028,7 +1004,7 @@ void fsVertexMemoryTick()
     }
 }
 
-// FSPerfGDDArenaSmoothGrowth: grows the arena before it is full (see FS_GDD_EARLY_GROW_PERCENT), sized as a
+// Smooth growth (with FSAutoSizeResources): grows the arena before it is full (see FS_GDD_EARLY_GROW_PERCENT), sized as a
 // growth in allocate would be. At the start of a frame, before its first lookup, like the sweep.
 void FSGDDArena::growEarly(U32 frame)
 {
@@ -1057,7 +1033,7 @@ void FSGDDArena::growEarly(U32 frame)
     {
         mStaleEvictFrame = frame;
         const U64 before = usedBytes();
-        evict(frame, staleEvictFrames()); // FSGDDArenaTrimAtCap: sooner at the cap
+        evict(frame, staleEvictFrames()); // sooner at the cap (fs_trim_at_cap)
         stale_bytes = before - usedBytes();
     }
     const bool verts = high(mVerts);
@@ -1108,7 +1084,7 @@ void FSGDDArena::growEarly(U32 frame)
                                 << " to " << want << " (" << (U32)(bytes_before >> 20) << " MB allocated, "
                                 << (U32)((U64)used_before * 100 / llmax(capacity_before, 1u)) << "% of them in use after dropping "
                                 << (U32)(stale_bytes >> 20) << " MB of copies not drawn for " << staleEvictFrames()
-                                << " frames) (FSPerfGDDArenaSmoothGrowth)" << LL_ENDL;
+                                << " frames)" << LL_ENDL;
     }
 }
 
@@ -1514,7 +1490,7 @@ void FSGDDArena::pointAttributes(const FSGeomChunk* chunk, U32 attrib_mask)
             glVertexAttribPointer(type, 3, GL_FLOAT, GL_FALSE, stride, nullptr);
             break;
         case LLVertexBuffer::TYPE_TANGENT:
-        case LLVertexBuffer::TYPE_WEIGHT4:  // the rigged arena (FSPerfGPUDrivenRigged)
+        case LLVertexBuffer::TYPE_WEIGHT4:  // the rigged arenas
             glVertexAttribPointer(type, 4, GL_FLOAT, GL_FALSE, stride, nullptr);
             break;
         case LLVertexBuffer::TYPE_TEXCOORD0:

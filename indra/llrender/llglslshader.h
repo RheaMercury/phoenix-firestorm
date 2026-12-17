@@ -60,7 +60,7 @@ public:
     bool hasHeroProbes = false;
     bool isPBRTerrain = false;
     bool hasTonemap = false;
-    bool mFSGDDSkinning = false; // <FS:Trish/> with hasObjectSkinning: attach LLShaderMgr::FS_GDD_SKIN_OBJECT (FSPerfGPUDrivenRigged)
+    bool mFSGDDSkinning = false; // <FS:Trish/> with hasObjectSkinning: attach LLShaderMgr::FS_GDD_SKIN_OBJECT (the GPU-driven rigged draws)
 };
 
 // ============= Structure for caching shader uniforms ===============
@@ -155,7 +155,7 @@ public:
         UB_GLTF_JOINTS,         // "GLTFJoints"
         UB_GLTF_NODES,          // "GLTFNodes"
         UB_GLTF_MATERIALS,      // "GLTFMaterials"
-        UB_FS_SKIN_PALETTE,     // "FSSkinPalette" <FS:Trish/> FSPerfRiggedPaletteBuffer
+        UB_FS_SKIN_PALETTE,     // "FSSkinPalette" <FS:Trish/> the rigged palette buffer (newview/fsskinpalettebuffer.cpp)
         NUM_UNIFORM_BLOCKS
     };
 

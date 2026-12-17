@@ -1,7 +1,7 @@
 /**
  * @file fsgddcommon.cpp
- * @brief The GPU-driven passes' upload ring (FSPerfGPUDrivenUploadRing) and shared matrix tables
- * (FSPerfGPUDrivenSharedMatrices)
+ * @brief What the GPU-driven passes share: the upload ring, the shared matrix tables, the build cache, the
+ * parallel walk, the build statistics and the switches (fsGDDEnabled, fsGDDBindlessEnabled)
  *
  * $LicenseInfo:firstyear=2026&license=viewerlgpl$
  * Phoenix Firestorm Viewer Source Code
@@ -31,7 +31,7 @@
 #include "fsrender/gpudriven/fsgddcommon.h"
 
 #include "fsglstream.h"
-#include "fsrender/geometry/fsparallelcull.h" // FSPerfParallelGDDBuild
+#include "fsrender/geometry/fsparallelcull.h" // the parallel walk
 #include "llspatialpartition.h"
 #include "llviewercontrol.h"
 #include "llviewertexture.h"
@@ -51,6 +51,17 @@ LLTrace::BlockTimerStatHandle FTM_FS_GDD_BUILD_PBR("FS GDD Build PBR");
 LLTrace::BlockTimerStatHandle FTM_FS_GDD_BUILD_ALPHA("FS GDD Build Alpha");
 LLTrace::BlockTimerStatHandle FTM_FS_GDD_COLLECT_SHADOW_ALPHA("FS GDD Collect Shadow Alpha");
 
+bool fsGDDEnabled()
+{
+    static LLCachedControl<bool> enabled(gSavedSettings, "FSPerfGPUDriven", true);
+    return enabled;
+}
+
+bool fsGDDBindlessEnabled()
+{
+    return fsGDDEnabled() && !gGLManager.mIsAMD && gGLManager.mFSBindlessProcs[0] != nullptr;
+}
+
 U64 gFSGDDStatModelsComputed = 0;
 U64 gFSGDDStatModelsFound = 0;
 
@@ -69,11 +80,11 @@ namespace
         U64 mBatches = 0;
         U64 mSplitTicks = 0;                    // the passes split into stages
         U64 mStageTicks[FS_GDD_STAGE_COUNT] = {};
-        U64 mReusedTicks = 0;                   // FSPerfGPUDrivenBuildCache: the passes a kept pass was used for
+        U64 mReusedTicks = 0;                   // the build cache: the passes a kept pass was used for
         U64 mReusedPasses = 0;
         U64 mReusedBatches = 0;
         U32 mSplitCounter = 0;
-        // FSPerfParallelGDDBuild: the passes that walked on the workers, the main thread's time in their parallel
+        // The parallel walk: the passes that walked on the workers, the main thread's time in their parallel
         // walks, and the time the walks' chunks took on all threads together
         U64 mParallelPasses = 0;
         U64 mParallelTicks = 0;
@@ -166,7 +177,7 @@ namespace
                 out.precision(2);
             }
             if (s.mParallelPasses)
-            {   // FSPerfParallelGDDBuild: the rest of the builder's time is the serial part, on the main thread
+            {   // the parallel walk: the rest of the builder's time is the serial part, on the main thread
                 out << "; parallel walk in " << s.mParallelPasses << " of " << s.mPasses << " passes, "
                     << ((F64)s.mParallelTicks * ms_per_tick / frames) << " ms a frame on the main thread, "
                     << ((F64)(s.mTicks - llmin(s.mTicks, s.mParallelTicks)) * ms_per_tick / frames) << " serial, "
@@ -188,9 +199,8 @@ namespace
         out << " all but the collect " << total_ms << "; uploads " << ((F64)sUploadTicks * ms_per_tick / frames);
         sUploadTicks = 0;
 
-        // FSPerfGPUDrivenBuildCache: how often a kept pass stood in for a build, and the time that saved: the
-        // batches it served at the builder's cost per batch of the passes it built, less the time the checks took
-        static LLCachedControl<bool> cache_on(gSavedSettings, "FSPerfGPUDrivenBuildCache", false);
+        // The build cache: how often a kept pass stood in for a build, and the time that saved: the batches it
+        // served at the builder's cost per batch of the passes it built, less the time the checks took
         bool cache_counted = false;
         for (FSGDDBuildCache* cache : build_caches())
         {
@@ -198,10 +208,6 @@ namespace
             U64 kept = 0;
             U64 unkept = 0;
             cache->takeCounts(hits, kept, unkept);
-            if (!cache_on && !hits && !kept && !unkept)
-            {
-                continue;
-            }
             const BuilderStats& s = sBuilders[cache->builder()];
             out << (cache_counted ? "; " : "; build cache: ") << builder_name(cache->builder()) << " ";
             cache_counted = true;
@@ -295,13 +301,13 @@ FSGDDBuildScope::~FSGDDBuildScope()
 }
 
 //-----------------------------------------------------------------------------
-// FSPerfParallelGDDBuild
+// The parallel walk
 
 bool fsGDDParallelBuild(size_t batches)
 {
-    static LLCachedControl<bool> parallel(gSavedSettings, "FSPerfParallelGDDBuild", false);
-    static LLCachedControl<U32> min_batches(gSavedSettings, "FSPerfParallelGDDBuildMinBatches", 256);
-    return parallel && batches >= (size_t)llmax((U32)min_batches, 2u);
+    // the fewest batches a pass needs before the workers' wake up pays; smaller passes walk on the main thread
+    constexpr size_t FS_GDD_PARALLEL_MIN_BATCHES = 256;
+    return batches >= FS_GDD_PARALLEL_MIN_BATCHES;
 }
 
 void fsGDDParallelFor(size_t count, const std::function<void(size_t, size_t)>& job)
@@ -419,7 +425,7 @@ namespace
     bool sPersistentFailed = false;     // a mapping failed: sub data from then on
     size_t sAlign = 256;
 
-    // statistics, every 10 seconds while either setting is on
+    // statistics, every 10 seconds
     U64 sStatRingSlices = 0;
     U64 sStatRingBytes = 0;
     U64 sStatOwnUploads = 0;
@@ -630,7 +636,7 @@ namespace
             glBindBuffer(GL_COPY_WRITE_BUFFER, 0);
             if (!buffer.mMapped)
             {
-                LL_WARNS("Rendering") << "FSPerfGPUDrivenUploadRing: a " << (bytes >> 20) << " MB buffer could not be mapped; "
+                LL_WARNS("Rendering") << "GPU-driven upload ring: a " << (bytes >> 20) << " MB buffer could not be mapped; "
                                       << "the ring writes with glBufferSubData from now on" << LL_ENDL;
                 free_ring_buffer(buffer);
                 sPersistentFailed = true;
@@ -808,10 +814,8 @@ namespace
 
     void log_stats()
     {
-        static LLCachedControl<bool> ring(gSavedSettings, "FSPerfGPUDrivenUploadRing", false);
-        static LLCachedControl<bool> shared(gSavedSettings, "FSPerfGPUDrivenSharedMatrices", false);
         static LLFrameTimer timer;
-        if ((!ring && !shared) || timer.getElapsedTimeF32() < 10.f)
+        if (timer.getElapsedTimeF32() < 10.f)
         {
             return;
         }
@@ -886,8 +890,7 @@ void FSGDDBuffer::allocate(GLenum target, size_t capacity, const void* data, siz
             }
         }
     } upload_clock;
-    static LLCachedControl<bool> use_ring(gSavedSettings, "FSPerfGPUDrivenUploadRing", false);
-    if (use_ring && !mOwnStorage)
+    if (!mOwnStorage)
     {
         RingSlice slice;
         if (ring_alloc(capacity, slice))
@@ -914,7 +917,8 @@ void FSGDDBuffer::allocate(GLenum target, size_t capacity, const void* data, siz
         }
     }
 
-    // the own buffer, new storage: what the previous pass's draws read stays theirs
+    // the own buffer (a kept pass's, or the ring couldn't take it), new storage: what the previous pass's draws read
+    // stays theirs
     const size_t size = llmax(capacity, (size_t)16);
     // a kept pass's buffers are drawn from again over many frames
     const GLenum usage = mOwnStorage ? GL_DYNAMIC_DRAW : GL_STREAM_DRAW;
@@ -1072,12 +1076,11 @@ void fsGDDCommonReleaseGL()
 }
 
 //-----------------------------------------------------------------------------
-// FSPerfGPUDrivenBuildCache
+// The build cache
 //
 // In a scene that holds still, most passes are given the same draw list frame after frame, and the builders turn it
 // into the same commands, records and materials every time: the arena lookups, the bindless handles, the material
-// records and the matrix lookups of thousands of batches, for the same result. With the setting on, the opaque
-// shadow casters (fsgpudrivendraws.cpp), the legacy material passes (fsgpudrivenmaterials.cpp) and the legacy
+// records and the matrix lookups of thousands of batches, for the same result. So the opaque shadow casters (fsgpudrivendraws.cpp), the legacy material passes (fsgpudrivenmaterials.cpp) and the legacy
 // passes (fsgpudrivenlegacy.cpp) keep what they built for a pass, and while the pass is given the same list again
 // they use it instead of building:
 //  - The input: a pass with the same key (program and render type, or shadow kind) whose list holds the same words
@@ -1094,9 +1097,9 @@ void fsGDDCommonReleaseGL()
 //    different place; finding it also marks it used this frame, so it isn't evicted or given back while the frame
 //    still draws from it). Anything different and the pass is built again.
 //  - The matrices aren't kept, they change with the camera and the objects: the lookups of the matrices the
-//    records name are made again (FSGDDMatrixTable::replay), once per matrix rather than once per batch. With
-//    FSPerfGPUDrivenSharedMatrices a matrix may land at another index than last frame (the passes before added
-//    others); the records are then rewritten with the new indices and uploaded again.
+//    records name are made again (FSGDDMatrixTable::replay), once per matrix rather than once per batch. In the
+//    shared table a matrix may land at another index than last frame (the passes before added others); the
+//    records are then rewritten with the new indices and uploaded again.
 //  - The commands, records and materials live in the kept pass's own buffers (FSGDDBuffer::setOwnStorage), not in
 //    the upload ring, whose slices are written over three frames later. They are written only when the pass is
 //    built, with new storage each time, so draws of earlier frames still in flight keep reading what they had;
@@ -1121,7 +1124,7 @@ void FSGDDMatrixTable::finishUses(std::vector<FSGDDMatrixUse>& uses)
 
 bool FSGDDMatrixTable::replay(std::vector<FSGDDMatrixUse>& uses, const glm::mat4& proj, const glm::mat4& view, std::vector<U32>& remap)
 {
-    // by old index, which is the order the table took them in: an own table gives each the index it had
+    // by old index, which is the order the table took them in
     static std::vector<U32> now;
     now.resize(uses.size());
     bool same = true;
@@ -1202,13 +1205,6 @@ FSGDDBuildCache::FSGDDBuildCache(EFSGDDBuilder builder, U32 size)
         mPasses.push_back(new FSGDDKeptPass());
     }
     build_caches().push_back(this);
-}
-
-// static
-bool FSGDDBuildCache::enabled()
-{
-    static LLCachedControl<bool> enabled(gSavedSettings, "FSPerfGPUDrivenBuildCache", false);
-    return enabled;
 }
 
 // static
@@ -1331,18 +1327,6 @@ void fsGDDBuildCachesRelease()
 
 void fsGDDBuildCachesTick()
 {
-    static bool s_was_on = false;
-    const bool on = FSGDDBuildCache::enabled();
-    if (!on)
-    {   // turned off: nothing is kept any more
-        if (s_was_on)
-        {
-            fsGDDBuildCachesRelease();
-        }
-        s_was_on = false;
-        return;
-    }
-    s_was_on = true;
     const U32 frame = LLFrameTimer::getFrameCount();
     for (FSGDDBuildCache* cache : build_caches())
     {   // also those whose builder didn't run this frame

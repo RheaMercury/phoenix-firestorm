@@ -1,6 +1,6 @@
 /**
  * @file fsgpudrivendraws.cpp
- * @brief GPU-driven draws, first slice: opaque shadow casters as one multi-draw (FSPerfGPUDrivenDraws)
+ * @brief GPU-driven draws, first slice: opaque shadow casters as one multi-draw (the GPU-driven shadow pass)
  *
  * $LicenseInfo:firstyear=2026&license=viewerlgpl$
  * Phoenix Firestorm Viewer Source Code
@@ -30,7 +30,7 @@
 // a model matrix upload and a glDrawRangeElements, once per shadow map it reaches. Merging draws that share
 // a buffer (FSPerfShadowMergedBatches) can't get below one call per buffer.
 //
-// With FSPerfGPUDrivenDraws on, the depth only opaque casters (the pass types renderShadow draws with
+// With GPU-driven drawing on, the depth only opaque casters (the pass types renderShadow draws with
 // gDeferredShadowProgram, not rigged) come out of a position arena instead: one GL buffer holding a copy of
 // the positions of every caster's vertex buffer, and one holding a copy of its 16 bit indices. A buffer is
 // copied in on the GPU (glCopyBufferSubData, nothing goes through the CPU) the first time it casts, and again
@@ -48,7 +48,7 @@
 // or the arena size limit reached) stays in the list and is drawn by the stock loop. Rigged, alpha masked,
 // GLTF, tree, grass, terrain and avatar casters are untouched.
 //
-// FSPerfGPUDrivenBuildCache (fsgddcommon.cpp): a shadow pass given the same casters (and cascade sets) as in an
+// The build cache (fsgddcommon.cpp): a shadow pass given the same casters (and cascade sets) as in an
 // earlier frame skips the sort and the build and draws the commands and records built then, from their own
 // buffers, once the arena copies they read are found where they were; only the matrices are looked up again.
 //
@@ -97,7 +97,7 @@ namespace
 
     // positions only, two thirds of the arena's size limit, the rest indices, until the copies show the
     // split they need (their indices take about half as many bytes as their positions)
-    FSGDDArena sArena("FSPerfGPUDrivenDraws shadow arena", { LLVertexBuffer::TYPE_VERTEX }, 304, 3);
+    FSGDDArena sArena("GPU-driven shadow arena", { LLVertexBuffer::TYPE_VERTEX }, 304, 3);
 
     // per multi-draw data, rebuilt for each call
     FSGDDBuffer sIndirectBuffer;
@@ -123,7 +123,7 @@ namespace
 
 namespace
 {
-    void release_kept();    // FSPerfGPUDrivenBuildCache, below
+    void release_kept();    // the build cache, below
 
     // the shadow pass's own GL objects; the PBR pass (fsGDDPBR*) releases its own
     void release_shadow_gl()
@@ -132,7 +132,6 @@ namespace
         sArena.releaseGL();
         sIndirectBuffer.release();
         sDrawBuffer.release();
-        sMatrices.release();
         fsGDDDeleteQuery(sQuery);
     }
 
@@ -204,25 +203,24 @@ bool fsGDDLoadShaders(S32 shader_level, bool use_shadow)
 {
     unload_shadow_shaders();
 
-    // the PBR pass (FSPerfGPUDrivenPBR) has its own setting and doesn't need shadows; it unloads its own first
+    // the PBR pass doesn't need shadows; it unloads its own first
     fsGDDPBRLoadShaders();
-    // so do the legacy passes (FSPerfGPUDrivenLegacy); after the PBR load, which tests bindless textures again
+    // so do the legacy passes; after the PBR load, which tests bindless textures again
     fsGDDLegacyLoadShaders();
-    // and the legacy material passes (FSPerfGPUDrivenMaterials)
+    // and the legacy material passes
     fsGDDMaterialsLoadShaders();
-    // and the forward alpha pass (FSPerfGPUDrivenAlpha), also with bindless textures
+    // and the forward alpha pass, also with bindless textures
     fsGDDAlphaLoadShaders();
-    // and the alpha tested shadow casters (FSPerfGPUDrivenShadowAlpha), also with bindless textures
+    // and the alpha tested shadow casters, also with bindless textures
     fsGDDShadowAlphaLoadShaders(shader_level, use_shadow);
 
-    static LLCachedControl<bool> enabled(gSavedSettings, "FSPerfGPUDrivenDraws", false);
-    if (!enabled || !use_shadow)
+    if (!fsGDDEnabled() || !use_shadow)
     {
         return false;
     }
     if (!gGLManager.mFSHasGPUDrivenDraws)
     {
-        LL_INFOS_ONCE("ShaderLoading") << "FSPerfGPUDrivenDraws: needs OpenGL 4.3 with GL_ARB_multi_draw_indirect and "
+        LL_INFOS_ONCE("ShaderLoading") << "GPU-driven shadows: needs OpenGL 4.3 with GL_ARB_multi_draw_indirect and "
                                        << "GL_ARB_shader_storage_buffer_object (in the vertex shader); shadow casters "
                                        << "are drawn as before" << LL_ENDL;
         return false;
@@ -230,7 +228,7 @@ bool fsGDDLoadShaders(S32 shader_level, bool use_shadow)
 
     if (!create_program(gFSGDDShadowProgram, "FS GPU-Driven Shadow Shader", shader_level, 0))
     {
-        LL_WARNS("ShaderLoading") << "FSPerfGPUDrivenDraws: the multi-draw shadow program failed to build, "
+        LL_WARNS("ShaderLoading") << "GPU-driven shadows: the multi-draw shadow program failed to build, "
                                   << "shadow casters are drawn as before" << LL_ENDL;
         unload_shadow_shaders();    // not the PBR programs, they don't depend on this one
         return false;
@@ -241,7 +239,7 @@ bool fsGDDLoadShaders(S32 shader_level, bool use_shadow)
         !create_program(gFSGDDShadowSPProgram, "FS GPU-Driven Single Pass Shadow Shader", shader_level,
                         gGLManager.mFSVertexViewportIndex))
     {
-        LL_WARNS("ShaderLoading") << "FSPerfGPUDrivenDraws: the single pass multi-draw shadow program failed to build, "
+        LL_WARNS("ShaderLoading") << "GPU-driven shadows: the single pass multi-draw shadow program failed to build, "
                                   << "single pass shadow casters are drawn as before" << LL_ENDL;
         gFSGDDShadowSPProgram.unload();
     }
@@ -250,8 +248,7 @@ bool fsGDDLoadShaders(S32 shader_level, bool use_shadow)
 
 bool fsGDDShadowEnabled(bool single_pass)
 {
-    static LLCachedControl<bool> enabled(gSavedSettings, "FSPerfGPUDrivenDraws", false);
-    if (!enabled || !gGLManager.mFSHasGPUDrivenDraws)
+    if (!fsGDDEnabled() || !gGLManager.mFSHasGPUDrivenDraws)
     {
         return false;
     }
@@ -280,7 +277,7 @@ namespace
 
     std::vector<Item> sItems;
 
-    // FSPerfParallelGDDBuild: what build_commands reads of an item's draw info, read on the workers
+    // The parallel walk: what build_commands reads of an item's draw info, read on the workers
     struct ShadowWalked
     {
         LLVertexBuffer* mVB;
@@ -313,7 +310,7 @@ namespace
             sInputsReady[which] = bind_inputs(program, sRecordAttrib[which]) ? 1 : -1;
             if (sInputsReady[which] < 0)
             {
-                LL_WARNS("Rendering") << "FSPerfGPUDrivenDraws: " << program.mName << " lacks its matrix block or draw "
+                LL_WARNS("Rendering") << "GPU-driven shadows: " << program.mName << " lacks its matrix block or draw "
                                       << "record attribute, shadow casters are drawn as before" << LL_ENDL;
             }
         }
@@ -322,7 +319,7 @@ namespace
     std::vector<Item> sHandled;     // FSPerfGPUDrivenDrawsVerify
     std::vector<Segment> sSegments;
 
-    // The buffers the pass being drawn reads (sIndirectBuffer and sDrawBuffer, or with FSPerfGPUDrivenBuildCache a
+    // The buffers the pass being drawn reads (sIndirectBuffer and sDrawBuffer, or with the build cache a
     // kept pass's), and which of them draw_commands uploads to
     enum EUpload
     {
@@ -334,7 +331,7 @@ namespace
     FSGDDBuffer* sCurDraws = &sDrawBuffer;
     U32 sUploads = UPLOAD_ALL;
 
-    // FSPerfGPUDrivenBuildCache: the kept passes, and by their slot what the build made besides the buffers
+    // The build cache: the kept passes, and by their slot what the build made besides the buffers
     constexpr U32 FS_GDD_SHADOW_KEPT = 16;
     constexpr U64 KEY_OPAQUE = 1;           // fsGDDDrawShadowOpaque: the batches as given, before the sort
     constexpr U64 KEY_SINGLE_PASS = 2;      // fsGDDDrawShadowSinglePass: each caster and its cascade set
@@ -353,7 +350,7 @@ namespace
     bool sKeepable = false;                 // the pass just built may be kept
     FSGDDKeptPass* sCurKept = nullptr;      // the kept pass this pass reuses or was just kept as, until it draws
 
-    // FSPerfGPUDrivenBuildCache: the kept pass for this input, if the arena copies it reads are still where they
+    // The build cache: the kept pass for this input, if the arena copies it reads are still where they
     // were; then its commands, records and segments are the pass's, its buffers the ones drawn from, and the
     // matrix table holds its matrices. hash: of the input, for keep.
     bool use_kept(U64 key, const uintptr_t* words, size_t count, U64& hash)
@@ -402,9 +399,9 @@ namespace
         sUploads = 0;
         const glm::mat4 proj = FSReverseZ::rasterProjection(gGL.getProjectionMatrix()); // as LLRender::syncMatrices gives the shaders (FSRenderReverseZ)
         const glm::mat4 view = get_current_modelview();
-        sMatrices.begin(proj, view, false, false);
+        sMatrices.begin(proj, view, false);
         if (!sMatrices.replay(kept->mMatrices, proj, view, sRemap))
-        {   // the matrices are at other indices than the kept records say (FSPerfGPUDrivenSharedMatrices): the
+        {   // the matrices are at other indices than the kept records say (the shared matrix table): the
             // records follow, kept so, and go up again
             for (Record& record : sDraws)
             {
@@ -433,7 +430,7 @@ namespace
         }
     }
 
-    // FSPerfGPUDrivenBuildCache: keeps the pass just built (with nothing left to the stock path), which then
+    // The build cache: keeps the pass just built (with nothing left to the stock path), which then
     // uploads to and draws from the kept buffers
     void keep(U64 key, U64 hash, const uintptr_t* words, size_t count, size_t stride, U32 batches)
     {
@@ -472,7 +469,7 @@ namespace
 
     // Turns the items (sorted by mask, model matrix, buffer, index offset, longer range first) into commands
     // and segments. Items that can't be drawn from the arena go to left, the rest (verify only) to sHandled.
-    // record: what FSPerfGPUDrivenBuildCache needs to keep the pass.
+    // record: what the build cache needs to keep the pass.
     void build_commands(const std::vector<Item>& items, std::vector<Item>& left, bool single_pass, bool verify, bool record)
     {
         LL_RECORD_BLOCK_TIME(FTM_FS_GDD_BUILD);
@@ -488,7 +485,7 @@ namespace
         sArena.beginFrame(frame);
         const glm::mat4 proj = FSReverseZ::rasterProjection(gGL.getProjectionMatrix()); // as LLRender::syncMatrices gives the shaders (FSRenderReverseZ)
         const glm::mat4 view = get_current_modelview();
-        sMatrices.begin(proj, view, false, false);
+        sMatrices.begin(proj, view, false);
         if (record)
         {
             sArenaUses.clear();
@@ -499,7 +496,7 @@ namespace
 
         const size_t count = items.size();
 
-        // FSPerfParallelGDDBuild: what the walk reads of each item's draw info, read on the workers first; the walk
+        // The parallel walk: what the walk reads of each item's draw info, read on the workers first; the walk
         // below then goes through that in place of the scattered draw infos, buffers and arena entries. Raw
         // pointers only, and the arena only through findRemembered: nothing changes while they read.
         const bool parallel = fsGDDParallelBuild(count);
@@ -551,7 +548,7 @@ namespace
             // The draw infos, buffers and arena entries are all over the heap: start loading them a few
             // draws ahead (each step needs the one before it in cache), so the lookups don't wait on memory
             if (walked)
-            {   // FSPerfParallelGDDBuild: what the workers read is one array, in order
+            {   // The parallel walk: what the workers read is one array, in order
                 if (i + 4 < count)
                 {
                     _mm_prefetch((const char*)&walked[i + 4], _MM_HINT_T0);
@@ -589,7 +586,7 @@ namespace
             }
             fsGDDLap(FS_GDD_STAGE_WALK);
 
-            // FSPerfParallelGDDBuild: findAgain is find() for an entry the workers found, in find()'s order
+            // The parallel walk: findAgain is find() for an entry the workers found, in find()'s order
             const FSGDDArenaEntry* entry = walked ? sArena.findAgain(vb, walked[i].mFound, epoch, frame) : sArena.find(vb, frame);
             bool in_range = entry != nullptr;
             for (size_t j = i; in_range && j < group_end; ++j)
@@ -597,7 +594,7 @@ namespace
                 const U32 last_vertex = walked ? walked[j].mEnd : items[j].mParams->mEnd;
                 in_range = offset_of(j) + count_of(j) <= entry->mNumIndices && last_vertex < entry->mNumVerts;
                 if (record && (walked ? walked[j].mAvatar : items[j].mParams->mAvatar.notNull()))
-                {   // FSPerfGPUDrivenBuildCache: a kept pass mustn't hold an avatar through its draw infos
+                {   // The build cache: a kept pass mustn't hold an avatar through its draw infos
                     sKeepable = false;
                 }
             }
@@ -682,7 +679,7 @@ namespace
         LL_PROFILE_ZONE_NAMED_CATEGORY_PIPELINE("gdd multi-draw");
         LL_PROFILE_GPU_ZONE("gdd multi-draw");
 
-        // a kept pass used again (FSPerfGPUDrivenBuildCache) has its commands and records up already
+        // a kept pass used again (the build cache) has its commands and records up already
         if (sUploads & UPLOAD_COMMANDS)
         {
             sCurIndirect->upload(GL_DRAW_INDIRECT_BUFFER, sCommands.data(), sCommands.size() * sizeof(FSGDDDrawCommand));
@@ -829,13 +826,13 @@ U32 fsGDDDrawShadowOpaque(std::vector<LLDrawInfo*>& batches)
         return 0;
     }
 
-    // FSPerfGPUDrivenBuildCache: not while verifying, which checks what a build makes. Until a kept pass is
-    // found or made, the pass's own buffers.
+    // The build cache: not while verifying, which checks what a build makes. Until a kept pass is found or made,
+    // the pass's own buffers.
     sCurIndirect = &sIndirectBuffer;
     sCurDraws = &sDrawBuffer;
     sUploads = UPLOAD_ALL;
     sCurKept = nullptr; // set again by use_kept or keep below; not left over from another pass
-    const bool cache = !verify && FSGDDBuildCache::enabled();
+    const bool cache = !verify;
     const uintptr_t* words = (const uintptr_t*)batches.data();
     U64 hash = 0;
     static std::vector<Item> left;
@@ -933,13 +930,13 @@ U32 fsGDDDrawShadowSinglePass(std::vector<LLPipeline::FSShadowSPEntry>& list, co
     LL_PROFILE_ZONE_SCOPED_CATEGORY_PIPELINE;
     static LLCachedControl<bool> verify(gSavedSettings, "FSPerfGPUDrivenDrawsVerify", false);
 
-    // FSPerfGPUDrivenBuildCache: not while verifying, which checks what a build makes. The list as words: each
-    // caster and its cascade set. Until a kept pass is found or made, the pass's own buffers.
+    // The build cache: not while verifying, which checks what a build makes. The list as words: each caster and
+    // its cascade set. Until a kept pass is found or made, the pass's own buffers.
     sCurIndirect = &sIndirectBuffer;
     sCurDraws = &sDrawBuffer;
     sUploads = UPLOAD_ALL;
     sCurKept = nullptr; // set again by use_kept or keep below; not left over from another pass
-    const bool cache = !verify && FSGDDBuildCache::enabled();
+    const bool cache = !verify;
     U64 hash = 0;
     bool reused = false;
     if (cache)

@@ -53,7 +53,7 @@ public:
     // only if it really binds something.
     bool isEnabledAs(eTextureType type) const;
 
-    // setTextureAddressModeFast() and setTextureFilteringOptionFast() (fsrender.cpp): FSPerfGPUDrivenPBRBindless,
+    // setTextureAddressModeFast() and setTextureFilteringOptionFast() (fsrender.cpp): bindless textures,
     // true when the texture took the parameters here; then the filter state cache records what was applied
     bool fsAddressModeWritable(eTextureAddressMode mode, eTextureType tex_type);
     bool fsFilteringOptionWritable(eTextureFilterOptions option, eTextureType tex_type);

@@ -30,7 +30,7 @@
 // Included inside class LLImageGL (llimagegl.h), once, at the end of the class body: no include guard.
 
 public:
-    // Bindless textures (FSPerfGPUDrivenPBRBindless, newview/fsgpudrivenpbr.cpp). Once a texture has
+    // Bindless textures (the GPU-driven passes, newview/fsgpudrivenpbr.cpp). Once a texture has
     // had a bindless handle it is immutable for good (drivers don't make it mutable again when the handle goes):
     // no glTexImage, no glTexParameter. Such a texture is "locked" from the moment its handle is asked for, and
     // before LLImageGL or LLTexUnit would change it, the image moves to a fresh GL texture instead (copying its

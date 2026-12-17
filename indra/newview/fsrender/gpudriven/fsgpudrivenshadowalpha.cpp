@@ -1,6 +1,6 @@
 /**
  * @file fsgpudrivenshadowalpha.cpp
- * @brief GPU-driven alpha tested shadow casters: multi-draws with bindless textures (FSPerfGPUDrivenShadowAlpha)
+ * @brief GPU-driven alpha tested shadow casters: multi-draws with bindless textures (the GPU-driven alpha tested shadow pass)
  *
  * $LicenseInfo:firstyear=2026&license=viewerlgpl$
  * Phoenix Firestorm Viewer Source Code
@@ -25,13 +25,13 @@
  * $/LicenseInfo$
  */
 
-// The opaque shadow casters go out as multi-draws (FSPerfGPUDrivenDraws), but the alpha tested ones still cost,
+// The opaque shadow casters go out as multi-draws (the GPU-driven shadow pass), but the alpha tested ones still cost,
 // per batch and per shadow map, a model matrix, a minimum alpha uniform, one to sixteen texture binds or a bind
 // and a texture matrix, a vertex buffer bind and a glDrawRangeElements: the alpha masked, fullbright alpha
 // masked and material alpha masked pools, grass and GLTF alpha masked materials of every sun cascade and
 // projector, and with FSPerfShadowSinglePass the recorded alpha masked kinds in the atlas pass.
 //
-// With FSPerfGPUDrivenShadowAlpha on, those batches come out of a vertex arena instead (fsgddarena.h: a GPU side
+// With GPU-driven drawing on, those batches come out of a vertex arena instead (fsgddarena.h: a GPU side
 // copy of the positions, whose w is the texture index, texture coordinates and colours, and the 16 bit indices
 // of their vertex buffers), and each is one indirect draw command plus a record: its matrix (the model view
 // projection the stock path would compute, or for the single pass the model matrix, computed the same way),
@@ -115,7 +115,7 @@ namespace
 
     // positions (texture index in w), texture coordinates, colours where the buffer has them; an eighth of
     // the arena's size limit for indices
-    FSGDDArena sArena("FSPerfGPUDrivenShadowAlpha arena",
+    FSGDDArena sArena("GPU-driven alpha shadow arena",
                       { LLVertexBuffer::TYPE_VERTEX, LLVertexBuffer::TYPE_TEXCOORD0, LLVertexBuffer::TYPE_COLOR },
                       256, 8, LLVertexBuffer::MAP_COLOR);
 
@@ -259,7 +259,7 @@ namespace
             sInputsReady[which] = bind_inputs(shader, sRecordAttrib[which]) ? 1 : -1;
             if (sInputsReady[which] < 0)
             {
-                LL_WARNS("Rendering") << "FSPerfGPUDrivenShadowAlpha: " << shader.mName << " lacks its storage blocks or draw "
+                LL_WARNS("Rendering") << "GPU-driven alpha shadow: " << shader.mName << " lacks its storage blocks or draw "
                                       << "record attribute, or reads an attribute the arena doesn't hold; alpha tested "
                                       << "shadow casters are drawn as before" << LL_ENDL;
             }
@@ -286,7 +286,6 @@ void fsGDDShadowAlphaReleaseGL()
     sIndirectBuffer.release();
     sRecordBuffer.release();
     sTextureBuffer.release();
-    sMatrices.release();
     fsGDDDeleteQuery(sQuery);
     sItems.clear();
     sTextures.clear();
@@ -321,14 +320,13 @@ void fsGDDShadowAlphaLoadShaders(S32 shader_level, bool use_shadow)
 {
     fsGDDShadowAlphaUnloadShaders();
 
-    static LLCachedControl<bool> enabled(gSavedSettings, "FSPerfGPUDrivenShadowAlpha", false);
-    if (!enabled || !use_shadow)
+    if (!fsGDDBindlessEnabled() || !use_shadow)
     {
         return;
     }
     if (!gGLManager.mFSHasGPUDrivenDraws)
     {
-        LL_INFOS_ONCE("ShaderLoading") << "FSPerfGPUDrivenShadowAlpha: needs OpenGL 4.3 with GL_ARB_multi_draw_indirect and "
+        LL_INFOS_ONCE("ShaderLoading") << "GPU-driven alpha shadow: needs OpenGL 4.3 with GL_ARB_multi_draw_indirect and "
                                        << "GL_ARB_shader_storage_buffer_object; alpha tested shadow casters are drawn as before" << LL_ENDL;
         return;
     }
@@ -336,21 +334,21 @@ void fsGDDShadowAlphaLoadShaders(S32 shader_level, bool use_shadow)
     glGetIntegerv(GL_MAX_VERTEX_SHADER_STORAGE_BLOCKS, &vs_blocks);
     if (vs_blocks < 2)
     {
-        LL_INFOS_ONCE("ShaderLoading") << "FSPerfGPUDrivenShadowAlpha: needs two shader storage blocks in the vertex shader, "
+        LL_INFOS_ONCE("ShaderLoading") << "GPU-driven alpha shadow: needs two shader storage blocks in the vertex shader, "
                                        << "the driver offers " << vs_blocks << "; alpha tested shadow casters are drawn as before" << LL_ENDL;
         return;
     }
     // without bindless textures every caster would still bind its textures
     if (!fsGDDBindlessSetup())
     {
-        LL_INFOS_ONCE("ShaderLoading") << "FSPerfGPUDrivenShadowAlpha: needs bindless textures (NVIDIA GPUs only); "
+        LL_INFOS_ONCE("ShaderLoading") << "GPU-driven alpha shadow: needs bindless textures (NVIDIA GPUs only); "
                                        << "alpha tested shadow casters are drawn as before" << LL_ENDL;
         return;
     }
 
     if (!create_program(gFSGDDShadowAlphaProgram, "FS GPU-Driven Shadow Alpha Shader", shader_level, 0))
     {
-        LL_WARNS("ShaderLoading") << "FSPerfGPUDrivenShadowAlpha: the multi-draw alpha shadow program failed to build, "
+        LL_WARNS("ShaderLoading") << "GPU-driven alpha shadow: the multi-draw alpha shadow program failed to build, "
                                   << "alpha tested shadow casters are drawn as before" << LL_ENDL;
         gFSGDDShadowAlphaProgram.unload();
     }
@@ -359,7 +357,7 @@ void fsGDDShadowAlphaLoadShaders(S32 shader_level, bool use_shadow)
         !create_program(gFSGDDShadowAlphaSPProgram, "FS GPU-Driven Single Pass Shadow Alpha Shader", shader_level,
                         gGLManager.mFSVertexViewportIndex))
     {
-        LL_WARNS("ShaderLoading") << "FSPerfGPUDrivenShadowAlpha: the single pass multi-draw alpha shadow program failed to "
+        LL_WARNS("ShaderLoading") << "GPU-driven alpha shadow: the single pass multi-draw alpha shadow program failed to "
                                   << "build, single pass alpha tested casters are drawn as before" << LL_ENDL;
         gFSGDDShadowAlphaSPProgram.unload();
     }
@@ -374,8 +372,7 @@ bool fsGDDShadowAlphaBegin(bool single_pass)
     sItems.clear();
     sTextures.clear();
 
-    static LLCachedControl<bool> enabled(gSavedSettings, "FSPerfGPUDrivenShadowAlpha", false);
-    if (!enabled || !gGLManager.mFSHasGPUDrivenDraws || !fsGDDBindlessReady())
+    if (!fsGDDBindlessEnabled() || !gGLManager.mFSHasGPUDrivenDraws || !fsGDDBindlessReady())
     {
         return false;
     }
@@ -702,7 +699,7 @@ namespace
 
         const glm::mat4 proj = FSReverseZ::rasterProjection(gGL.getProjectionMatrix()); // as LLRender::syncMatrices gives the shaders (FSRenderReverseZ)
         const glm::mat4 view = get_current_modelview();
-        sMatrices.begin(proj, view, false, true);   // texture matrix 0: identity
+        sMatrices.begin(proj, view, false);   // texture matrix 0: identity
         for (const Item& item : sItems)
         {
             if (sSegments.empty() || sSegments.back().mMask != item.mMask || sSegments.back().mDoubleSided != item.mDoubleSided ||
@@ -917,7 +914,7 @@ namespace
             static LLFrameTimer warn_timer;
             if (fsGDDWarnDue(warn_timer))
             {
-                LL_WARNS("Rendering") << "FSPerfGPUDrivenShadowAlpha verify: " << samples << " samples of " << sItems.size()
+                LL_WARNS("Rendering") << "GPU-driven alpha shadow verify: " << samples << " samples of " << sItems.size()
                                       << " stock alpha tested shadow casters are nearer than the multi-draw depth"
                                       << (single_pass ? " (single pass)" : "") << "; " << sStatMismatches
                                       << " mismatching passes so far" << LL_ENDL;
@@ -970,7 +967,7 @@ namespace
         U32 calls = 0;
         if (!bind_program(which))
         {   // not expected (fsGDDShadowAlphaBegin found the inputs); the collected casters go the stock way
-            LL_WARNS_ONCE("Rendering") << "FSPerfGPUDrivenShadowAlpha: the multi-draw program failed to bind" << LL_ENDL;
+            LL_WARNS_ONCE("Rendering") << "GPU-driven alpha shadow: the multi-draw program failed to bind" << LL_ENDL;
             draw_stock(single_pass, target_width, clip, widths);
         }
         else

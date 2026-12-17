@@ -1,6 +1,6 @@
 /**
  * @file fsskinpalettebuffer.cpp
- * @brief Rigged mesh joint palettes written once per frame into one uniform buffer (FSPerfRiggedPaletteBuffer)
+ * @brief Rigged mesh joint palettes written once per frame into one uniform buffer (with GPU-driven drawing on)
  *
  * $LicenseInfo:firstyear=2026&license=viewerlgpl$
  * Phoenix Firestorm Viewer Source Code
@@ -29,6 +29,7 @@
 
 #include "fsrender/geometry/fsskinpalettebuffer.h"
 #include "fsrender/core/fsgpu.h"
+#include "fsrender/gpudriven/fsgddcommon.h"
 
 #include "fsavatarweather.h"
 
@@ -134,8 +135,7 @@ namespace
 
 bool FSSkinPaletteBuffer::wanted()
 {
-    static LLCachedControl<bool> setting(gSavedSettings, "FSPerfRiggedPaletteBuffer", false);
-    return setting;
+    return fsGDDEnabled();
 }
 
 void FSSkinPaletteBuffer::setShadersBuilt(bool built)

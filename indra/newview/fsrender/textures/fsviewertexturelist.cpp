@@ -482,7 +482,7 @@ void LLViewerTextureList::fsDownscaleCounts(S32& min_count, S32& fs_left)
 // From updateImagesCreateTextures()
 bool fs_downscale_must_wait(LLImageGL* img)
 {
-    // FSPerfGPUDrivenPBRBindless: a bindless texture moves to a fresh one to shrink.
+    // Bindless textures: a bindless texture moves to a fresh one to shrink.
     // When none is ready, making one waits for the render thread to work through everything
     // queued (a hitch of tens of milliseconds or more), so the rest wait a frame for the ones
     // just requested instead.

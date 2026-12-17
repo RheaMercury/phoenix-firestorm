@@ -169,7 +169,7 @@ bool LLShaderMgr::attachShaderFeatures(LLGLSLShader * shader)
     if (features->hasObjectSkinning)
     {
         shader->mRiggedVariant = shader;
-        // <FS:Trish> FSPerfGPUDrivenRigged: the multi-draw programs read their palettes from a storage buffer
+        // <FS:Trish> The GPU-driven rigged draws: the multi-draw programs read their palettes from a storage buffer
         //if (!shader->attachVertexObject("avatar/objectSkinV.glsl"))
         if (!shader->attachVertexObject(features->mFSGDDSkinning ? FS_GDD_SKIN_OBJECT : "avatar/objectSkinV.glsl"))
         // </FS:Trish>

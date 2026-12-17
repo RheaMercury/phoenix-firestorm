@@ -1,6 +1,6 @@
 /**
  * @file fsgpudrivenpbr.h
- * @brief GPU-driven draws for the deferred GLTF PBR opaque pass (FSPerfGPUDrivenPBR)
+ * @brief GPU-driven draws for the deferred GLTF PBR opaque pass (the GPU-driven PBR pass)
  *
  * $LicenseInfo:firstyear=2026&license=viewerlgpl$
  * Phoenix Firestorm Viewer Source Code
@@ -34,9 +34,9 @@ class LLGLSLShader;
 
 // gDeferredPBROpaqueProgram built with FS_GDD (matrices and material from storage buffers, textures bound
 // per material), and with FS_GDD + FS_GDD_BINDLESS (textures as bindless handles too). Built only while
-// FSPerfGPUDrivenPBR is on and the driver has gGLManager.mFSHasGPUDrivenDraws; the bindless one only with
-// FSPerfGPUDrivenPBRBindless and GL_ARB_bindless_texture as well. Their skinned counterparts (from the stock
-// skinned program, for FSPerfGPUDrivenRigged) are private to fsgpudrivenpbr.cpp and built only when
+// GPU-driven drawing is on and the driver has gGLManager.mFSHasGPUDrivenDraws; the bindless one only while
+// fsGDDBindlessEnabled holds and bindless textures work (NVIDIA) as well. Their skinned counterparts (from the stock
+// skinned program, for the GPU-driven rigged draws) are private to fsgpudrivenpbr.cpp and built only when
 // fsGDDRiggedLoadable (fsgpudrivenmaterials.h) holds as well.
 extern LLGLSLShader gFSGDDPBRProgram;
 extern LLGLSLShader gFSGDDPBRBindlessProgram;
@@ -49,17 +49,17 @@ void fsGDDPBRUnloadShaders();
 void fsGDDPBRReleaseGL();
 
 // LLDrawPoolGLTFPBR::renderDeferred, in place of pushGLTFBatches(type) with gDeferredPBROpaqueProgram bound.
-// Draws the pass's batches in their order: runs that can come from the arena as multi-draws, the rest the
-// stock way (LLRenderPass::pushGLTFBatch). False, with nothing drawn, when the feature is off or can't run
+// Draws the pass's batches grouped (fsgpudrivenpbr.cpp): runs that can come from the arena as multi-draws, the
+// rest after them the stock way (LLRenderPass::pushGLTFBatch). False, with nothing drawn, when the feature is off or can't run
 // here; the caller then draws the pass the stock way. gDeferredPBROpaqueProgram is bound again on return.
 bool fsGDDDrawPBR(U32 type);
-// FSPerfGPUDrivenRigged: the same for the rigged pass, in place of pushRiggedGLTFBatches(type) with the skinned
+// The GPU-driven rigged draws: the same for the rigged pass, in place of pushRiggedGLTFBatches(type) with the skinned
 // variant of gDeferredPBROpaqueProgram bound (bind(true)), which is bound again on return. The stock fallback
 // is pushRiggedGLTFBatch's: the batch's palette, then pushGLTFBatch.
 bool fsGDDDrawRiggedPBR(U32 type);
 
 // The bindless texture handles (one sampler per texture state, dropped when LLImageGL changes the texture),
-// shared with FSPerfGPUDrivenLegacy (fsgpudrivenlegacy.cpp).
+// shared with the GPU-driven legacy passes (fsgpudrivenlegacy.cpp).
 class LLViewerTexture;
 // At shader load: NVIDIA only; tests once per GL context that handles can be dropped again, installs the
 // LLImageGL hook. True when handles can be used.

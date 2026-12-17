@@ -39,9 +39,9 @@
 #define DIFFUSE_ALPHA_MODE_EMISSIVE 3
 
 #ifdef FS_GDD_MATERIAL
-// FSPerfGPUDrivenMaterials (class1 materialV.glsl): the batch's material arrives as flat inputs holding what
-// the stock path puts in these uniforms, its textures as bindless handles. The G-buffer modes, and with
-// FSPerfGPUDrivenAlpha (fsgpudrivenalpha.cpp) the blend mode of the alpha pass, which reads no minimum_alpha.
+// The GPU-driven legacy material passes (class1 materialV.glsl): the batch's material arrives as flat inputs holding what
+// the stock path puts in these uniforms, its textures as bindless handles. The G-buffer modes, and with the
+// GPU-driven alpha pass (fsgpudrivenalpha.cpp) the blend mode of the alpha pass, which reads no minimum_alpha.
 flat in vec4 fs_gdd_specular_color;
 flat in vec3 fs_gdd_params;
 flat in uvec4 fs_gdd_tex01;

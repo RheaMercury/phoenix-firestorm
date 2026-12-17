@@ -54,10 +54,6 @@
       <boolean>0</boolean>
       <key>FSFastSelfRez</key>
       <boolean>1</boolean>
-      <key>FSGDDArenaReleaseFreed</key>
-      <boolean>1</boolean>
-      <key>FSGDDArenaTrimAtCap</key>
-      <boolean>1</boolean>
       <key>FSImpostorMinInterval</key>
       <real>2.0</real>
       <key>FSImpostorUpdateBudget</key>
@@ -104,34 +100,8 @@
       <boolean>1</boolean>
       <key>FSPerfFastRiggedPick</key>
       <boolean>1</boolean>
-      <key>FSPerfGDDArenaSmoothGrowth</key>
-      <boolean>1</boolean>
-      <key>FSPerfGPUDrivenAlpha</key>
-      <boolean>0</boolean>
-      <key>FSPerfGPUDrivenBuildCache</key>
-      <boolean>1</boolean>
-      <key>FSPerfGPUDrivenDraws</key>
-      <boolean>1</boolean>
       <key>FSPerfGPUDrivenDrawsVerify</key>
       <boolean>0</boolean>
-      <key>FSPerfGPUDrivenLegacy</key>
-      <boolean>0</boolean>
-      <key>FSPerfGPUDrivenMaterials</key>
-      <boolean>0</boolean>
-      <key>FSPerfGPUDrivenPBR</key>
-      <boolean>1</boolean>
-      <key>FSPerfGPUDrivenPBRBindless</key>
-      <boolean>0</boolean>
-      <key>FSPerfGPUDrivenPBRGroupRuns</key>
-      <boolean>1</boolean>
-      <key>FSPerfGPUDrivenRigged</key>
-      <boolean>1</boolean>
-      <key>FSPerfGPUDrivenShadowAlpha</key>
-      <boolean>0</boolean>
-      <key>FSPerfGPUDrivenSharedMatrices</key>
-      <boolean>1</boolean>
-      <key>FSPerfGPUDrivenUploadRing</key>
-      <boolean>1</boolean>
       <key>FSPerfGeometryStoreVerify</key>
       <boolean>0</boolean>
       <key>FSPerfGroupRebuildBudgetMs</key>
@@ -152,10 +122,6 @@
       <boolean>1</boolean>
       <key>FSPerfParallelAvatarUpdateVerify</key>
       <boolean>0</boolean>
-      <key>FSPerfParallelGDDBuild</key>
-      <boolean>1</boolean>
-      <key>FSPerfParallelGDDBuildMinBatches</key>
-      <integer>256</integer>
       <key>FSPerfParallelGeometry</key>
       <boolean>1</boolean>
       <key>FSPerfParallelGeometryMinVerts</key>
@@ -226,8 +192,6 @@
       <boolean>1</boolean>
       <key>FSPerfRepresentativeFragmentTest</key>
       <boolean>0</boolean>
-      <key>FSPerfRiggedPaletteBuffer</key>
-      <boolean>1</boolean>
       <key>FSPerfRiggedPaletteCache</key>
       <boolean>1</boolean>
       <key>FSPerfShadowCasterCulling</key>
@@ -314,8 +278,6 @@
       <boolean>1</boolean>
       <key>FSRenderAlphaVBOITBias</key>
       <real>2.5</real>
-      <key>FSRenderAlphaVBOITGPUDriven</key>
-      <boolean>1</boolean>
       <key>FSRenderAlphaVBOITResolution</key>
       <integer>8</integer>
       <key>FSRenderAlphaVBOITSlices</key>

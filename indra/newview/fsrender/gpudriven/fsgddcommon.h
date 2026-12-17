@@ -42,11 +42,19 @@
 #include "glm/gtc/type_ptr.hpp"
 
 #include <algorithm> // FSPerfGeometryStore: fsGDDSortBySource
-#include <functional> // FSPerfParallelGDDBuild: fsGDDParallelFor
+#include <functional> // fsGDDParallelFor
 #include <sstream>
 #include <string>
 #include <unordered_map>
 #include <vector>
+
+// GPU-driven drawing (FSPerfGPUDriven) is on. Every GPU-driven pass follows it; each still needs its programs
+// built (the driver's multi-draw support, fsgl.cpp) before it draws.
+bool fsGDDEnabled();
+// GPU-driven drawing is on and the parts that use bindless textures (the alpha, alpha tested shadow, legacy and
+// legacy material passes, and the PBR pass's bindless program) may run: the driver has GL_ARB_bindless_texture and
+// the GPU is not AMD, whose drivers broke them. fsGDDBindlessSetup (fsgpudrivenpbr.cpp) then tests the driver once.
+bool fsGDDBindlessEnabled();
 
 // DrawElementsIndirectCommand
 struct FSGDDDrawCommand
@@ -110,10 +118,11 @@ struct FSGDDTexEntry
 };
 
 // Where a multi-draw input buffer (commands, records, matrices, materials, texture lists) went at its last upload.
-// By default every upload gives the pass's own buffer new storage (glBufferData), so the previous pass's draws keep
-// reading the old. With FSPerfGPUDrivenUploadRing the data goes into a slice of a few large buffers that take turns
-// over three frames instead (fsgddcommon.cpp): mapped persistently where OpenGL 4.4 allows it and the main thread
-// makes the GL calls itself, written with glBufferSubData while the render thread replays them. Main thread.
+// The data goes into a slice of a few large buffers that take turns over three frames (the upload ring,
+// fsgddcommon.cpp): mapped persistently where OpenGL 4.4 allows it and the main thread makes the GL calls itself,
+// written with glBufferSubData while the render thread replays them. Where the ring can't take it (a slice too big,
+// a mapping that failed), or for a kept pass's own storage, the upload gives the pass's own buffer new storage
+// (glBufferData) instead, so the previous pass's draws keep reading the old. Main thread.
 class FSGDDBuffer
 {
 public:
@@ -141,7 +150,7 @@ public:
     // Deletes the own buffer; ring slices belong to the ring.
     void release();
 
-    // FSPerfGPUDrivenBuildCache: always the own buffer, never the ring, so the data stays where it is for the frames
+    // The build cache: always the own buffer, never the ring, so the data stays where it is for the frames
     // that draw it again (a ring slice is written over three frames later). Each upload still gives it new storage.
     void setOwnStorage(bool own)        { mOwnStorage = own; }
 
@@ -182,7 +191,7 @@ struct FSGDDMatrixStore
     size_t mUploaded = 0;               // shared tables: the matrices mBuffer already holds
 };
 
-// FSPerfGPUDrivenSharedMatrices: the frame's table for this projection, view and kind (full: modelview, modelview
+// The frame's shared matrix table for this projection, view and kind (full: modelview, modelview
 // projection and normal matrix per model; otherwise the modelview projection only), as the passes before left it;
 // a new one, holding the identity at 0, for the first pass. fsgddcommon.cpp.
 FSGDDMatrixStore* fsGDDSharedMatrixStore(const glm::mat4& proj, const glm::mat4& view, bool full);
@@ -190,7 +199,7 @@ FSGDDMatrixStore* fsGDDSharedMatrixStore(const glm::mat4& proj, const glm::mat4&
 extern U64 gFSGDDStatModelsComputed;
 extern U64 gFSGDDStatModelsFound;
 
-// FSPerfGPUDrivenBuildCache: a matrix a pass's records name, by the index the lookup gave
+// The build cache: a matrix a pass's records name, by the index the lookup gave
 struct FSGDDMatrixUse
 {
     const void* mMatrix;    // the LLMatrix4 looked up (a model may be null: the view alone)
@@ -199,13 +208,12 @@ struct FSGDDMatrixUse
 };
 
 // The matrices one multi-draw reads from its storage buffer: model matrices, composed the way
-// LLRenderPass::applyModelMatrix and LLRender::syncMatrices compose them, and texture matrices, each stored once
-// per pass. Consecutive batches mostly share their matrices, so the last lookup of each kind is kept too.
-// With FSPerfGPUDrivenSharedMatrices every pass of a frame that draws with the same projection and view (the
-// camera's opaque, rigged and alpha passes; the passes of one shadow map) shares one table instead: a model's
-// matrices, the inverse for its normal matrix included, are computed and uploaded once, and a pass uploads only
-// what the passes before it didn't add. The same math either way, so the multi-draws stay depth identical to the
-// stock draws.
+// LLRenderPass::applyModelMatrix and LLRender::syncMatrices compose them, and texture matrices, each stored once.
+// Consecutive batches mostly share their matrices, so the last lookup of each kind is kept too. Every pass of a
+// frame that draws with the same projection and view (the camera's opaque, rigged and alpha passes; the passes of
+// one shadow map) shares one table: a model's matrices, the inverse for its normal matrix included, are computed
+// and uploaded once, and a pass uploads only what the passes before it didn't add. The same math as the stock
+// draws, so the multi-draws stay depth identical to them.
 class FSGDDMatrixTable
 {
 public:
@@ -213,24 +221,13 @@ public:
     FSGDDMatrixTable(const FSGDDMatrixTable&) = delete;
     FSGDDMatrixTable& operator=(const FSGDDMatrixTable&) = delete;
 
-    // Starts a pass. full: the pass looks models up with modelIndex, else with mvpIndex. identity: it wants the
-    // identity at 0 (texture matrix 0); a shared table always has it.
-    void begin(const glm::mat4& proj, const glm::mat4& view, bool full, bool identity)
+    // Starts a pass. full: the pass looks models up with modelIndex, else with mvpIndex. The table holds the
+    // identity at 0 (texture matrix 0).
+    void begin(const glm::mat4& proj, const glm::mat4& view, bool full)
     {
-        static LLCachedControl<bool> shared(gSavedSettings, "FSPerfGPUDrivenSharedMatrices", false);
         mFull = full;
         mUses = nullptr;
-        mStore = shared ? fsGDDSharedMatrixStore(proj, view, full) : nullptr;
-        mShared = mStore != nullptr;
-        if (!mStore)
-        {
-            mStore = &mOwn;
-            mOwn.clear();
-            if (identity)
-            {
-                push(glm::mat4(1.f));
-            }
-        }
+        mStore = fsGDDSharedMatrixStore(proj, view, full);
     }
 
     // The deferred passes: modelview, modelview projection and the normal matrix (its upper 3x3), in that order.
@@ -277,7 +274,7 @@ public:
         return index;
     }
 
-    // FSPerfGPUDrivenBuildCache: from here (after begin) until begin or record(nullptr), every matrix the lookups
+    // The build cache: from here (after begin) until begin or record(nullptr), every matrix the lookups
     // give goes into uses, some more than once (finishUses sorts them out). The last lookups are forgotten first:
     // a shared table's would come from the pass before, and their matrices would be missing from uses.
     void record(std::vector<FSGDDMatrixUse>* uses)
@@ -295,7 +292,7 @@ public:
     // Each matrix once, by index: the order the table took them in
     static void finishUses(std::vector<FSGDDMatrixUse>& uses);
 
-    // FSPerfGPUDrivenBuildCache, after begin: the lookups of a kept pass again, so the table holds its matrices as
+    // The build cache, after begin: the lookups of a kept pass again, so the table holds its matrices as
     // they are now. True when every one has the index it had; otherwise remap (by old index) gives the new one
     // (other indices map to themselves) and uses take the new indices.
     bool replay(std::vector<FSGDDMatrixUse>& uses, const glm::mat4& proj, const glm::mat4& view, std::vector<U32>& remap);
@@ -308,17 +305,12 @@ public:
         return index;
     }
 
-    // To the GPU: the whole table (an own one), or what the shared table's buffer doesn't hold yet. Leaves the
-    // buffer bound to GL_SHADER_STORAGE_BUFFER when it uploaded anything.
+    // To the GPU: what the shared table's buffer doesn't hold yet. Leaves the buffer bound to
+    // GL_SHADER_STORAGE_BUFFER when it uploaded anything.
     void upload()
     {
         FSGDDMatrixStore& s = *mStore;
         const size_t bytes = s.mMatrices.size() * sizeof(glm::mat4);
-        if (!mShared)
-        {
-            s.mBuffer.upload(GL_SHADER_STORAGE_BUFFER, s.mMatrices.data(), bytes);
-            return;
-        }
         const size_t count = s.mMatrices.size();
         if (s.mUploaded == count)
         {
@@ -334,10 +326,8 @@ public:
 
     void bindBase(GLuint index) const   { mStore->mBuffer.bindBase(GL_SHADER_STORAGE_BUFFER, index); }
     size_t size() const                 { return mStore->mMatrices.size(); }
-    // The buffer the table went to at its last upload
+    // The buffer the table went to at its last upload (fsGDDCommonReleaseGL releases the tables' buffers)
     const FSGDDBuffer& buffer() const   { return mStore->mBuffer; }
-    // The own table's buffer; fsGDDCommonReleaseGL releases the shared ones.
-    void release()                      { mOwn.mBuffer.release(); }
 
 private:
     U32 lookupModel(const LLMatrix4* model, const glm::mat4& proj, const glm::mat4& view, bool full)
@@ -386,14 +376,12 @@ private:
         return index;
     }
 
-    FSGDDMatrixStore mOwn;
-    FSGDDMatrixStore* mStore = &mOwn;
-    bool mShared = false;
+    FSGDDMatrixStore* mStore = nullptr;             // the shared table of the pass begin started
     bool mFull = false;                             // as begin was told
     std::vector<FSGDDMatrixUse>* mUses = nullptr;   // record
 };
 
-// FSPerfGPUDrivenSharedMatrices: a new cull result is about to be drawn (LLPipeline::postSort). The shared tables
+// A new cull result is about to be drawn (LLPipeline::postSort). The shared tables
 // start again from it, so a matrix freed by a group rebuild and allocated again at the same address can't find
 // a stale entry.
 void fsGDDNewCull();
@@ -434,8 +422,8 @@ enum EFSGDDStage : U32
     FS_GDD_STAGE_TEXTURES,      // bindless handles and material records
     FS_GDD_STAGE_MATRICES,      // the matrix table: lookups and the matrices computed
     FS_GDD_STAGE_RECORDS,       // writing the commands, per draw records and ops
-    FS_GDD_STAGE_CACHE,         // FSPerfGPUDrivenBuildCache: checking a kept pass, keeping one
-    FS_GDD_STAGE_PARALLEL,      // FSPerfParallelGDDBuild: the main thread waiting on (and helping) the workers' walk
+    FS_GDD_STAGE_CACHE,         // the build cache: checking a kept pass, keeping one
+    FS_GDD_STAGE_PARALLEL,      // the parallel walk: the main thread waiting on (and helping) the workers' walk
     FS_GDD_STAGE_COUNT
 };
 
@@ -454,7 +442,7 @@ inline void fsGDDLap(EFSGDDStage stage)
     }
 }
 
-// One pass of a builder (a build, or with FSPerfGPUDrivenBuildCache the check of a kept pass and its use), for the
+// One pass of a builder (a build, or with the build cache the check of a kept pass and its use), for the
 // statistics. Does nothing while they are off. Not nested.
 class FSGDDBuildScope
 {
@@ -465,9 +453,9 @@ public:
     FSGDDBuildScope& operator=(const FSGDDBuildScope&) = delete;
 
     void addBatches(size_t batches)     { mBatches += (U32)batches; }
-    // FSPerfGPUDrivenBuildCache: a kept pass was used, nothing built
+    // The build cache: a kept pass was used, nothing built
     void setReused()                    { mReused = true; }
-    // FSPerfGPUDrivenBuildCache: only a check that found no kept pass to use; a build follows in a scope of its own
+    // The build cache: only a check that found no kept pass to use; a build follows in a scope of its own
     void setCheckOnly()                 { mCheckOnly = true; }
 
 private:
@@ -479,15 +467,15 @@ private:
     bool mSplit = false;
 };
 
-// FSPerfParallelGDDBuild: a builder's walk over its batches in two parts. The part that only reads (the draw infos,
+// The parallel walk: a builder's walk over its batches in two parts. The part that only reads (the draw infos,
 // their materials, buffers and the arena entries they remember: FSGDDArena::findRemembered) runs on the
 // FSParallelCull workers into one slot per batch; then the main thread goes through the slots in order and does
 // all that changes shared state (arena lookups and copies, texture handles, the matrix table, the commands and
 // records) exactly as the serial walk would, so the pass comes out the same. Workers must not call GL, copy or
 // release an LLPointer (its count isn't atomic: they take raw pointers), or touch anything not thread safe.
 //
-// True when a pass of this many batches should walk that way: the setting is on and the pass is big enough
-// (FSPerfParallelGDDBuildMinBatches) for the workers' wake up to pay.
+// True when a pass of this many batches should walk that way: it is big enough (256 batches) for the workers'
+// wake up to pay.
 bool fsGDDParallelBuild(size_t batches);
 // Runs job(begin, end) over [0, count) in chunks, on the workers and the calling thread, and returns when every
 // chunk is done. The jobs must follow the rules above. Counted for the statistics of the open FSGDDBuildScope:
@@ -653,7 +641,7 @@ inline U32 fsGDDCascadeList(U32 mask, F32 cascades[4])
 }
 
 //-----------------------------------------------------------------------------
-// FSPerfGPUDrivenBuildCache: a pass's commands, records and materials kept from the frame they were built in, used
+// The build cache: a pass's commands, records and materials kept from the frame they were built in, used
 // again while the pass's input is the same (fsgddcommon.cpp has the full story). What the builder kept besides
 // (ops, the commands and records as arrays) is the builder's, by the kept pass's slot.
 
@@ -713,8 +701,6 @@ class FSGDDBuildCache
 public:
     FSGDDBuildCache(EFSGDDBuilder builder, U32 size);
 
-    // FSPerfGPUDrivenBuildCache is on
-    static bool enabled();
     // A hash of an input list
     static U64 hash(const uintptr_t* words, size_t count);
 
@@ -747,7 +733,7 @@ private:
 
 // Lets go of every kept pass (fsGDDReleaseGL, shader reloads)
 void fsGDDBuildCachesRelease();
-// Once a frame (fsGDDNewCull): lets go of the kept passes not used for a while, and of all once the setting is off
+// Once a frame (fsGDDNewCull): lets go of the kept passes not used for a while
 void fsGDDBuildCachesTick();
 
 #endif // FS_GDDCOMMON_H

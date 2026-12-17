@@ -793,7 +793,7 @@ void GLTFSceneManager::bindTexture(Asset& asset, TextureType texture_type, Textu
             if (tex)
             {
                 LL_PROFILE_ZONE_NAMED_CATEGORY_GLTF("gl bind texture");
-                // <FS:Trish> FSPerfGPUDrivenPBRBindless: its parameters are set below; a texture that had a bindless
+                // <FS:Trish> Bindless textures: its parameters are set below; a texture that had a bindless
                 // handle can't take them, its image moves to a copy first
                 if (LLImageGL* gl = tex->getGLTexture())
                 {

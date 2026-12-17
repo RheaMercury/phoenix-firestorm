@@ -1142,24 +1142,10 @@ private:
     // enabled by another setting (enabled_control) turn themselves back on when it changes.
     static const char* unsupportedReason(const std::string& setting)
     {
+        // GPU-driven drawing (FSPerfGPUDriven) runs the parts that need bindless textures only where they work;
+        // without them it still draws the rest, so only the lack of multi-draw greys it out
         const bool gdd = gGLManager.mFSHasGPUDrivenDraws;
-        const bool bindless = gdd && gGLManager.mFSBindlessProcs[0] != nullptr;
-        static const std::string bindless_settings[] = {
-            "FSPerfGPUDrivenPBRBindless", "FSPerfGPUDrivenLegacy", "FSPerfGPUDrivenMaterials",
-            "FSPerfGPUDrivenShadowAlpha" };
-        static const std::string gdd_settings[] = {
-            "FSPerfGPUDrivenDraws", "FSPerfGPUDrivenDrawsVerify", "FSPerfGPUDrivenPBR",
-            "FSPerfGPUDrivenPBRGroupRuns" };
-        for (const std::string& name : bindless_settings)
-        {
-            if (setting == name && !bindless)
-            {
-                return gdd ? "Not available on this graphics card or driver: needs bindless textures "
-                             "(GL_ARB_bindless_texture, NVIDIA GPUs)."
-                           : "Not available on this graphics card or driver: needs OpenGL 4.3 multi-draw "
-                             "indirect and bindless textures (NVIDIA GPUs).";
-            }
-        }
+        static const std::string gdd_settings[] = { "FSPerfGPUDriven", "FSPerfGPUDrivenDrawsVerify" };
         for (const std::string& name : gdd_settings)
         {
             if (setting == name && !gdd)

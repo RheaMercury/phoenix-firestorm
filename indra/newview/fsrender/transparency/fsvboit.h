@@ -46,7 +46,8 @@ class LLGLSLShader;
 //  3. accumulate: the stock WBOIT pass with the shaders in mode 3, weighing by that table.
 // Adaptive (FSRenderAlphaVBOITAdaptive): the slices go only where the frame's alpha groups are, through a 1D
 // depth warp built here from their bounds; without it they are spread on a log scale from near to far.
-// FSRenderAlphaVBOITGPUDriven lets FSPerfGPUDrivenAlpha draw the splat and the accumulation as multi-draws.
+// With GPU-driven drawing on (FSPerfGPUDriven), the GPU-driven alpha pass draws the splat and the accumulation as
+// multi-draws.
 //
 // Main camera only, where WBOIT runs. Needs OpenGL 4.3 (compute shaders, image atomics in fragment shaders);
 // without it, or if anything fails to build or allocate, the pass stays plain WBOIT.
@@ -77,7 +78,7 @@ namespace FSVBOIT
     void endSplat();
     // After the accumulation: the tables unbound
     void endAccumulation();
-    // Whether the splat and the accumulation may go through FSPerfGPUDrivenAlpha (inside a VBOIT pass only)
+    // Whether the splat and the accumulation may go through the GPU-driven alpha pass (inside a VBOIT pass only)
     bool gpuDriven();
     // Between beginSplat and endAccumulation
     bool active();

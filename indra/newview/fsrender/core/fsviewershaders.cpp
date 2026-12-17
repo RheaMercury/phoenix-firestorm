@@ -614,8 +614,8 @@ bool fsRecoverFromShaderFailure(const char* phase)
 
 void fsAddSkinningDefines(std::map<std::string, std::string>& attribs)
 {
-    // FSPerfRiggedPaletteBuffer: rigged programs read their joint palette from the
-    // FSSkinPalette uniform block (fsskinpalettebuffer.cpp)
+    // With GPU-driven drawing on, rigged programs read their joint palette from the
+    // FSSkinPalette uniform block (the palette buffer, fsskinpalettebuffer.cpp)
     {
         const bool palette_buffer = FSSkinPaletteBuffer::wanted();
         if (palette_buffer)
@@ -779,7 +779,7 @@ void fsAddGlobalDefines(std::map<std::string, std::string>& attribs)
 
 void fsLoadSkinObjectVariants(LLViewerShaderMgr& mgr, std::map<std::string, std::string>& attribs)
 {
-    // FSPerfGPUDrivenRigged: objectSkinV.glsl once more with FS_GDD_RIGGED, for the multi-draw rigged
+    // The GPU-driven rigged draws: objectSkinV.glsl once more with FS_GDD_RIGGED, for the multi-draw rigged
     // programs (LLShaderFeatures::mFSGDDSkinning). loadShaderFile files every object under its file name, so the
     // stock object is put back and this one filed under its own key. Optional: without it those programs fail to
     // build and their passes stay stock.
@@ -797,7 +797,7 @@ void fsLoadSkinObjectVariants(LLViewerShaderMgr& mgr, std::map<std::string, std:
         }
         else
         {
-            LL_WARNS("Shader") << "FSPerfGPUDrivenRigged: objectSkinV.glsl failed to build with FS_GDD_RIGGED; rigged "
+            LL_WARNS("Shader") << "GPU-driven rigged: objectSkinV.glsl failed to build with FS_GDD_RIGGED; rigged "
                                << "meshes are drawn as before" << LL_ENDL;
         }
     }
@@ -1000,7 +1000,7 @@ void fsUnloadDeferredPrograms()
     FSLowResParticles::unloadShaders(); // FSRenderLowResParticles
     unload_fs_colored_shadow_casters();
     fsUnloadShadowSinglePassShaders();
-    fsGDDUnloadShaders(); // FSPerfGPUDrivenDraws
+    fsGDDUnloadShaders(); // the GPU-driven passes
 }
 
 // FSRenderLocalLightShadows: a local light program with the shadow map lookup is built
@@ -1439,10 +1439,10 @@ void fsLoadShadowCasterExtras(LLViewerShaderMgr& mgr, bool success, bool use_sun
     {
         fsLoadShadowSinglePassShaders(mgr.mShaderLevel[LLViewerShaderMgr::SHADER_DEFERRED], use_sun_shadow);
     }
-    // FSPerfGPUDrivenDraws: multi-draw opaque shadow casters, after the single pass programs it pairs with.
+    // The GPU-driven shadow pass: multi-draw opaque shadow casters, after the single pass programs it pairs with.
     // Optional, a failure leaves the casters on the stock path.
     // fsGDDLoadShaders unloads first, so unload here only when it won't run
-    // FSRenderAlphaVBOIT: the splat programs first, as FSPerfGPUDrivenAlpha makes copies of them too. Optional: a
+    // FSRenderAlphaVBOIT: the splat programs first, as the GPU-driven alpha pass makes copies of them too. Optional: a
     // failure leaves the accumulation plain WBOIT (gFSAlphaVBOITShaders, set with the composite below).
     sFSVBOITSplatReady = success && sFSUseVBOIT && FSVBOIT::buildSplatPrograms();
     if (!sFSVBOITSplatReady)

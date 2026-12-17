@@ -29,7 +29,7 @@
 
 #ifdef FS_GDD_LEGACY
 #extension GL_ARB_bindless_texture : require
-// <FS:Trish> FSPerfGPUDrivenAlpha (alphaV.glsl): the texture the stock diffuseLookup would pick, as a
+// <FS:Trish> The GPU-driven alpha pass (alphaV.glsl): the texture the stock diffuseLookup would pick, as a
 // bindless handle. minimum_alpha stays the uniform, which the pass sets as it does on the stock program.
 flat in uvec2 fs_gdd_diffuse;
 vec4 diffuseLookup(vec2 texcoord)

@@ -1,6 +1,6 @@
 /**
  * @file fsGPUDrivenShadowAlphaV.glsl
- * @brief Alpha tested shadow casters drawn with glMultiDrawElementsIndirect (FSPerfGPUDrivenShadowAlpha)
+ * @brief Alpha tested shadow casters drawn with glMultiDrawElementsIndirect (the GPU-driven alpha tested shadow pass)
  *
  * $LicenseInfo:firstyear=2026&license=viewerlgpl$
  * Phoenix Firestorm Viewer Source Code

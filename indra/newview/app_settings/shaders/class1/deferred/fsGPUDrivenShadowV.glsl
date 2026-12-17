@@ -1,6 +1,6 @@
 /**
  * @file fsGPUDrivenShadowV.glsl
- * @brief Depth only shadow casters drawn with glMultiDrawElementsIndirect (FSPerfGPUDrivenDraws)
+ * @brief Depth only shadow casters drawn with glMultiDrawElementsIndirect (the GPU-driven shadow pass)
  *
  * $LicenseInfo:firstyear=2026&license=viewerlgpl$
  * Phoenix Firestorm Viewer Source Code

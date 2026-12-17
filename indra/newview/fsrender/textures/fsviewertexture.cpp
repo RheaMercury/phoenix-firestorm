@@ -657,7 +657,7 @@ void LLViewerTexture::fsClampDiscardBias(F32& max_bias)
             }
         }
     }
-    fsVertexMemoryTick(); // FSVertexMemory, FSVBOPoolTightKeepSeconds, FSGDDArenaReleaseFreed
+    fsVertexMemoryTick(); // FSVertexMemory, FSVBOPoolTightKeepSeconds
     FSVRAMPaging::tick(); // FSVRAMPagingRecovery, FSVRAMSupersampleGuard
 }
 

@@ -58,7 +58,7 @@ void fs_report_serial_faces(FSTexturePriorityFaces* fs_out, F32 max_vsize, bool 
 // The upload log: bytes a texture's GL upload moves
 S64 fs_estimate_upload_bytes(LLViewerFetchedTexture* imagep);
 
-// The downscale queue: FSPerfGPUDrivenPBRBindless (true: the rest wait a frame) and FSTextureReleaseFaceless
+// The downscale queue: bindless textures (true: the rest wait a frame) and FSTextureReleaseFaceless
 bool fs_downscale_must_wait(LLImageGL* img);
 void fs_scale_down_queued(LLViewerFetchedTexture* image, LLImageGL* img);
 

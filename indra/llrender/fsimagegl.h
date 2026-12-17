@@ -41,12 +41,12 @@
 // first), so the const has external linkage and fsimagegl.cpp uses the same value.
 extern const F32 CONVERSION_SCRATCH_BUFFER_GL_VERSION;
 
-// FSPerfGPUDrivenPBRBindless, for LLImageGL::updateClass(): the names leaving the delete queue this frame.
+// Bindless textures, for LLImageGL::updateClass(): the names leaving the delete queue this frame.
 // Their handles are retired, and locked textures are taken out of free_list and retired behind a GPU fence
 // instead of deleted now.
 void fsRetireFreedTextures(std::vector<U32>& free_list);
 
-// FSPerfGPUDrivenPBRBindless, for LLImageGL::deleteTextures(): no image holds these names any more
+// Bindless textures, for LLImageGL::deleteTextures(): no image holds these names any more
 void fsForgetTextureOwners(S32 numTextures, const U32* textures);
 
 #endif // FS_IMAGEGL_H

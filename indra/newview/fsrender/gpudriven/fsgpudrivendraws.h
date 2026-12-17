@@ -1,6 +1,6 @@
 /**
  * @file fsgpudrivendraws.h
- * @brief GPU-driven draws, first slice: opaque shadow casters as one multi-draw (FSPerfGPUDrivenDraws)
+ * @brief GPU-driven draws, first slice: opaque shadow casters as one multi-draw (the GPU-driven shadow pass)
  *
  * $LicenseInfo:firstyear=2026&license=viewerlgpl$
  * Phoenix Firestorm Viewer Source Code
@@ -37,7 +37,7 @@ class LLGLSLShader;
 
 // Depth only programs that read each draw command's matrix from a storage buffer, through a per command
 // record fetched with the command's base instance (fsGPUDrivenShadowV.glsl + shadowF.glsl): plain and, when
-// FSPerfShadowSinglePass has its programs, single pass. Built only while FSPerfGPUDrivenDraws is on, shadows
+// FSPerfShadowSinglePass has its programs, single pass. Built only while GPU-driven drawing is on, shadows
 // are on and the driver has gGLManager.mFSHasGPUDrivenDraws.
 extern LLGLSLShader gFSGDDShadowProgram;
 extern LLGLSLShader gFSGDDShadowSPProgram;
@@ -51,11 +51,11 @@ void fsGDDPrepareInputs();
 // Frees the arenas and the per draw buffers (GL context loss, shader reloads), the PBR ones too.
 void fsGDDReleaseGL();
 
-// FSPerfGPUDrivenSharedMatrices: a new cull result is about to be drawn (LLPipeline::postSort); the shared
-// matrix tables start again (fsgddcommon.cpp).
+// A new cull result is about to be drawn (LLPipeline::postSort); the shared matrix tables start again
+// (fsgddcommon.cpp).
 void fsGDDNewCull();
 
-// FSPerfGPUDrivenDraws is on and the program for this kind of pass is built.
+// GPU-driven drawing is on and the shadow program for this kind of pass is built.
 bool fsGDDShadowEnabled(bool single_pass);
 
 // The untextured opaque casters of a shadow pass (LLPipeline::fsRenderShadowOpaqueBatches), with the stock

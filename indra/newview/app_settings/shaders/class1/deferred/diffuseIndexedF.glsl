@@ -27,7 +27,7 @@
 
 #ifdef FS_GDD_LEGACY
 #extension GL_ARB_bindless_texture : require
-// FSPerfGPUDrivenLegacy (diffuseV.glsl, fullbrightV.glsl): the texture the stock diffuseLookup would pick,
+// The GPU-driven legacy passes (diffuseV.glsl, fullbrightV.glsl): the texture the stock diffuseLookup would pick,
 // as a bindless handle, and the batch's minimum_alpha
 flat in uvec2 fs_gdd_diffuse;
 flat in float fs_gdd_minimum_alpha;

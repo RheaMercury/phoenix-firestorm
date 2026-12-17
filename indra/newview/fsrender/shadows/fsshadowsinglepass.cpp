@@ -56,8 +56,8 @@
 // they were drawn into, and rigged ones are tested against FSRenderAvatarShadowCascades per cascade as they
 // are recorded, as the other rigged kinds are. Neither is ever static cached: the cache holds only opaque
 // non-rigged casters, so every recording cascade, cached or not, draws all of them.
-// With FSPerfGPUDrivenDraws the recorded opaque non-rigged casters go out as multi-draws, and with
-// FSPerfGPUDrivenShadowAlpha the recorded alpha masked non-rigged ones (fsgpudrivenshadowalpha.cpp).
+// With GPU-driven drawing on, the recorded opaque non-rigged casters go out as multi-draws, and (the GPU-driven
+// alpha tested shadow pass) the recorded alpha masked non-rigged ones (fsgpudrivenshadowalpha.cpp).
 //
 // The consumers of the shadow maps (shadowUtil.glsl, PCSS, blur, coloured shadows, cloud and contact
 // shadows) read the same textures as before and are unchanged. The cost is the atlas (one more depth
@@ -734,7 +734,7 @@ void LLPipeline::fsShadowSinglePassFinish()
 
         const S32 sun_up = LLEnvironment::instance().getIsSunUp() ? 1 : 0;
         LLVertexBuffer::unbind();
-        // FSPerfGPUDrivenShadowAlpha: the non-rigged alpha masked kinds that can come out of its arena with bindless
+        // The GPU-driven alpha tested shadow pass: the non-rigged alpha masked kinds that can come out of its arena with bindless
         // textures are collected and go out as multi-draws after the loop
         const bool gdd_alpha = fsGDDShadowAlphaBegin(true);
 
@@ -751,7 +751,7 @@ void LLPipeline::fsShadowSinglePassFinish()
                 const bool opaque = kind <= FS_SHADOW_SP_GLTF_DOUBLE_SIDED; // depth only, untextured
                 LLGLDisable no_cull(kind == FS_SHADOW_SP_GLTF_DOUBLE_SIDED ? GL_CULL_FACE : 0);
                 if (opaque && !rigged)
-                {   // FSPerfGPUDrivenDraws: what is in the position arena goes out as one multi-draw per cascade set,
+                {   // The GPU-driven shadow pass: what is in the position arena goes out as one multi-draw per cascade set,
                     // the rest stays in the list for the loop below
                     draws += fsGDDDrawShadowSinglePass(list, clip);
                     if (list.empty())

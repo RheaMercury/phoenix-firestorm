@@ -1,6 +1,6 @@
 /**
  * @file fsgpudrivenalpha.cpp
- * @brief GPU-driven draws for the forward alpha pass (FSPerfGPUDrivenAlpha)
+ * @brief GPU-driven draws for the forward alpha pass (the GPU-driven alpha pass)
  *
  * $LicenseInfo:firstyear=2026&license=viewerlgpl$
  * Phoenix Firestorm Viewer Source Code
@@ -32,22 +32,22 @@
 // model matrix, a joint palette range for rigged ones, the blend function, a vertex buffer bind and a
 // glDrawRangeElements: about 11 GL calls a draw, 500 to 2000 draws a frame in a crowd.
 //
-// With FSPerfGPUDrivenAlpha on, runs of consecutive draws of a group that share their program and plain
+// With GPU-driven drawing on, runs of consecutive draws of a group that share their program and plain
 // source-over blending are drawn as one glMultiDrawElementsIndirect each, out of a vertex arena (fsgddarena.h),
 // in the stock place in the loop. A multi-draw keeps the order of its commands and of their primitives, and
 // nothing else is drawn in between, so the blending is exactly the stock blending. Every command has a record
 // (an instanced attribute its base instance selects): its matrices (a storage buffer of the matrices the stock
 // path would have computed, computed the same way), its texture matrix, and its textures and material:
 // - the legacy alpha and fullbright alpha draws (gDeferredAlphaProgram, gDeferredFullbrightAlphaMaskAlphaProgram)
-//   as in FSPerfGPUDrivenLegacy (fsgpudrivenlegacy.cpp): a header with the pass's minimum alpha and the texture
+//   as in the GPU-driven legacy passes (fsgpudrivenlegacy.cpp): a header with the pass's minimum alpha and the texture
 //   count, then the bindless handle of every texture LLDrawPoolAlpha::TexSetup binds, in unit order, which the
 //   vertex shader (alphaV.glsl, fullbrightV.glsl built with FS_GDD_LEGACY) picks by the vertex's texture index
 //   as diffuseLookup picks a unit;
 // - the legacy material draws in blend mode (gDeferredMaterialProgram[mask | DIFFUSE_ALPHA_MODE_BLEND]) as in
-//   FSPerfGPUDrivenMaterials (fsgpudrivenmaterials.cpp): the specular colour, environment intensity and
+//   the GPU-driven legacy material passes (fsgpudrivenmaterials.cpp): the specular colour, environment intensity and
 //   brightness the stock loop sets, and the handles of the diffuse, normal and specular maps
 //   (materialV.glsl / materialF.glsl built with FS_GDD_MATERIAL).
-// Rigged draws (FSPerfGPUDrivenRigged, FSPerfRiggedPaletteBuffer) come from a second arena that also holds the
+// Rigged draws (with the palette buffer, fsskinpalettebuffer.h) come from a second arena that also holds the
 // joint weights; the record's w names where the draw's palette starts in this frame's palette buffer, bound
 // whole as a storage buffer, as in the opaque rigged multi-draws.
 //
@@ -65,12 +65,12 @@
 // buffers mapped or lacking an attribute the program reads, arena full or the copy budget used up; and runs
 // shorter than FS_GDD_ALPHA_MIN_RUN, which would cost more than they save. The whole pass is stock for HUDs,
 // impostors, reflection probes, the depth of field pass, the WBOIT residual phase, the plain WBOIT pass's depth
-// phase, the WBOIT accumulation without FSRenderAlphaVBOIT (or with FSRenderAlphaVBOITGPUDriven off), and
+// phase, the WBOIT accumulation without FSRenderAlphaVBOIT (or with GPU-driven drawing off), and
 // FSRenderAlphaPlainCorePrepass's depth pass (LLDrawPoolAlpha::renderAlpha decides, EFSGDDAlphaPass).
 //
 // The passes taken besides the plain sorted one, the same way (the draws in their sorted order, a run of one
 // program and plain source-over blending, nothing drawn in between):
-// - the VBOIT splat and accumulation (FSRenderAlphaVBOITGPUDriven), with the pass's blend function (the
+// - the VBOIT splat and accumulation (GPU-driven drawing), with the pass's blend function (the
 //   accumulation's ONE, ONE, which the stock loop sets for every draw) and, in the splat, the copies of the
 //   splat programs; in the hybrid OIT's fringe the rigged draws too, with the rigged copies of both;
 // - the hybrid OIT's passes (FSRenderAlphaHybridOIT): the core prepass (depth only), the core, the fringe (its
@@ -91,7 +91,7 @@
 // buffer still be replaced mid group, the palettes are placed again and the records uploaded again before the
 // next run.
 //
-// FSPerfGPUDrivenAlphaStats: every 10 seconds while FSPerfGPUDrivenAlpha is on, a line (FSGPUDrivenAlpha) per kind of
+// FSPerfGPUDrivenAlphaStats: every 10 seconds while GPU-driven drawing is on, a line (FSGPUDrivenAlpha) per kind of
 // pass: the passes taken, the draws drawn as multi-draws in how many multi-draw calls, the draws drawn the stock way
 // and why, and the passes left stock whole and why.
 
@@ -150,8 +150,8 @@ namespace
 
     // Everything the alpha, fullbright and material vertex shaders read; normals (fullbright buffers have
     // none), tangents and the second and third texture coordinates only where the buffer has them (a program
-    // that reads them turns a buffer without them down). The size limit of FSPerfGPUDrivenMaterials', each.
-    FSGDDArena sArena("FSPerfGPUDrivenAlpha arena",
+    // that reads them turns a buffer without them down). The size limit of the GPU-driven legacy material passes', each.
+    FSGDDArena sArena("GPU-driven alpha arena",
                       { LLVertexBuffer::TYPE_VERTEX, LLVertexBuffer::TYPE_NORMAL, LLVertexBuffer::TYPE_TEXCOORD0,
                         LLVertexBuffer::TYPE_COLOR, LLVertexBuffer::TYPE_TANGENT, LLVertexBuffer::TYPE_TEXCOORD1,
                         LLVertexBuffer::TYPE_TEXCOORD2 },
@@ -159,7 +159,7 @@ namespace
                       LLVertexBuffer::MAP_NORMAL | LLVertexBuffer::MAP_TANGENT | LLVertexBuffer::MAP_TEXCOORD1 |
                           LLVertexBuffer::MAP_TEXCOORD2);
     // the same plus the joint weights, for the rigged pass
-    FSGDDArena sRiggedArena("FSPerfGPUDrivenAlpha rigged arena",
+    FSGDDArena sRiggedArena("GPU-driven rigged alpha arena",
                             { LLVertexBuffer::TYPE_VERTEX, LLVertexBuffer::TYPE_NORMAL, LLVertexBuffer::TYPE_TEXCOORD0,
                               LLVertexBuffer::TYPE_COLOR, LLVertexBuffer::TYPE_TANGENT, LLVertexBuffer::TYPE_TEXCOORD1,
                               LLVertexBuffer::TYPE_TEXCOORD2, LLVertexBuffer::TYPE_WEIGHT4 },
@@ -345,8 +345,8 @@ namespace
         PR_UNSUPPORTED = 0, // no multi-draw support, or bindless textures not ready
         PR_STATE,           // shadow, HUD or impostor render
         PR_PROGRAMS,        // the pass's programs aren't the ones copied, or none of the copies is built
-        PR_RIGGED,          // FSPerfGPUDrivenRigged off
-        PR_VBOIT,           // splat or accumulation without FSRenderAlphaVBOIT, or FSRenderAlphaVBOITGPUDriven off
+        PR_RIGGED,          // the rigged multi-draws can't run (fsGDDRiggedEnabled)
+        PR_VBOIT,           // splat or accumulation without FSRenderAlphaVBOIT, or GPU-driven drawing off
         PR_COUNT
     };
     const char* pass_reason_name(U32 reason)
@@ -507,7 +507,7 @@ namespace
             ready = bind_inputs(slot, splat) ? 1 : -1;
             if (ready < 0)
             {
-                LL_WARNS("Rendering") << "FSPerfGPUDrivenAlpha: " << shader.mName << " lacks its storage blocks or "
+                LL_WARNS("Rendering") << "GPU-driven alpha: " << shader.mName << " lacks its storage blocks or "
                                       << "draw record attribute, or reads an attribute the arena doesn't hold; its draws "
                                       << "are drawn as before" << LL_ENDL;
             }
@@ -550,14 +550,13 @@ void fsGDDAlphaLoadShaders()
 {
     fsGDDAlphaUnloadShaders();
 
-    static LLCachedControl<bool> enabled(gSavedSettings, "FSPerfGPUDrivenAlpha", false);
-    if (!enabled)
+    if (!fsGDDBindlessEnabled())
     {
         return;
     }
     if (!gGLManager.mFSHasGPUDrivenDraws)
     {
-        LL_INFOS_ONCE("ShaderLoading") << "FSPerfGPUDrivenAlpha: needs OpenGL 4.3 with GL_ARB_multi_draw_indirect and "
+        LL_INFOS_ONCE("ShaderLoading") << "GPU-driven alpha: needs OpenGL 4.3 with GL_ARB_multi_draw_indirect and "
                                        << "GL_ARB_shader_storage_buffer_object; alpha draws are drawn as before" << LL_ENDL;
         return;
     }
@@ -565,19 +564,19 @@ void fsGDDAlphaLoadShaders()
     glGetIntegerv(GL_MAX_VERTEX_SHADER_STORAGE_BLOCKS, &vs_blocks);
     if (vs_blocks < 2)
     {
-        LL_INFOS_ONCE("ShaderLoading") << "FSPerfGPUDrivenAlpha: needs two shader storage blocks in the vertex shader, "
+        LL_INFOS_ONCE("ShaderLoading") << "GPU-driven alpha: needs two shader storage blocks in the vertex shader, "
                                        << "the driver offers " << vs_blocks << "; alpha draws are drawn as before" << LL_ENDL;
         return;
     }
     // every draw has its own textures; binding them is much of what this saves
     if (!fsGDDBindlessSetup())
     {
-        LL_INFOS_ONCE("ShaderLoading") << "FSPerfGPUDrivenAlpha: needs bindless textures (NVIDIA GPUs only); "
+        LL_INFOS_ONCE("ShaderLoading") << "GPU-driven alpha: needs bindless textures (NVIDIA GPUs only); "
                                        << "alpha draws are drawn as before" << LL_ENDL;
         return;
     }
 
-    // FSPerfGPUDrivenRigged: the skinned programs too (optional: without them rigged alpha stays stock)
+    // The GPU-driven rigged draws: the skinned programs too (optional: without them rigged alpha stays stock)
     const bool rigged = fsGDDRiggedLoadable(vs_blocks);
     for (U32 slot = 0; slot < SLOT_COUNT; ++slot)
     {
@@ -592,7 +591,7 @@ void fsGDDAlphaLoadShaders()
         }
         if (!create_program(slot))
         {
-            LL_WARNS("ShaderLoading") << "FSPerfGPUDrivenAlpha: " << sPrograms[slot].mName << " failed to build, "
+            LL_WARNS("ShaderLoading") << "GPU-driven alpha: " << sPrograms[slot].mName << " failed to build, "
                                       << "its draws are drawn as before" << LL_ENDL;
             sPrograms[slot].unload();
             continue;
@@ -600,7 +599,7 @@ void fsGDDAlphaLoadShaders()
         // FSRenderAlphaVBOIT: the copy of its splat copy, where it has one (the splat programs are built first)
         if (FSVBOIT::splatProgram(stock) && !create_program(slot, true))
         {
-            LL_WARNS("ShaderLoading") << "FSPerfGPUDrivenAlpha: " << sSplatPrograms[slot].mName << " failed to build, "
+            LL_WARNS("ShaderLoading") << "GPU-driven alpha: " << sSplatPrograms[slot].mName << " failed to build, "
                                       << "its splat draws are drawn as before" << LL_ENDL;
             sSplatPrograms[slot].unload();
         }
@@ -615,7 +614,6 @@ void fsGDDAlphaReleaseGL()
     sRecordBuffer.release();
     sTextureBuffer.release();
     sMaterialBuffer.release();
-    sMatrices.release();
     sPassOn = false;
     sPendingSlot = -1;
     sPendingCount = 0;
@@ -677,8 +675,7 @@ bool fsGDDAlphaBeginPass(EFSGDDAlphaPass kind, bool rigged, LLGLSLShader* simple
     sPendingSlot = -1;
     sPendingCount = 0;
 
-    static LLCachedControl<bool> enabled(gSavedSettings, "FSPerfGPUDrivenAlpha", false);
-    if (!enabled || kind < 0 || kind >= FS_GDD_ALPHA_PASS_COUNT)
+    if (!fsGDDBindlessEnabled() || kind < 0 || kind >= FS_GDD_ALPHA_PASS_COUNT)
     {
         return false;
     }
@@ -706,7 +703,7 @@ bool fsGDDAlphaBeginPass(EFSGDDAlphaPass kind, bool rigged, LLGLSLShader* simple
     {
         return refuse(PR_RIGGED);
     }
-    // FSRenderAlphaVBOITGPUDriven: the splat and the accumulation only inside a VBOIT pass that lets them
+    // the splat and the accumulation only inside a VBOIT pass that lets them
     const bool splat = kind == FS_GDD_ALPHA_PASS_SPLAT;
     if ((splat || kind == FS_GDD_ALPHA_PASS_ACCUMULATE) && !FSVBOIT::gpuDriven())
     {
@@ -1083,7 +1080,7 @@ bool fsGDDAlphaBeginGroup(const std::vector<LLPointer<LLDrawInfo>>& draws, bool&
     sStockRigged.clear();
     const glm::mat4 proj = FSReverseZ::rasterProjection(gGL.getProjectionMatrix()); // as LLRender::syncMatrices gives the shaders (FSRenderReverseZ)
     const glm::mat4 view = get_current_modelview();
-    sMatrices.begin(proj, view, true, true);   // texture matrix 0: identity
+    sMatrices.begin(proj, view, true);   // texture matrix 0: identity
     for (size_t i = 0; i < draws.size(); ++i)
     {
         const Candidate& c = sCandidates[i];
@@ -1110,7 +1107,7 @@ bool fsGDDAlphaBeginGroup(const std::vector<LLPointer<LLDrawInfo>>& draws, bool&
 
     if (sPassRigged && !assign_palettes())
     {   // no buffer, or it never held still: the group goes the stock way
-        LL_WARNS_ONCE("Rendering") << "FSPerfGPUDrivenAlpha: the joint palettes could not be put in the palette buffer; "
+        LL_WARNS_ONCE("Rendering") << "GPU-driven alpha: the joint palettes could not be put in the palette buffer; "
                                    << "a rigged alpha group is drawn as before" << LL_ENDL;
         note_stock(R_PALETTES, (U32)sCommands.size());
         sDrawCommand.assign(draws.size(), -1);
@@ -1169,10 +1166,10 @@ void fsGDDAlphaFlush(const fs_gdd_alpha_bind_t& bind)
     if (sPassRigged && FSSkinPaletteBuffer::generation() != sPaletteGeneration)
     {   // the palette buffer was replaced since the group's palettes were placed (not expected: they all were
         // before its loop): place them again, and the records with them
-        LL_WARNS_ONCE("Rendering") << "FSPerfGPUDrivenAlpha: the palette buffer was replaced mid group" << LL_ENDL;
+        LL_WARNS_ONCE("Rendering") << "GPU-driven alpha: the palette buffer was replaced mid group" << LL_ENDL;
         if (!assign_palettes())
         {
-            LL_WARNS_ONCE("Rendering") << "FSPerfGPUDrivenAlpha: the joint palettes could not be placed again; a run of "
+            LL_WARNS_ONCE("Rendering") << "GPU-driven alpha: the joint palettes could not be placed again; a run of "
                                        << "rigged alpha draws is left out" << LL_ENDL;
             return;
         }
@@ -1187,7 +1184,7 @@ void fsGDDAlphaFlush(const fs_gdd_alpha_bind_t& bind)
     bind(shader);
     if (LLGLSLShader::sCurBoundShaderPtr != &shader)
     {
-        LL_WARNS_ONCE("Rendering") << "FSPerfGPUDrivenAlpha: " << shader.mName << " failed to bind; a run of alpha draws "
+        LL_WARNS_ONCE("Rendering") << "GPU-driven alpha: " << shader.mName << " failed to bind; a run of alpha draws "
                                    << "is left out" << LL_ENDL;
         return;
     }

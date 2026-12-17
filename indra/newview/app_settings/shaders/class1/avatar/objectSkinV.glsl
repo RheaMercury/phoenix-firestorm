@@ -22,7 +22,7 @@
  * $/LicenseInfo$
  */
 
-// <FS:Trish> FSPerfGPUDrivenRigged
+// <FS:Trish> The GPU-driven rigged draws
 #ifdef FS_GDD_RIGGED
 #extension GL_ARB_shader_storage_buffer_object : require
 #endif
@@ -31,9 +31,9 @@
 in vec4 weight4;
 
 #ifdef FS_GDD_RIGGED
-// <FS:Trish> FSPerfGPUDrivenRigged (fsgpudrivenmaterials.cpp): this object is compiled a second time with
+// <FS:Trish> The GPU-driven rigged draws (fsgpudrivenmaterials.cpp): this object is compiled a second time with
 // FS_GDD_RIGGED (LLShaderMgr::FS_GDD_SKIN_OBJECT) for the multi-drawn rigged programs. The palette buffer of
-// FSPerfRiggedPaletteBuffer is bound whole as a storage buffer, and the program's vertex shader hands over
+// the stock rigged draws is bound whole as a storage buffer, and the program's vertex shader hands over
 // (fsGDDSkinBase) where the draw's palette starts in it, in vec4s: the same header and std140 mat3x4
 // columns the FSSkinPalette block below reads, so every value and every operation below is the same.
 layout(std430) readonly buffer FSGDDSkinPalettes
@@ -55,7 +55,7 @@ mat3x4 fsGDDSkinJoint(int i)
 #define skin_origin (fs_gdd_skin[FS_GDD_SKIN_BASE].xyz)
 // </FS:Trish>
 #elif defined(FS_SKIN_PALETTE_BUFFER)
-// <FS:Trish> FSPerfRiggedPaletteBuffer: the palette is a range of one buffer written once a frame
+// <FS:Trish> The palette buffer: the palette is a range of one buffer written once a frame
 // (fsskinpalettebuffer.cpp) instead of uniforms uploaded for every program and pass.
 layout(std140) uniform FSSkinPalette
 {

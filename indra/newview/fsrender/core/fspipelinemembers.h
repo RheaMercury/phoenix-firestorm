@@ -125,7 +125,7 @@ public:
     bool fsRenderShadowGLTFOpaque();    // opaque GLTF casters the same way, false when that path is off
     U32  fsDrawShadowOpaqueList(std::vector<LLDrawInfo*>& batches, bool merged, bool gpu_driven);
     void fsCountShadowDraws(U32 batches, U32 draws);
-    // FSPerfGPUDrivenShadowAlpha (fsgpudrivenshadowalpha.cpp): the non-rigged alpha tested casters of
+    // The GPU-driven alpha tested shadow pass (fsgpudrivenshadowalpha.cpp): the non-rigged alpha tested casters of
     // a shadow pass type that the multi-draw path can take wait for fsGDDShadowAlphaFlush, the rest are drawn here
     void fsRenderShadowAlphaBatches(U32 kind, U32 type, F32 fixed_cutoff);
     void fsRenderShadowGLTFAlphaMask();

@@ -60,10 +60,10 @@ U32 wpo2(U32 i);
 
 using namespace LLImageGLMemory;
 
-LLImageGL::fs_texture_unlock_t LLImageGL::sFSTextureUnlock = nullptr; // FSPerfGPUDrivenPBRBindless
+LLImageGL::fs_texture_unlock_t LLImageGL::sFSTextureUnlock = nullptr; // Bindless textures
 LLImageGL::fs_new_texture_t LLImageGL::sFSNewTexture = nullptr; // FSRenderTextureCompress
 
-// FSPerfGPUDrivenPBRBindless: locked (immutable) GL textures, with the image holding each (null
+// Bindless textures: locked (immutable) GL textures, with the image holding each (null
 // once the image let go of it, until the name is actually deleted)
 namespace
 {
@@ -199,7 +199,7 @@ bool LLImageGL::fsMakeNameWritable(U32 tex_name, S32 bind_unit, S32 address_mode
     {
         return false;
     }
-    LL_WARNS_ONCE("Rendering") << "FSPerfGPUDrivenPBRBindless: a locked texture without its image is being changed" << LL_ENDL;
+    LL_WARNS_ONCE("Rendering") << "GPU-driven bindless textures: a locked texture without its image is being changed" << LL_ENDL;
     return true; // it can't take the change
 }
 
@@ -614,7 +614,7 @@ const LLImageBase::AlphaInfo* LLImageGL::getUploadAlphaInfo(const void* data_in,
 // llimagegl.cpp, LLImageGL::updateClass(): the names leaving the delete queue this frame
 void fsRetireFreedTextures(std::vector<U32>& free_list)
 {
-    // FSPerfGPUDrivenPBRBindless: forget the handles of textures going away, their names get reused.
+    // Bindless textures: forget the handles of textures going away, their names get reused.
     // Their handles are retired (FSGLRetire: released once the GPU has finished the frames that may sample
     // them), and so are the locked textures themselves, after their handles: deleting one now freed memory
     // frames still in flight read through a handle (a GPU page fault).
@@ -651,7 +651,7 @@ void fsRetireFreedTextures(std::vector<U32>& free_list)
 // llimagegl.cpp, LLImageGL::deleteTextures(): names just queued for deletion
 void fsForgetTextureOwners(S32 numTextures, const U32* textures)
 {
-    // FSPerfGPUDrivenPBRBindless: no image holds these any more (still locked until deleted)
+    // Bindless textures: no image holds these any more (still locked until deleted)
     if (sFSAnyLocked.load(std::memory_order_relaxed))
     {
         LLMutexLock lock(&sFSLockedMutex);

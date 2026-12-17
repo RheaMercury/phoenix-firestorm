@@ -35,7 +35,7 @@
 // deferred opaque implementation
 
 #ifdef FS_GDD
-// FSPerfGPUDrivenPBR (pbropaqueV.glsl): each draw's material constants, and with FS_GDD_BINDLESS its
+// The GPU-driven PBR pass (pbropaqueV.glsl): each draw's material constants, and with FS_GDD_BINDLESS its
 // textures, arrive as flat inputs holding what the stock path puts in these uniforms
 flat in vec4 fs_gdd_factors;
 flat in vec3 fs_gdd_emissive;

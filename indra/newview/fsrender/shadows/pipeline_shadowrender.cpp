@@ -251,7 +251,7 @@ void LLPipeline::renderShadow(const glm::mat4& view, const glm::mat4& proj, LLCa
         FS_RECORD_BLOCK_TIME(FTM_FS_SHADOW_ALPHA); // <FS:Trish/>
         const S32 sun_up = LLEnvironment::instance().getIsSunUp() ? 1 : 0;
         U32 target_width = LLRenderTarget::sCurResX;
-        // <FS:Trish> FSPerfGPUDrivenShadowAlpha: the non-rigged alpha tested casters below that can come out of
+        // <FS:Trish> The GPU-driven alpha tested shadow pass: the non-rigged alpha tested casters below that can come out of
         // a vertex arena with bindless textures are collected, and drawn as multi-draws after the GLTF ones
         // Weather: not in the shelter map, its programs don't have the shelter's alpha rule
         //const bool gdd_alpha = fsGDDShadowAlphaBegin(false);
@@ -279,7 +279,7 @@ void LLPipeline::renderShadow(const glm::mat4& view, const glm::mat4& proj, LLCa
                 gDeferredShadowAlphaMaskProgram.bind(rigged);
                 LLGLSLShader::sCurBoundShaderPtr->uniform1i(LLShaderMgr::SUN_UP_FACTOR, sun_up);
                 LLGLSLShader::sCurBoundShaderPtr->uniform1f(LLShaderMgr::DEFERRED_SHADOW_TARGET_WIDTH, (float)target_width);
-                // <FS:Trish> FSPerfGPUDrivenShadowAlpha
+                // <FS:Trish> The GPU-driven alpha tested shadow pass
                 //renderMaskedObjects(LLRenderPass::PASS_ALPHA_MASK, true, true, rigged);
                 if (gdd_alpha && !rigged)
                 {
@@ -312,7 +312,7 @@ void LLPipeline::renderShadow(const glm::mat4& view, const glm::mat4& proj, LLCa
                 gDeferredShadowFullbrightAlphaMaskProgram.bind(rigged);
                 LLGLSLShader::sCurBoundShaderPtr->uniform1i(LLShaderMgr::SUN_UP_FACTOR, sun_up);
                 LLGLSLShader::sCurBoundShaderPtr->uniform1f(LLShaderMgr::DEFERRED_SHADOW_TARGET_WIDTH, (float)target_width);
-                // <FS:Trish> FSPerfGPUDrivenShadowAlpha
+                // <FS:Trish> The GPU-driven alpha tested shadow pass
                 //renderFullbrightMaskedObjects(LLRenderPass::PASS_FULLBRIGHT_ALPHA_MASK, true, true, rigged);
                 if (gdd_alpha && !rigged)
                 {
@@ -333,7 +333,7 @@ void LLPipeline::renderShadow(const glm::mat4& view, const glm::mat4& proj, LLCa
 
                 if (i == 0)
                 {
-                    // <FS:Trish> FSPerfGPUDrivenShadowAlpha: the program's minimum alpha for every batch
+                    // <FS:Trish> The GPU-driven alpha tested shadow pass: the program's minimum alpha for every batch
                     //renderObjects(LLRenderPass::PASS_GRASS, true);
                     if (fsShadowSinglePassRecord(FS_SHADOW_SP_GRASS, false))
                     {
@@ -354,7 +354,7 @@ void LLPipeline::renderShadow(const glm::mat4& view, const glm::mat4& proj, LLCa
                 {
                     LL_PROFILE_ZONE_NAMED_CATEGORY_PIPELINE("shadow alpha material");
                     LL_PROFILE_GPU_ZONE("shadow alpha material");
-                    // <FS:Trish> FSPerfGPUDrivenShadowAlpha
+                    // <FS:Trish> The GPU-driven alpha tested shadow pass
                     //renderMaskedObjects(LLRenderPass::PASS_NORMSPEC_MASK, true, false, rigged);
                     //renderMaskedObjects(LLRenderPass::PASS_MATERIAL_ALPHA_MASK, true, false, rigged);
                     //renderMaskedObjects(LLRenderPass::PASS_SPECMAP_MASK, true, false, rigged);
@@ -405,7 +405,7 @@ void LLPipeline::renderShadow(const glm::mat4& view, const glm::mat4& proj, LLCa
             {
                 mAlphaMaskPool->pushRiggedGLTFBatches(type + 1);
             }
-            // <FS:Trish> FSPerfGPUDrivenShadowAlpha
+            // <FS:Trish> The GPU-driven alpha tested shadow pass
             else if (gdd_alpha)
             {
                 fsRenderShadowGLTFAlphaMask();
@@ -420,7 +420,7 @@ void LLPipeline::renderShadow(const glm::mat4& view, const glm::mat4& proj, LLCa
             gGLLastMatrix = NULL;
         }
 
-        // <FS:Trish> FSPerfGPUDrivenShadowAlpha: the collected casters, before the coloured ones test against the depth
+        // <FS:Trish> The GPU-driven alpha tested shadow pass: the collected casters, before the coloured ones test against the depth
         if (gdd_alpha)
         {
             fsGDDShadowAlphaFlush(target_width);
@@ -483,7 +483,7 @@ bool LLPipeline::fsRenderShadowOpaqueBatches(const U32* types, U32 type_count)
     static LLCachedControl<bool> batch_stats(gSavedSettings, "FSPerfShadowBatchStats", false);
 
     const U32 filter = mFSShadowCasterFilter;
-    // <FS:Trish> FSPerfGPUDrivenDraws: collect the list for the multi-draw too
+    // <FS:Trish> The GPU-driven shadow pass: collect the list for the multi-draw too
     const bool gpu_driven = fsGDDShadowEnabled(false);
     if (!merged_batches && filter == FS_SHADOW_ALL && !gpu_driven)
     // </FS:Trish>
@@ -573,7 +573,7 @@ bool LLPipeline::fsRenderShadowGLTFOpaque()
 }
 
 // Draws a list of depth only opaque casters: those in the position arena as one multi-draw
-// (FSPerfGPUDrivenDraws), the rest sorted and, when merged, with contiguous index ranges joined.
+// (the GPU-driven shadow pass), the rest sorted and, when merged, with contiguous index ranges joined.
 // Returns the draw calls made.
 U32 LLPipeline::fsDrawShadowOpaqueList(std::vector<LLDrawInfo*>& batches, bool merged_batches, bool gpu_driven)
 {
@@ -643,7 +643,7 @@ U32 LLPipeline::fsDrawShadowOpaqueList(std::vector<LLDrawInfo*>& batches, bool m
     return draws;
 }
 
-// FSPerfGPUDrivenShadowAlpha: the non-rigged batches of one alpha tested pass type of a shadow pass, with the
+// The GPU-driven alpha tested shadow pass: the non-rigged batches of one alpha tested pass type of a shadow pass, with the
 // stock program for it bound. Those the multi-draw path can take wait in its list (fsGDDShadowAlphaFlush), the
 // rest are drawn as renderMaskedObjects (fixed_cutoff < 0: each batch's cutoff) or renderObjects (the minimum
 // alpha the caller set) would draw them. A depth only pass doesn't depend on the order.

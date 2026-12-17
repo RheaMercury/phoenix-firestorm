@@ -1,6 +1,6 @@
 /**
  * @file fsgddarena.h
- * @brief Vertex arenas for GPU-driven draws (FSPerfGPUDrivenDraws, FSPerfGPUDrivenPBR)
+ * @brief Vertex arenas for GPU-driven draws (FSPerfGPUDriven)
  *
  * $LicenseInfo:firstyear=2026&license=viewerlgpl$
  * Phoenix Firestorm Viewer Source Code
@@ -90,14 +90,14 @@ public:
     FSGDDArenaEntry* find(LLVertexBuffer* vb, U32 frame, U32* reason = nullptr);
     // The entry of vb if it is there and current, without copying anything.
     FSGDDArenaEntry* peek(const LLVertexBuffer* vb);
-    // FSPerfParallelGDDBuild: what find() would answer for vb when that answer is the entry the buffer remembers,
+    // The parallel walk (fsGDDParallelFor): what find() would answer for vb when that answer is the entry the buffer remembers,
     // used as it is (nothing copied, dropped or looked up in the map); nullptr when find() would have to do more.
     // Changes nothing, so the GPU-driven builders' workers may call it at once while the main thread waits for
     // them and nothing else touches the arena or its buffers.
     const FSGDDArenaEntry* findRemembered(const LLVertexBuffer* vb) const;
     // Moves on whenever entries are dropped: an entry findRemembered gave is still there while it hasn't moved
     U32 epoch() const           { return mEpoch; }
-    // FSPerfParallelGDDBuild, on the main thread: find() for a buffer findRemembered gave found for while the epoch
+    // The parallel walk, on the main thread: find() for a buffer findRemembered gave found for while the epoch
     // was epoch. While it still is, the entry is marked used as find() would mark it, without the lookup again;
     // otherwise (or for nullptr) this is find(). Called in the order find() would have been, it answers the same.
     FSGDDArenaEntry* findAgain(LLVertexBuffer* vb, const FSGDDArenaEntry* found, U32 epoch, U32 frame, U32* reason = nullptr);
@@ -164,7 +164,7 @@ public:
 
     // FSVertexMemory: every arena's name, allocated and used MB, as one list; their totals in bytes (growing: the
     // buffers of growths still waiting for their check, held but not yet counted as vertex memory); and the copies
-    // let go because their buffer was freed (FSGDDArenaReleaseFreed) since the last call, and their bytes
+    // let go because their buffer was freed (releaseFreed) since the last call, and their bytes
     static std::string memorySummary(U64& allocated, U64& used, U64& growing, U32& freed_copies, U64& freed_bytes);
     // FSPerfGeometryStore: each arena's lookups answered from the store and copies made, since the last call
     static std::string storeSummary();
@@ -187,7 +187,7 @@ private:
     bool resolveGrowth();           // true when no growth is waiting any more
     void commitGrowth();
     void dropGrowth();
-    // FSPerfGDDArenaSmoothGrowth (fsgddarena.cpp): grows before the arena is full, at the start of a frame
+    // Smooth growth (fsgddarena.cpp, with FSAutoSizeResources): grows before the arena is full, at the start of a frame
     void growEarly(U32 frame);
     void setBufferBytes(U64& buffer_bytes, U64 bytes);
     void fail(U32 reason, U32* out);
@@ -199,9 +199,9 @@ private:
     void loadHistory();
     void notePeak(F64 now);
     void fitWhenTight(F64 now);
-    // FSGDDArenaReleaseFreed (fsgddarena.cpp): lets go of the copies of buffers destroyed since the last frame
+    // Lets go of the copies of buffers destroyed since the last frame (fsgddarena.cpp)
     void releaseFreed(U32 frame);
-    // FSGDDArenaTrimAtCap (fsgddarena.cpp): the frames a copy may go undrawn before a growth drops it
+    // The frames a copy may go undrawn before a growth drops it, fewer at the texture bias cap (fsgddarena.cpp)
     U32 staleEvictFrames() const;
 
     std::string mName;
@@ -246,7 +246,7 @@ private:
     F64 mStableSince = 0.0;
     F64 mFitRefillUntil = -1.0;     // after a shrink to fit: until then the refill waits for room rather than giving up
     U32 mStaleEvictFrame = U32_MAX; // frame an allocation last dropped stale copies before growing, at most once per frame
-    // FSGDDArenaReleaseFreed: how far this arena read the destroyed buffers' notes (LLVertexBuffer::fsTakeArenaDeaths);
+    // releaseFreed: how far this arena read the destroyed buffers' notes (LLVertexBuffer::fsTakeArenaDeaths);
     // the copies let go for them since memorySummary last read it, and their bytes
     U64 mDeadRead = ~0ull;          // past the end: the first read starts at what the notes still hold
     U32 mFreedCopies = 0;
@@ -259,7 +259,7 @@ private:
     // Ranges of entries dropped in the frame they were drawn (their buffer changed): vertex, vertices, index,
     // indices. Given back at the next frame: commands of this frame still read them.
     std::vector<U32> mHeld;
-    std::vector<LLVertexBuffer::FSDeadBuffer> mDead; // FSGDDArenaReleaseFreed: scratch for releaseFreed
+    std::vector<LLVertexBuffer::FSDeadBuffer> mDead; // scratch for releaseFreed
     U32 mFrame = 0;
     U32 mCopies = 0;                // this frame
     U32 mLastSweep = 0;

@@ -33,11 +33,11 @@ precise gl_Position;
 #endif
 
 #ifdef FS_GDD_LEGACY
-// FSPerfGPUDrivenLegacy (fsgpudrivenlegacy.cpp): static batches drawn with glMultiDrawElementsIndirect out
+// The GPU-driven legacy passes (fsgpudrivenlegacy.cpp): static batches drawn with glMultiDrawElementsIndirect out
 // of a vertex arena. Every draw command has a record, an instanced attribute its base instance selects,
 // naming its matrices and its textures in the storage buffers below, which hold exactly what the stock
 // path puts in the uniforms of the same names and binds on the texture units for that batch. Skinned
-// (HAS_SKIN, FSPerfGPUDrivenRigged): the record's w is where the batch's joint palette starts in the storage
+// (HAS_SKIN, the GPU-driven rigged draws): the record's w is where the batch's joint palette starts in the storage
 // buffer objectSkinV.glsl (built with FS_GDD_RIGGED) reads it from; projection_matrix stays the uniform the
 // stock skinned branch reads (set by gGL.syncMatrices before the multi-draw).
 layout(std430) readonly buffer FSGDDLegacyMatrices

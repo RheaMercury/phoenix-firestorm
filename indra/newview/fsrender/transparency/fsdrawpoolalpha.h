@@ -53,7 +53,7 @@ extern F32 sFSPrepWaterSign;
 void fs_mark_for_prepare(LLGLSLShader* shader);
 // deferredEnvironment as the stock preparation of this program had it: false for the glow programs only
 void fs_prepare_on_bind(LLGLSLShader& shader, bool deferredEnvironment);
-// FSPerfGPUDrivenAlpha: its copies of the stock alpha programs, marked as renderPostDeferred marks those
+// The GPU-driven alpha pass: its copies of the stock alpha programs, marked as renderPostDeferred marks those
 void fs_mark_gdd_alpha_programs_for_prepare();
 
 // Lazy preparation: marked in renderPostDeferred, prepared at their first bind in the pass (fs_prepare_on_bind)
@@ -88,7 +88,7 @@ extern bool sFSSoftGroup;   // the group is in-world particles and the pass can 
 // renderPbrEmissives and renderRiggedPbrEmissives: face culling stays off across consecutive double sided draws
 void fs_double_sided_cull(LLDrawInfo* draw, std::optional<LLGLDisable>& double_sided_cull);
 
-// The end of renderAlpha's loop over the groups (FSPerfGPUDrivenAlpha, FSRenderCheapAvatarAlpha)
+// The end of renderAlpha's loop over the groups (the GPU-driven alpha pass, FSRenderCheapAvatarAlpha)
 void fs_end_alpha_pass(bool fs_gdd);
 
 // renderAlpha, FSPerfAlphaGlowSkip: whether a draw needs its glow pass (in place of a lambda)
@@ -105,7 +105,7 @@ bool fs_begin_particle_group(LLSpatialGroup* group, bool depth_only, std::option
 // renderAlpha, per group, FSRenderCheapAvatarAlpha: non-rigged attachments (true), their wearer and their GPU zone
 bool fs_begin_attachment_group(LLSpatialGroup* group, bool rigged, bool fs_avatar_pass, const LLVOAvatar*& fs_group_avatar,
                                std::optional<LLFSGPUZone::Scope>& fs_attachment_zone);
-// renderAlpha, per group, FSPerfGPUDrivenAlpha: whether the group's draws go into multi-draws, uploaded
+// renderAlpha, per group, the GPU-driven alpha pass: whether the group's draws go into multi-draws, uploaded
 bool fs_gdd_begin_group(bool fs_gdd, bool is_particle_or_hud_particle, const std::vector<LLPointer<LLDrawInfo>>& draw_info,
                         const LLVOAvatar*& lastAvatar, const LLGLSLShader*& lastAvatarShader);
 // renderAlpha, per draw, FSRenderLowResParticles: true when this pass leaves the draw out

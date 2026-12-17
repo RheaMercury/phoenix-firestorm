@@ -1,6 +1,6 @@
 /**
  * @file fsgpudrivenshadowalpha.h
- * @brief GPU-driven alpha tested shadow casters: multi-draws with bindless textures (FSPerfGPUDrivenShadowAlpha)
+ * @brief GPU-driven alpha tested shadow casters: multi-draws with bindless textures (the GPU-driven alpha tested shadow pass)
  *
  * $LicenseInfo:firstyear=2026&license=viewerlgpl$
  * Phoenix Firestorm Viewer Source Code
@@ -36,7 +36,7 @@ class LLDrawInfo;
 class LLGLSLShader;
 
 // fsGPUDrivenShadowAlphaV.glsl + fsGPUDrivenShadowAlphaF.glsl: plain and, when FSPerfShadowSinglePass has its
-// programs, single pass. Built only while FSPerfGPUDrivenShadowAlpha is on, shadows are on, the driver has
+// programs, single pass. Built only while fsGDDBindlessEnabled holds, shadows are on, the driver has
 // gGLManager.mFSHasGPUDrivenDraws and bindless textures are usable (fsGDDBindlessSetup, NVIDIA only).
 extern LLGLSLShader gFSGDDShadowAlphaProgram;
 extern LLGLSLShader gFSGDDShadowAlphaSPProgram;

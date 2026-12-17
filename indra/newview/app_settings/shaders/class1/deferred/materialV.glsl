@@ -38,11 +38,11 @@ precise gl_Position;
 #define DIFFUSE_ALPHA_MODE_EMISSIVE 3
 
 #ifdef FS_GDD_MATERIAL
-// FSPerfGPUDrivenMaterials (fsgpudrivenmaterials.cpp): static batches of the legacy material passes drawn
+// The GPU-driven legacy material passes (fsgpudrivenmaterials.cpp): static batches of the legacy material passes drawn
 // with glMultiDrawElementsIndirect out of a vertex arena. Every draw command has a record, an instanced
 // attribute its base instance selects, naming its matrices and its material in the storage buffers below,
 // which hold exactly what the stock path puts in the uniforms of the same names and binds on the texture
-// units for that batch. Skinned (HAS_SKIN, FSPerfGPUDrivenRigged): the record's w is where the batch's joint
+// units for that batch. Skinned (HAS_SKIN, the GPU-driven rigged draws): the record's w is where the batch's joint
 // palette starts in the storage buffer objectSkinV.glsl (built with FS_GDD_RIGGED) reads it from.
 layout(std430) readonly buffer FSGDDMaterialMatrices
 {

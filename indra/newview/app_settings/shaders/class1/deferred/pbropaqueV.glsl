@@ -38,11 +38,11 @@ precise gl_Position;
 //deferred opaque implementation
 
 #ifdef FS_GDD
-// FSPerfGPUDrivenPBR: static opaque batches drawn with glMultiDrawElementsIndirect out of a vertex arena.
+// The GPU-driven PBR pass: static opaque batches drawn with glMultiDrawElementsIndirect out of a vertex arena.
 // Every draw command has a record, an instanced attribute the command's base instance selects, naming
 // its matrices and its material in the storage buffers below. They hold exactly the values the stock
 // path puts in the uniforms of the same names for that batch, computed the same way on the CPU.
-// Skinned (HAS_SKIN, FSPerfGPUDrivenRigged): the record's w is where the batch's joint palette starts in the
+// Skinned (HAS_SKIN, the GPU-driven rigged draws): the record's w is where the batch's joint palette starts in the
 // storage buffer objectSkinV.glsl (built with FS_GDD_RIGGED) reads it from; projection_matrix stays the
 // uniform the stock skinned branch reads (set by gGL.syncMatrices before the multi-draw).
 layout(std430) readonly buffer FSGDDPBRMatrices

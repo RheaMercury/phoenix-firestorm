@@ -1354,7 +1354,7 @@ F32 LLViewerTextureList::updateImagesCreateTextures(F32 max_time)
             llassert(image->mDownScalePending);
 
             LLImageGL* img = image->getGLTexture();
-            if (fs_downscale_must_wait(img)) { break; } // <FS:Trish/> FSPerfGPUDrivenPBRBindless
+            if (fs_downscale_must_wait(img)) { break; } // <FS:Trish/> bindless textures
             // <FS:Trish> FSTextureReleaseFaceless: one back on a face since it was queued is left alone,
             // and what the others free is counted for the log
             //// don't scale down while a new texture is being created, the pending upload would replace the result

@@ -53,7 +53,7 @@ public:
     // The manager, or null before it is made and after it is gone (instance() stops the viewer then)
     static LLShaderMgr* fsInstanceOrNull() { return sInstance; }
 
-    // FSPerfGPUDrivenRigged: the key in mVertexShaderObjects of avatar/objectSkinV.glsl compiled with
+    // The GPU-driven rigged draws: the key in mVertexShaderObjects of avatar/objectSkinV.glsl compiled with
     // FS_GDD_RIGGED (LLViewerShaderMgr::loadBasicShaders), attached instead of it for LLShaderFeatures::mFSGDDSkinning
     static constexpr const char* FS_GDD_SKIN_OBJECT = "avatar/objectSkinV.glsl#FS_GDD_RIGGED";
 

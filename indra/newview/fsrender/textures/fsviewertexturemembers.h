@@ -38,11 +38,11 @@
 // Groups are in their original order, comments as they were.
 
 public:
-    // FSPerfGPUDrivenLegacy: this texture's bindless handle in the pass being built (valid while
+    // The GPU-driven legacy passes: this texture's bindless handle in the pass being built (valid while
     // mFSGDDPass is that pass's number), so a texture in many batches is looked up once per pass
     mutable U32 mFSGDDPass = 0;
     mutable U64 mFSGDDHandle = 0;
-    // FSPerfGPUDrivenPBRBindless: the handle the last lookup this frame found, for the GL name and sampler
+    // Bindless textures: the handle the last lookup this frame found, for the GL name and sampler
     // state it was for, valid while the handle table's epoch is unchanged (fsgpudrivenpbr.cpp texture_handle)
     mutable U32 mFSGDDCacheFrame = 0;
     mutable U32 mFSGDDCacheEpoch = 0;

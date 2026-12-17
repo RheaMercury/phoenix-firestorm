@@ -1,6 +1,6 @@
 /**
  * @file fsgpudrivenpbr.cpp
- * @brief GPU-driven draws for the deferred GLTF PBR opaque pass (FSPerfGPUDrivenPBR)
+ * @brief GPU-driven draws for the deferred GLTF PBR opaque pass (the GPU-driven PBR pass)
  *
  * $LicenseInfo:firstyear=2026&license=viewerlgpl$
  * Phoenix Firestorm Viewer Source Code
@@ -31,29 +31,24 @@
 // every material change four texture binds and a dozen uniforms. genDrawInfo gives every batch its own
 // vertex buffer, so nothing there can be merged.
 //
-// With FSPerfGPUDrivenPBR on, the batches of the pass come out of a vertex arena instead (fsgddarena.h: a GPU
+// With GPU-driven drawing on, the batches of the pass come out of a vertex arena instead (fsgddarena.h: a GPU
 // side copy of the position, normal, tangent, texcoord0 and colour regions and the 16 bit indices of their
 // vertex buffers, refreshed when a buffer's content serial changes), and each batch is one 20 byte indirect
 // draw command plus a record: which model matrices (in a storage buffer, the exact matrices the stock path
 // would have computed, computed the same way), which texture matrix (identity or the animation's), and which
 // material (the KHR texture transforms, alpha cutoff, roughness, metallic and emissive factors bind() would
-// have set, and with FSPerfGPUDrivenPBRBindless the four texture handles). pbropaqueV.glsl and pbropaqueF.glsl
+// have set, and with the bindless program the four texture handles). pbropaqueV.glsl and pbropaqueF.glsl
 // built with FS_GDD read those in place of their uniforms; everything else in them is the stock code.
 //
-// The batches are drawn in the stock order, as runs: one glMultiDrawElementsIndirect per run of batches that
-// share the face culling state and, without bindless textures, the material (whose textures are bound the
-// stock way, LLFetchedGLTFMaterial::bind). With bindless textures a run only ends where a batch is double
-// sided and the previous one isn't (or the other way round), or a batch that can't use handles comes. A batch
-// that can't come from the arena at all (no material, rigged, empty, 32 bit indices, buffer mapped or lacking
-// an attribute, arena full or the copy budget used up) is drawn by the stock code in its place, so the order,
-// and with it the result where two surfaces have the same depth, is the stock one.
-//
-// FSPerfGPUDrivenPBRGroupRuns gives that order up: in a busy scene the batches without handles (media, textures
-// waiting for their options), the stock fallbacks and the double sided ones are spread through the pass and
-// cut it into thousands of runs, each a multi-draw, a program switch or four texture binds. Grouped, all
-// bindless batches go out as one multi-draw per face culling state, the bound ones as one run per material,
-// and the stock fallbacks after them. The depth test decides what a G-buffer pass leaves, so only where two
-// surfaces have exactly the same depth can a different one win than in the stock order.
+// The batches are grouped rather than drawn in the stock order (emit_grouped): all bindless batches go out as
+// one glMultiDrawElementsIndirect per face culling state, the others (whose textures are bound the stock way,
+// LLFetchedGLTFMaterial::bind) as one run per material and face culling state, and after them, drawn by the
+// stock code, the batches that can't come from the arena at all (no material, rigged, empty, 32 bit indices,
+// buffer mapped or lacking an attribute, arena full or the copy budget used up). In the stock order the
+// batches without handles (media, textures waiting for their options), the stock fallbacks and the double
+// sided ones are spread through a busy pass and cut it into thousands of runs, each a multi-draw, a program
+// switch or four texture binds. The depth test decides what a G-buffer pass leaves, so only where two surfaces
+// have exactly the same depth can a different one win than in the stock order.
 //
 // Bindless textures: a texture with a handle is immutable (no glTexImage, no glTexParameter). The handles are
 // made with glGetTextureSamplerHandleARB and a sampler object of our own per texture, set up as LLTexUnit
@@ -75,7 +70,7 @@
 // a couple of arena entries per pass and compares them with their vertex buffers, checks for GL errors, and
 // logs statistics every 10 seconds (FSPerfGPUDrivenPBRStats logs only the statistics).
 //
-// FSPerfGPUDrivenRigged (with FSPerfRiggedPaletteBuffer, fsskinpalettebuffer.h): the rigged opaque passes
+// Rigged (with the palette buffer, fsskinpalettebuffer.h): the rigged opaque passes
 // (PASS_GLTF_PBR_RIGGED, PASS_GLTF_PBR_ALPHA_MASK_RIGGED: LLRenderPass::pushRiggedGLTFBatches with the skinned
 // variant of gDeferredPBROpaqueProgram bound) the same way, both with bound textures and bindless, as in the
 // legacy material passes (fsgpudrivenmaterials.cpp). The skinned programs are built from the stock skinned
@@ -136,7 +131,7 @@
 LLGLSLShader gFSGDDPBRProgram;
 LLGLSLShader gFSGDDPBRBindlessProgram;
 
-extern bool gCubeSnapshot;  // FSPerfGPUDrivenBuildCache: the reflection probe faces' passes are kept apart
+extern bool gCubeSnapshot;  // the build cache: the reflection probe faces' passes are kept apart
 
 namespace
 {
@@ -152,13 +147,13 @@ namespace
     constexpr U32 FS_GDD_HANDLE_RETRY_FRAMES = 60;      // frames before a texture/sampler pair that got no handle is tried again
 
     // everything pbropaqueV.glsl reads, an eighth of the arena's size limit for indices
-    FSGDDArena sArena("FSPerfGPUDrivenPBR arena",
+    FSGDDArena sArena("GPU-driven PBR arena",
                       { LLVertexBuffer::TYPE_VERTEX, LLVertexBuffer::TYPE_NORMAL, LLVertexBuffer::TYPE_TANGENT,
                         LLVertexBuffer::TYPE_TEXCOORD0, LLVertexBuffer::TYPE_COLOR },
                       1024, 8);
-    // FSPerfGPUDrivenRigged: the same plus the joint weights, for the rigged passes, so rigged buffers neither
+    // Rigged: the same plus the joint weights, for the rigged passes, so rigged buffers neither
     // crowd the static ones out nor make every vertex of the first arena carry weights. The same size limit, its own.
-    FSGDDArena sRiggedArena("FSPerfGPUDrivenRigged PBR arena",
+    FSGDDArena sRiggedArena("GPU-driven rigged PBR arena",
                             { LLVertexBuffer::TYPE_VERTEX, LLVertexBuffer::TYPE_NORMAL, LLVertexBuffer::TYPE_TANGENT,
                               LLVertexBuffer::TYPE_TEXCOORD0, LLVertexBuffer::TYPE_COLOR, LLVertexBuffer::TYPE_WEIGHT4 },
                             1024, 8);
@@ -231,7 +226,7 @@ namespace
     GLuint sQuery = 0;
     GLint sRecordAttrib[FS_GDD_PBR_PROGRAMS] = { -1, -1, -1, -1 };  // location of fs_gdd_draw, by program()
     S32 sInputsReady[FS_GDD_PBR_PROGRAMS] = {};                     // bind_inputs done: 0 not yet, 1 yes, -1 failed
-    LLGLSLShader sRiggedProgram;            // FSPerfGPUDrivenRigged: the skinned gFSGDDPBRProgram
+    LLGLSLShader sRiggedProgram;            // the skinned gFSGDDPBRProgram
     LLGLSLShader sRiggedBindlessProgram;    // and gFSGDDPBRBindlessProgram
     // the pass being drawn: rigged, its stock program (gDeferredPBROpaqueProgram or its skinned variant), its arena
     bool sRiggedPass = false;
@@ -250,7 +245,7 @@ namespace
     std::vector<Material> sMaterials;
     std::vector<LLDrawInfo*> sCommandParams; // per command: its batch (verify, and the stock fallback)
 
-    // FSPerfGPUDrivenBuildCache: per material record, the material it was made from, and what of it the build
+    // The build cache: per material record, the material it was made from, and what of it the build
     // used besides the record (its face culling, whether it got handles)
     struct MaterialSource
     {
@@ -260,7 +255,7 @@ namespace
     };
     std::vector<MaterialSource> sMaterialSources;
 
-    // The buffers the pass being drawn reads (the ones above, or with FSPerfGPUDrivenBuildCache a kept pass's), and
+    // The buffers the pass being drawn reads (the ones above, or with the build cache a kept pass's), and
     // which of them execute uploads to
     enum EUpload
     {
@@ -274,7 +269,7 @@ namespace
     FSGDDBuffer* sCurMaterials = &sMaterialBuffer;
     U32 sUploads = UPLOAD_ALL;
 
-    // FSPerfGPUDrivenBuildCache: the kept passes (static passes only), and by their slot what the build made besides
+    // The build cache: the kept passes (static passes only), and by their slot what the build made besides
     // the buffers
     constexpr U32 FS_GDD_PBR_KEPT = 32;
     FSGDDBuildCache sCache(FS_GDD_BUILDER_PBR, FS_GDD_PBR_KEPT);
@@ -603,7 +598,7 @@ namespace
             // (and a queued request, which holds a texture reference, is checked again before its handle is made)
             if (it != sHandles.end())
             {
-                LL_WARNS_ONCE("Rendering") << "FSPerfGPUDrivenPBRBindless: texture " << tex_name
+                LL_WARNS_ONCE("Rendering") << "GPU-driven bindless textures: texture " << tex_name
                                            << " with bindless handles changed off the main thread" << LL_ENDL;
             }
             return;
@@ -1190,7 +1185,7 @@ namespace
             sInputsReady[which] = bind_inputs(shader, (which & FS_GDD_PBR_RIGGED) != 0, sRecordAttrib[which]) ? 1 : -1;
             if (sInputsReady[which] < 0)
             {
-                LL_WARNS("Rendering") << "FSPerfGPUDrivenPBR: " << shader.mName << " lacks its storage blocks or draw "
+                LL_WARNS("Rendering") << "GPU-driven PBR: " << shader.mName << " lacks its storage blocks or draw "
                                       << "record attribute, PBR batches are drawn as before" << LL_ENDL;
             }
         }
@@ -1231,15 +1226,14 @@ void fsGDDPBRLoadShaders()
 {
     fsGDDPBRUnloadShaders();
 
-    static LLCachedControl<bool> enabled(gSavedSettings, "FSPerfGPUDrivenPBR", false);
-    static LLCachedControl<bool> bindless(gSavedSettings, "FSPerfGPUDrivenPBRBindless", false);
-    if (!enabled)
+    if (!fsGDDEnabled())
     {
         return;
     }
+    const bool bindless = fsGDDBindlessEnabled();
     if (!gGLManager.mFSHasGPUDrivenDraws)
     {
-        LL_INFOS_ONCE("ShaderLoading") << "FSPerfGPUDrivenPBR: needs OpenGL 4.3 with GL_ARB_multi_draw_indirect and "
+        LL_INFOS_ONCE("ShaderLoading") << "GPU-driven PBR: needs OpenGL 4.3 with GL_ARB_multi_draw_indirect and "
                                        << "GL_ARB_shader_storage_buffer_object; PBR batches are drawn as before" << LL_ENDL;
         return;
     }
@@ -1248,7 +1242,7 @@ void fsGDDPBRLoadShaders()
     glGetIntegerv(GL_MAX_VERTEX_SHADER_STORAGE_BLOCKS, &vs_blocks);
     if (vs_blocks < 2)
     {
-        LL_INFOS_ONCE("ShaderLoading") << "FSPerfGPUDrivenPBR: needs two shader storage blocks in the vertex shader, "
+        LL_INFOS_ONCE("ShaderLoading") << "GPU-driven PBR: needs two shader storage blocks in the vertex shader, "
                                        << "the driver offers " << vs_blocks << "; PBR batches are drawn as before" << LL_ENDL;
         return;
     }
@@ -1259,7 +1253,7 @@ void fsGDDPBRLoadShaders()
 
     if (!create_program(gFSGDDPBRProgram, gDeferredPBROpaqueProgram, "FS GPU-Driven PBR Opaque Shader", false, false))
     {
-        LL_WARNS("ShaderLoading") << "FSPerfGPUDrivenPBR: the multi-draw PBR program failed to build, "
+        LL_WARNS("ShaderLoading") << "GPU-driven PBR: the multi-draw PBR program failed to build, "
                                   << "PBR batches are drawn as before" << LL_ENDL;
         fsGDDPBRUnloadShaders();
         return;
@@ -1268,7 +1262,7 @@ void fsGDDPBRLoadShaders()
     if (bindless && !gGLManager.mIsNVIDIA)
     {   // only tested on NVIDIA; elsewhere drivers may want handles uniform within a multi-draw wave,
         // which the commands of a batch don't guarantee
-        LL_INFOS_ONCE("ShaderLoading") << "FSPerfGPUDrivenPBRBindless: only used on NVIDIA GPUs, "
+        LL_INFOS_ONCE("ShaderLoading") << "GPU-driven bindless textures: only used on NVIDIA GPUs, "
                                        << "PBR textures are bound as before" << LL_ENDL;
     }
     else if (bindless)
@@ -1276,7 +1270,7 @@ void fsGDDPBRLoadShaders()
         if (!sBindlessTested)
         {
             sBindlessTested = bindless_self_test() ? 1 : -1;
-            LL_INFOS("ShaderLoading") << "FSPerfGPUDrivenPBRBindless: bindless textures "
+            LL_INFOS("ShaderLoading") << "GPU-driven bindless textures: bindless textures "
                                       << (sBindlessTested > 0 ? "usable" : "not usable (missing, or the driver keeps textures "
                                                                            "immutable after their handles are gone)")
                                       << LL_ENDL;
@@ -1290,14 +1284,14 @@ void fsGDDPBRLoadShaders()
             }
             else
             {
-                LL_WARNS("ShaderLoading") << "FSPerfGPUDrivenPBRBindless: the bindless program failed to build, "
+                LL_WARNS("ShaderLoading") << "GPU-driven bindless textures: the bindless program failed to build, "
                                           << "PBR textures are bound as before" << LL_ENDL;
                 gFSGDDPBRBindlessProgram.unload();
             }
         }
     }
 
-    // FSPerfGPUDrivenRigged: the skinned programs, from the stock skinned one; the bindless one only next to the
+    // Rigged: the skinned programs, from the stock skinned one; the bindless one only next to the
     // static bindless one. Optional: without them the rigged passes stay stock.
     const LLGLSLShader* stock_rigged = gDeferredPBROpaqueProgram.mRiggedVariant;
     if (stock_rigged && stock_rigged != &gDeferredPBROpaqueProgram && !stock_rigged->mShaderFiles.empty() &&
@@ -1305,7 +1299,7 @@ void fsGDDPBRLoadShaders()
     {
         if (!create_program(sRiggedProgram, *stock_rigged, "FS GPU-Driven Skinned PBR Opaque Shader", false, true))
         {
-            LL_WARNS("ShaderLoading") << "FSPerfGPUDrivenRigged: the skinned multi-draw PBR program failed to build, "
+            LL_WARNS("ShaderLoading") << "GPU-driven rigged: the skinned multi-draw PBR program failed to build, "
                                       << "rigged PBR batches are drawn as before" << LL_ENDL;
             sRiggedProgram.unload();
         }
@@ -1313,7 +1307,7 @@ void fsGDDPBRLoadShaders()
                  !create_program(sRiggedBindlessProgram, *stock_rigged, "FS GPU-Driven Skinned PBR Opaque Bindless Shader",
                                  true, true))
         {
-            LL_WARNS("ShaderLoading") << "FSPerfGPUDrivenRigged: the skinned bindless PBR program failed to build, "
+            LL_WARNS("ShaderLoading") << "GPU-driven rigged: the skinned bindless PBR program failed to build, "
                                       << "rigged PBR textures are bound as before" << LL_ENDL;
             sRiggedBindlessProgram.unload();
         }
@@ -1335,19 +1329,18 @@ void fsGDDPBRReleaseGL()
     sIndirectBuffer.release();
     sRecordBuffer.release();
     sMaterialBuffer.release();
-    sMatrices.release();
     fsGDDDeleteQuery(sQuery);
     release_handles();
     sBindlessTested = 0;    // per GL context: tested again at the next load
 }
 
 //-----------------------------------------------------------------------------
-// Bindless handles for FSPerfGPUDrivenLegacy (fsgpudrivenlegacy.cpp), shared with the PBR pass
+// Bindless handles for the GPU-driven legacy passes (fsgpudrivenlegacy.cpp), shared with the PBR pass
 
 bool fsGDDBindlessSetup()
 {
     if (!gGLManager.mIsNVIDIA)
-    {   // as FSPerfGPUDrivenPBRBindless: only tested on NVIDIA
+    {   // as for the PBR pass's bindless program: only tested on NVIDIA
         return false;
     }
     if (!sBindlessTested)
@@ -1388,7 +1381,7 @@ namespace
     // The material's record: what LLFetchedGLTFMaterial::bind(nullptr) sets in the deferred pass, and, when
     // bindless is wanted and every texture can have a handle, the handles of what it would bind. True when
     // it has handles (then its textures were marked in use, as a bind would). The build and the check of a
-    // kept pass (FSPerfGPUDrivenBuildCache) both make it here, so they find the same.
+    // kept pass (the build cache) both make it here, so they find the same.
     bool make_material(LLFetchedGLTFMaterial* mat, bool want_bindless, U32 frame, Material& record)
     {
         record = {};
@@ -1453,7 +1446,7 @@ namespace
         const bool bindless = make_material(mat, want_bindless, frame, record);
         const MaterialInfo info = { (U32)sMaterials.size(), bindless };
         sMaterials.push_back(record);
-        sMaterialSources.push_back({ mat, mat->mDoubleSided, bindless });  // FSPerfGPUDrivenBuildCache
+        sMaterialSources.push_back({ mat, mat->mDoubleSided, bindless });  // the build cache
         mat->mFSGDDPass = sMaterialPass;
         mat->mFSGDDIndex = info.mIndex;
         mat->mFSGDDBindless = info.mBindless;
@@ -1465,7 +1458,7 @@ namespace
         ++sStatReasons[reason];
     }
 
-    // FSPerfGPUDrivenPBRGroupRuns: the batches of the pass, collected before they become commands
+    // The batches of the pass, collected before they become commands (emit_grouped)
     struct Pending
     {
         LLDrawInfo* mParams;
@@ -1485,7 +1478,7 @@ namespace
 
     // What build reads of a batch before it changes anything: the draw info's fields it goes on, the checks that
     // need nothing else, and with an arena given the entry the buffer remembers (FSGDDArena::findRemembered).
-    // FSPerfParallelGDDBuild has the workers make these for a whole pass; the main thread's walk then reads them
+    // The parallel walk has the workers make these for a whole pass; the main thread's walk then reads them
     // in place of the scattered draw infos, buffers and entries.
     struct Walked
     {
@@ -1502,7 +1495,7 @@ namespace
         S32 mReason;                        // R_NO_MATERIAL, R_RIGGED or R_EMPTY; -1 when none of those
         bool mDoubleSided;
     };
-    std::vector<Walked> sWalked;            // FSPerfParallelGDDBuild: one per batch of the pass
+    std::vector<Walked> sWalked;            // the parallel walk: one per batch of the pass
 
     // Reads only (raw pointers, no LLPointer copies): safe on any thread while nothing changes the draw infos,
     // their materials and buffers, or the arena. Not for a rigged pass (drawable() builds palettes).
@@ -1612,7 +1605,7 @@ namespace
         }
     }
 
-    // FSPerfGPUDrivenBuildCache: the kept pass, if a build now would make the same of it: every material record made
+    // The build cache: the kept pass, if a build now would make the same of it: every material record made
     // again (its values, the textures bind() would pick, their handles) is the kept one, with the same face culling,
     // and every arena copy is still where it was. Then its ops, commands, records and materials are the pass's, its
     // buffers the ones drawn from, and the matrix table holds its matrices. False, with nothing taken, otherwise.
@@ -1665,9 +1658,9 @@ namespace
         sCommandParams = k.mParams;
         sUploads = 0;
         fsGDDLap(FS_GDD_STAGE_RECORDS);
-        sMatrices.begin(proj, view, true, true);
+        sMatrices.begin(proj, view, true);
         if (!sMatrices.replay(kept.mMatrices, proj, view, sRemap))
-        {   // the matrices are at other indices than the kept records say (FSPerfGPUDrivenSharedMatrices): the
+        {   // the matrices are at other indices than the kept records say (the shared matrix table): the
             // records follow, kept so, and go up again
             for (Record& record : sRecords)
             {
@@ -1685,7 +1678,7 @@ namespace
         return true;
     }
 
-    // FSPerfGPUDrivenBuildCache: keeps the pass just built, which then uploads to and draws from the kept buffers
+    // The build cache: keeps the pass just built, which then uploads to and draws from the kept buffers
     void keep(U64 key, U64 hash, LLCullResult::drawinfo_iterator begin, LLCullResult::drawinfo_iterator end, U32 batches)
     {
         FSGDDKeptPass* kept = sCache.claim(key);
@@ -1713,10 +1706,10 @@ namespace
         sCache.countKept();
     }
 
-    // Turns the pass's batches into ops (in the stock order, or grouped) and commands. cache: FSPerfGPUDrivenBuildCache
-    // may keep the pass, or use a kept one (key: which pass this is).
-    void build(LLCullResult::drawinfo_iterator begin, LLCullResult::drawinfo_iterator end, bool bindless, bool group_runs,
-               bool cache, U64 key)
+    // Turns the pass's batches into ops (grouped, emit_grouped) and commands. cache: the build cache may keep the
+    // pass, or use a kept one (key: which pass this is).
+    void build(LLCullResult::drawinfo_iterator begin, LLCullResult::drawinfo_iterator end, bool bindless, bool cache,
+               U64 key)
     {
         LL_RECORD_BLOCK_TIME(FTM_FS_GDD_BUILD);
         LL_RECORD_BLOCK_TIME(FTM_FS_GDD_BUILD_PBR);
@@ -1766,7 +1759,7 @@ namespace
             sMaterialPass = 1; // 0 is what a material starts with
         }
 
-        sMatrices.begin(proj, view, true, true);   // texture matrix 0: identity
+        sMatrices.begin(proj, view, true);   // texture matrix 0: identity
         U32 batches = 0;
         if (cache)
         {
@@ -1812,14 +1805,7 @@ namespace
                 {
                     sStockRigged.push_back(&params);
                 }
-                if (group_runs)
-                {
-                    sStockParams.push_back(&params);
-                }
-                else
-                {
-                    sOps.push_back({ OP_STOCK, false, 0, 0, nullptr, nullptr, &params });
-                }
+                sStockParams.push_back(&params);
                 return;
             }
 
@@ -1855,35 +1841,14 @@ namespace
                 sArenaUses.push_back({ w.mVB, entry->mVertex, entry->mIndex, entry->mSource });
             }
 
-            if (group_runs)
-            {
-                sPending.push_back({ &params, mat, media, w.mCount, entry->mIndex + w.mOffset, (GLint)entry->mVertex,
-                                     record, kind, double_sided, (U32)sPending.size(), entry->mSource });
-                fsGDDLap(FS_GDD_STAGE_RECORDS);
-                return;
-            }
-
-            const U32 command = (U32)sCommands.size();
-            sCommands.push_back({ w.mCount, 1, entry->mIndex + w.mOffset, (GLint)entry->mVertex, command });
-            sRecords.push_back(record);
-            sCommandParams.push_back(&params);
-
-            Op* last = sOps.empty() ? nullptr : &sOps.back();
-            if (last && last->mKind == kind && last->mDoubleSided == double_sided && last->mSource == entry->mSource &&
-                (kind == OP_BINDLESS || (last->mMat == mat && last->mTex == media)))
-            {
-                ++last->mCount;
-            }
-            else
-            {
-                sOps.push_back({ kind, double_sided, command, 1, mat, media, nullptr, entry->mSource });
-            }
+            sPending.push_back({ &params, mat, media, w.mCount, entry->mIndex + w.mOffset, (GLint)entry->mVertex,
+                                 record, kind, double_sided, (U32)sPending.size(), entry->mSource });
             fsGDDLap(FS_GDD_STAGE_RECORDS);
         };
 
         const size_t total = (size_t)(end - begin);
         if (!sRiggedPass && fsGDDParallelBuild(total))
-        {   // FSPerfParallelGDDBuild: the reading on the workers, then the rest here in order, as the walk below does
+        {   // the parallel walk: the reading on the workers, then the rest here in order, as the walk below does
             sWalked.resize(total);
             Walked* walked = sWalked.data();
             const FSGDDArena* shared_arena = &arena;
@@ -1929,11 +1894,8 @@ namespace
             }
         }
 
-        if (group_runs)
-        {
-            emit_grouped();
-            fsGDDLap(FS_GDD_STAGE_RECORDS);
-        }
+        emit_grouped();
+        fsGDDLap(FS_GDD_STAGE_RECORDS);
 
         if (cache)
         {
@@ -2050,7 +2012,7 @@ namespace
             rigged_zone.emplace("gbuffer rigged");
         }
 
-        // a kept pass used again (FSPerfGPUDrivenBuildCache) has its commands, records and materials up already
+        // a kept pass used again (the build cache) has its commands, records and materials up already
         if (sUploads & UPLOAD_COMMANDS)
         {
             sCurIndirect->upload(GL_DRAW_INDIRECT_BUFFER, sCommands.data(), sCommands.size() * sizeof(FSGDDDrawCommand));
@@ -2098,7 +2060,7 @@ namespace
             if (sRiggedPass && FSSkinPaletteBuffer::generation() != sPaletteGeneration)
             {   // the palette buffer was replaced after the offsets were taken (not expected: place() put every
                 // palette of the pass in it); the run the stock way, which binds each palette again
-                LL_WARNS_ONCE("Rendering") << "FSPerfGPUDrivenRigged: the palette buffer was replaced mid PBR pass" << LL_ENDL;
+                LL_WARNS_ONCE("Rendering") << "GPU-driven rigged: the palette buffer was replaced mid PBR pass" << LL_ENDL;
                 if (current >= 0)
                 {
                     finish_inputs(current);
@@ -2131,7 +2093,7 @@ namespace
                     }
                     // not expected (fsGDDDrawPBR bound both programs once already); the rest of the pass goes
                     // the stock way, in order
-                    LL_WARNS_ONCE("Rendering") << "FSPerfGPUDrivenPBR: a program failed to bind mid pass" << LL_ENDL;
+                    LL_WARNS_ONCE("Rendering") << "GPU-driven PBR: a program failed to bind mid pass" << LL_ENDL;
                     stock_mat = nullptr;
                     for (size_t i = &op - sOps.data(); i < sOps.size(); ++i)
                     {
@@ -2292,8 +2254,7 @@ bool draw_pbr(U32 type, bool rigged)
     // the stock program the pool bound: gDeferredPBROpaqueProgram, or for the rigged pass its skinned variant
     LLGLSLShader* stock = rigged ? gDeferredPBROpaqueProgram.mRiggedVariant : &gDeferredPBROpaqueProgram;
     const U32 base = rigged ? FS_GDD_PBR_RIGGED : 0;
-    static LLCachedControl<bool> enabled(gSavedSettings, "FSPerfGPUDrivenPBR", false);
-    if (!enabled || !gGLManager.mFSHasGPUDrivenDraws || !stock || (rigged && stock == &gDeferredPBROpaqueProgram) ||
+    if (!fsGDDEnabled() || !gGLManager.mFSHasGPUDrivenDraws || !stock || (rigged && stock == &gDeferredPBROpaqueProgram) ||
         !program_usable(base) || LLGLSLShader::sCurBoundShaderPtr != stock || LLPipeline::sShadowRender)
     {
         return false;
@@ -2305,10 +2266,8 @@ bool draw_pbr(U32 type, bool rigged)
         return false;
     }
     LL_PROFILE_ZONE_SCOPED_CATEGORY_DRAWPOOL;
-    static LLCachedControl<bool> want_bindless(gSavedSettings, "FSPerfGPUDrivenPBRBindless", false);
     static LLCachedControl<bool> verify(gSavedSettings, "FSPerfGPUDrivenPBRVerify", false);
     static LLCachedControl<bool> stats(gSavedSettings, "FSPerfGPUDrivenPBRStats", false);
-    static LLCachedControl<bool> group_runs(gSavedSettings, "FSPerfGPUDrivenPBRGroupRuns", false);
 
     // The first bind of each program finds its inputs; do that now, so a failure leaves the whole pass
     // to the stock loop rather than part of it
@@ -2321,7 +2280,7 @@ bool draw_pbr(U32 type, bool rigged)
             return false;
         }
     }
-    bool bindless = want_bindless && sBindlessTested > 0 && program_usable(base + 1);
+    bool bindless = fsGDDBindlessEnabled() && sBindlessTested > 0 && program_usable(base + 1);
     if (bindless && !sInputsReady[base + 1])
     {
         bindless = bind_program(base + 1);
@@ -2339,16 +2298,16 @@ bool draw_pbr(U32 type, bool rigged)
     sPassArena = rigged ? &sRiggedArena : &sArena;
     {
         LL_PROFILE_ZONE_NAMED_CATEGORY_DRAWPOOL("gdd pbr build");
-        // FSPerfGPUDrivenBuildCache: not while verifying, which checks what a build makes. The key keeps the main
-        // view's pass apart from the reflection probe faces' (gCubeSnapshot): the probes render first in a frame,
-        // and would otherwise take its kept pass's place every frame they update.
-        const bool cache = !verify && FSGDDBuildCache::enabled();
-        const U64 key = ((U64)type << 32) | (gCubeSnapshot ? 4 : 0) | (bindless ? 2 : 0) | (group_runs ? 1 : 0);
-        build(begin, end, bindless, group_runs, cache, key);
+        // The build cache: not while verifying, which checks what a build makes. The key keeps the main view's pass
+        // apart from the reflection probe faces' (gCubeSnapshot): the probes render first in a frame, and would
+        // otherwise take its kept pass's place every frame they update.
+        const bool cache = !verify;
+        const U64 key = ((U64)type << 32) | (gCubeSnapshot ? 4 : 0) | (bindless ? 2 : 0);
+        build(begin, end, bindless, cache, key);
     }
     if (rigged && !sCommands.empty() && !assign_palettes())
     {   // no buffer, or it never held still: the stock loop draws the pass
-        LL_WARNS_ONCE("Rendering") << "FSPerfGPUDrivenRigged: the joint palettes could not be put in the palette buffer; "
+        LL_WARNS_ONCE("Rendering") << "GPU-driven rigged: the joint palettes could not be put in the palette buffer; "
                                    << "a rigged PBR pass is drawn as before" << LL_ENDL;
         return false;
     }

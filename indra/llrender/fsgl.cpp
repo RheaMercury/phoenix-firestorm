@@ -126,7 +126,7 @@ void LLGLManager::fsInitExtensions()
     }
     LL_INFOS("RenderInit") << "Vertex shader viewport index: " << mFSVertexViewportIndex << LL_ENDL;
 
-    // GPU-driven draws (FSPerfGPUDrivenDraws): glMultiDrawElementsIndirect with base instances and
+    // GPU-driven draws (FSPerfGPUDriven): glMultiDrawElementsIndirect with base instances and
     // glCopyBufferSubData (OpenGL 4.3, loaded below), and a shader storage block the vertex shader can read.
     mFSHasGPUDrivenDraws = false;
     if (mGLVersion >= 4.29f && !mIsApple &&
@@ -138,7 +138,7 @@ void LLGLManager::fsInitExtensions()
         mFSHasGPUDrivenDraws = vs_blocks >= 1;
     }
     LL_INFOS("RenderInit") << "GPU-driven draws available: " << mFSHasGPUDrivenDraws << LL_ENDL;
-    // Bindless textures for the GPU-driven PBR pass (FSPerfGPUDrivenPBRBindless)
+    // Bindless textures for the GPU-driven passes that use them (newview/fsgddcommon.h, fsGDDBindlessEnabled)
     for (void*& proc : mFSBindlessProcs)
     {
         proc = nullptr;

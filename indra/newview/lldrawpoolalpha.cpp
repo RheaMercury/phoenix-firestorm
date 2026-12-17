@@ -55,7 +55,7 @@
 #include "fsrender/environment/fsfoginterior.h" // <FS:Trish/> height fog kept out of interiors
 #include "fsrender/environment/fsaerialperspective.h" // <FS:Trish/> FSRenderAerialPerspectiveLUT
 #include "fsprecipitation.h" // <FS:Trish/> Weather: the forward alpha's haze
-#include "fsrender/gpudriven/fsgpudrivenalpha.h" // <FS:Trish/> FSPerfGPUDrivenAlpha
+#include "fsrender/gpudriven/fsgpudrivenalpha.h" // <FS:Trish/> the GPU-driven alpha pass
 #include "fsrender/transparency/fsparticlerender.h" // <FS:Trish/> particle draws: cheap lighting, early-out, GPU timings
 #include "fsrender/transparency/fsavataralpha.h" // <FS:Trish/> FSRenderCheapAvatarAlpha
 #include "fsrender/transparency/fssoftparticles.h" // <FS:Trish/> FSRenderSoftParticles
@@ -244,7 +244,7 @@ void LLDrawPoolAlpha::renderPostDeferred(S32 pass)
     }
     // </FS:Trish>
 
-    fs_mark_gdd_alpha_programs_for_prepare(); // <FS:Trish/> FSPerfGPUDrivenAlpha: its copies of the programs above, prepared the same way
+    fs_mark_gdd_alpha_programs_for_prepare(); // <FS:Trish/> the GPU-driven alpha pass: its copies of the programs above, prepared the same way
 
     // explicitly unbind here so render loop doesn't make assumptions about the last shader
     // already being setup for rendering
@@ -796,7 +796,7 @@ void LLDrawPoolAlpha::renderAlpha(U32 mask, bool depth_only, bool rigged, EWBOIT
     const bool fs_lrp_skip = mFSLowRes == FSLowResParticles::SKIP && !depth_only && !rigged;
     // </FS:Trish>
 
-    const auto [fs_no_discard, fs_accumulated_only, fs_gdd, fs_gdd_glow] = fsGDDAlphaPassFlags(depth_only, rigged, wboit_phase, fs_lrp_only, MINIMUM_ALPHA); // <FS:Trish/> FSPerfGPUDrivenAlpha, FSRenderAlphaRiggedNoDiscard (fsdrawpoolalpha.cpp)
+    const auto [fs_no_discard, fs_accumulated_only, fs_gdd, fs_gdd_glow] = fsGDDAlphaPassFlags(depth_only, rigged, wboit_phase, fs_lrp_only, MINIMUM_ALPHA); // <FS:Trish/> the GPU-driven alpha pass, FSRenderAlphaRiggedNoDiscard (fsdrawpoolalpha.cpp)
 
     // <FS:Trish> FSRenderCheapAvatarAlpha (fsavataralpha.cpp): whether this pass may light the alpha of distant
     // avatars cheaply. A GPU-driven run is drawn with one bind of its program, so its draws share one lighting:
@@ -804,7 +804,7 @@ void LLDrawPoolAlpha::renderAlpha(U32 mask, bool depth_only, bool rigged, EWBOIT
     // timings on, a rigged pass is the zone "alpha avatars" whole.
     const bool fs_avatar_pass = FSAvatarAlpha::beginPass();
     S32 fs_gdd_run_flags = 0;
-    // FSPerfGPUDrivenAlpha in a hybrid OIT hair pass: a run holds split draws only, which the loop draws with the
+    // The GPU-driven alpha pass in a hybrid OIT hair pass: a run holds split draws only, which the loop draws with the
     // pass's fs_hair_pass; their program (one of the copies, which setHairUniforms leaves at HAIR_OFF) takes it here
     const bool fs_gdd_hair = fs_gdd && mHairPass != HAIR_OFF;
     const fs_gdd_alpha_bind_t fs_gdd_bind = !fs_avatar_pass && !fs_gdd_hair ? fs_gdd_alpha_bind_t(fs_bind_program) :
@@ -949,7 +949,7 @@ void LLDrawPoolAlpha::renderAlpha(U32 mask, bool depth_only, bool rigged, EWBOIT
             std::optional<LLGLDisable> double_sided_cull;
             // </FS:Trish>
 
-            bool fs_gdd_group = fs_gdd_begin_group(fs_gdd, is_particle_or_hud_particle, draw_info, lastAvatar, lastAvatarShader); // <FS:Trish/> FSPerfGPUDrivenAlpha (fsdrawpoolalpha.cpp)
+            bool fs_gdd_group = fs_gdd_begin_group(fs_gdd, is_particle_or_hud_particle, draw_info, lastAvatar, lastAvatarShader); // <FS:Trish/> the GPU-driven alpha pass (fsdrawpoolalpha.cpp)
 
             for (LLSpatialGroup::drawmap_elem_t::iterator k = draw_info.begin(); k != draw_info.end(); ++k)
             {
@@ -971,7 +971,7 @@ void LLDrawPoolAlpha::renderAlpha(U32 mask, bool depth_only, bool rigged, EWBOIT
                 // Hybrid OIT: its core pass takes the same draws as its accumulation; the rest are
                 // drawn sorted by its residual pass
                 // FSRenderAlphaCorePrepass: its pass takes the core's draws
-                // (fs_accumulated_only; the rule is shared with FSPerfGPUDrivenAlpha's run planning)
+                // (fs_accumulated_only; the rule is shared with the GPU-driven alpha pass's run planning)
                 if (fs_accumulated_only)
                 {
                     const bool accumulated = fsGDDAlphaAccumulated(params);
@@ -999,7 +999,7 @@ void LLDrawPoolAlpha::renderAlpha(U32 mask, bool depth_only, bool rigged, EWBOIT
                 }
                 // </FS:Trish>
 
-                // <FS:Trish> FSPerfGPUDrivenAlpha: a draw of a run joins it. What the code below does for it
+                // <FS:Trish> The GPU-driven alpha pass: a draw of a run joins it. What the code below does for it
                 // besides drawing: culling back on (it is never double sided), the lighting state it tracks, and
                 // its glow, drawn with the group's as before (where it queues a split draw's, fs_gdd_glow). In a
                 // hair pass the run's draws are all split ones (fsGDDAlphaBeginPass), so the pass's fs_hair_pass
@@ -1301,7 +1301,7 @@ void LLDrawPoolAlpha::renderAlpha(U32 mask, bool depth_only, bool rigged, EWBOIT
                 }
             }
 
-            // <FS:Trish> FSPerfGPUDrivenAlpha: the group's last run, before the glow pass
+            // <FS:Trish> The GPU-driven alpha pass: the group's last run, before the glow pass
             if (fs_gdd_group)
             {
                 fsGDDAlphaFlush(fs_gdd_bind);
@@ -1397,7 +1397,7 @@ void LLDrawPoolAlpha::renderAlpha(U32 mask, bool depth_only, bool rigged, EWBOIT
         }
     }
 
-    fs_end_alpha_pass(fs_gdd); // <FS:Trish/> FSPerfGPUDrivenAlpha, FSRenderCheapAvatarAlpha
+    fs_end_alpha_pass(fs_gdd); // <FS:Trish/> the GPU-driven alpha pass, FSRenderCheapAvatarAlpha
 
     // <FS:Trish> The pass ends with the program the stock loop would leave bound
     if (fs_glow_return)

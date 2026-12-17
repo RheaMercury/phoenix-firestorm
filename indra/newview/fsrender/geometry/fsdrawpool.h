@@ -38,7 +38,7 @@ class LLMeshSkinInfo;
 class LLViewerTexture;
 
 // Uploads a palette to the bound program unless it has this build already, or with
-// FSPerfRiggedPaletteBuffer writes it into this frame's palette buffer (once) and binds its range
+// With GPU-driven drawing on it is written into this frame's palette buffer (once) and its range bound
 void fs_upload_palette(const LLVOAvatar::MatrixPaletteCache& mpc, U32 count, const LLVOAvatar* avatar,
                        const LLMeshSkinInfo* skin);
 

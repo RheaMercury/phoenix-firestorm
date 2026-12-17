@@ -32,7 +32,7 @@
 #include "pipeline.h"
 #include "llglcommonfunc.h"
 #include "llvoavatar.h"
-#include "fsrender/gpudriven/fsgpudrivenmaterials.h" // <FS:Trish/> FSPerfGPUDrivenMaterials
+#include "fsrender/gpudriven/fsgpudrivenmaterials.h" // <FS:Trish/> the GPU-driven legacy material passes
 
 LLDrawPoolMaterials::LLDrawPoolMaterials()
 :  LLRenderPass(LLDrawPool::POOL_MATERIALS)
@@ -200,9 +200,9 @@ void LLDrawPoolMaterials::renderDeferred(S32 pass)
         type += 1;
     }
 
-    // <FS:Trish> FSPerfGPUDrivenMaterials: the static batches as multi-draws out of a vertex arena, in the same
-    // order; false with nothing drawn when it can't, then the loop below draws the pass. Rigged passes too with
-    // FSPerfGPUDrivenRigged (fsGDDDrawMaterials tells them by the program).
+    // <FS:Trish> The GPU-driven legacy material passes: the static batches as multi-draws out of a vertex arena, the
+    // others after them; false with nothing drawn when it can't, then the loop below draws the pass. Rigged passes too with
+    // GPU-driven drawing (fsGDDDrawMaterials tells them by the program).
     if (fsGDDDrawMaterials(type, *mShader))
     {
         return;

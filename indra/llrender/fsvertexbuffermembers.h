@@ -89,16 +89,15 @@ public:
     // Single pass sun shadow cascades (FSPerfShadowSinglePass): while non-zero, drawRange()
     // draws this many instances, one per cascade the batch goes to. Zero everywhere else.
     static U32 sFSInstanceCount;
-    // GPU-driven draws (FSPerfGPUDrivenDraws, newview/fsgpudrivendraws.cpp) copy the positions and
+    // GPU-driven draws (the GPU-driven shadow pass, newview/fsgpudrivendraws.cpp) copy the positions and
     // indices of this buffer into shared arenas on the GPU.
     U32 getFSGLBuffer() const               { return mGLBuffer; }
     U32 getFSGLIndices() const              { return mGLIndices; }
     // The GPU-driven arenas (newview/fsgddarena.cpp) remember this buffer's entry here, so
     // a lookup is a pointer read instead of a hash map search. The arena's epoch moves on whenever it
     // drops entries, which makes every remembered one stale.
-    // the shadow, PBR, legacy (FSPerfGPUDrivenLegacy), material (FSPerfGPUDrivenMaterials), their three rigged ones
-    // (FSPerfGPUDrivenRigged), alpha tested shadow (FSPerfGPUDrivenShadowAlpha) and alpha and rigged alpha
-    // (FSPerfGPUDrivenAlpha) arenas: one slot each (FSGDDArena asserts it)
+    // the shadow, PBR, legacy, legacy material, their three rigged ones, alpha tested shadow and alpha and rigged
+    // alpha arenas: one slot each (FSGDDArena asserts it)
     static constexpr U32 FS_ARENA_SLOTS = 10;
     void* getFSArenaEntry(U32 slot, U32 epoch) const
     {
@@ -175,7 +174,7 @@ protected:
     U8      mFSUses = 0;            // frames the buffer was drawn in, counted to 2
     U32     mFSLastUseFrame = 0;    // sFSFrame of the last counted one
     void    fsReleaseVAOs();
-    void    fsNoteArenaDeath(); // FSGDDArenaReleaseFreed, from the destructor
+    void    fsNoteArenaDeath(); // the GPU-driven arenas' death notices, from the destructor
     static void fsBindDefaultVAO();
     static void fsDeleteDeadVAOs();     // setBuffer(): the objects of buffers destroyed off the main thread
     void    fsBindForUpload(GLenum target); // flush_vbo() without DSA: never upload into a buffer's own object
@@ -201,12 +200,11 @@ public:
     static void fsGetPoolStats(U64& asked, U64& held, U64& cached);
     // FSVBOPoolTightKeepSeconds: frees the freed buffers the pool kept for longer than keep_seconds (main thread)
     static U32 fsTrimPool(F32 keep_seconds, U64& freed_bytes);
-    // FSGDDArenaReleaseFreed: a buffer that had an arena copy notes its address and content serial as it is
+    // A buffer that had a GPU-driven arena copy notes its address and content serial as it is
     // destroyed, and each arena reads the notes since its last read (read: its position) at its next frame
     struct FSDeadBuffer
     {
         const LLVertexBuffer* mBuffer;  // only compared, never followed
         U32 mSerial;
     };
-    static void fsSetArenaDeathNotices(bool on);
     static void fsTakeArenaDeaths(U64& read, std::vector<FSDeadBuffer>& out);

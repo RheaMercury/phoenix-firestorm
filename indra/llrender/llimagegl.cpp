@@ -806,7 +806,7 @@ void LLImageGL::setImage(const LLImageRaw* imageraw)
 bool LLImageGL::setImage(const U8* data_in, bool data_hasmips /* = false */, S32 usename /* = 0 */)
 {
     LL_PROFILE_ZONE_SCOPED_CATEGORY_TEXTURE;
-    // <FS:Trish> FSPerfGPUDrivenPBRBindless: respecified below, so a locked texture moves to a fresh one
+    // <FS:Trish> Bindless textures: respecified below, so a locked texture moves to a fresh one
     if (!usename)
     {
         fsMakeWritable(false);
@@ -1212,7 +1212,7 @@ void sub_image_lines(U32 target, LLGLuint texname, S32 miplevel, S32 x_offset, S
 
 bool LLImageGL::setSubImage(const U8* datap, S32 data_width, S32 data_height, S32 x_pos, S32 y_pos, S32 width, S32 height, bool force_fast_update /* = false */, LLGLuint use_name)
 {
-    // <FS:Trish> FSPerfGPUDrivenPBRBindless: changes part of it and may rebuild mipmaps, so a locked texture
+    // <FS:Trish> Bindless textures: changes part of it and may rebuild mipmaps, so a locked texture
     // moves to a copy first
     if (!use_name)
     {
@@ -1424,7 +1424,7 @@ void LLImageGL::updateClass()
 
     if (!sFreeList[idx].empty())
     {
-        fsRetireFreedTextures(sFreeList[idx]); // <FS:Trish/> FSPerfGPUDrivenPBRBindless
+        fsRetireFreedTextures(sFreeList[idx]); // <FS:Trish/> bindless textures
         free_tex_images((GLsizei) sFreeList[idx].size(), sFreeList[idx].data());
         glDeleteTextures((GLsizei)sFreeList[idx].size(), sFreeList[idx].data());
         // <FS:Trish> Deleting a bound texture silently unbinds it and its name can be reused,
@@ -1447,7 +1447,7 @@ void LLImageGL::deleteTextures(S32 numTextures, const U32 *textures)
         {
             sFreeList[idx].push_back(textures[i]);
         }
-        fsForgetTextureOwners(numTextures, textures); // <FS:Trish/> FSPerfGPUDrivenPBRBindless
+        fsForgetTextureOwners(numTextures, textures); // <FS:Trish/> bindless textures
     }
 }
 
@@ -1914,7 +1914,7 @@ bool LLImageGL::createGLTexture(S32 discard_level, const U8* data_in, bool data_
                 LLImageGL::deleteTextures(1, &old_texname);
             }
             mTexName = new_texname;
-            // <FS:Trish> FSPerfGPUDrivenPBRBindless: a fresh texture made the usual way can have a handle again
+            // <FS:Trish> Bindless textures: a fresh texture made the usual way can have a handle again
             if (new_texname != old_texname)
             {
                 mFSNoBindlessUntil = 0.f;
@@ -2003,7 +2003,7 @@ void LLImageGL::syncTexName(LLGLuint texname)
         if (mTexName != 0 && mTexName != texname)
         {
             LLImageGL::deleteTextures(1, &mTexName);
-            mFSNoBindlessUntil = 0.f; // <FS:Trish/> FSPerfGPUDrivenPBRBindless: a fresh texture can have a handle again
+            mFSNoBindlessUntil = 0.f; // <FS:Trish/> bindless textures: a fresh texture can have a handle again
         }
         mTexName = texname;
         fsNoteNewTexture(); // <FS:Trish/> FSRenderTextureCompress
@@ -2819,7 +2819,7 @@ bool LLImageGL::scaleDown(S32 desired_discard)
 
     S32 mip = desired_discard - mCurrentDiscardLevel;
 
-    // <FS:Trish> FSPerfGPUDrivenPBRBindless: a locked texture moves to a fresh one below, once it was read
+    // <FS:Trish> Bindless textures: a locked texture moves to a fresh one below, once it was read
     // </FS:Trish>
 
     S32 desired_width = getWidth(desired_discard);

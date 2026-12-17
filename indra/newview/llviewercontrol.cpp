@@ -1817,9 +1817,6 @@ void settings_setup_listeners()
 #endif
     setting_setup_signal_listener(gSavedSettings, "RenderScreenSpaceReflections", handleReflectionProbeDetailChanged);
     setting_setup_signal_listener(gSavedSettings, "RenderScreenSpaceReflectionsResolutionMultiplier", handleWindowResized); // <FS:Trish/> GCP
-    setting_setup_signal_listener(gSavedSettings, "FSPerfRiggedPaletteBuffer", handleSetShaderChanged); // <FS:Trish/>
-    setting_setup_signal_listener(gSavedSettings, "FSPerfGPUDrivenRigged", handleSetShaderChanged); // <FS:Trish/> builds the multi-draw rigged programs
-    setting_setup_signal_listener(gSavedSettings, "FSPerfGPUDrivenAlpha", handleSetShaderChanged); // <FS:Trish/> builds the multi-draw alpha programs
     setting_setup_signal_listener(gSavedSettings, "RenderMirrors", handleReflectionProbeDetailChanged);
     setting_setup_signal_listener(gSavedSettings, "RenderHeroProbeResolution", handleHeroProbeResolutionChanged);
     setting_setup_signal_listener(gSavedSettings, "RenderShadowDetail", handleSetShaderChanged);
@@ -1860,12 +1857,7 @@ void settings_setup_listeners()
     setting_setup_signal_listener(gSavedSettings, "FSPerfBatchedSpotLights", handleSetShaderChanged); // <FS:Trish/>
     setting_setup_signal_listener(gSavedSettings, "FSRenderUpscaler", handleSetShaderChanged); // <FS:Trish/> builds the NIS program
     setting_setup_signal_listener(gSavedSettings, "FSPerfShadowSinglePass", handleSetShaderChanged); // <FS:Trish/>
-    setting_setup_signal_listener(gSavedSettings, "FSPerfGPUDrivenDraws", handleSetShaderChanged); // <FS:Trish/> builds the multi-draw programs
-    setting_setup_signal_listener(gSavedSettings, "FSPerfGPUDrivenPBR", handleSetShaderChanged); // <FS:Trish/> builds the multi-draw PBR program
-    setting_setup_signal_listener(gSavedSettings, "FSPerfGPUDrivenPBRBindless", handleSetShaderChanged); // <FS:Trish/> builds the bindless PBR program
-    setting_setup_signal_listener(gSavedSettings, "FSPerfGPUDrivenLegacy", handleSetShaderChanged); // <FS:Trish/> builds the multi-draw legacy programs
-    setting_setup_signal_listener(gSavedSettings, "FSPerfGPUDrivenMaterials", handleSetShaderChanged); // <FS:Trish/> builds the multi-draw material programs
-    setting_setup_signal_listener(gSavedSettings, "FSPerfGPUDrivenShadowAlpha", handleSetShaderChanged); // <FS:Trish/> builds the multi-draw alpha shadow programs
+    setting_setup_signal_listener(gSavedSettings, "FSPerfGPUDriven", handleSetShaderChanged); // <FS:Trish/> builds the multi-draw programs, the rigged palette buffer's skinning and the multi-draw skinning object
     setting_setup_signal_listener(gSavedSettings, "FSPerfGeometryStore", handleGeometryStoreChanged); // <FS:Trish/>
     setting_setup_signal_listener(gSavedSettings, "RenderPerformanceTest", handleRenderPerfTestChanged);
     setting_setup_signal_listener(gSavedSettings, "RenderAvatarCloth", handleSetShaderChanged);

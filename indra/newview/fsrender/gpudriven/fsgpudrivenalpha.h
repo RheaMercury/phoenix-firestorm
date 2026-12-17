@@ -1,6 +1,6 @@
 /**
  * @file fsgpudrivenalpha.h
- * @brief GPU-driven draws for the forward alpha pass (FSPerfGPUDrivenAlpha)
+ * @brief GPU-driven draws for the forward alpha pass (the GPU-driven alpha pass)
  *
  * $LicenseInfo:firstyear=2026&license=viewerlgpl$
  * Phoenix Firestorm Viewer Source Code
@@ -39,8 +39,8 @@ class LLDrawInfo;
 class LLGLSLShader;
 
 // gDeferredAlphaProgram and gDeferredFullbrightAlphaMaskAlphaProgram built with FS_GDD_LEGACY, the blended
-// gDeferredMaterialProgram permutations built with FS_GDD_MATERIAL, and (FSPerfGPUDrivenRigged) their skinned
-// variants. Built only while FSPerfGPUDrivenAlpha is on, the driver has gGLManager.mFSHasGPUDrivenDraws and
+// gDeferredMaterialProgram permutations built with FS_GDD_MATERIAL, and (for the rigged draws) their skinned
+// variants. Built only while fsGDDBindlessEnabled holds, the driver has gGLManager.mFSHasGPUDrivenDraws and
 // bindless textures work (NVIDIA, fsGDDBindlessSetup); the skinned ones only when fsGDDRiggedLoadable
 // (fsgpudrivenmaterials.h) holds as well. After the stock programs are set up (via fsGDDLoadShaders).
 void fsGDDAlphaLoadShaders();
@@ -94,7 +94,7 @@ bool fsGDDAlphaAccumulated(const LLDrawInfo& params);
 // accumulation and splat), plain source-over otherwise.
 // The splat (FS_GDD_ALPHA_PASS_SPLAT) is drawn with the copies of the stock programs' splat copies
 // (fsGDDAlphaSplatPrograms); a draw whose slot has none is left to the stock loop. The splat and the accumulation
-// are taken only while FSVBOIT::gpuDriven (FSRenderAlphaVBOITGPUDriven).
+// are taken only while FSVBOIT::gpuDriven (GPU-driven drawing).
 // hair: a pass of the hybrid OIT with a hair pass (LLDrawPoolAlpha::mHairPass not HAIR_OFF): only draws the stock
 // loop splits (their program has fs_hair_pass) go into multi-draws, and every run's program gets the pass's
 // fs_hair_pass at its bind (the caller's bind does it).

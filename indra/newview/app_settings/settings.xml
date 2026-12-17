@@ -27840,43 +27840,10 @@ Change of this parameter will affect the layout of buttons in notification toast
       <key>Value</key>
       <integer>1</integer>
     </map>
-    <key>FSPerfRiggedPaletteBuffer</key>
-    <map>
-      <key>Comment</key>
-      <string>EXPERIMENTAL. Rigged meshes read their joint matrix palette from the uniform block FSSkinPalette: each palette build is written once a frame into one buffer and a draw only binds its range, instead of uploading up to 110 matrices into every program, pass and shadow cascade that draws the mesh (fsskinpalettebuffer.cpp). Nothing looks different. Rebuilds shaders.</string>
-      <key>Persist</key>
-      <integer>1</integer>
-      <key>Type</key>
-      <string>Boolean</string>
-      <key>Value</key>
-      <integer>1</integer>
-    </map>
-    <key>FSPerfGPUDrivenRigged</key>
-    <map>
-      <key>Comment</key>
-      <string>EXPERIMENTAL. With FSPerfRiggedPaletteBuffer: the opaque rigged meshes of the passes FSPerfGPUDrivenMaterials (legacy materials with normal or specular map, NVIDIA), FSPerfGPUDrivenPBR (PBR materials) and FSPerfGPUDrivenLegacy (simple, alpha mask and fullbright, NVIDIA) draw, where those are on, are drawn as multi-draws from the GPU driven arenas, each command reading its joint palette from the palette buffer, instead of one draw call each with its own palette, texture and uniform changes. Nothing looks different. Rebuilds shaders.</string>
-      <key>Persist</key>
-      <integer>1</integer>
-      <key>Type</key>
-      <string>Boolean</string>
-      <key>Value</key>
-      <integer>1</integer>
-    </map>
-    <key>FSPerfGPUDrivenAlpha</key>
-    <map>
-      <key>Comment</key>
-      <string>EXPERIMENTAL. NVIDIA only (bindless textures). In the alpha pass, runs of consecutive draws of one spatial group that share their program and plain alpha blending (legacy alpha, fullbright alpha and legacy material alpha) are drawn as one multi-draw each out of a vertex arena, in the stock order, instead of one draw call each with its own program, texture, uniform and matrix changes (fsgpudrivenalpha.cpp). Rigged ones too with FSPerfRiggedPaletteBuffer and FSPerfGPUDrivenRigged. Nothing looks different. Rebuilds shaders.</string>
-      <key>Persist</key>
-      <integer>1</integer>
-      <key>Type</key>
-      <string>Boolean</string>
-      <key>Value</key>
-      <integer>0</integer>
-    </map>
     <key>FSPerfGPUDrivenAlphaStats</key>
     <map>
       <key>Comment</key>
-      <string>Debug for FSPerfGPUDrivenAlpha: every 10 seconds while it is on, log (FSGPUDrivenAlpha) per kind of alpha pass (forward, core prepass, core, fringe sorted, splat, accumulate, depth) how many passes it took, how many draws went out in how many multi-draw calls, how many were drawn the old way and why, which passes stayed the old way whole and why, and the arena sizes. No verification and no stalls.</string>
+      <string>Debug for GPU-driven drawing (FSPerfGPUDriven), alpha passes: every 10 seconds while it is on, log (FSGPUDrivenAlpha) per kind of alpha pass (forward, core prepass, core, fringe sorted, splat, accumulate, depth) how many passes it took, how many draws went out in how many multi-draw calls, how many were drawn the old way and why, which passes stayed the old way whole and why, and the arena sizes. No verification and no stalls.</string>
       <key>Persist</key>
       <integer>1</integer>
       <key>Type</key>
@@ -28236,39 +28203,6 @@ Change of this parameter will affect the layout of buttons in notification toast
       <key>Value</key>
       <integer>1</integer>
     </map>
-    <key>FSPerfGDDArenaSmoothGrowth</key>
-    <map>
-      <key>Comment</key>
-      <string>EXPERIMENTAL. With FSAutoSizeResources on, the GPU-driven arenas grow before they are full, at the start of a frame and one at a time, in video memory only (no system memory copy). Growing a big arena stalled the render thread for most of a second.</string>
-      <key>Persist</key>
-      <integer>1</integer>
-      <key>Type</key>
-      <string>Boolean</string>
-      <key>Value</key>
-      <integer>1</integer>
-    </map>
-    <key>FSGDDArenaReleaseFreed</key>
-    <map>
-      <key>Comment</key>
-      <string>EXPERIMENTAL. A vertex buffer that is destroyed (an object rebuilt, an avatar changing LOD, something leaving the scene) has its copies in the GPU-driven arenas let go at the next frame, instead of keeping their room until they have gone about 20 s undrawn. Off: as before.</string>
-      <key>Persist</key>
-      <integer>1</integer>
-      <key>Type</key>
-      <string>Boolean</string>
-      <key>Value</key>
-      <integer>1</integer>
-    </map>
-    <key>FSGDDArenaTrimAtCap</key>
-    <map>
-      <key>Comment</key>
-      <string>EXPERIMENTAL. While the texture discard bias is at its cap (textures as blurry as memory pressure makes them), the GPU-driven arenas drop copies not drawn for about a second before growing, rather than four seconds, and an arena using under a quarter of what it holds is given back and refilled at its size even at the cap. What does not fit in an arena is drawn the stock way. Off: arenas keep their size at the cap, as before.</string>
-      <key>Persist</key>
-      <integer>1</integer>
-      <key>Type</key>
-      <string>Boolean</string>
-      <key>Value</key>
-      <integer>1</integer>
-    </map>
     <key>FSVBOPoolTightKeepSeconds</key>
     <map>
       <key>Comment</key>
@@ -28411,17 +28345,6 @@ Change of this parameter will affect the layout of buttons in notification toast
       <string>F32</string>
       <key>Value</key>
       <real>0.03</real>
-    </map>
-    <key>FSRenderAlphaVBOITGPUDriven</key>
-    <map>
-      <key>Comment</key>
-      <string>EXPERIMENTAL. With FSRenderAlphaVBOIT and FSPerfGPUDrivenAlpha: draw its extra pass and the transparency itself as multi-draws, which takes most of the extra pass off the CPU.</string>
-      <key>Persist</key>
-      <integer>1</integer>
-      <key>Type</key>
-      <string>Boolean</string>
-      <key>Value</key>
-      <integer>1</integer>
     </map>
     <key>FSRenderAlphaGlassScattering</key>
     <map>
@@ -32046,10 +31969,10 @@ Change of this parameter will affect the layout of buttons in notification toast
       <key>Value</key>
       <integer>0</integer>
     </map>
-    <key>FSPerfGPUDrivenDraws</key>
+    <key>FSPerfGPUDriven</key>
     <map>
       <key>Comment</key>
-      <string>EXPERIMENTAL. Draw the opaque, non-rigged shadow casters of each shadow map (sun cascades, projector and probe shadows) with one glMultiDrawElementsIndirect call instead of one draw call per batch: the positions and indices of their vertex buffers are copied (on the GPU) into a shared arena once and reused while they don't change. Works with FSPerfShadowSinglePass (one multi-draw per set of cascades). Shadows look the same; saves CPU time in busy scenes. Needs OpenGL 4.3 with GL_ARB_multi_draw_indirect and GL_ARB_shader_storage_buffer_object; otherwise, and on macOS, nothing changes. Uses up to 304 MB of video memory (less on cards under 16 GB). Rebuilds shaders.</string>
+      <string>EXPERIMENTAL. GPU-driven drawing: the scene's static opaque surfaces (PBR, legacy and legacy material), its alpha surfaces and its shadow casters, rigged meshes included, are drawn with multi-draw indirect calls out of shared vertex arenas (or the geometry store, FSPerfGeometryStore) instead of one draw call per batch, and rigged meshes read their joint matrices from one buffer written once a frame. Nothing looks different; it takes much CPU time off busy scenes, and uses some video memory for the arenas when the geometry store is off (sized to the card's memory). Needs OpenGL 4.3 multi-draw indirect and shader storage buffers; otherwise, and on macOS, nothing changes. The parts that use bindless textures (alpha surfaces, alpha tested shadow casters, legacy and legacy material surfaces, and PBR textures without binds) run only on NVIDIA cards where bindless textures work (never on AMD, whose drivers broke them); elsewhere those surfaces are drawn as before. Off: everything is drawn the stock way. Rebuilds shaders.</string>
       <key>Persist</key>
       <integer>1</integer>
       <key>Type</key>
@@ -32060,7 +31983,7 @@ Change of this parameter will affect the layout of buttons in notification toast
     <key>FSPerfGPUDrivenDrawsVerify</key>
     <map>
       <key>Comment</key>
-      <string>Debug for FSPerfGPUDrivenDraws: after each multi-draw, draws the same shadow casters again the old way with depth writes off and counts (occlusion query) the samples the old way would have put nearer than the multi-draw did, and reads back a couple of arena copies per pass to compare them with their vertex buffers. Also checks the alpha tested casters of FSPerfGPUDrivenShadowAlpha the same way. Mismatches are logged (Rendering, at most every 5 seconds); also logs draw statistics every 10 seconds. Stalls the GPU: slow, for testing only.</string>
+      <string>Debug for GPU-driven drawing (FSPerfGPUDriven), shadow casters: after each multi-draw, draws the same shadow casters again the old way with depth writes off and counts (occlusion query) the samples the old way would have put nearer than the multi-draw did, and reads back a couple of arena copies per pass to compare them with their vertex buffers. Also checks the GPU-driven alpha tested casters the same way. Mismatches are logged (Rendering, at most every 5 seconds); also logs draw statistics every 10 seconds. Stalls the GPU: slow, for testing only.</string>
       <key>Persist</key>
       <integer>1</integer>
       <key>Type</key>
@@ -32083,17 +32006,6 @@ Change of this parameter will affect the layout of buttons in notification toast
     <map>
       <key>Comment</key>
       <string>Debug for FSPerfGeometryStore: checks every draw of a store buffer the old way (vertex and index range within its slice, every index it reads below its vertex count) and every GPU-driven arena entry of one (within its slice and chunk), logging the first 20 violations (FSGeometryStore); and fills each freed slice, once the GPU is done with it, with a pattern (positions of 100000 m, indices of 0), so anything still reading it shows as long spikes or missing triangles. The GPU-driven verify switches (FSPerfGPUDriven*Verify) compare store slices with the buffers' own copies. Slow, for testing only.</string>
-      <key>Persist</key>
-      <integer>1</integer>
-      <key>Type</key>
-      <string>Boolean</string>
-      <key>Value</key>
-      <integer>0</integer>
-    </map>
-    <key>FSPerfGPUDrivenShadowAlpha</key>
-    <map>
-      <key>Comment</key>
-      <string>EXPERIMENTAL. Draw the static (not rigged) alpha tested shadow casters of each shadow map (alpha masked, fullbright alpha masked and material alpha masked surfaces, grass and alpha masked GLTF materials; sun cascades, projector and probe shadows) with glMultiDrawElementsIndirect instead of one draw call and several texture binds per batch: their positions, texture coordinates, colours and indices are copied (on the GPU) into a shared arena once and reused while they don't change, and their textures are bindless handles. Works with FSPerfShadowSinglePass (one multi-draw per set of cascades). Casters that can't be drawn this way (rigged, alpha blended, media, textures not fully loaded, 32 bit indices, arena full) are drawn as before. Shadows look the same; saves CPU time in busy scenes. Needs OpenGL 4.3 with GL_ARB_multi_draw_indirect and GL_ARB_shader_storage_buffer_object, and bindless textures (GL_ARB_bindless_texture, NVIDIA GPUs only, checked once at startup); otherwise, and on macOS, nothing changes. Uses up to 256 MB of video memory (less on cards under 16 GB). FSPerfGPUDrivenDrawsVerify checks it too. Rebuilds shaders.</string>
       <key>Persist</key>
       <integer>1</integer>
       <key>Type</key>
@@ -32155,28 +32067,6 @@ Change of this parameter will affect the layout of buttons in notification toast
       <string>U32</string>
       <key>Value</key>
       <integer>128</integer>
-    </map>
-    <key>FSPerfParallelGDDBuild</key>
-    <map>
-      <key>Comment</key>
-      <string>Build the GPU-driven PBR and opaque shadow passes' batch data with the read-only part of the walk (draw infos, buffers, arena entries) on worker threads; the main thread then does the rest in order, so the draws are identical.</string>
-      <key>Persist</key>
-      <integer>1</integer>
-      <key>Type</key>
-      <string>Boolean</string>
-      <key>Value</key>
-      <integer>1</integer>
-    </map>
-    <key>FSPerfParallelGDDBuildMinBatches</key>
-    <map>
-      <key>Comment</key>
-      <string>FSPerfParallelGDDBuild: the fewest batches a pass needs before its walk goes to the worker threads; smaller passes are built on the main thread alone.</string>
-      <key>Persist</key>
-      <integer>1</integer>
-      <key>Type</key>
-      <string>U32</string>
-      <key>Value</key>
-      <integer>256</integer>
     </map>
     <key>FSPerfParallelTexturePriority</key>
     <map>
@@ -32299,82 +32189,16 @@ Change of this parameter will affect the layout of buttons in notification toast
       <key>Value</key>
       <integer>0</integer>
     </map>
-    <key>FSPerfGPUDrivenPBR</key>
-    <map>
-      <key>Comment</key>
-      <string>EXPERIMENTAL. Draw the static (not rigged) opaque PBR (GLTF material) surfaces of the deferred pass with glMultiDrawElementsIndirect instead of one draw call per batch: their vertex data (position, normal, tangent, texture coordinates, colour) and indices are copied, on the GPU, into a shared arena once and reused while they don't change, and each batch's matrices, texture animation and material constants come from storage buffers. Batches keep their order; runs that share a material (or, with FSPerfGPUDrivenPBRBindless, any material) and face culling go out as one call. Everything else (rigged, media, 32 bit indices, arena full) is drawn as before, in its place. The image is the same; saves main thread CPU time in busy scenes with many PBR objects. Needs OpenGL 4.3 with GL_ARB_multi_draw_indirect and GL_ARB_shader_storage_buffer_object; otherwise, and on macOS, nothing changes. Uses up to 1024 MB of video memory (less on cards under 16 GB). Rebuilds shaders.</string>
-      <key>Persist</key>
-      <integer>1</integer>
-      <key>Type</key>
-      <string>Boolean</string>
-      <key>Value</key>
-      <integer>1</integer>
-    </map>
-    <key>FSPerfGPUDrivenPBRBindless</key>
-    <map>
-      <key>Comment</key>
-      <string>EXPERIMENTAL. With FSPerfGPUDrivenPBR: give PBR textures bindless handles (GL_ARB_bindless_texture), so batches with different materials go out in the same multi-draw call and no textures are bound between them. A texture keeps its handle only while it doesn't change: the handle is dropped before the viewer reloads, rescales or changes the filtering of the texture, and made again later. Media faces and textures that can't have a handle (not fully loaded, compressed, not yet set up) use bound textures as with FSPerfGPUDrivenPBR alone. Checked once at startup: drivers that keep textures locked after their handles are gone don't use it. Rebuilds shaders.</string>
-      <key>Persist</key>
-      <integer>1</integer>
-      <key>Type</key>
-      <string>Boolean</string>
-      <key>Value</key>
-      <integer>0</integer>
-    </map>
     <key>FSPerfGPUDrivenPBRVerify</key>
     <map>
       <key>Comment</key>
-      <string>Debug for FSPerfGPUDrivenPBR: after each GPU-driven PBR pass, draws the same batches again the old way with colour and depth writes off and counts (occlusion query) the samples the old way would have put nearer than the multi-draws did; reads back a couple of arena copies per pass to compare them with their vertex buffers; checks for GL errors. Mismatches are logged (Rendering, at most every 5 seconds); also logs statistics every 10 seconds. Stalls the GPU: slow, for testing only.</string>
+      <string>Debug for GPU-driven drawing (FSPerfGPUDriven), PBR pass: after each GPU-driven PBR pass, draws the same batches again the old way with colour and depth writes off and counts (occlusion query) the samples the old way would have put nearer than the multi-draws did; reads back a couple of arena copies per pass to compare them with their vertex buffers; checks for GL errors. Mismatches are logged (Rendering, at most every 5 seconds); also logs statistics every 10 seconds. Stalls the GPU: slow, for testing only.</string>
       <key>Persist</key>
       <integer>1</integer>
       <key>Type</key>
       <string>Boolean</string>
       <key>Value</key>
       <integer>0</integer>
-    </map>
-    <key>FSPerfGPUDrivenPBRGroupRuns</key>
-    <map>
-      <key>Comment</key>
-      <string>EXPERIMENTAL. Applies to the PBR pass (FSPerfGPUDrivenPBR) and the legacy material passes (FSPerfGPUDrivenMaterials): draw their batches grouped instead of in the stock order. PBR: all batches with bindless textures in one multi-draw per face culling state, the others one run per material, then the stock fallbacks. Legacy materials: all GPU-driven batches in one multi-draw, then the stock fallbacks. Far fewer draw calls, program switches and texture binds in busy scenes. Only where two surfaces lie at exactly the same depth can the other one show than with the stock order.</string>
-      <key>Persist</key>
-      <integer>1</integer>
-      <key>Type</key>
-      <string>Boolean</string>
-      <key>Value</key>
-      <integer>1</integer>
-    </map>
-    <key>FSPerfGPUDrivenUploadRing</key>
-    <map>
-      <key>Comment</key>
-      <string>EXPERIMENTAL. Applies to every GPU-driven pass (FSPerfGPUDrivenDraws, PBR, Legacy, Materials, Alpha, ShadowAlpha): their per draw data (commands, records, matrices, materials, texture lists) goes into a few large buffers that take turns over three frames, instead of each pass giving 4 to 5 buffers new storage every time it draws. Mapped once and written directly with OpenGL 4.4 when the render thread is off; written with glBufferSubData when it is on. Less driver work per pass; the same pictures. The FSGPUDrivenUpload log line counts it.</string>
-      <key>Persist</key>
-      <integer>1</integer>
-      <key>Type</key>
-      <string>Boolean</string>
-      <key>Value</key>
-      <integer>1</integer>
-    </map>
-    <key>FSPerfGPUDrivenSharedMatrices</key>
-    <map>
-      <key>Comment</key>
-      <string>EXPERIMENTAL. Applies to every GPU-driven pass: passes of a frame that draw with the same camera (the opaque, rigged and alpha passes of the view; the passes of one shadow map) share one matrix table, so each object's matrices (an inverse among them) are computed and uploaded once a frame instead of once in every pass. The same math, so the pictures and the verify modes are unchanged. The FSGPUDrivenUpload log line counts the matrices computed and the ones found already there.</string>
-      <key>Persist</key>
-      <integer>1</integer>
-      <key>Type</key>
-      <string>Boolean</string>
-      <key>Value</key>
-      <integer>1</integer>
-    </map>
-    <key>FSPerfGPUDrivenBuildCache</key>
-    <map>
-      <key>Comment</key>
-      <string>EXPERIMENTAL. The GPU-driven opaque shadow caster, legacy and legacy material passes (not rigged) keep the draw commands, per draw records and materials they built, in buffers of their own, and while a pass is given the same batches in a later frame they draw those again instead of building them anew: only the texture handles and arena copies they name are checked, and the matrices looked up again. Saves most of the main thread time of building those passes while the scene holds still; a pass whose batches changed is built as before. Not used while a GPU-driven verify setting is on. With the GPU-driven statistics on, the FSGPUDrivenBuild log line gives how often a kept pass was used and the time saved.</string>
-      <key>Persist</key>
-      <integer>1</integer>
-      <key>Type</key>
-      <string>Boolean</string>
-      <key>Value</key>
-      <integer>1</integer>
     </map>
     <key>FSRenderMergePostPasses</key>
     <map>
@@ -32423,18 +32247,7 @@ Change of this parameter will affect the layout of buttons in notification toast
     <key>FSPerfGPUDrivenPBRStats</key>
     <map>
       <key>Comment</key>
-      <string>Debug for FSPerfGPUDrivenPBR: every 10 seconds, log (FSGPUDrivenPBR) how many PBR batches went out in how many multi-draw calls, why batches were drawn the old way or with bound textures, the arena size and the number of bindless texture handles. No verification and no stalls.</string>
-      <key>Persist</key>
-      <integer>1</integer>
-      <key>Type</key>
-      <string>Boolean</string>
-      <key>Value</key>
-      <integer>0</integer>
-    </map>
-    <key>FSPerfGPUDrivenLegacy</key>
-    <map>
-      <key>Comment</key>
-      <string>EXPERIMENTAL. Draw the static (not rigged) legacy (non PBR) opaque surfaces of the deferred pass (simple, alpha masked, fullbright and fullbright alpha masked) with glMultiDrawElementsIndirect instead of one draw call per batch: their vertex data (position, normal, texture coordinates, colour) and indices are copied, on the GPU, into a shared arena once and reused while they don't change, each batch's matrices and texture animation come from a storage buffer, and its textures are bindless handles, so nothing is bound between batches. Batches keep their order; batches that can't be drawn this way (rigged, media, textures not fully loaded, 32 bit indices, arena full) are drawn as before, in their place. The image is the same; saves main thread CPU time in busy scenes. Needs OpenGL 4.3 with GL_ARB_multi_draw_indirect and GL_ARB_shader_storage_buffer_object, and bindless textures (GL_ARB_bindless_texture, NVIDIA GPUs only, checked once at startup); otherwise, and on macOS, nothing changes. Uses up to 256 MB of video memory (less on cards under 16 GB). Rebuilds shaders.</string>
+      <string>Debug for GPU-driven drawing (FSPerfGPUDriven), PBR pass: every 10 seconds, log (FSGPUDrivenPBR) how many PBR batches went out in how many multi-draw calls, why batches were drawn the old way or with bound textures, the arena size and the number of bindless texture handles. No verification and no stalls.</string>
       <key>Persist</key>
       <integer>1</integer>
       <key>Type</key>
@@ -32445,7 +32258,7 @@ Change of this parameter will affect the layout of buttons in notification toast
     <key>FSPerfGPUDrivenLegacyVerify</key>
     <map>
       <key>Comment</key>
-      <string>Debug for FSPerfGPUDrivenLegacy: after each GPU-driven legacy pass, draws the same batches again the old way with colour and depth writes off and counts (occlusion query) the samples the old way would have put nearer than the multi-draws did (only in passes that write depth); reads back a couple of arena copies per pass to compare them with their vertex buffers; checks for GL errors. Mismatches are logged (Rendering, at most every 5 seconds); also logs statistics every 10 seconds. Stalls the GPU: slow, for testing only.</string>
+      <string>Debug for GPU-driven drawing (FSPerfGPUDriven), legacy pass: after each GPU-driven legacy pass, draws the same batches again the old way with colour and depth writes off and counts (occlusion query) the samples the old way would have put nearer than the multi-draws did (only in passes that write depth); reads back a couple of arena copies per pass to compare them with their vertex buffers; checks for GL errors. Mismatches are logged (Rendering, at most every 5 seconds); also logs statistics every 10 seconds. Stalls the GPU: slow, for testing only.</string>
       <key>Persist</key>
       <integer>1</integer>
       <key>Type</key>
@@ -32456,18 +32269,7 @@ Change of this parameter will affect the layout of buttons in notification toast
     <key>FSPerfGPUDrivenLegacyStats</key>
     <map>
       <key>Comment</key>
-      <string>Debug for FSPerfGPUDrivenLegacy: every 10 seconds, log (FSGPUDrivenLegacy) how many legacy batches went out in how many multi-draw calls, why batches were drawn the old way and the arena size. No verification and no stalls.</string>
-      <key>Persist</key>
-      <integer>1</integer>
-      <key>Type</key>
-      <string>Boolean</string>
-      <key>Value</key>
-      <integer>0</integer>
-    </map>
-    <key>FSPerfGPUDrivenMaterials</key>
-    <map>
-      <key>Comment</key>
-      <string>EXPERIMENTAL. Draw the static (not rigged) opaque surfaces of the legacy material passes of the deferred pass (surfaces with a legacy normal or specular map, or shine on a material: material, specular map, normal map and normal plus specular map, each plain, alpha masked and emissive) with glMultiDrawElementsIndirect instead of one draw call per batch: their vertex data (position, normal, tangent, three sets of texture coordinates, colour) and indices are copied, on the GPU, into a shared arena once and reused while they don't change, each batch's matrices, texture animation and material values (specular colour, environment intensity, alpha cutoff, fullbright) come from storage buffers, and its diffuse, normal and specular maps are bindless handles, so nothing is bound or set between batches. Batches keep their order; batches that can't be drawn this way (rigged, media, textures not fully loaded, 32 bit indices, arena full) are drawn as before, in their place. The image is the same; saves main thread and render thread CPU time in busy scenes. Needs OpenGL 4.3 with GL_ARB_multi_draw_indirect and GL_ARB_shader_storage_buffer_object, and bindless textures (GL_ARB_bindless_texture, NVIDIA GPUs only, checked once at startup); otherwise, and on macOS, nothing changes. Uses up to 768 MB of video memory (less on cards under 16 GB). Rebuilds shaders.</string>
+      <string>Debug for GPU-driven drawing (FSPerfGPUDriven), legacy pass: every 10 seconds, log (FSGPUDrivenLegacy) how many legacy batches went out in how many multi-draw calls, why batches were drawn the old way and the arena size. No verification and no stalls.</string>
       <key>Persist</key>
       <integer>1</integer>
       <key>Type</key>
@@ -32478,7 +32280,7 @@ Change of this parameter will affect the layout of buttons in notification toast
     <key>FSPerfGPUDrivenMaterialsVerify</key>
     <map>
       <key>Comment</key>
-      <string>Debug for FSPerfGPUDrivenMaterials: after each GPU-driven material pass, draws the same batches again the old way with colour and depth writes off and counts (occlusion query) the samples the old way would have put nearer than the multi-draws did; reads back a couple of arena copies per pass to compare them with their vertex buffers; checks for GL errors. Mismatches are logged (Rendering, at most every 5 seconds); also logs statistics every 10 seconds. Stalls the GPU: slow, for testing only.</string>
+      <string>Debug for GPU-driven drawing (FSPerfGPUDriven), material passes: after each GPU-driven material pass, draws the same batches again the old way with colour and depth writes off and counts (occlusion query) the samples the old way would have put nearer than the multi-draws did; reads back a couple of arena copies per pass to compare them with their vertex buffers; checks for GL errors. Mismatches are logged (Rendering, at most every 5 seconds); also logs statistics every 10 seconds. Stalls the GPU: slow, for testing only.</string>
       <key>Persist</key>
       <integer>1</integer>
       <key>Type</key>
@@ -32489,7 +32291,7 @@ Change of this parameter will affect the layout of buttons in notification toast
     <key>FSPerfGPUDrivenMaterialsStats</key>
     <map>
       <key>Comment</key>
-      <string>Debug for FSPerfGPUDrivenMaterials: every 10 seconds, log (FSGPUDrivenMaterials) how many material batches went out in how many multi-draw calls, why batches were drawn the old way and the arena size. No verification and no stalls.</string>
+      <string>Debug for GPU-driven drawing (FSPerfGPUDriven), material passes: every 10 seconds, log (FSGPUDrivenMaterials) how many material batches went out in how many multi-draw calls, why batches were drawn the old way and the arena size. No verification and no stalls.</string>
       <key>Persist</key>
       <integer>1</integer>
       <key>Type</key>

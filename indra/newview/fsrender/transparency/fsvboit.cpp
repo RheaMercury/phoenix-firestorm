@@ -54,6 +54,7 @@
 #include "fsrender/transparency/fsvboit.h"
 #include "fsrender/core/fsgpu.h"
 #include "fsrender/core/fsshaderutil.h" // render-architecture: shared compute program build
+#include "fsrender/gpudriven/fsgddcommon.h"
 
 #include "fsglstream.h"
 
@@ -474,7 +475,6 @@ namespace FSVBOIT
         static LLCachedControl<U32> slices_setting(gSavedSettings, "FSRenderAlphaVBOITSlices", 128);
         static LLCachedControl<bool> adaptive(gSavedSettings, "FSRenderAlphaVBOITAdaptive", true);
         static LLCachedControl<F32> bias(gSavedSettings, "FSRenderAlphaVBOITBias", 2.5f);
-        static LLCachedControl<bool> gpu_driven(gSavedSettings, "FSRenderAlphaVBOITGPUDriven", true);
         static LLCachedControl<F32> cheap_below(gSavedSettings, "FSPerfAlphaVBOITCheapHidden", 0.03f);
 
         const U32 divisor = llclamp((U32)resolution, 2u, 16u);
@@ -514,7 +514,7 @@ namespace FSVBOIT
         sGridScaleY = (F32)screen->getHeight() / (F32)llmax(sHeight, 1u);
         sBias = llclamp((F32)bias, 0.f, 6.f);
         sCheapBelow = llclamp((F32)cheap_below, 0.f, 0.25f);
-        sGPUDriven = gpu_driven;
+        sGPUDriven = fsGDDEnabled();
 
         bind_untracked(FS_VBOIT_UNIT_WARP, GL_TEXTURE_1D, sWarp);
         glBindImageTexture(FS_VBOIT_IMAGE_EXTINCTION, sExtinction.name(), 0, GL_TRUE, 0, GL_READ_WRITE, GL_R32UI);

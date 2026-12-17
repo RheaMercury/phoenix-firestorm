@@ -37,8 +37,8 @@ precise gl_Position;
 #define NON_INDEXED_NO_COLOR 3
 
 #ifdef FS_GDD_LEGACY
-// <FS:Trish> FSPerfGPUDrivenAlpha (fsgpudrivenalpha.cpp): runs of alpha draws drawn with
-// glMultiDrawElementsIndirect out of a vertex arena, as diffuseV.glsl does for FSPerfGPUDrivenLegacy.
+// <FS:Trish> The GPU-driven alpha pass (fsgpudrivenalpha.cpp): runs of alpha draws drawn with
+// glMultiDrawElementsIndirect out of a vertex arena, as diffuseV.glsl does for the GPU-driven legacy passes.
 // Every draw command has a record, an instanced attribute its base instance selects, naming its matrices
 // and its textures in the storage buffers below, which hold exactly what the stock path puts in the
 // uniforms of the same names and binds on the texture units for that draw. Skinned (HAS_SKIN): the
@@ -134,7 +134,7 @@ void main()
     vec3 norm;
 
 #ifdef FS_GDD_LEGACY
-    // <FS:Trish> FSPerfGPUDrivenAlpha: the draw's matrices and the texture diffuseLookup would pick
+    // <FS:Trish> The GPU-driven alpha pass: the draw's matrices and the texture diffuseLookup would pick
     mat4 modelview_matrix = fs_gdd_matrix[fs_gdd_draw.x];
     mat4 modelview_projection_matrix = fs_gdd_matrix[fs_gdd_draw.x + 1u];
     mat3 normal_matrix = mat3(fs_gdd_matrix[fs_gdd_draw.x + 2u]);

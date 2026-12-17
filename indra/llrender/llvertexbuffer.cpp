@@ -1412,7 +1412,7 @@ LLVertexBuffer::~LLVertexBuffer()
     destroyGLBuffer();
     destroyGLIndices();
     fsReleaseVAOs(); // <FS:Trish/>
-    fsNoteArenaDeath(); // <FS:Trish/> FSGDDArenaReleaseFreed
+    fsNoteArenaDeath(); // <FS:Trish/> lets the GPU-driven arenas drop this buffer's copies
 
     if (mMappedData)
     {
