@@ -170,8 +170,12 @@ bool fsPPRReflection(vec3 viewPos, vec3 waveNormal, out vec4 result)
     float flat_dist = length(src_pos - pos);
 
     // The waves (the deck's normal map approximation): the reflection bent by the wave normal, as far again as
-    // the flat one reached. Kept only where the scene there lies about that far (no nearer object in front of
-    // it, no gap behind); the flat reflection otherwise.
+    // the flat one reached. Kept where the scene there lies about that far, or farther: a bent ray that misses a
+    // thin object (a trunk, a pole) sees what is behind it, as the waves break up a real reflection. Where it
+    // finds the sky, the march and the probes decide, as for any ray that leaves the scene. The flat reflection
+    // only where something nearer stands in front of the bent point.
+    // (The flat reflection was taken for the gaps too: on anything thin most bent rays miss, so its reflection came
+    // out straight and unbroken by the waves, in blocks with hard vertical edges.)
     vec2 out_uv = src_uv;
     vec3 n = normalize(mat3(inv_modelview_delta) * waveNormal);
     vec3 bent = pos + reflect(normalize(pos), n) * flat_dist;
@@ -180,9 +184,25 @@ bool fsPPRReflection(vec3 viewPos, vec3 waveNormal, out vec4 result)
         vec2 bent_uv;
         if (fsPPRProject(bent, bent_uv) && all(greaterThan(bent_uv, vec2(0.0))) && all(lessThan(bent_uv, vec2(1.0))))
         {
-            vec3 found = fsSSRScenePosition(bent_uv, textureLod(sceneDepth, bent_uv, 0.0).r).xyz;
-            if (abs(found.z - bent.z) < 0.1 * max(flat_dist, 1.0))
+            float bent_depth = textureLod(sceneDepth, bent_uv, 0.0).r;
+#ifdef REVERSE_Z
+            bool bent_sky = bent_depth <= 0.0;
+#else
+            bool bent_sky = bent_depth >= 1.0;
+#endif
+            vec3 found = fsSSRScenePosition(bent_uv, bent_depth).xyz;
+            float tolerance = 0.1 * max(flat_dist, 1.0);
+            if (abs(found.z - bent.z) < tolerance)
             {
+                out_uv = bent_uv;
+            }
+            else if (found.z < bent.z)
+            {
+                // farther than the bent point: what the ray sees past the object
+                if (bent_sky)
+                {
+                    return false;
+                }
                 out_uv = bent_uv;
             }
         }
