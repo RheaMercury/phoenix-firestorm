@@ -2539,7 +2539,12 @@ void LLInventoryModel::cache(
     }
 
     cat_array_t categories;
-    categories.push_back(root_cat);
+    // <FS:Trish> The root went into the cache even when its contents were not all loaded, without its items (those
+    // are saved only for a complete folder). Its version still matched at the next login, so the folder counted as
+    // fully cached and the missing items never came back, not even with a reload. Saved only when complete, as
+    // every other folder.
+    //categories.push_back(root_cat);
+    // </FS:Trish>
     item_array_t items;
 
     // Lambda to check if a category should be cached
@@ -2553,6 +2558,7 @@ void LLInventoryModel::cache(
         S32 descendents_actual = cat->getViewerDescendentCount();
         return (descendents_server == descendents_actual);
     };
+    if (should_cache_category(root_cat)) categories.push_back(root_cat); // <FS:Trish/> see above
 
     // Track which folders we've verified as cacheable descendants
     std::unordered_set<LLUUID> processed_folders;
@@ -3097,6 +3103,7 @@ bool LLInventoryModel::loadSkeleton(
     if(!temp_cats.empty())
     {
         update_map_t child_counts;
+        std::unordered_map<LLUUID, S32> fs_saved_counts; // <FS:Trish/> what each cached folder held when saved
         cat_array_t categories;
         item_array_t items;
         changed_items_t categories_to_update;
@@ -3176,6 +3183,12 @@ bool LLInventoryModel::loadSkeleton(
                 else
                 {
                     cached_ids.insert(tcat->getUUID());
+                    // <FS:Trish> the count it was saved with, checked against what loads below
+                    if (cat->getDescendentCount() != LLViewerInventoryCategory::DESCENDENT_COUNT_UNKNOWN)
+                    {
+                        fs_saved_counts[tcat->getUUID()] = cat->getDescendentCount();
+                    }
+                    // </FS:Trish>
 
                     // At the moment download does not provide a thumbnail
                     // uuid or favorite, use values from cache
@@ -3304,9 +3317,32 @@ bool LLInventoryModel::loadSkeleton(
         // category which successfully cached so that we do not
         // needlessly fetch descendents for categories which we have.
         update_map_t::const_iterator no_child_counts = child_counts.end();
+        S32 fs_short_folders = 0; // <FS:Trish/>
         for(cat_set_t::iterator it = temp_cats.begin(); it != temp_cats.end(); ++it)
         {
             LLViewerInventoryCategory* cat = (*it).get();
+            // <FS:Trish> A folder whose cache holds fewer (or more) things than it held when saved is fetched again
+            // instead of trusted as complete: else whatever is missing stays missing, a reload included
+            if (cat->getVersion() != NO_VERSION)
+            {
+                auto saved = fs_saved_counts.find(cat->getUUID());
+                if (saved != fs_saved_counts.end())
+                {
+                    update_map_t::const_iterator loaded = child_counts.find(cat->getUUID());
+                    const S32 have = loaded != no_child_counts ? (*loaded).second.mValue : 0;
+                    if (have != saved->second)
+                    {
+                        if (fs_short_folders < 10)
+                        {
+                            LL_INFOS(LOG_INV) << "Cached folder " << cat->getName() << " holds " << have << " of the "
+                                              << saved->second << " things it was saved with, fetching it again" << LL_ENDL;
+                        }
+                        ++fs_short_folders;
+                        cat->setVersion(NO_VERSION);
+                    }
+                }
+            }
+            // </FS:Trish>
             if(cat->getVersion() != NO_VERSION)
             {
                 update_map_t::const_iterator the_count = child_counts.find(cat->getUUID());
@@ -3322,6 +3358,12 @@ bool LLInventoryModel::loadSkeleton(
             }
         }
 
+        // <FS:Trish>
+        if (fs_short_folders > 0)
+        {
+            LL_INFOS(LOG_INV) << fs_short_folders << " cached folders did not hold what they were saved with, fetching them again" << LL_ENDL;
+        }
+        // </FS:Trish>
         if(remove_inventory_file)
         {
             // clean up the gunzipped file.
@@ -3855,6 +3897,12 @@ bool LLInventoryModel::loadFromFile(const std::string& filename,
                     LLPointer<LLViewerInventoryCategory> inv_cat = new LLViewerInventoryCategory(LLUUID::null);
                     if (inv_cat->importLLSDMap(*iter))
                     {
+                        // <FS:Trish> the count it was saved with (saveToFile), unknown in older caches
+                        if ((*iter).has("cached_descendents"))
+                        {
+                            inv_cat->setDescendentCount((*iter)["cached_descendents"].asInteger());
+                        }
+                        // </FS:Trish>
                         categories.push_back(inv_cat);
                     }
                 }
@@ -3954,6 +4002,13 @@ bool LLInventoryModel::saveToFile(const std::string& filename,
             {
                 LLSD sd;
                 cat->exportLLSD(sd);
+                // <FS:Trish> How many things the folder holds, so loading can tell a folder saved with part of its
+                // contents from a complete one (loadSkeleton). Other viewers ignore the key.
+                if (cat->getDescendentCount() != LLViewerInventoryCategory::DESCENDENT_COUNT_UNKNOWN)
+                {
+                    sd["cached_descendents"] = cat->getDescendentCount();
+                }
+                // </FS:Trish>
                 cat_array.append(sd);
                 cat_count++;
             }
