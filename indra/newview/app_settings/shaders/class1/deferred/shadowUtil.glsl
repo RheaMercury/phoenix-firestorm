@@ -192,7 +192,16 @@ float pcfShadow(sampler2DShadow shadowMap, vec3 norm, vec4 stc, float bias_mul, 
     // Per-tap receiver-plane bias: the tap's offset plus half a texel of bilinear footprint, in uv
     // <FS:Trish> No snap, so no snap shift
     //vec2 snap = vec2(abs(stc.x - x0), 0.0) + 0.5 * texel;
-    vec2 snap = 0.5 * texel;
+    //vec2 snap = 0.5 * texel;
+    // <FS:Trish> The hardware 2x2 comparison of a tap reads the four texel centres around it, the farthest of them
+    // up to a whole texel away on each axis (max(f, 1 - f) of the tap's fraction f between centres), not half a
+    // texel: under a low sun the far texels of a slanted lit surface failed the test, acne in stripes. snap is
+    // that distance for the centre tap; snap_o for the four taps, which sit half a texel further along each axis.
+    vec2 fs_f = fract(stc.xy * res - 0.5);
+    vec2 snap = max(fs_f, 1.0 - fs_f) * texel;
+    vec2 fs_fo = fract(fs_f + 0.5);
+    vec2 snap_o = max(fs_fo, 1.0 - fs_fo) * texel;
+    // </FS:Trish>
     // </FS:Trish>
     float cs = texture(shadowMap, vec3(stc.xy, stc.z - min(dot(grad, snap), PCF_RPDB_MAX)));
 #ifdef FS_SHADOW_SMOOTH_PCF
@@ -217,8 +226,10 @@ float pcfShadow(sampler2DShadow shadowMap, vec3 norm, vec4 stc, float bias_mul, 
     // </FS:Trish>
 #else
     float shadow = cs * 4.0;
-    float a = texture(shadowMap, vec3(stc.xy + vec2( 1.5,  0.5) * texel, stc.z - min(dot(grad, snap + vec2(1.5, 0.5) * texel), PCF_RPDB_MAX)));
-    float b = texture(shadowMap, vec3(stc.xy + vec2(-1.5, -0.5) * texel, stc.z - min(dot(grad, snap + vec2(1.5, 0.5) * texel), PCF_RPDB_MAX)));
+    //float a = texture(shadowMap, vec3(stc.xy + vec2( 1.5,  0.5) * texel, stc.z - min(dot(grad, snap + vec2(1.5, 0.5) * texel), PCF_RPDB_MAX)));
+    //float b = texture(shadowMap, vec3(stc.xy + vec2(-1.5, -0.5) * texel, stc.z - min(dot(grad, snap + vec2(1.5, 0.5) * texel), PCF_RPDB_MAX)));
+    float a = texture(shadowMap, vec3(stc.xy + vec2( 1.5,  0.5) * texel, stc.z - min(dot(grad, snap_o + vec2(1.5, 0.5) * texel), PCF_RPDB_MAX))); // <FS:Trish/> snap_o
+    float b = texture(shadowMap, vec3(stc.xy + vec2(-1.5, -0.5) * texel, stc.z - min(dot(grad, snap_o + vec2(1.5, 0.5) * texel), PCF_RPDB_MAX))); // <FS:Trish/> snap_o
 #ifdef FS_SHADOW_FAST_PCF
     // Two opposite taps agree with the centre and it is fully lit or fully shadowed: the other
     // two taps would agree too, so skip them. Only shadow edges pay for all five.
@@ -231,8 +242,10 @@ float pcfShadow(sampler2DShadow shadowMap, vec3 norm, vec4 stc, float bias_mul, 
     }
 #endif
     shadow += a + b;
-    shadow += texture(shadowMap, vec3(stc.xy + vec2( 0.5, -1.5) * texel, stc.z - min(dot(grad, snap + vec2(0.5, 1.5) * texel), PCF_RPDB_MAX)));
-    shadow += texture(shadowMap, vec3(stc.xy + vec2(-0.5,  1.5) * texel, stc.z - min(dot(grad, snap + vec2(0.5, 1.5) * texel), PCF_RPDB_MAX)));
+    //shadow += texture(shadowMap, vec3(stc.xy + vec2( 0.5, -1.5) * texel, stc.z - min(dot(grad, snap + vec2(0.5, 1.5) * texel), PCF_RPDB_MAX)));
+    //shadow += texture(shadowMap, vec3(stc.xy + vec2(-0.5,  1.5) * texel, stc.z - min(dot(grad, snap + vec2(0.5, 1.5) * texel), PCF_RPDB_MAX)));
+    shadow += texture(shadowMap, vec3(stc.xy + vec2( 0.5, -1.5) * texel, stc.z - min(dot(grad, snap_o + vec2(0.5, 1.5) * texel), PCF_RPDB_MAX))); // <FS:Trish/> snap_o
+    shadow += texture(shadowMap, vec3(stc.xy + vec2(-0.5,  1.5) * texel, stc.z - min(dot(grad, snap_o + vec2(0.5, 1.5) * texel), PCF_RPDB_MAX))); // <FS:Trish/> snap_o
     return clamp(shadow * 0.125, 0.0, 1.0);
 #endif // FS_SHADOW_SMOOTH_PCF
 #else
