@@ -2202,7 +2202,7 @@ static void fs_upload_height_fog_uniforms(LLGLSLShader& shader)
         return;
     }
 
-    static LLCachedControl<F32> density(gSavedSettings, "FSRenderHeightFogDensity", 0.003f);
+    static LLCachedControl<F32> density(gSavedSettings, "FSRenderHeightFogDensity", 0.0005f);
     static LLCachedControl<F32> falloff(gSavedSettings, "FSRenderHeightFogFalloff", 0.02f);
     static LLCachedControl<F32> base_height(gSavedSettings, "FSRenderHeightFogBaseHeight", 0.f);
     static LLCachedControl<bool> base_absolute(gSavedSettings, "FSRenderHeightFogBaseAbsolute", false);

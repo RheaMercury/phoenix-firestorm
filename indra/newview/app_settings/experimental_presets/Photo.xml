@@ -6,6 +6,18 @@
   <integer>1</integer>
   <key>Settings</key>
   <map>
+    <key>FSRenderCreaseAORadius</key>
+    <real>0.2</real>
+    <key>FSRenderSSRPrecise</key>
+    <boolean>1</boolean>
+    <key>FSRenderSunRaysAnisotropy</key>
+    <real>0.6</real>
+    <key>FSRenderSunRaysDistance</key>
+    <real>128.0</real>
+    <key>FSRenderSunRaysHeightFalloff</key>
+    <real>0.005</real>
+    <key>FSRenderSunRaysStrength</key>
+    <real>0.5</real>
     <key>FSLowPriorityTextureThreads</key>
     <boolean>1</boolean>
     <key>FSPerfAlphaResortOnly</key>

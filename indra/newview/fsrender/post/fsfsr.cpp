@@ -484,7 +484,7 @@ namespace
             return;
         }
 
-        static LLCachedControl<F32> sharpness(gSavedSettings, "FSRenderFSRSharpness", 1.f);
+        static LLCachedControl<F32> sharpness(gSavedSettings, "FSRenderFSRSharpness", 0.5f);
         static LLCachedControl<bool> debug(gSavedSettings, "FSRenderFSRDebug", false);
         const LLViewerCamera* camera = LLViewerCamera::getInstance();
 
