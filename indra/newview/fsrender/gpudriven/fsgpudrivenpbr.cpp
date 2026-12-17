@@ -97,6 +97,7 @@
 #include "fsrender/gpudriven/fsgpudrivenmaterials.h"
 #include "fsrender/geometry/fsskinpalettebuffer.h"
 
+#include "llappviewer.h"
 #include "lldrawpool.h"
 #include "llfetchedgltfmaterial.h"
 #include "llframetimer.h"
@@ -254,6 +255,7 @@ namespace
         LLFetchedGLTFMaterial* mMat;    // held by a draw info the kept pass holds
         bool mDoubleSided;
         bool mBindless;
+        U32 mCheckedFrame = 0;          // a kept pass's: when its record was last made again and found the same
     };
     std::vector<MaterialSource> sMaterialSources;
 
@@ -283,8 +285,10 @@ namespace
         std::vector<Material> mMaterials;
         std::vector<MaterialSource> mSources;
         std::vector<LLDrawInfo*> mParams;
+        U32 mCheckedEpoch = 0;          // the handle table's epoch when every material was last found the same
     };
     std::vector<Kept> sKept(FS_GDD_PBR_KEPT);
+    U32 sBuildEpoch = 0;                // the handle table's epoch when the pass being built started
     // what a build that may be kept looked up, and whether it may be
     std::vector<FSGDDArenaUse> sArenaUses;
     std::vector<FSGDDMatrixUse> sMatrixUses;
@@ -1650,23 +1654,46 @@ namespace
     // again (its values, the textures bind() would pick, their handles) is the kept one, with the same face culling,
     // and every arena copy is still where it was. Then its ops, commands, records and materials are the pass's, its
     // buffers the ones drawn from, and the matrix table holds its matrices. False, with nothing taken, otherwise.
+    // Frames between two checks of a kept pass's material: up to 8, and at most about a quarter second, so its
+    // textures still count as bound within half a second (LLImageGL::isJustBound) and their handles' last use
+    // stays well inside FS_GDD_HANDLE_REFRESH_FRAMES
+    U32 material_check_frames()
+    {
+        constexpr U32 MOST = 8;
+        static_assert(MOST < FS_GDD_HANDLE_REFRESH_FRAMES, "a checked material keeps its handles' last use recent");
+        const F32 interval = gFrameIntervalSeconds.value();
+        return interval > 0.f ? (U32)llclamp((S32)(0.25f / interval), 1, (S32)MOST) : 1;
+    }
+
     bool use_kept(FSGDDKeptPass& kept, FSGDDArena& arena, U32 frame, const glm::mat4& proj, const glm::mat4& view,
                   bool bindless)
     {
         Kept& k = sKept[sCache.slotOf(&kept)];
-        // the material records first: a material's values or textures can change under the same draw infos (its
-        // asset arriving, a normal map reaching the detail bind() wants), and its handles with its textures
+        // The material records first: a material's values or textures can change under the same draw infos (its
+        // asset arriving, a normal map reaching the detail bind() wants), and its handles with its textures.
+        // While the handle table is unchanged every handle in the kept records is still resident and valid (any
+        // handle made non resident or dropped moves the epoch on), so each material is checked only every few
+        // frames, spread over the frames; such a change then shows a few frames later. Otherwise all are checked.
+        const bool all = k.mCheckedEpoch != sHandleEpoch;
+        const U32 every = material_check_frames();
+        const U32 epoch = sHandleEpoch;
         const size_t materials = k.mSources.size();
         for (size_t m = 0; m < materials; ++m)
         {
-            const MaterialSource& source = k.mSources[m];
+            MaterialSource& source = k.mSources[m];
+            if (!all && frame - source.mCheckedFrame < every)
+            {
+                continue;
+            }
             Material record;
             if (frame_material(source.mMat, bindless, frame, record) != source.mBindless ||
                 source.mMat->mDoubleSided != source.mDoubleSided || memcmp(&record, &k.mMaterials[m], sizeof(Material)))
             {
                 return false;
             }
+            source.mCheckedFrame = frame;
         }
+        k.mCheckedEpoch = epoch;
         // The check's own parts are split into the stages a build has (one pass in eight), so the statistics line
         // shows what a reused pass costs: the material records, the arena, the copies, the matrix table
         fsGDDLap(FS_GDD_STAGE_TEXTURES);
@@ -1741,6 +1768,13 @@ namespace
         k.mMaterials = sMaterials;
         k.mSources = sMaterialSources;
         k.mParams = sCommandParams;
+        // the records were just made; their first checks spread over the next frames
+        const U32 frame = LLFrameTimer::getFrameCount();
+        for (size_t m = 0; m < k.mSources.size(); ++m)
+        {
+            k.mSources[m].mCheckedFrame = frame - (U32)(m % 8);
+        }
+        k.mCheckedEpoch = sBuildEpoch;  // a handle dropped during the build makes the next use check them all
         sCurIndirect = &kept->mCommandBuffer;
         sCurRecords = &kept->mRecordBuffer;
         sCurMaterials = &kept->mDataBuffer;
@@ -1760,6 +1794,7 @@ namespace
         sCurRecords = &sRecordBuffer;
         sCurMaterials = &sMaterialBuffer;
         sUploads = UPLOAD_ALL;
+        sBuildEpoch = sHandleEpoch;
 
         const U32 frame = LLFrameTimer::getFrameCount();
         FSGDDArena& arena = *sPassArena;
