@@ -178,7 +178,16 @@ bool fsPPRReflection(vec3 viewPos, vec3 waveNormal, out vec4 result)
     // out straight and unbroken by the waves, in blocks with hard vertical edges.)
     vec2 out_uv = src_uv;
     vec3 n = normalize(mat3(inv_modelview_delta) * waveNormal);
-    vec3 bent = pos + reflect(normalize(pos), n) * flat_dist;
+    vec3 bent_dir = reflect(normalize(pos), n);
+    // A steep wave sends the bent ray down into the water: its point lies under the surface, the water in front
+    // of it hid it, and the flat reflection showed through unbroken. Such a ray meets the next wave and goes up
+    // again: reflect it off the mean plane instead.
+    float down = dot(bent_dir, fs_ppr_plane.xyz) * sign(fs_ppr_plane.w);
+    if (down < 0.0)
+    {
+        bent_dir -= 2.0 * down * sign(fs_ppr_plane.w) * fs_ppr_plane.xyz;
+    }
+    vec3 bent = pos + bent_dir * flat_dist;
     if (bent.z < -1e-3)
     {
         vec2 bent_uv;

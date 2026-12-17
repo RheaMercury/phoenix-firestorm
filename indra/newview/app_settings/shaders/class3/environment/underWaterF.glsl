@@ -120,7 +120,7 @@ vec3 fsSnellTransmission(vec3 pos, vec3 wavef, float footprint)
         // critical angle, so a mirror. Letting it through speckled the far waterline.
         return vec3(0.0);
     }
-    float theta = acos(min(c, 1.0));
+    float theta = acos(clamp(c, -1.0, 1.0)); // a hair under -1 gave NaN
     float h = 0.5 * (FS_SNELL_RIM + footprint);
     vec3 crit = asin(vec3(1.0) / FS_SNELL_ETA);
     // Fresnel up to just inside the rim, then a smooth fall to total reflection across it
