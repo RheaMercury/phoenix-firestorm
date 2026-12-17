@@ -155,6 +155,7 @@ float fsCreaseAO(vec3 pos, vec3 norm, vec2 tc)
     float min_s = 1.0 / radius_px; // not the pixel itself
 
     float visibility = 0.0;
+    float open_sum = 0.0;
     for (int slice = 0; slice < FS_CREASE_SLICES; ++slice)
     {
         float phi = (float(slice) + slice_noise) * (FS_CREASE_PI / float(FS_CREASE_SLICES));
@@ -199,8 +200,16 @@ float fsCreaseAO(vec3 pos, vec3 norm, vec2 tc)
         float arc0 = cos_n + 2.0 * h0 * sin_n - cos(2.0 * h0 - n_ang);
         float arc1 = cos_n + 2.0 * h1 * sin_n - cos(2.0 * h1 - n_ang);
         visibility += proj_n_len * 0.25 * (arc0 + arc1);
+        // the same slice with nothing in the way: horizons on the tangent plane
+        float open0 = n_ang - FS_CREASE_HALF_PI;
+        float open1 = n_ang + FS_CREASE_HALF_PI;
+        open_sum += proj_n_len * 0.25 * (2.0 * cos_n + 2.0 * (open0 + open1) * sin_n
+                                         - cos(2.0 * open0 - n_ang) - cos(2.0 * open1 - n_ang));
     }
-    visibility = clamp(visibility / float(FS_CREASE_SLICES), 0.0, 1.0);
+    // As the share of what these slices would see unoccluded: two slices of a surface seen at an angle add up to
+    // more or less than 1 depending on how they are turned, so an open floor came out as a fine grain, and with
+    // the part above 1 clipped it was a few percent darker on average after the blur
+    visibility = clamp(visibility / max(open_sum, 1e-4), 0.0, 1.0);
 
     return mix(1.0, visibility, strength);
 }

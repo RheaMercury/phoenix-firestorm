@@ -135,6 +135,15 @@ void main()
             float d1x = c - c_prev;     // the last pixel's value, read on its own turn
             float d1y = lum(p + ivec2(0, 1)) - c;
             c_prev = c;
+            // A difference that reads a pixel of the next tile spans up to 2.5 pixels where one of the two tiles
+            // was shaded coarsely (a 2 pixel block's value sits at its middle), so it grew by up to a quarter on a
+            // coarse frame and a tile just under the limits went back to full rate the next frame, then coarse
+            // again: it flickered between sharp and blocky while the camera stood still. Counted at 0.8 of their
+            // size, those differences come out no larger on a coarse frame than on a full rate one.
+            dx *= (x + 2 >= fs_vrs_tile.x) ? 0.8 : 1.0;
+            d1x *= (x == 0) ? 0.8 : 1.0;
+            dy *= (y + 2 >= fs_vrs_tile.y) ? 0.8 : 1.0;
+            d1y *= (y + 1 >= fs_vrs_tile.y) ? 0.8 : 1.0;
             sx2 += max(dx * dx, d1x * d1x);
             sy2 += max(dy * dy, d1y * d1y);
             step_max = max(step_max, max(max(abs(dx), abs(dy)), max(abs(d1x), abs(d1y))));

@@ -65,9 +65,10 @@ void fsHexCells(vec2 uv, float strength, float rotate, vec2 st_scale, vec2 perio
             float k = floor(id.y / period.y);
             id = vec2(mod(id.x + 0.5 * period.y * k, period.x), id.y - period.y * k);
         }
-        float angle = (fsATHash12(id + vec2(7.13, 3.71)) * 2.0 - 1.0) * 3.14159265 * rotate;
+        // strength scales the angle, as in Mikkelsen's paper; mixing the matrices instead shrank them (to nothing
+        // at half strength and half a turn), so cells showed the texture blown up and their normals flattened
+        float angle = (fsATHash12(id + vec2(7.13, 3.71)) * 2.0 - 1.0) * 3.14159265 * rotate * strength;
         mat2 rot = mat2(cos(angle), sin(angle), -sin(angle), cos(angle));
-        rot = mat2(mix(vec2(1.0, 0.0), rot[0], strength), mix(vec2(0.0, 1.0), rot[1], strength));
         // the cell vertex back from the skewed grid to texture space
         vec2 centre = vec2(vtx[i].x + 0.5 * vtx[i].y, vtx[i].y * (1.0 / 1.15470054)) / st_scale;
         cell_uv[i] = rot * (uv - centre) + centre + fsATHash32(id).xy * 4.0 * strength;
