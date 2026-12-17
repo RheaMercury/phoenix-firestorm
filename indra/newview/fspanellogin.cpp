@@ -905,6 +905,12 @@ void FSPanelLogin::closePanel()
         delete sInstance;
         sInstance = NULL;
     }
+    // <FS:Trish> The fields are gone with the panel. After a failed login the login screen fills the fields
+    // again and this is set; a retry from the failure dialog's Teleport button skips the Log In button that
+    // clears it. With the login screens turned off, the panel is closed for that retry, and if it failed too the
+    // new login screen came up with no name, password or start location list.
+    sCredentialSet = false;
+    // </FS:Trish>
 }
 
 // static

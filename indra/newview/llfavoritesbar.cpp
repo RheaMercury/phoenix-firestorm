@@ -2343,6 +2343,18 @@ bool LLFavoritesOrderStorage::saveFavoritesRecord(bool pref_changed)
         return false;
     }
 
+    // <FS:Trish> Not before the favorites folder is fully fetched: soon after login its items arrive in parts, and
+    // a record saved then (a change, or a stored entry being made again) wrote the login screen's list for this
+    // account short or empty. A crash before the next save, or a logout that early, left it so. Tried again once
+    // the folder is complete; at exit the record stays as it was.
+    if (!gInventory.isCategoryComplete(favorite_folder))
+    {
+        mRecreateFavoriteStorage = pref_changed;
+        mUpdateRequired = true;
+        return false;
+    }
+    // </FS:Trish>
+
     LLInventoryModel::item_array_t items;
     LLInventoryModel::cat_array_t cats;
 
@@ -2440,14 +2452,34 @@ bool LLFavoritesOrderStorage::saveFavoritesRecord(bool pref_changed)
             LL_DEBUGS("Favorites") << "Saved favorites for " << name << LL_ENDL;
             fav_llsd[name] = user_llsd;
             // </FS:CR>
+            // <FS:Trish> Written beside it, then put in its place: a crash while writing left the file cut short,
+            // and with it every account's list on the login screen
+            //llofstream file;
+            //file.open(filename.c_str());
+            //if ( file.is_open() )
+            //{
+            //    LLSDSerialize::toPrettyXML(fav_llsd, file);
+            //    file.close();
+            //    mSaveOnExit = false;
+            //}
+            const std::string temp_filename = filename + ".tmp";
             llofstream file;
-            file.open(filename.c_str());
-            if ( file.is_open() )
+            file.open(temp_filename.c_str());
+            if (file.is_open())
             {
                 LLSDSerialize::toPrettyXML(fav_llsd, file);
                 file.close();
-                mSaveOnExit = false;
+                if (!file.fail() && LLFile::rename(temp_filename, filename) == 0)
+                {
+                    mSaveOnExit = false;
+                }
+                else
+                {
+                    LL_WARNS("FavoritesBar") << "unable to write favorites storage at '" << filename << "'" << LL_ENDL;
+                    LLFile::remove(temp_filename);
+                }
             }
+            // </FS:Trish>
             else
             {
                 LL_WARNS("FavoritesBar") << "unable to open favorites storage for '" << av_name.getUserName()
