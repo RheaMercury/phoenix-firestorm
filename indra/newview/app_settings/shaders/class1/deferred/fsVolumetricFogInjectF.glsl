@@ -463,14 +463,17 @@ void main()
                         }
                         smooth_here = c0 > mix(ld.w, 1.0, 0.15) + margin;
                     }
-                    int taps = smooth_here ? 1 : 4;
+                    // A projector's cone edge cuts a slice sharply: at four depths per froxel it stepped from tap to tap
+                    // as the camera moved and the slices slid along it (shimmer with no TAA to hide it), so projectors
+                    // take eight, the four and one an eighth of the slice before each
+                    int taps = smooth_here ? 1 : (ld.w >= -1.0 ? 8 : 4);
                     vec3 sum = vec3(0.0);
                     for (int k = 0; k < taps; ++k)
                     {
                         vec3 p = p_mid;
                         if (!smooth_here)
                         {
-                            p = tap_ray[k] * mix(d_near, d_far, tap_offset[k].z);
+                            p = tap_ray[k & 3] * mix(d_near, d_far, tap_offset[k & 3].z - ((k & 4) != 0 ? 0.125 : 0.0));
                         }
                         vec3 lv = lp.xyz - p;
                         float r = length(lv);
@@ -489,7 +492,7 @@ void main()
                         vec3 tap_dir = p / max(length(p), 1e-4);
                         sum += lc.rgb * (atten * fsHeightFogPhase(dot(tap_dir, to_light), g));
                     }
-                    local_light += smooth_here ? sum : 0.25 * sum;
+                    local_light += sum / float(taps);
                 }
                 light += local_light * (fs_vfog_inject.w * (1.0 - fade));
             }
@@ -695,12 +698,13 @@ void main()
                 }
                 smooth_here = c0 > mix(ld.w, 1.0, 0.15) + margin;
             }
-            int taps = smooth_here ? 1 : 4;
+            // Projectors take eight depths, as the column walk does (see there)
+            int taps = smooth_here ? 1 : (ld.w >= -1.0 ? 8 : 4);
             vec3 fog_sum = vec3(0.0);
             vec3 surface_sum = vec3(0.0);
             for (int t = 0; t < taps; ++t)
             {
-                vec3 p = smooth_here ? p_mid : tap_ray[t] * mix(d_near, d_far, tap_offset[t].z);
+                vec3 p = smooth_here ? p_mid : tap_ray[t & 3] * mix(d_near, d_far, tap_offset[t & 3].z - ((t & 4) != 0 ? 0.125 : 0.0));
                 vec3 lv = lp.xyz - p;
                 float r = length(lv);
                 if (r >= lp.w)
@@ -722,7 +726,7 @@ void main()
                     fog_sum += lc.rgb * (atten * fsHeightFogPhase(dot(tap_dir, to_light), g));
                 }
             }
-            float share = smooth_here ? 1.0 : 0.25;
+            float share = 1.0 / float(taps);
             fog_local += fog_sum * share;
             surface_local += surface_sum * share;
         }
