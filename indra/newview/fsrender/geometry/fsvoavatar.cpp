@@ -684,6 +684,14 @@ void LLVOAvatar::fsSweepMatrixPaletteCache()
 // True: updateSkinInfoMatrixPalette() returns the entry as it is.
 bool LLVOAvatar::fsTakePrebuiltPalette(MatrixPaletteCache& entry, const LLMeshSkinInfo* skin, const bool use_local_origin)
 {
+    // <FS:Trish> The pose workers never take UI avatars (FSParallelAvatar), and their skins need not be shared:
+    // the mesh uploader's preview avatar draws skins held by value in LLModel, which it deletes on a reload. A
+    // reference here would outlive them (LLRefCount: "deleting non-zero reference").
+    if (isUIAvatar())
+    {
+        return false;
+    }
+    // </FS:Trish>
     if (entry.mFSSkin.get() != skin)
     {
         entry.mFSSkin = skin;
