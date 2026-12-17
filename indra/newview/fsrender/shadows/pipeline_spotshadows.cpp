@@ -1525,7 +1525,7 @@ void LLPipeline::fsEndExtraSpotShadows()
 
 // Coloured projector shadows (FSRenderColoredShadows and FSRenderColoredShadowsProjectors): light
 // from a projector through stained glass or tinted surfaces is tinted. Every shadow slot, the
-// stock two and the extra ones alike, gets an RGBA8 colour map that shares the slot's shadow
+// stock two and the extra ones alike, gets an RGB10_A2 colour map that shares the slot's shadow
 // depth. renderShadow draws the pass's alpha-blended casters into it after the opaque ones, with
 // the sun cascades' caster programs and blending (drawColoredShadowCasters), and the projector's
 // own draw multiplies its light by the map (fsSpotColoredShadowF.glsl): projectors are lit one at
@@ -1578,7 +1578,7 @@ void LLPipeline::fsBeginSpotColoredShadow(U32 slot, const LLDrawable* light)
     {
         target.release();
         mFSSpotColoredDepth[slot] = 0;
-        if (!target.allocate(shadow.getWidth(), shadow.getHeight(), GL_RGBA8))
+        if (!target.allocate(shadow.getWidth(), shadow.getHeight(), GL_RGB10_A2)) // as the sun cascades' (pipeline_coloredshadows.cpp)
         {
             LL_WARNS_ONCE("Rendering") << "Could not allocate the coloured projector shadow targets, projector shadows stay grey" << LL_ENDL;
             target.release();

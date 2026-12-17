@@ -5,7 +5,7 @@
 // (FS_SPOT_COLORED_SHADOW). spotLightF multiplies the projector's light by
 // fsSpotColoredTransmittance.
 //
-// Each shadowed projector has an RGBA8 colour map sharing its shadow depth buffer, drawn during
+// Each shadowed projector has an RGB10_A2 colour map sharing its shadow depth buffer, drawn during
 // its shadow pass the way the sun cascades' maps are (fsColoredShadowCasterF.glsl): the product
 // of the transmittance of every alpha-blended caster in a texel in front of the nearest opaque
 // caster, white where there is none. Projectors are drawn one light at a time, so the pipeline

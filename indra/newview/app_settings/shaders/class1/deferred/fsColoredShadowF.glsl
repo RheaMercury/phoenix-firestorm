@@ -3,7 +3,7 @@
 // Linked into the deferred soften program next to softenLightF.glsl, only while the setting is
 // on (FS_COLORED_SHADOW). softenLightF multiplies the sunlight by fsColoredShadowTransmittance.
 //
-// coloredShadowMapN (RGBA8, sun cascades 0 and 1 only) holds, per shadow map texel, the product
+// coloredShadowMapN (RGB10_A2, sun cascades 0 and 1 only) holds, per shadow map texel, the product
 // of the transmittance of every alpha-blended caster in that texel, white where there is none.
 // The caster pass is depth tested against the opaque shadow map of the same cascade (shared
 // depth buffer, never written), so only translucent surfaces in front of the nearest opaque
