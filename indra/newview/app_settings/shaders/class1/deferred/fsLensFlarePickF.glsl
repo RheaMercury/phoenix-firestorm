@@ -88,7 +88,17 @@ bool pickAt(ivec2 best, float peak, ivec2 size, out vec4 pick, out vec3 color)
 
     vec3 c = texelFetch(diffuseRect, best, 0).rgb;
     color = c / max(max(c.r, max(c.g, c.b)), 1e-4);
-    float energy = lumAt(diffuseRect, best, size) * fs_pick_area;
+    // The light's energy from the 3x3 coarse texels around the peak: the blur spreads a small lamp over
+    // two or three of them, by where it sits, so the peak texel alone rose and fell as it moved
+    float energy = 0.0;
+    for (int y = -1; y <= 1; ++y)
+    {
+        for (int x = -1; x <= 1; ++x)
+        {
+            energy += lumAt(diffuseRect, best + ivec2(x, y), size);
+        }
+    }
+    energy *= fs_pick_area;
     pick = vec4(uv, energy, peak);
 
     // Not the sky (the sun has its own flare), and not the glow the sun spreads onto whatever

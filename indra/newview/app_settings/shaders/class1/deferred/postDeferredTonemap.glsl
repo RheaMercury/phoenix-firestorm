@@ -206,6 +206,11 @@ void main()
     //this is the one of the rare spots where diffuseRect contains linear color values (not sRGB)
     vec4 diff = texture(diffuseRect, vary_fragcoord);
     bool fs_display_encoded = false; // <FS:Trish/> diff.rgb already sRGB encoded (the grading below)
+    // <FS:Trish> A pixel that overflowed half float (additive light, glow) holds Inf: the tone curves gave NaN
+    // for it and the clamp made it black, a dark speck in the brightest spot. As the brightest value instead,
+    // and NaN as black
+    diff.rgb = mix(min(diff.rgb, vec3(65504.0)), vec3(0.0), isnan(diff.rgb));
+    // </FS:Trish>
 
 #ifndef NO_POST
     // <FS:Trish> The night soften reads its neighbours from diffuseRect, which has no bloom: run it

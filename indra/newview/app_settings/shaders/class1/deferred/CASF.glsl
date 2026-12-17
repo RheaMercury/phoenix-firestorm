@@ -2212,6 +2212,20 @@ A_STATIC void CasSetup(
     pixG=ASatF1((b.g*wG+d.g*wG+f.g*wG+h.g*wG+e.g)*rcpWeightG);
     pixB=ASatF1((b.b*wB+d.b*wB+f.b*wB+h.b*wB+e.b)*rcpWeightB);
    #endif
+   // <FS:Trish> FSRenderCASAfterAA: the image is anti-aliased already. In linear light the negative
+   // lobe takes the dark side of a bright edge to black (0.1 on screen became 0, a dark outline), and
+   // brightens past the brightest neighbour. Keep each channel above 0.7 of its darkest 3x3
+   // neighbour (at most 30% darker in linear light, about half a stop) and below its brightest one plus 0.1 of the
+   // headroom; texture detail between keeps most of its sharpening
+   #ifdef CAS_BETTER_DIAGONALS
+   if (fs_cas_srgb != 0)
+   {
+    pixR=clamp(pixR,mnR2*0.7,mxR2+(1.0-mxR2)*0.1);
+    pixG=clamp(pixG,mnG2*0.7,mxG2+(1.0-mxG2)*0.1);
+    pixB=clamp(pixB,mnB2*0.7,mxB2+(1.0-mxB2)*0.1);
+   }
+   #endif
+   // </FS:Trish>
    return;}
 //------------------------------------------------------------------------------------------------------------------------------
   // Scaling algorithm adaptively interpolates between nearest 4 results of the non-scaling algorithm.

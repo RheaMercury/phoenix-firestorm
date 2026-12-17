@@ -1396,13 +1396,25 @@ float4 SMAANeighborhoodBlendingPS(float2 texcoord,
 
         // We exploit bilinear filtering to mix current pixel with the chosen
         // neighbor:
-        float4 color = SMAASampleLevelZero(colorTex, blendingCoord.xy);
-        color.rgb = srgb_to_linear(color.rgb);
-        color = blendingWeight.x * color;
+        // <FS:Trish> The bilinear taps mixed the pixel and its neighbour in display encoded space, and decoding
+        // after the tap does not undo that (the result was within 4 steps of a plain sRGB blend): read the pixel
+        // and its two neighbours and mix them in linear light, as SMAA's reference does with an sRGB view
+        //float4 color = SMAASampleLevelZero(colorTex, blendingCoord.xy);
+        //color.rgb = srgb_to_linear(color.rgb);
+        //color = blendingWeight.x * color;
 
-        float4 color2 = SMAASampleLevelZero(colorTex, blendingCoord.zw);
-        color2.rgb = srgb_to_linear(color2.rgb);
-        color += blendingWeight.y * color2;
+        //float4 color2 = SMAASampleLevelZero(colorTex, blendingCoord.zw);
+        //color2.rgb = srgb_to_linear(color2.rgb);
+        //color += blendingWeight.y * color2;
+        float4 centre = SMAASampleLevelZero(colorTex, texcoord);
+        centre.rgb = srgb_to_linear(centre.rgb);
+        float4 n1 = SMAASampleLevelZero(colorTex, mad(sign(blendingOffset.xy), SMAA_RT_METRICS.xy, texcoord));
+        float4 n2 = SMAASampleLevelZero(colorTex, mad(sign(blendingOffset.zw), -SMAA_RT_METRICS.xy, texcoord));
+        n1.rgb = srgb_to_linear(n1.rgb);
+        n2.rgb = srgb_to_linear(n2.rgb);
+        float4 color = blendingWeight.x * mix(centre, n1, abs(blendingOffset.x + blendingOffset.y));
+        color += blendingWeight.y * mix(centre, n2, abs(blendingOffset.z + blendingOffset.w));
+        // </FS:Trish>
 
         #if SMAA_REPROJECTION
         // Antialias velocity for proper reprojection in a later stage:
