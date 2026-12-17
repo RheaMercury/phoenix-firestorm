@@ -921,7 +921,7 @@
       <key>FSRenderSpotVolumetricStrength</key>
       <real>0.15000000596046448</real>
       <key>FSRenderSpotVolumetricTemporal</key>
-      <boolean>1</boolean>
+      <boolean>0</boolean>
       <key>FSRenderSpotVolumetricUnshadowed</key>
       <boolean>1</boolean>
       <key>FSRenderSpotVolumetricUseHeightFog</key>

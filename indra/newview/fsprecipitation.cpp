@@ -367,6 +367,9 @@ namespace
         static std::vector<BoltVert> verts;
         verts.clear();
         const F32 reach_far = 0.97f * LLViewerCamera::getInstance()->getFar();
+        // metres a pixel spans per metre of distance, for the thinnest a bolt's core may be drawn
+        const F32 pixel_per_m = 2.f * tanf(0.5f * LLViewerCamera::getInstance()->getView()) /
+                                (F32)llmax(LLViewerCamera::getInstance()->getViewHeightInPixels(), 1);
         FSThunder::instance().forEachBolt(
             [&](const std::vector<fsweather::BoltSegment>& segments, const LLVector3& origin, const LLVector2& dir,
                 F32 distance, F32 light_main, F32 light_fork, F32 leader_reach)
@@ -418,8 +421,13 @@ namespace
                     const F32 width = base_width * llmax(s.weight, 0.35f);
                     addRibbon(verts, a, b, 7.f * width,
                               boltColor(LLColor3(150.f, 160.f, 255.f), LLColor3(130.f, 138.f, 190.f), air, lit * 90.f / 255.f));
-                    addRibbon(verts, a, b, width,
-                              boltColor(LLColor3(240.f, 242.f, 255.f), LLColor3(185.f, 192.f, 225.f), air, lit));
+                    // The core no thinner than 2 pixels, its light spread over the wider ribbon: a far fork under
+                    // a pixel and a half fell between the pixel rows and showed as a dashed line that crawled as
+                    // the camera turned
+                    const F32 min_width = 2.f * pixel_per_m * ((a + b) * 0.5f).length();
+                    const F32 core_width = llmax(width, min_width);
+                    addRibbon(verts, a, b, core_width,
+                              boltColor(LLColor3(240.f, 242.f, 255.f), LLColor3(185.f, 192.f, 225.f), air, lit * width / core_width));
                 }
             });
         if (verts.empty())

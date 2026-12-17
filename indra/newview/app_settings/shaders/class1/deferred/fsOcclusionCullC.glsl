@@ -181,13 +181,14 @@ int fsTest(uint c, bool use_hiz)
     ivec2 p0 = ivec2(lo);
     ivec2 p1 = ivec2(hi);
 
-    // the finest level where they span at most 2x2 texels
+    // the finest level where they span at most 4x4 texels: a tighter footprint than 2x2, so fewer hidden boxes are
+    // kept because the texels around them reach the background
     int level = 0;
     for (; level < fs_levels - 1; ++level)
     {
         int shift = level + 1;
         int span = max((p1.x >> shift) - (p0.x >> shift), (p1.y >> shift) - (p0.y >> shift));
-        if (span <= 1)
+        if (span <= 3)
         {
             break;
         }
@@ -196,16 +197,30 @@ int fsTest(uint c, bool use_hiz)
     ivec2 last = textureSize(fs_hiz, level) - ivec2(1, 1);
     ivec2 t0 = min(ivec2(p0.x >> shift, p0.y >> shift), last);
     ivec2 t1 = min(ivec2(p1.x >> shift, p1.y >> shift), last);
-    float a = texelFetch(fs_hiz, t0, level).r;
-    float b = texelFetch(fs_hiz, ivec2(t1.x, t0.y), level).r;
-    float c2 = texelFetch(fs_hiz, ivec2(t0.x, t1.y), level).r;
-    float d = texelFetch(fs_hiz, t1, level).r;
 #ifdef REVERSE_Z
-    float far_depth = min(min(a, b), min(c2, d));
+    float far_depth = 1.0;
+#else
+    float far_depth = 0.0;
+#endif
+    for (int y = t0.y; y <= t1.y; ++y)
+    {
+        for (int x = t0.x; x <= t1.x; ++x)
+        {
+            float v = texelFetch(fs_hiz, ivec2(x, y), level).r;
+#ifdef REVERSE_Z
+            far_depth = min(far_depth, v);
+#else
+            far_depth = max(far_depth, v);
+#endif
+        }
+    }
+#ifdef REVERSE_Z
     return nearest < far_depth ? 2 : 0;
 #else
-    float far_depth = max(max(a, b), max(c2, d));
-    return nearest > far_depth ? 2 : 0;
+    // a margin of 8 steps of a 24 bit depth buffer: there the box's own depth, worked out here in single precision
+    // from the corners, can come out a step behind the surface the rasterizer stored for it (a wall facing the camera
+    // 150 m away hid itself every other frame). Reverse-Z keeps its 32 bit float precision and needs none.
+    return nearest > far_depth + 4.76837158e-7 ? 2 : 0;
 #endif
 #else
     return 0;

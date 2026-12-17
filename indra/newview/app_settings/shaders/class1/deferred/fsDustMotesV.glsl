@@ -352,12 +352,14 @@ void main()
     float fade = smoothstep(NEAR_DIST, 0.45, t) / (1.0 + t * t * (1.0 / 16.0));
     fade *= 1.0 - smoothstep(0.7 * dust_range, dust_range, t);
 
-    // A soft round point dust_size pixels across, up to twice that very close, never below half
-    // a pixel of spread so a moving mote fades between pixels instead of popping
+    // A soft round point dust_size pixels across, up to twice that very close, never below 0.6
+    // of a pixel of spread so a moving mote fades between pixels instead of popping: with 0.45 the
+    // pixels' sum of a small mote's disc rose and fell by 11% as it drifted across a pixel, a
+    // twinkle of its own; from 0.6 it holds within 1%
     float size = dust_size * 0.4 * flake * clamp(0.75 / t, 1.0, 2.0);
     // At most 5 pixels of spread, so the disc out to three sigma (6 sigma + 1 across) fits the
     // 32 pixel point; a larger mote keeps its light (gain below) in a slightly smaller disc
-    float sigma = clamp(size, 0.45, 5.0);
+    float sigma = clamp(size, 0.6, 5.0);
     float gain = size / sigma;
     vec3 color = light * (env * gain * gain * twinkle * variety * fade);
     if (max(color.r, max(color.g, color.b)) < 1.0e-4)

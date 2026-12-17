@@ -89,6 +89,39 @@ void main()
         float h = sqrt(disc);
         float t0 = max(b - h, 0.0);
         float t1 = min(b + h, scene_dist);
+        // The samples are view_dir * t, so their projector and shadow map positions are linear
+        // in t: each matrix times the ray's direction once here, plus its translation per step,
+        // instead of two full matrix products per step
+        vec4 proj_step = proj_mat * vec4(view_dir, 0.0);
+        vec4 shadow_step = vol_shadow_matrix * vec4(view_dir, 0.0);
+        // Only the part of the ray inside the projector's frustum is lit: in front of it (z, w) and
+        // inside its four sides (x, y between 0 and w). Each is linear in t, so the steps go only
+        // there. The sphere alone sent most steps past the cone's sides, so the few that landed in
+        // a narrow beam made a coarse pattern that crawled as the camera moved.
+        vec4 pa = proj_mat[3];
+        vec4 pb = proj_step;
+        vec3 ca[2] = vec3[2](vec3(pa.x, pa.y, pa.z), vec3(pa.w - pa.x, pa.w - pa.y, pa.w));
+        vec3 cb[2] = vec3[2](vec3(pb.x, pb.y, pb.z), vec3(pb.w - pb.x, pb.w - pb.y, pb.w));
+        for (int k = 0; k < 2; ++k)
+        {
+            for (int j = 0; j < 3; ++j)
+            {
+                float a = ca[k][j];
+                float s = cb[k][j];
+                if (abs(s) < 1e-7)
+                {
+                    t1 = a > 0.0 ? t1 : -1.0;
+                }
+                else if (s > 0.0)
+                {
+                    t0 = max(t0, -a / s);
+                }
+                else
+                {
+                    t1 = min(t1, -a / s);
+                }
+            }
+        }
         if (t1 > t0)
         {
             int steps = max(vol_steps, 1);
@@ -96,13 +129,8 @@ void main()
             // with the temporal option the offset moves every frame (golden ratio steps), so the
             // frames between them sample the whole step and the resolve averages them
             float jitter = fract(stepOffset(gl_FragCoord.xy) + vol_frame_offset);
-            // The samples are view_dir * t, so their projector and shadow map positions are linear
-            // in t: each matrix times the ray's direction once here, plus its translation per step,
-            // instead of two full matrix products per step
-            vec4 proj_step = proj_mat * vec4(view_dir, 0.0);
-            vec4 shadow_step = vol_shadow_matrix * vec4(view_dir, 0.0);
-            // Each sample's light is dimmed by the air between it and the camera: up to the sphere
-            // (its mid point's density over t0), then the sample's own density over the rest. Exact
+            // Each sample's light is dimmed by the air between it and the camera: up to where the
+            // march starts (its mid point's density over t0), then the sample's own density over the rest. Exact
             // for even air; with height fog the local density stands in for the march's.
             bool air_fog = fs_air_fog.w > 0.5;
             float od0 = air_fog ? fogDensity(view_dir * (0.5 * t0)) * t0 : vol_density * t0;

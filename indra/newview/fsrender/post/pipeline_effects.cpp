@@ -1123,8 +1123,23 @@ void LLPipeline::renderDustMotes()
     {
         // Point sizes come from the vertex shader
         glEnable(GL_PROGRAM_POINT_SIZE);
+        // In a compatibility profile context (RenderGLContextCoreProfile off, the default) gl_PointCoord,
+        // which fsDustMotesF.glsl draws each mote's disc from, is only defined with point sprites on; a
+        // core profile always has them, and GL_POINT_SPRITE is not a valid cap there. The viewer's core profile
+        // headers leave it out, so its value from the GL 2.0 spec is given here.
+#ifndef GL_POINT_SPRITE
+#define GL_POINT_SPRITE 0x8861
+#endif
+        if (!LLRender::sGLCoreProfile)
+        {
+            glEnable(GL_POINT_SPRITE);
+        }
         sFSDustPoints->setBuffer();
         sFSDustPoints->drawArrays(LLRender::POINTS, 0, sFSDustPoints->getNumVerts());
+        if (!LLRender::sGLCoreProfile)
+        {
+            glDisable(GL_POINT_SPRITE);
+        }
         glDisable(GL_PROGRAM_POINT_SIZE);
     }
 

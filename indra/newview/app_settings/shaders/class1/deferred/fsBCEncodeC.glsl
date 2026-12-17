@@ -65,7 +65,43 @@ vec3 to_srgb(vec3 c)
     return mix(c * 12.92, 1.055 * pow(c, vec3(1.0 / 2.4)) - 0.055, step(vec3(0.0031308), c));
 }
 
-// One BC4 block (eight value mode, its ends the block's minimum and maximum): the 64 bits as two words
+// The error of a BC4 block with ends a0 > a1 (eight value mode; a0 == a1: every texel a0), and its 48 index bits
+float bc4_fit(float v[16], uint a0, uint a1, out uint idx_lo, out uint idx_hi)
+{
+    idx_lo = 0u;    // index bits 0..31 of the 48
+    idx_hi = 0u;    // 32..47
+    float f0 = float(a0) / 255.0;
+    float f1 = float(a1) / 255.0;
+    float err = 0.0;
+    for (int i = 0; i < 16; ++i)
+    {
+        // 0..7 from a1 to a0; the eight value mode's order: 0 is a0, 1 is a1, then a0 to a1
+        int t = a0 > a1 ? int(round(clamp((v[i] - f1) / (f0 - f1), 0.0, 1.0) * 7.0)) : 7;
+        float d = v[i] - mix(f1, f0, float(t) / 7.0);
+        err += d * d;
+        uint idx = t == 7 ? 0u : (t == 0 ? 1u : uint(8 - t));
+        int bit = 3 * i;
+        if (bit < 32)
+        {
+            idx_lo |= idx << bit;
+            if (bit > 29)
+            {
+                idx_hi |= idx >> (32 - bit);
+            }
+        }
+        else
+        {
+            idx_hi |= idx << (bit - 32);
+        }
+    }
+    return err;
+}
+
+
+// One BC4 block (eight value mode): the 64 bits as two words. The ends start at the block's minimum and maximum and
+// the best pair up to two steps inside them (one outside) is kept, by the error it decodes to: the minimum and
+// maximum alone set the eight levels too far apart for most blocks (1 to 2.4 dB lost on normal maps).
+#define FS_BC4_REACH 2
 uvec2 bc4_block(float v[16])
 {
     float lo = 1.0;
@@ -75,31 +111,35 @@ uvec2 bc4_block(float v[16])
         lo = min(lo, v[i]);
         hi = max(hi, v[i]);
     }
-    uint a0 = uint(round(hi * 255.0));
-    uint a1 = uint(round(lo * 255.0));
-    uint idx_lo = 0u;   // index bits 0..31 of the 48
-    uint idx_hi = 0u;   // 32..47
-    if (a0 > a1)
+    int h = int(round(hi * 255.0));
+    int l = int(round(lo * 255.0));
+    uint a0 = uint(h);
+    uint a1 = uint(l);
+    uint idx_lo;
+    uint idx_hi;
+    float best = bc4_fit(v, a0, a1, idx_lo, idx_hi);
+    // the ends a few steps inside the minimum and maximum (one outside), where the eight levels fit the texels
+    // better: the best of those, by the error they decode to
+    for (int d0 = -1; d0 <= FS_BC4_REACH && best > 0.0; ++d0)
     {
-        float f0 = float(a0) / 255.0;
-        float f1 = float(a1) / 255.0;
-        for (int i = 0; i < 16; ++i)
+        for (int d1 = -1; d1 <= FS_BC4_REACH; ++d1)
         {
-            // 0..7 from the minimum to the maximum; the eight value mode's order: 0 is a0, 1 is a1, then a0 to a1
-            int t = int(round(clamp((v[i] - f1) / (f0 - f1), 0.0, 1.0) * 7.0));
-            uint idx = t == 7 ? 0u : (t == 0 ? 1u : uint(8 - t));
-            int bit = 3 * i;
-            if (bit < 32)
+            int n0 = h - d0;
+            int n1 = l + d1;
+            if (n0 <= n1 || n0 > 255 || n1 < 0 || (d0 == 0 && d1 == 0))
             {
-                idx_lo |= idx << bit;
-                if (bit > 29)
-                {
-                    idx_hi |= idx >> (32 - bit);
-                }
+                continue;
             }
-            else
+            uint il;
+            uint ih;
+            float e = bc4_fit(v, uint(n0), uint(n1), il, ih);
+            if (e < best)
             {
-                idx_hi |= idx << (bit - 32);
+                best = e;
+                a0 = uint(n0);
+                a1 = uint(n1);
+                idx_lo = il;
+                idx_hi = ih;
             }
         }
     }
