@@ -26,7 +26,7 @@
     <string name="indicator_visual_none">none</string>
     <string name="indicator_tooltip">Performance cost: [COST]. Visual impact: [VISUAL].</string>
     <!-- Settings on the preset tabs that presets leave alone: driver workarounds and skinning tests that need a restart, video memory and cache settings that depend on the graphics card, and what a snapshot or paper cutout contains -->
-    <string name="preset_excluded_settings">FSDecodedTextureCacheMode,FSDecodedTextureCacheRegions,FSDecodedTextureCacheSizeMB,FSDecodedTextureCacheMinSize,FSDecodedTextureCacheUncompressed,FSLowPriorityTextureThreads,FSTextureUseLiveVRAM,FSTextureBiasSoftZone,FSTextureVRAMTargetFraction,RenderTextureMemoryUsageBias,TextureFetchPipelineDiagnostics,FSTextureFetchSelfHeal,FSExperimentalRepairAnimations,FSExperimentalSyncAnimationClock,FSAvatarDropStaleAppearance,FSSnapshotAvatarsOnlyAnimesh,FSSnapshotAvatarsOnlySitObjects,FSSnapshotAvatarsOnlyParticles,FSSnapshotAvatarsOnlySelectedObjects,FSCutoutThickness,FSCutoutMarginPercent,FSCutoutSimplifyPx,FSCutoutCutHoles,FSCutoutMinHolePercent,FSCutoutPaperColor,FSCutoutEdgeTileM,FSCutoutEdgeMaterial,FSCutoutPaperNormal,FSCutoutPaperORM,FSDecodedTextureCacheSkipAvatars,FSTextureUseDXGIVRAM,FSTextureVRAMReserveMB,FSTextureVRAMPagingFloorMB,FSWeatherEnabled,FSWeatherPrecipitation,FSWeatherAmount,FSWeatherFog,FSWeatherThunder,FSWeatherThunderStrikes,FSWeatherThunderShake,FSWeatherWindMin,FSWeatherWindMax,FSWeatherWindFollowRegion,FSWeatherWindFrom,FSWeatherSound,FSWeatherQuality,FSWeatherFlakeSize,FSWeatherSnowDensity,FSWeatherKeepReady,FSWeatherWetGround,FSWeatherPuddles,FSWeatherPuddleTrails,FSWeatherPuddleIce,FSWeatherRainRings,FSWeatherSplashes,FSWeatherLyingSnow,FSWeatherSnowTrails,FSWeatherSnowTrailRange,FSWeatherSnowLightMelt,FSWeatherDeepSnow,FSWeatherDeepSnowRange,FSWeatherDeepSnowCarve,FSWeatherGroundReach,FSWeatherOnAvatars,FSWeatherBreath,FSWeatherRainbow,FSWeatherMistAfterRain,FSWeatherStormWind,FSWeatherLensDrops,FSWeatherTint,FSWeatherTintStrength,FSWeatherFallSpeed,FSWeatherFlutter,FSWeatherNorthernLights,FSWeatherNorthernLightsStrength,FSWeatherDebris,FSWeatherDebrisAmount,FSWeatherBlackHole</string>
+    <string name="preset_excluded_settings">FSDecodedTextureCacheMode,FSDecodedTextureCacheRegions,FSDecodedTextureCacheSizeMB,FSDecodedTextureCacheMinSize,FSDecodedTextureCacheUncompressed,FSLowPriorityTextureThreads,FSTextureUseLiveVRAM,FSTextureBiasSoftZone,FSTextureVRAMTargetFraction,RenderTextureMemoryUsageBias,TextureFetchPipelineDiagnostics,FSTextureFetchSelfHeal,FSExperimentalRepairAnimations,FSExperimentalSyncAnimationClock,FSAvatarDropStaleAppearance,FSSnapshotAvatarsOnlyAnimesh,FSSnapshotAvatarsOnlySitObjects,FSSnapshotAvatarsOnlyParticles,FSSnapshotAvatarsOnlySelectedObjects,FSCutoutThickness,FSCutoutMarginPercent,FSCutoutSimplifyPx,FSCutoutCutHoles,FSCutoutMinHolePercent,FSCutoutPaperColor,FSCutoutEdgeTileM,FSCutoutEdgeMaterial,FSCutoutPaperNormal,FSCutoutPaperORM,FSDecodedTextureCacheSkipAvatars,FSTextureUseDXGIVRAM,FSTextureVRAMReserveMB,FSTextureVRAMPagingFloorMB,FSWeatherEnabled,FSWeatherPrecipitation,FSWeatherAmount,FSWeatherFog,FSWeatherThunder,FSWeatherThunderStrikes,FSWeatherThunderShake,FSWeatherWindMin,FSWeatherWindMax,FSWeatherWindFollowRegion,FSWeatherWindFrom,FSWeatherSound,FSWeatherQuality,FSWeatherFlakeSize,FSWeatherSnowDensity,FSWeatherKeepReady,FSWeatherWetGround,FSWeatherPuddles,FSWeatherPuddleTrails,FSWeatherPuddleIce,FSWeatherRainRings,FSWeatherSplashes,FSWeatherLyingSnow,FSWeatherSnowTrails,FSWeatherSnowTrailRange,FSWeatherSnowLightMelt,FSWeatherDeepSnow,FSWeatherDeepSnowRange,FSWeatherDeepSnowCarve,FSWeatherGroundReach,FSWeatherOnAvatars,FSWeatherBreath,FSWeatherRainbow,FSWeatherMistAfterRain,FSWeatherStormWind,FSWeatherLensDrops,FSWeatherTint,FSWeatherTintStrength,FSWeatherFallSpeed,FSWeatherFlutter,FSWeatherNorthernLights,FSWeatherNorthernLightsStrength,FSWeatherDebris,FSWeatherDebrisAmount,FSWeatherBlackHole,FSWeatherBlackHoleSound</string>
     <string name="preset_extra_settings">FSFetchOfflineIMsWhileOnline,FSBuildClientUndo,FSChatHistoryLinesShown,RenderShadowDetail,RenderDeferredSSAO</string>
     <text
      follows="left|top|right"
@@ -7067,7 +7067,7 @@
                      bottom="-1">
                         <panel
                          follows="left|top"
-                         height="2480"
+                         height="2508"
                          layout="topleft"
                          left="0"
                          name="experimental_effects_sky_settings"
@@ -8509,7 +8509,7 @@
                              width="120">
                                 <button.commit_callback
                                  function="FSExperimental.ResetSection"
-                                 parameter="FSWeatherOnAvatars,FSWeatherBreath,FSWeatherRainbow,FSWeatherMistAfterRain,FSWeatherStormWind,FSWeatherLensDrops,FSWeatherTint,FSWeatherTintStrength,FSWeatherFallSpeed,FSWeatherFlutter,FSWeatherNorthernLights,FSWeatherNorthernLightsStrength,FSWeatherDebris,FSWeatherDebrisAmount,FSWeatherBlackHole" />
+                                 parameter="FSWeatherOnAvatars,FSWeatherBreath,FSWeatherRainbow,FSWeatherMistAfterRain,FSWeatherStormWind,FSWeatherLensDrops,FSWeatherTint,FSWeatherTintStrength,FSWeatherFallSpeed,FSWeatherFlutter,FSWeatherNorthernLights,FSWeatherNorthernLightsStrength,FSWeatherDebris,FSWeatherDebrisAmount,FSWeatherBlackHole,FSWeatherBlackHoleSound" />
                             </button>
                             <check_box
                              control_name="FSWeatherOnAvatars"
@@ -8783,6 +8783,18 @@
                              tool_tip="EXPERIMENTAL. When the region announces a restart, a black hole opens in the sky with a glowing, swirling disk that bends the world around it. It grows over the countdown, swallows the world in the last 10 seconds, and at 0 the screen is black. A cancelled restart closes it again. Works with the weather off. Costs nothing until a restart is announced."
                              top="2452"
                              width="475" />
+                            <check_box
+                             control_name="FSWeatherBlackHoleSound"
+                             enabled_control="FSWeatherBlackHole"
+                             follows="left|top"
+                             height="20"
+                             label="Warp sounds as it grows"
+                             layout="topleft"
+                             left="35"
+                             name="fs_fsweatherblackholesound"
+                             tool_tip="EXPERIMENTAL. As the black hole grows, every sound slows down and turns muffled, a little at first and strongly in the last 10 seconds, and fades to silence at 0. Parcel music and media are not changed. Needs Black hole on region restart."
+                             top="2480"
+                             width="455" />
                         </panel>
                     </scroll_container>
                 </panel>

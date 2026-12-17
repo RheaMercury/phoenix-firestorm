@@ -24,6 +24,7 @@ set(llaudio_HEADER_FILES
     llaudiodecodemgr.h
     llvorbisencode.h
     llwindgen.h
+    fsaudiowarp.h # <FS:Trish/>
     )
 
 if (TARGET ll::fmodstudio)
@@ -44,6 +45,7 @@ if (TARGET ll::openal)
   list(APPEND llaudio_SOURCE_FILES
     llaudioengine_openal.cpp
     lllistener_openal.cpp
+    fsaudiowarp_openal.cpp # <FS:Trish/> the region restart black hole's sound warp
     )
   
   list(APPEND llaudio_HEADER_FILES

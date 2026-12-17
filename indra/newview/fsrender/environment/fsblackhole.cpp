@@ -52,6 +52,8 @@
 #include "llviewershadermgr.h"
 #include "pipeline.h"
 
+#include "fsaudiowarp.h"
+
 #include "glm/gtc/type_ptr.hpp"
 
 #include <cmath>
@@ -72,8 +74,8 @@ namespace
     constexpr F32 DISK_ROLL_DEG = 8.f;
     // After 0: black this long while the region goes down, then the world comes back (it did not restart)
     constexpr F32 HOLD_S = 25.f;
-    constexpr F32 TEST_HOLD_S = 3.f;
-    constexpr F32 CLOSE_S = 2.5f;     // closing after a cancel
+    constexpr F32 TEST_HOLD_S = 8.f;
+    constexpr F32 CLOSE_S = 5.f;      // closing: the hole shrinks away and the world comes back out of the black
     // The shader's: where its traced rays begin, and how far the sky around it turns to space
     constexpr F32 MARCH_R = 20.f;
 
@@ -212,6 +214,8 @@ namespace
         F32 flash = 0.f;
         F32 black = 0.f;
         F32 end = 0.f;          // 0..1 over the last FINAL_S seconds
+        F32 warp = 0.f;         // the sounds' warp 0..1 (FSWeatherBlackHoleSound)
+        F32 beat = 0.f;         // the last heartbeat ripple, 1 as it starts, fading
     };
 
     // false: nothing to draw (and the hole forgotten once closed)
@@ -265,6 +269,10 @@ namespace
         look.swirl = 1.2f + 3.f * end;
         look.flash = smooth(0.f, 0.2f, age) * expf(-age * 1.8f) * open;
         look.black = (remaining <= 0.f ? 1.f : 1.f - smooth(0.f, 1.2f, remaining)) * open;
+        // the sounds: a little as it grows, strongly as it swallows the world
+        look.warp = llclamp(0.2f * before * before * birth + 0.8f * powf(end, 1.5f), 0.f, 1.f) * open;
+        const Wave& last = s.mWaves[(s.mNextWave + 2) % 3];
+        look.beat = last.mStart >= 0.0 ? expf(-(F32)(now - last.mStart) * 4.f) * last.mStrength : 0.f;
 
         // a heartbeat ripple each second of the last ten
         if (remaining > 0.f && remaining < FINAL_S && s.mClose < 0.0)
@@ -315,6 +323,40 @@ namespace
 
     FSRenderLifecycle::Registration sLife("FSBlackHole", &unload_program, &release_gl);
 
+    // FSWeatherBlackHoleSound: every sound slows (time runs slower near the hole), loses its highs and, at 0, fades
+    // out; each heartbeat ripple bends the pitch down for a moment. Back to neutral for a second when it ends, then
+    // the audio backend is left as before.
+    bool sSoundEngaged = false;
+    LLFrameTimer sSoundNeutral;
+
+    void sound_warp(const Look* look)
+    {
+        static LLCachedControl<bool> sound_on(gSavedSettings, "FSWeatherBlackHoleSound", true);
+        if (look && sound_on && look->warp > 1e-3f)
+        {
+            const F32 w = look->warp;
+            const F32 t = (F32)fmod(now_s(), 1000.0);
+            const F32 wobble = 0.025f * w * sinf(t * 1.7f) + 0.012f * w * sinf(t * 4.3f);
+            const F32 pitch = 1.f - 0.6f * w - 0.12f * look->beat + wobble;
+            const F32 gain_hf = powf(0.02f, w);
+            const F32 gain = 1.f - look->black;
+            FSAudioWarp::set(pitch, gain_hf, gain);
+            sSoundEngaged = true;
+            sSoundNeutral.reset();
+            return;
+        }
+        if (!sSoundEngaged)
+        {
+            return;
+        }
+        FSAudioWarp::set(1.f, 1.f, 1.f);
+        if (sSoundNeutral.getElapsedTimeF32() > 1.f)
+        {
+            FSAudioWarp::disengage();
+            sSoundEngaged = false;
+        }
+    }
+
     bool black_hole_active()
     {
         // FSWeatherBlackHoleTest: a pretend countdown of that many seconds, 0 to close it
@@ -341,7 +383,12 @@ namespace
             {
                 sState = State();
             }
+            sound_warp(nullptr);
             return false;
+        }
+        if (!sState.mActive)
+        {
+            sound_warp(nullptr);
         }
         return sState.mActive && !gCubeSnapshot;
     }
@@ -350,7 +397,9 @@ namespace
     {
         LLPipeline& pipe = ctx.mPipe;
         Look look;
-        if (!step(look) || !pipe.mRT || pipe.mScreenTriangleVB.isNull() || !program_ready())
+        const bool shown = step(look);
+        sound_warp(shown ? &look : nullptr); // before anything below can skip the draw: the sounds follow the hole anyway
+        if (!shown || !pipe.mRT || pipe.mScreenTriangleVB.isNull() || !program_ready())
         {
             return;
         }
@@ -411,7 +460,10 @@ namespace
         if (!wave_on && look.end <= 0.f && hole_dist > 1.f)
         {
             const F32 shadow = asinf(llclamp(2.6f * look.rs / hole_dist, 0.f, 1.f));
-            const F32 reach = llmax(asinf(llclamp(MARCH_R * look.rs / hole_dist, 0.f, 1.f)), shadow * 5.f * 1.3f) + 0.02f;
+            // as far as the traced rays, and as far as the sky darkens around it (the shader's fs_bh_space_share,
+            // under 1 % past 2.2 times its reach), so nothing shows at the box's edge
+            const F32 space_reach = shadow * (5.f + 35.f * look.space * look.space);
+            const F32 reach = llmax(asinf(llclamp(MARCH_R * look.rs / hole_dist, 0.f, 1.f)), 2.2f * space_reach) + 0.02f;
             const glm::vec3 axis = hc3 / hole_dist;
             bool whole = reach > 1.2f;
             F32 lo[2] = { 2.f, 2.f };
@@ -473,6 +525,7 @@ namespace
         static LLStaticHashedString s_wave("fs_bh_wave");
         static LLStaticHashedString s_rect("fs_bh_rect");
         static LLStaticHashedString s_far("fs_bh_far");
+        static LLStaticHashedString s_box_fade("fs_bh_box_fade");
 
         LLGLDepthTest depth(GL_FALSE, GL_FALSE);
         LLGLDisable blend(GL_BLEND);
@@ -495,6 +548,7 @@ namespace
         sProgram.uniform4fv(s_wave, 3, waves);
         sProgram.uniform4fv(s_rect, 1, rect);
         sProgram.uniform1f(s_far, LLViewerCamera::getInstance()->getFar());
+        sProgram.uniform1f(s_box_fade, (x0 > 0 || y0 > 0 || x1 < (S32)width || y1 < (S32)height) ? 1.f : 0.f);
         fsDrawScreenTriangle(pipe.mScreenTriangleVB);
         sProgram.unbindTexture(LLShaderMgr::DEFERRED_DIFFUSE);
         sProgram.unbindTexture(LLShaderMgr::DEFERRED_DEPTH);

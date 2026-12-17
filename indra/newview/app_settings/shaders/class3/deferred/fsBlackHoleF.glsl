@@ -34,6 +34,7 @@ uniform vec4 fs_bh_pull;        // x: tidal pull, y: swirl (rad), z: birth flash
 uniform vec4 fs_bh_wave[3];     // x: radius (rad from the hole), y: width (rad), z: strength, w: unused
 uniform vec4 fs_bh_rect;        // the copied box, uv: min xy, max zw
 uniform float fs_bh_far;        // metres the sky counts as
+uniform float fs_bh_box_fade;   // 1: the box is not the whole screen, and everything fades to the scene at its edge
 
 const float MARCH_R = 20.0;
 const float DISK_IN = 2.3;
@@ -93,30 +94,75 @@ vec3 fs_bh_blackbody(float t)
 
 // Deep space in direction d (view space). It is only seen around the hole, so its stars are placed in a frame fixed
 // to the hole's direction: they stay with the hole as the camera turns.
-vec3 fs_bh_space(vec3 d, vec3 axis, float px)
+// dx, dy: how d moves from one pixel to the next across and up the screen, after the lensing (small where the lens
+// magnifies, large where it squeezes the sky toward the shadow's edge); px: radians per pixel without the lens.
+vec3 fs_bh_space(vec3 d, vec3 dx, vec3 dy, vec3 axis, float px)
 {
     // a frame fixed to the hole's direction, so the stars stay with the hole as the camera turns
     vec3 up = abs(axis.y) < 0.99 ? vec3(0.0, 1.0, 0.0) : vec3(1.0, 0.0, 0.0);
     vec3 t1 = normalize(cross(up, axis));
     vec3 t2 = cross(axis, t1);
     vec3 q = vec3(dot(d, t1), dot(d, t2), dot(d, axis));
+    vec3 qx = vec3(dot(dx, t1), dot(dx, t2), dot(dx, axis));
+    vec3 qy = vec3(dot(dy, t1), dot(dy, t2), dot(dy, axis));
+    // the screen's pixel grid seen on the sky: a star's offset from d, in pixels, solves offset = u qx + v qy
+    float gxx = dot(qx, qx);
+    float gxy = dot(qx, qy);
+    float gyy = dot(qy, qy);
+    float det = gxx * gyy - gxy * gxy;
+    float foot_max = max(sqrt(max(gxx, gyy)), 0.05 * px);
+    bool flat_grid = det <= 1.0e-6 * gxx * gyy || det <= 0.0; // the two steps nearly parallel: no grid to solve
+    // the lens's brightening of a point star: the pixel's sky area without the lens over its area with it
+    float mag = clamp(px * px / sqrt(max(det, 1.0e-30)), 1.0, 4.0);
     vec3 col = vec3(0.0);
-    // three layers of stars: one in a cell at most, round, at least about a pixel and a half across so they never
-    // shimmer without temporal filtering
-    for (int layer = 0; layer < 3; ++layer)
+    // Four layers of stars, at most one in a cell, each a round point about a pixel and a half across on the screen
+    // wherever the lens puts it: measured in screen pixels through the lens's pixel grid, so a star the lens stretches
+    // stays a sharp round point (brighter, not a streak or a blob). Each pixel looks at the eight cells around it, so a
+    // star's glow runs on past its own cell's edge; read from its own cell only, it was cut off square there, and the
+    // lens magnified those squares. A layer whose stars would come out wider than its cells allow fades out (the sky
+    // squeezed by the shadow's edge), rather than breaking up into sparkle; the fourth layer's cells are coarse, a few
+    // bright stars that last far into that squeeze, so the sky by the shadow is not left empty.
+    const float STAR_PX = 0.8; // the glow's 1/e radius, pixels
+    for (int layer = 0; layer < 4; ++layer)
     {
-        float scale = 90.0 + 110.0 * float(layer);
-        vec3 p = q * scale;
-        vec3 cell = floor(p);
-        float h = fs_bh_hash13(cell + float(layer) * 17.0);
-        if (h > 0.82)
+        float scale = layer < 3 ? 90.0 + 110.0 * float(layer) : 40.0;
+        float lod = 1.0 - smoothstep(0.2, 0.3, STAR_PX * foot_max * scale); // in cells; the nearest cell edge is 0.65 away
+        if (lod <= 0.0)
         {
-            vec3 at = cell + 0.5 + 0.35 * (vec3(fs_bh_hash13(cell + 1.3), fs_bh_hash13(cell + 2.7), fs_bh_hash13(cell + 4.1)) - 0.5);
-            float dist = length(p - at) / scale;            // radians, about
-            float size = max(1.5 * px, 0.0004);
-            float k = exp(-dist * dist / (size * size));
-            float temp = mix(3500.0, 12000.0, fs_bh_hash13(cell + 7.7));
-            col += fs_bh_blackbody(temp) * k * (0.6 + 2.4 * pow((h - 0.82) / 0.18, 3.0));
+            continue;
+        }
+        vec3 p = q * scale;
+        vec3 base = floor(p - 0.5);
+        for (int c = 0; c < 8; ++c)
+        {
+            vec3 cell = base + vec3(float(c & 1), float((c >> 1) & 1), float(c >> 2));
+            float h = fs_bh_hash13(cell + float(layer) * 17.0);
+            if (h > 0.82)
+            {
+                vec3 at = cell + 0.5 + 0.35 * (vec3(fs_bh_hash13(cell + 1.3), fs_bh_hash13(cell + 2.7), fs_bh_hash13(cell + 4.1)) - 0.5);
+                vec3 o = normalize(at) - q; // to the star's direction, on the sky (q is a unit vector)
+                float px2;
+                if (flat_grid)
+                {
+                    px2 = dot(o, o) / (foot_max * foot_max);
+                }
+                else
+                {
+                    float ox = dot(o, qx);
+                    float oy = dot(o, qy);
+                    float u = (gyy * ox - gxy * oy) / det;
+                    float v = (gxx * oy - gxy * ox) / det;
+                    vec3 rest = o - u * qx - v * qy; // off the grid's plane: counted at the coarser step
+                    px2 = u * u + v * v + dot(rest, rest) / (foot_max * foot_max);
+                }
+                if (px2 > 7.0)
+                {
+                    continue; // over 2.6 pixels away: its glow is under a 10000th here
+                }
+                float k = exp(-px2 / (STAR_PX * STAR_PX)) * mag;
+                float temp = mix(3500.0, 12000.0, fs_bh_hash13(cell + 7.7));
+                col += fs_bh_blackbody(temp) * (k * lod * (0.8 + 3.2 * pow((h - 0.82) / 0.18, 3.0)));
+            }
         }
     }
     // a faint nebula
@@ -171,24 +217,32 @@ float fs_bh_space_share(vec3 d, vec3 axis, float shadow_ang)
     return fs_bh_params.z * exp(-pow(ang / max(reach, 1.0e-4), 2.0));
 }
 
-// The background in bent direction d: the scene where that pixel is behind the hole, deep space elsewhere
-vec3 fs_bh_background(vec3 d, vec3 axis, float hole_dist, float shadow_ang, float px)
+// The background in bent direction d: the scene at that direction where that pixel is behind the hole, else (off the
+// screen or the copied box, or something in front of the hole there) the pixel's own scene, own; turned to deep space
+// by its share, at least ray_share, the share where the pixel itself looks: the strongly bent rays by the shadow's edge
+// come out far from the hole, and by their own share alone they showed the scene again in a bright ring around it.
+// Never plain black: a bent direction past the box's edge used to show space there, a dark frame.
+// Returns the scene's part only, times 1 - share; main adds the space part once the lens's footprint is known.
+vec3 fs_bh_background(vec3 d, vec3 axis, float hole_dist, float shadow_ang, vec3 own, float ray_share, out float share)
 {
-    vec3 space = fs_bh_space(d, axis, px);
+    share = max(fs_bh_space_share(d, axis, shadow_ang), ray_share);
+    vec3 scene = own;
     vec2 uv;
-    float share = fs_bh_space_share(d, axis, shadow_ang);
-    if (!fs_bh_to_uv(d, uv))
+    if (fs_bh_to_uv(d, uv))
     {
-        return space;
+        float t = fs_bh_scene_dist(uv, d);
+        // sky counts as behind: it reads as the far clip, nearer than the hole (1800 m) at most draw distances, and the
+        // sky around the hole was never bent
+        float behind = t >= fs_bh_far * 0.999 ? 1.0 : smoothstep(0.55, 0.75, t / max(hole_dist, 1.0));
+        vec2 edge = min(uv - fs_bh_rect.xy, fs_bh_rect.zw - uv) / max(fs_bh_rect.zw - fs_bh_rect.xy, vec2(1.0e-4));
+        float inside = smoothstep(0.0, 0.06, min(edge.x, edge.y));
+        scene = mix(own, textureLod(diffuseRect, uv, 0.0).rgb, behind * inside);
     }
-    float t = fs_bh_scene_dist(uv, d);
-    float behind = smoothstep(0.55, 0.75, t / max(hole_dist, 1.0));
-    // softly to space toward the box's edge, where the copy ends
-    vec2 edge = min(uv - fs_bh_rect.xy, fs_bh_rect.zw - uv) / max(fs_bh_rect.zw - fs_bh_rect.xy, vec2(1.0e-4));
-    float inside = smoothstep(0.0, 0.06, min(edge.x, edge.y));
-    vec3 scene = textureLod(diffuseRect, uv, 0.0).rgb;
-    float w = behind * inside * (1.0 - share);
-    return mix(space * max(share, 0.25), scene, w);
+    if (share <= 1.0e-3)
+    {
+        share = 0.0;
+    }
+    return scene * (1.0 - share);
 }
 
 // ---- the disk ----
@@ -252,7 +306,7 @@ void main()
     for (int i = 0; i < 3; ++i)
     {
         vec4 w = fs_bh_wave[i];
-        if (w.z > 0.0)
+        if (w.z > 0.0 && hole_uv.x > -0.5) // with the hole behind the camera there is no centre on the screen to ring
         {
             float x = (ang - w.x) / max(w.y, 1.0e-4);
             float bump = x * exp(-x * x);             // a push out then in: a refracting ring
@@ -267,8 +321,14 @@ void main()
     }
 
     float t_scene = fs_bh_scene_dist(wave_uv, ray);
+    vec3 own = textureLod(diffuseRect, wave_uv, 0.0).rgb;
     float t_ca = dot(ray, hc);                                // along the ray, the closest point to the hole
     vec3 col;
+    // deep space's part, added after the branches (fs_bh_background returns the scene's part only): the direction it
+    // is seen in and its weight in the colour
+    vec3 sp_dir = ray;
+    float sp_w = 0.0;
+    float ray_share = fs_bh_space_share(ray, axis, shadow_ang);
 
     if ((t_scene >= fs_bh_far * 0.999 || t_scene > t_ca) && t_ca > 0.0)
     {
@@ -282,7 +342,8 @@ void main()
             float bend = 2.0 / b;
             vec3 toward = normalize(axis - ray * dot(axis, ray));
             vec3 d = normalize(ray + toward * bend);
-            col = fs_bh_background(d, axis, hole_dist, shadow_ang, px);
+            col = fs_bh_background(d, axis, hole_dist, shadow_ang, own, ray_share, sp_w);
+            sp_dir = d;
         }
         else
         {
@@ -348,8 +409,11 @@ void main()
                     vec3 toward = normalize(-x - d * dot(-x, d) + 1.0e-5);
                     d = normalize(d + toward * outside);
                 }
-                behind = fs_bh_background(d, axis, hole_dist, shadow_ang, px);
+                float share;
+                behind = fs_bh_background(d, axis, hole_dist, shadow_ang, own, ray_share, share);
+                sp_w = (1.0 - acc_a) * share;
             }
+            sp_dir = captured ? -normalize(x) : v; // a weight of 0 when captured; kept near its neighbours' for the footprint
             col = acc_col + (1.0 - acc_a) * behind;
         }
     }
@@ -385,13 +449,15 @@ void main()
         col = c / float(TAPS);
         // light falling in: darker the deeper the pull, a hot rim just outside the horizon
         col *= 1.0 - 0.8 * pull;
-        float rim = exp(-pow((q - 1.15) / 0.22, 2.0)) * step(1.0, q);
+        float rim_z = (q - 1.15) / 0.22; // squared by hand: pow() of a negative base is undefined (NaN on some drivers)
+        float rim = exp(-rim_z * rim_z) * step(1.0, q);
         col += fs_bh_blackbody(mix(2500.0, 9000.0, rim)) * rim * fs_bh_params.y * 0.6 * smoothstep(0.0, 0.2, fs_bh_pull.x);
         col = q < 1.0 ? vec3(0.0) : col;
         // the sky around the hole turns to space here too, where the scene shows sky
         if (t_ca <= 0.0 && t_scene >= fs_bh_far * 0.999)
         {
-            col = mix(col, fs_bh_space(ray, axis, px), fs_bh_space_share(ray, axis, shadow_ang));
+            sp_w = fs_bh_space_share(ray, axis, shadow_ang);
+            col *= 1.0 - sp_w;
         }
     }
 
@@ -407,7 +473,27 @@ void main()
         col += vec3(0.9, 0.95, 1.0) * fs_bh_pull.z * (core + halo + spikes * 3.0);
     }
 
+    // Deep space, outside the branches so the derivatives are taken with every pixel of the quad here: the footprint is
+    // how far the seen direction moves between neighbouring pixels, the lens's magnification included. Across a branch
+    // boundary (the shadow's edge, the scene's silhouette) the step is not a footprint: it is clamped to the range a
+    // lens can give, and where it is that large the stars fade out anyway.
+    vec3 sp_dx = dFdx(sp_dir);
+    vec3 sp_dy = dFdy(sp_dir);
+    sp_dx *= clamp(length(sp_dx), 0.05 * px, 50.0 * px) / max(length(sp_dx), 1.0e-12);
+    sp_dy *= clamp(length(sp_dy), 0.05 * px, 50.0 * px) / max(length(sp_dy), 1.0e-12);
+    if (sp_w > 1.0e-3)
+    {
+        col += sp_w * fs_bh_space(sp_dir, sp_dx, sp_dy, axis, px);
+    }
+
     col = max(col, vec3(0.0));
+    // Inside a box smaller than the screen: back to the untouched scene toward its edge, so it never shows
+    if (fs_bh_box_fade > 0.0)
+    {
+        vec2 edge = min(uv - fs_bh_rect.xy, fs_bh_rect.zw - uv) / max(fs_bh_rect.zw - fs_bh_rect.xy, vec2(1.0e-4));
+        float f = smoothstep(0.0, 0.18, min(edge.x, edge.y));
+        col = mix(textureLod(diffuseRect, uv, 0.0).rgb, col, f);
+    }
     col *= 1.0 - fs_bh_params.w;
     frag_color = vec4(col, 1.0);
 }

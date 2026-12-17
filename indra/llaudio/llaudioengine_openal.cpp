@@ -29,6 +29,7 @@
 #include "lldir.h"
 
 #include "llaudioengine_openal.h"
+#include "fsaudiowarp.h" // <FS:Trish/>
 #include "lllistener_openal.h"
 
 #include <boost/uuid/uuid.hpp>
@@ -914,7 +915,8 @@ void LLAudioChannelOpenAL::update3DPosition()
                 alSourcefv(mALSource, AL_VELOCITY, velocity.mV);
                 alSourcei (mALSource, AL_SOURCE_RELATIVE, AL_FALSE);
             }
-            alSourcef(mALSource, AL_GAIN, gain);
+            //alSourcef(mALSource, AL_GAIN, gain);
+            FSAudioWarp::applyOpenAL(mALSource, gain); // the gain as before, plus the region restart black hole's warp
         }, false);
     // </FS:Trish>
 }

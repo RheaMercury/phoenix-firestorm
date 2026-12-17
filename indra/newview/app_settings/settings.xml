@@ -26804,13 +26804,24 @@ Change of this parameter will affect the layout of buttons in notification toast
     <key>FSWeatherBlackHoleTest</key>
       <map>
       <key>Comment</key>
-      <string>Shows the region restart black hole (FSWeatherBlackHole, which must be on) as if the region would restart in this many seconds, to see it without a restart. 0 closes it. After 0 the screen stays black for 3 seconds, then the world comes back.</string>
+      <string>Shows the region restart black hole (FSWeatherBlackHole, which must be on) as if the region would restart in this many seconds, to see it without a restart. 0 closes it. After 0 the screen stays black for 8 seconds, then the hole shrinks away and the world comes back over 5 seconds.</string>
       <key>Persist</key>
       <integer>0</integer>
       <key>Type</key>
       <string>S32</string>
       <key>Value</key>
       <integer>0</integer>
+      </map>
+    <key>FSWeatherBlackHoleSound</key>
+      <map>
+      <key>Comment</key>
+      <string>EXPERIMENTAL. With the region restart black hole (FSWeatherBlackHole): every sound the viewer plays slows down and turns muffled as the hole grows, a little at first and strongly in the last 10 seconds, wavers slightly, dips at each ripple, and fades to silence at 0. Back to normal when the hole closes. Costs nothing. Needs OpenAL; parcel music and media are not changed. Off: sounds play as before during the countdown.</string>
+      <key>Persist</key>
+      <integer>1</integer>
+      <key>Type</key>
+      <string>Boolean</string>
+      <key>Value</key>
+      <integer>1</integer>
       </map>
     <key>FSPerfShelterScroll</key>
       <map>
