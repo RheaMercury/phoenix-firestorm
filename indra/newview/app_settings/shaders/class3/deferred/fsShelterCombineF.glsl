@@ -8,6 +8,8 @@
 //      FS_FOLIAGE_ABOVE over their solid surface, a tent over about a metre each way (in two passes, x then y), so a canopy thins the snow and the
 //      rain under it smoothly, densest under its middle, with no stencil of its leaves; low foliage (grass) lies under
 //      the snow and counts for nothing
+//   a  the depth of the lowest solid surface within FS_LOW_RADIUS texels (0 where none), for the lying snow's thinning
+//      toward a drop (fsSnowCoverF.glsl fs_snow_edge_keep), which skips its lookups where nothing near lies far enough below
 
 /*[EXTRA_CODE_HERE]*/
 
@@ -19,6 +21,15 @@ uniform float fs_shelter_depth_m;         // metres per unit of depth
 
 const float FS_FOLIAGE_ABOVE = 1.0; // m
 const int FS_FOLIAGE_RADIUS = 6;    // texels (6 x 15.6 cm), every second one sampled
+const int FS_LOW_RADIUS = 6;        // texels: past the edge thinning's farthest bilinear lookup (0.61 m and a texel)
+
+// the solid surface's depth at a texel, 0 (the map's top, never below anything) where there is none
+float fs_low_at(ivec2 t, ivec2 size)
+{
+    t = clamp(t, ivec2(0), size - 1);
+    float solid = min(texelFetch(fs_shelter_depth, t, 0).r, texelFetch(fs_shelter_foliage_top, t, 0).g);
+    return solid < 1.0 ? solid : 0.0;
+}
 
 float fs_foliage_at(ivec2 t, ivec2 size)
 {
@@ -29,7 +40,7 @@ float fs_foliage_at(ivec2 t, ivec2 size)
     return (top < 1.0 && (solid - top) * fs_shelter_depth_m > FS_FOLIAGE_ABOVE) ? 1.0 : 0.0;
 }
 
-uniform sampler2D fs_shelter_rows; // pass 1: the rows' tent (r), from pass 0
+uniform sampler2D fs_shelter_rows; // pass 1: the rows' tent (r) and the rows' lowest surface (g), from pass 0
 uniform int fs_shelter_pass;       // 0: the tent along x into fs_shelter_rows, 1: along y, and the map
 
 // Twin of fsweather::foliageTentWeight: the tent's weight at an offset of -6..6 texels, every second one
@@ -51,7 +62,12 @@ void main()
             sum += fs_tent(i) * fs_foliage_at(t + ivec2(i, 0), size);
             wsum += fs_tent(i);
         }
-        frag_color = vec4(sum / wsum, 0.0, 0.0, 1.0);
+        float low = 0.0;
+        for (int i = -FS_LOW_RADIUS; i <= FS_LOW_RADIUS; ++i)
+        {
+            low = max(low, fs_low_at(t + ivec2(i, 0), size));
+        }
+        frag_color = vec4(sum / wsum, low, 0.0, 1.0);
         return;
     }
     // the tent is separable: along y over the rows' tents
@@ -63,5 +79,10 @@ void main()
     vec2 masked = texelFetch(fs_shelter_foliage_top, t, 0).rg;
     float solid = min(texelFetch(fs_shelter_depth, t, 0).r, masked.g);
     float top = masked.r;
-    frag_color = vec4(solid, top < solid ? top : 1.0, sum / wsum, 1.0);
+    float low = 0.0;
+    for (int j = -FS_LOW_RADIUS; j <= FS_LOW_RADIUS; ++j)
+    {
+        low = max(low, texelFetch(fs_shelter_rows, clamp(t + ivec2(0, j), ivec2(0), size - 1), 0).g);
+    }
+    frag_color = vec4(solid, top < solid ? top : 1.0, sum / wsum, low);
 }

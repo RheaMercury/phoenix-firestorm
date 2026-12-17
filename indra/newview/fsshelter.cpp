@@ -165,7 +165,8 @@ bool FSShelterMap::ensureLayer(Layer& layer, U32 res)
     releaseLayer(layer);
     // the two pass targets alike (24 bit depth, the foliage's top in red and green), so one copies into the other
     if (!layer.mPass[0].allocate(res, res, GL_RG32F, true) || !layer.mPass[1].allocate(res, res, GL_RG32F, true) ||
-        !layer.mOut.allocate(res, res, GL_RGBA32F) || !layer.mRows.allocate(res, res, GL_R16F))
+        !layer.mOut.allocate(res, res, GL_RGBA32F) ||
+        !layer.mRows.allocate(res, res, GL_RG32F)) // the rows carry the lowest surface too (fsShelterCombineF.glsl)
     {
         releaseLayer(layer);
         return false;

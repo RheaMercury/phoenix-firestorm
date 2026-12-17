@@ -320,6 +320,14 @@ float fs_snow_edge_keep(vec3 pos, vec2 g, float footprint)
         return 1.0;
     }
     vec2 size = vec2(textureSize(fs_shelter_map, 0));
+    // the roof map's alpha: the depth of the lowest surface within 6 texels (fsShelterCombineF.glsl),
+    // which covers every texel the six bilinear lookups below can read; nothing there lies a drop below the pixel
+    ivec2 lt = clamp(ivec2(floor(fs_shelter_uv(pos.xy) * size)), ivec2(0), ivec2(size) - 1);
+    float lowest = fs_shelter_range.x - texelFetch(fs_shelter_map, lt, 0).a * fs_shelter_range.y;
+    if (pos.z - lowest <= FS_SNOW_EDGE_DROP.x)
+    {
+        return 1.0;
+    }
     float reach = FS_SNOW_EDGE_REACH * (1.0 + 0.35 * fs_weather_breakup(g, pos.z, 0.0));
     float drops = 0.0;
     for (int k = 0; k < 6; ++k)

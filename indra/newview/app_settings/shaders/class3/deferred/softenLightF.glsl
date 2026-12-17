@@ -897,16 +897,46 @@ void main()
         // it, a dielectric with no occlusion of its own: snow lit by the legacy model came out a few percent darker
         // than the same snow on a PBR surface (its own ambient and sun terms, adjustIrradiance), a visible square
         // where a PBR floor meets legacy ground. Mixed in by the cover at the end of this branch.
+        // <FS:Trish> Weather: the cover's probe walk and the bare legacy lighting's below from one call site, a loop
+        // of one turn (wholly covered, or bare) or two (partly covered). Two call sites inlined two copies of the walk,
+        // which cost occupancy on every legacy pixel, snow or none. The cover's walk is the legacy one at the snow's
+        // gloss with no environment lobe: the same ambient and glossy walk as sampleReflectionProbes.
+        vec3 fs_irr = amblit_linear;
+        vec3 fs_rad = vec3(0.0);
+        vec3 irradiance = amblit;
+        vec3 glossenv = vec3(0);
+        vec3 legacyenv = vec3(0);
+        int fs_walk_first = fs_snow > 0.0 ? 0 : 1;
+        int fs_walk_end = (fs_snow < 1.0 && baseColor.a < 1.0) ? 2 : 1;
+        for (int fs_k = fs_walk_first; fs_k < fs_walk_end; ++fs_k)
+        {
+            bool fs_cov = fs_k == 0;
+            vec3 fs_w_irr = fs_cov ? amblit_linear : amblit;
+            vec3 fs_w_gloss = vec3(0.0);
+            vec3 fs_w_leg = vec3(0.0);
+            float fs_w_g = fs_cov ? 1.0 - fs_snow_rough : spec.a;
+            float fs_w_env = fs_cov ? 0.0 : envIntensity;
+#ifdef FS_INDIRECT
+            sampleReflectionProbesLegacyFS(fs_w_irr, fs_w_gloss, fs_w_leg, tc, pos.xyz, gb.normal, fs_amb_norm, fs_w_g, fs_w_env, amblit_linear);
+#else
+            sampleReflectionProbesLegacy(fs_w_irr, fs_w_gloss, fs_w_leg, tc, pos.xyz, gb.normal, fs_w_g, fs_w_env, false, amblit_linear);
+#endif
+            if (fs_cov)
+            {
+                fs_irr = fs_w_irr;
+                fs_rad = fs_w_gloss;
+            }
+            else
+            {
+                irradiance = fs_w_irr;
+                glossenv = fs_w_gloss;
+                legacyenv = fs_w_leg;
+            }
+        }
+        // </FS:Trish>
         vec3 fs_snow_lit = vec3(0.0);
         if (fs_snow > 0.0)
         {
-            vec3 fs_irr = amblit_linear;
-            vec3 fs_rad = vec3(0.0);
-#ifdef FS_INDIRECT
-            sampleReflectionProbesFS(fs_irr, fs_rad, tc, pos.xyz, gb.normal, fs_amb_norm, 1.0 - fs_snow_rough, amblit_linear);
-#else
-            sampleReflectionProbes(fs_irr, fs_rad, tc, pos.xyz, gb.normal, 1.0 - fs_snow_rough, false, amblit_linear);
-#endif
             fs_rad *= fsHorizonOcclusion(reflect(normalize(pos.xyz), gb.normal), gb.normal, gb.geoNormal, fs_snow_rough);
 #ifdef FS_WEATHER
             fs_irr += fs_snow_bounce_light(pos.xyz, gb.normal, light_dir, sunlit_linear, PUNCTUAL_LIGHT_SCALE, amblit_linear); // light bounced off snow
@@ -950,15 +980,17 @@ void main()
         // </FS:Trish>
         float da          = clamp(dot(gb.normal, light_dir.xyz), 0.0, 1.0);
 
-        vec3 irradiance = amblit;
-        vec3 glossenv = vec3(0);
-        vec3 legacyenv = vec3(0);
-
-#ifdef FS_INDIRECT
-        sampleReflectionProbesLegacyFS(irradiance, glossenv, legacyenv, tc, pos.xyz, gb.normal, fs_amb_norm, spec.a, envIntensity, amblit_linear);
-#else
-        sampleReflectionProbesLegacy(irradiance, glossenv, legacyenv, tc, pos.xyz, gb.normal, spec.a, envIntensity, false, amblit_linear);
-#endif
+        // <FS:Trish> Weather: the walk was taken above (the loop), so a covered legacy pixel walks the probes once
+        //vec3 irradiance = amblit;
+        //vec3 glossenv = vec3(0);
+        //vec3 legacyenv = vec3(0);
+        //
+        //#ifdef FS_INDIRECT
+        //sampleReflectionProbesLegacyFS(irradiance, glossenv, legacyenv, tc, pos.xyz, gb.normal, fs_amb_norm, spec.a, envIntensity, amblit_linear);
+        //#else
+        //sampleReflectionProbesLegacy(irradiance, glossenv, legacyenv, tc, pos.xyz, gb.normal, spec.a, envIntensity, false, amblit_linear);
+        //#endif
+        // </FS:Trish>
 
         adjustIrradiance(irradiance, ambocc);
 #if defined(HAS_SSAO)
