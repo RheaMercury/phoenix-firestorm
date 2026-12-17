@@ -24,6 +24,7 @@ in float vary_pixels;   // snow: the flake's width on screen, pixels; debris: th
 in float vary_hash;     // snow: the flake's own random number in [0, 1); dust: 1 a wisp, 0 a mote; sleet: 1 a flake;
                         // debris: its own random number (a leaf's colour, a tumbleweed's twigs)
 in float vary_across;   // a streak's quad half width over the streak's own (fsPrecipitationV.glsl), 1 for round drops
+in float vary_along;    // a streak's quad half length over the streak's own (fsPrecipitationV.glsl), 1 for round drops
 
 uniform sampler2D depthMap;
 uniform mat4 fs_inv_proj;   // inverse of the projection the depth was written with
@@ -107,6 +108,20 @@ float streakAcross(float u, float h)
     float a = clamp(u - h, -1.0, 1.0);
     float b = clamp(u + h, -1.0, 1.0);
     return ((b - b * b * b / 3.0) - (a - a * a * a / 3.0)) / (2.0 * h);
+}
+
+// A streak's ends: full to half its length, then a straight taper to 0 at its end (v in the streak's half lengths),
+// averaged over the box [v - h, v + h], so a streak a pixel or two long keeps its total as it moves
+float streakEndsInt(float x) // the integral of the profile from 0 to x
+{
+    float a = min(abs(x), 1.0);
+    float s = a < 0.5 ? a : 0.5 + 2.0 * (a - 0.5) - (a * a - 0.25);
+    return sign(x) * s;
+}
+float streakAlong(float v, float h)
+{
+    h = max(h, 1.0e-4);
+    return (streakEndsInt(v + h) - streakEndsInt(v - h)) / (2.0 * h);
 }
 
 // A six-armed crystal in the flake's quad (q in -1..1, the flake's edge at 0.67): tapered arms with a
@@ -214,7 +229,9 @@ void main()
     else
     {
         // thin across (filtered over the pixel: the quad is a pixel wider than the streak), tapered at the ends
-        cover = streakAcross(vary_quad.x * vary_across, 0.5 * q_fw.x * vary_across) * (1.0 - smoothstep(0.5, 1.0, abs(vary_quad.y)));
+        // and along, filtered over the pixel too (the quad is half a pixel longer at each end)
+        cover = streakAcross(vary_quad.x * vary_across, 0.5 * q_fw.x * vary_across) *
+                streakAlong(vary_quad.y * vary_along, 0.5 * q_fw.y * vary_along);
     }
     float a = vary_alpha * cover;
     // the tint's opacity on what falls, its splashes and blowing grains (not breath or debris); 0 changes nothing
@@ -225,7 +242,7 @@ void main()
     float soft = fs_splash == 1 ? SPLASH_SOFT_DEPTH
                : (blow ? BLOW_SOFT_DEPTH : (leaf ? LEAF_SOFT_DEPTH : (weed ? TUMBLE_SOFT_DEPTH : SOFT_DEPTH)));
     a *= clamp((vary_pos.z - sceneViewZ(gl_FragCoord.xy / screen_res)) / soft, 0.0, 1.0);
-    if (a < 0.002)
+    if (a < 0.0002) // lower and far drops lost a varying part of their light with sub-pixel motion
     {
         discard;
     }

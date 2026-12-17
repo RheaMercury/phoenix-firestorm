@@ -129,7 +129,9 @@ vec3 fsNorthernCurtain(vec3 dir, float dist, float seed, float a)
     vec2 n = normalize(vec2(1.0, -dwave));
     float thick = 1.0 / max(abs(dot(h, n)), 0.33);
     vec3 col = mix(vec3(0.15, 1.0, 0.45), vec3(0.55, 0.2, 0.9), smoothstep(1.3, 2.6, y));
-    return col * (vert * rays * thick * exp(-0.06 * r));
+    // faded out toward its ends east and west, where it was cut off in a hard vertical edge and its waves crowded into
+    // a few pixels
+    return col * (vert * rays * thick * exp(-0.06 * r) * smoothstep(0.05, 0.35, h.x));
 }
 vec3 fsNorthernLights(vec3 dir)
 {

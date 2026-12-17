@@ -33,6 +33,8 @@ out float vary_hash;    // snow: the flake's own random number in [0, 1), its cr
                         // sleet: 1 a wet flake, 0 a streak; debris: its own random number
 out float vary_across;  // a streak's quad half width over the streak's own (the quad is a pixel wider, for its
                         // filtered edge in fsPrecipitationF.glsl); 1 for the round drops
+out float vary_along;   // a streak's quad half length over the streak's own (the quad is half a pixel longer at each
+                        // end, for its filtered ends in fsPrecipitationF.glsl); 1 for the round drops
 
 uniform mat4 fs_view_rot;       // world axes -> view space, rotation only
 uniform mat4 fs_proj;           // view space -> clip space, as rasterised
@@ -123,6 +125,16 @@ void cull()
     vary_pixels = 0.0;
     vary_hash = 0.0;
     vary_across = 1.0;
+    vary_along = 1.0;
+}
+
+// A streak's quad half length (metres) for a streak of half length half_len along axis (view space, unit) at c: half a
+// pixel longer at each end on screen, so its ends can be filtered over the pixel (fsPrecipitationF.glsl). Seen nearly
+// end on, a longer quad no longer helps; the extra length is capped there.
+float fs_streak_quad_half(float half_len, vec3 axis, vec3 c, float dist, float depth)
+{
+    float across = length(axis - dot(axis, c) / max(dist * dist, 1.0e-12) * c); // the share of the length that shows on screen
+    return half_len + 0.5 * fs_pixel * max(depth, 0.05) / max(across, 0.25);
 }
 
 // Splashes (fs_splash 1): instance = spot * 6 + droplet. A spot is a world fixed point in a 36 m
@@ -188,6 +200,7 @@ void splash()
     vary_pixels = 0.0;
     vary_hash = 0.0;
     vary_across = 1.0;
+    vary_along = 1.0;
     gl_Position = fs_proj * vec4(corner, 1.0);
 }
 
@@ -229,6 +242,7 @@ void puff()
     vary_pixels = 0.0;
     vary_hash = 0.0;
     vary_across = 1.0;
+    vary_along = 1.0;
     gl_Position = fs_proj * vec4(corner, 1.0);
 }
 
@@ -318,13 +332,15 @@ void blow()
     float side_len = length(side);
     side = side_len > 1.0e-5 * dist ? side / side_len : normalize(cross(axis, abs(axis.x) < 0.9 ? vec3(1.0, 0.0, 0.0) : vec3(0.0, 1.0, 0.0))); // any side, never along the axis
     float quad_width = width + fs_pixel * max(depth, 0.05);
-    vec3 corner = c + axis * (half_len * position.y) + side * (0.5 * quad_width * position.x);
+    float quad_half = fs_streak_quad_half(half_len, axis, c, dist, depth);
+    vec3 corner = c + axis * (quad_half * position.y) + side * (0.5 * quad_width * position.x);
     vary_quad = position.xy;
     vary_pos = corner;
     vary_alpha = alpha;
     vary_pixels = 0.0;
     vary_hash = 0.0;
     vary_across = quad_width / width;
+    vary_along = quad_half / max(half_len, 1.0e-6);
     gl_Position = fs_proj * vec4(corner, 1.0);
 }
 
@@ -427,6 +443,7 @@ void leaf()
     vary_pixels = fs_debris_lit(normalize(mat3(fs_view_rot) * cross(u, v)));
     vary_hash = r4.z;
     vary_across = 1.0;
+    vary_along = 1.0;
     gl_Position = fs_proj * vec4(corner, 1.0);
 }
 
@@ -492,6 +509,7 @@ void tumbleweed()
     vary_pixels = 0.75;
     vary_hash = r2.y;
     vary_across = 1.0;
+    vary_along = 1.0;
     gl_Position = fs_proj * vec4(corner, 1.0);
 }
 
@@ -713,6 +731,7 @@ void main()
 
     vec3 corner;
     float across = 1.0;
+    float along = 1.0;
     if (snow || flake || (dust && !wisp))
     {
         // a camera facing square 1.5 times the flake or mote, for the soft edge
@@ -728,7 +747,16 @@ void main()
         side = side_len > 1.0e-5 * dist ? side / side_len : normalize(cross(axis, abs(axis.x) < 0.9 ? vec3(1.0, 0.0, 0.0) : vec3(0.0, 1.0, 0.0))); // any side, never along the axis
         // a pixel wider than the streak, so its edge can be filtered over the pixel (fsPrecipitationF.glsl)
         float quad_width = width + fs_pixel * max(depth, 0.05);
-        corner = c + axis * (half_len * position.y) + side * (0.5 * quad_width * position.x);
+        if (half_len > 0.0) // a dust wisp keeps its own soft ends
+        {
+            float quad_half = dust ? half_len : fs_streak_quad_half(half_len, axis, c, dist, depth);
+            along = quad_half / half_len;
+            corner = c + axis * (quad_half * position.y) + side * (0.5 * quad_width * position.x);
+        }
+        else
+        {
+            corner = c + side * (0.5 * quad_width * position.x);
+        }
         across = quad_width / width;
         // a wisp is faint; a hail pellet is white and solid; drizzle is faint but its fine drops need a lift to show
         alpha *= dust ? 0.12 : (hail ? 0.55 : (drizzle ? 0.5 : 0.35));
@@ -740,5 +768,6 @@ void main()
     vary_pixels = snow ? width / (fs_pixel * max(depth, 0.05) * blur) : 0.0; // out-of-focus flakes stay soft
     vary_hash = dust ? (wisp ? 1.0 : 0.0) : (sleet ? (flake ? 1.0 : 0.0) : r3.z);
     vary_across = across;
+    vary_along = along;
     gl_Position = fs_proj * vec4(corner, 1.0);
 }
