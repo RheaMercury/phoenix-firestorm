@@ -2092,6 +2092,7 @@ set(viewer_FSRENDER_HEADER_FILES
     fsrender/core/fstargetutil.h
     fsrender/core/fsviewerwindow.h
     fsrender/core/fsviewerwindowmembers.h
+    fsrender/core/fsworkerpriority.h
     fsrender/core/pipeline_internal.h
     fsrender/debug/fsgpuworkdiag.h
     fsrender/debug/fssettingstuner.h

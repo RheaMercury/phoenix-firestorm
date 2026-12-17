@@ -859,13 +859,51 @@ void LLViewerTexture::updateClass()
     }
     else
     {
+        // <FS:Trish> Ease the bias back down after a long background instead of snapping it back.
+        // Snapping asked every texture in view for full resolution in the same frame: the decode
+        // threads and worker pools then filled every core for a few seconds, enough to starve the
+        // audio and video of other applications (a stream in a browser stuttered and distorted).
+        // Now the bias comes down at REFOCUS_BIAS_PER_SECOND, so textures sharpen over a few seconds,
+        // one bias step (see fsApplyBiasStep) at a time.
+        constexpr F32 REFOCUS_BIAS_PER_SECOND = 1.f;
+        static F32 s_refocus_bias = 0.f;        // where the ramp is, 0 when not ramping
+        static F32 s_refocus_target = 1.f;      // the bias from before the viewer was backgrounded
+        // </FS:Trish>
         backgrounded_timer.reset();
         if (was_backgrounded)
         { // if the viewer was backgrounded
             LL_INFOS() << "Viewer is no longer backgrounded or minimized, resuming normal texture usage." << LL_ENDL;
             was_backgrounded = false;
-            sDesiredDiscardBias = last_desired_discard_bias;
+            // <FS:Trish>
+            //sDesiredDiscardBias = last_desired_discard_bias;
+            s_refocus_bias = sDesiredDiscardBias;
+            s_refocus_target = last_desired_discard_bias;
+            // </FS:Trish>
         }
+        // <FS:Trish>
+        else if (s_refocus_bias > 0.f)
+        {
+            if (sDesiredDiscardBias > fs_bias_in + 0.001f)
+            {
+                // The controller above raised the bias this frame: video memory is short, so it
+                // takes over from here, as it would have after the old snap back
+                s_refocus_bias = 0.f;
+            }
+            else
+            {
+                s_refocus_bias -= REFOCUS_BIAS_PER_SECOND * gFrameIntervalSeconds.value();
+                if (s_refocus_bias <= s_refocus_target)
+                {
+                    sDesiredDiscardBias = s_refocus_target;
+                    s_refocus_bias = 0.f;
+                }
+                else
+                {
+                    sDesiredDiscardBias = s_refocus_bias;
+                }
+            }
+        }
+        // </FS:Trish>
     }
 
     // <FS:Trish> FSTextureMaxDiscardBias: above 4 the per texture limit goes deeper (see

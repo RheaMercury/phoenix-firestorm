@@ -28,6 +28,7 @@
 
 #include "llappviewer.h"
 #include "fsrender/core/fsrenderthread.h" // <FS:Trish/> FSRenderThread
+#include "fsrender/core/fsworkerpriority.h" // <FS:Trish/> FSPerfWorkersNormalPriority
 #include "fsrender/post/fsfsr.h" // <FS:Trish/> FSRenderFSRFrameGenHalveLimit
 #include "fsrender/budget/fsvrampaging.h" // <FS:Trish/> FSVRAMPagingRecovery
 #include "fsdiskthread.h" // <FS:Trish/> FSPerfDiskThread
@@ -3259,20 +3260,28 @@ bool LLAppViewer::initThreads()
 
     // <FS:Trish> Optionally keep texture decode and cache threads from competing with the
     // main and render threads for CPU, applied live when the setting changes
-    auto apply_texture_thread_priority = [](bool background)
+    // FSPerfWorkersNormalPriority (A/B test, fsworkerpriority.h): the render worker pools run at
+    // normal priority instead of above it, and the texture threads go below normal as well
+    auto apply_texture_thread_priority = []()
     {
+        const bool workers_normal = gSavedSettings.getBOOL("FSPerfWorkersNormalPriority");
+        FSWorkerPriority::sNormalPriority.store(workers_normal, std::memory_order_relaxed);
+        const bool background = workers_normal || gSavedSettings.getBOOL("FSLowPriorityTextureThreads");
         LLImageDecodeThread::setBackgroundPriority(background);
         if (LLAppViewer::sTextureCache)
         {
             LLAppViewer::sTextureCache->setBackgroundPriority(background);
         }
     };
-    apply_texture_thread_priority(gSavedSettings.getBOOL("FSLowPriorityTextureThreads"));
-    gSavedSettings.getControl("FSLowPriorityTextureThreads")->getSignal()->connect(
-        [apply_texture_thread_priority](LLControlVariable*, const LLSD& new_val, const LLSD&)
-        {
-            apply_texture_thread_priority(new_val.asBoolean());
-        });
+    apply_texture_thread_priority();
+    for (const char* setting : { "FSLowPriorityTextureThreads", "FSPerfWorkersNormalPriority" })
+    {
+        gSavedSettings.getControl(setting)->getSignal()->connect(
+            [apply_texture_thread_priority](LLControlVariable*, const LLSD&, const LLSD&)
+            {
+                apply_texture_thread_priority();
+            });
+    }
     // </FS:Trish>
 
     // <FS:Trish> FSPerfDiskThread: asset cache lookups and access time updates on a disk thread

@@ -750,6 +750,7 @@ namespace
         { "FSPerfDiskThread", CS, VN },
         { "FSPerfBackgroundVolumeFree", CS, VN },
         { "FSPerfAudioThread", CS, VN },
+        { "FSPerfWorkersNormalPriority", CL, VN },
         { "FSPerfOpenJPEGBufferCacheMB", CS, VN },
         { "FSPerfImageBufferPoolMB", CS, VN },
         { "FSPerfGPUDriven", CS, VN },

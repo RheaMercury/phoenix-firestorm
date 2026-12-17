@@ -26,7 +26,7 @@
     <string name="indicator_visual_none">none</string>
     <string name="indicator_tooltip">Performance cost: [COST]. Visual impact: [VISUAL].</string>
     <!-- Settings on the preset tabs that presets leave alone: driver workarounds and skinning tests that need a restart, video memory and cache settings that depend on the graphics card, and what a snapshot or paper cutout contains -->
-    <string name="preset_excluded_settings">FSDecodedTextureCacheMode,FSDecodedTextureCacheRegions,FSDecodedTextureCacheSizeMB,FSDecodedTextureCacheMinSize,FSDecodedTextureCacheUncompressed,FSLowPriorityTextureThreads,FSTextureUseLiveVRAM,FSTextureBiasSoftZone,FSTextureVRAMTargetFraction,RenderTextureMemoryUsageBias,TextureFetchPipelineDiagnostics,FSTextureFetchSelfHeal,FSExperimentalRepairAnimations,FSExperimentalSyncAnimationClock,FSAvatarDropStaleAppearance,FSSnapshotAvatarsOnlyAnimesh,FSSnapshotAvatarsOnlySitObjects,FSSnapshotAvatarsOnlyParticles,FSSnapshotAvatarsOnlySelectedObjects,FSCutoutThickness,FSCutoutMarginPercent,FSCutoutSimplifyPx,FSCutoutCutHoles,FSCutoutMinHolePercent,FSCutoutPaperColor,FSCutoutEdgeTileM,FSCutoutEdgeMaterial,FSCutoutPaperNormal,FSCutoutPaperORM,FSDecodedTextureCacheSkipAvatars,FSTextureUseDXGIVRAM,FSTextureVRAMReserveMB,FSTextureVRAMPagingFloorMB,FSWeatherEnabled,FSWeatherPrecipitation,FSWeatherAmount,FSWeatherFog,FSWeatherThunder,FSWeatherThunderStrikes,FSWeatherThunderShake,FSWeatherWindMin,FSWeatherWindMax,FSWeatherWindFollowRegion,FSWeatherWindFrom,FSWeatherSound,FSWeatherQuality,FSWeatherFlakeSize,FSWeatherKeepReady,FSWeatherWetGround,FSWeatherPuddles,FSWeatherPuddleIce,FSWeatherSplashes,FSWeatherLyingSnow,FSWeatherSnowLightMelt,FSWeatherOnAvatars,FSWeatherBreath,FSWeatherRainbow,FSWeatherMistAfterRain,FSWeatherStormWind,FSWeatherLensDrops,FSWeatherTint,FSWeatherTintStrength,FSWeatherFallSpeed,FSWeatherFlutter,FSWeatherNorthernLights,FSWeatherNorthernLightsStrength,FSWeatherDebris,FSWeatherDebrisAmount,FSWeatherBlackHole,FSWeatherBlackHoleSound</string>
+    <string name="preset_excluded_settings">FSDecodedTextureCacheMode,FSDecodedTextureCacheRegions,FSDecodedTextureCacheSizeMB,FSDecodedTextureCacheMinSize,FSDecodedTextureCacheUncompressed,FSLowPriorityTextureThreads,FSPerfWorkersNormalPriority,FSTextureUseLiveVRAM,FSTextureBiasSoftZone,FSTextureVRAMTargetFraction,RenderTextureMemoryUsageBias,TextureFetchPipelineDiagnostics,FSTextureFetchSelfHeal,FSExperimentalRepairAnimations,FSExperimentalSyncAnimationClock,FSAvatarDropStaleAppearance,FSSnapshotAvatarsOnlyAnimesh,FSSnapshotAvatarsOnlySitObjects,FSSnapshotAvatarsOnlyParticles,FSSnapshotAvatarsOnlySelectedObjects,FSCutoutThickness,FSCutoutMarginPercent,FSCutoutSimplifyPx,FSCutoutCutHoles,FSCutoutMinHolePercent,FSCutoutPaperColor,FSCutoutEdgeTileM,FSCutoutEdgeMaterial,FSCutoutPaperNormal,FSCutoutPaperORM,FSDecodedTextureCacheSkipAvatars,FSTextureUseDXGIVRAM,FSTextureVRAMReserveMB,FSTextureVRAMPagingFloorMB,FSWeatherEnabled,FSWeatherPrecipitation,FSWeatherAmount,FSWeatherFog,FSWeatherThunder,FSWeatherThunderStrikes,FSWeatherThunderShake,FSWeatherWindMin,FSWeatherWindMax,FSWeatherWindFollowRegion,FSWeatherWindFrom,FSWeatherSound,FSWeatherQuality,FSWeatherFlakeSize,FSWeatherKeepReady,FSWeatherWetGround,FSWeatherPuddles,FSWeatherPuddleIce,FSWeatherSplashes,FSWeatherLyingSnow,FSWeatherSnowLightMelt,FSWeatherOnAvatars,FSWeatherBreath,FSWeatherRainbow,FSWeatherMistAfterRain,FSWeatherStormWind,FSWeatherLensDrops,FSWeatherTint,FSWeatherTintStrength,FSWeatherFallSpeed,FSWeatherFlutter,FSWeatherNorthernLights,FSWeatherNorthernLightsStrength,FSWeatherDebris,FSWeatherDebrisAmount,FSWeatherBlackHole,FSWeatherBlackHoleSound</string>
     <!-- Settings that only show with the Debug view checkbox on: diagnostics, logging, driver workarounds, buffer sizes and fine tuning. Rows holding only these are hidden in the normal view and the rows below move up (fsexperimentaldebugview.cpp) -->
     <string name="debug_view_settings">FSAvatarPositionRefreshIntervalSeconds,FSBuildUndoDepth,FSCutoutEdgeMaterial,FSCutoutEdgeTileM,FSCutoutMinHolePercent,FSCutoutPaperNormal,FSCutoutPaperORM,FSCutoutSimplifyPx,FSDebugDcThreshold,FSDebugDuplicateSeedCaps,FSDebugReflectionProbeCulls,FSDecodedTextureCache,FSDecodedTextureCacheMinSize,FSDecodedTextureCacheMode,FSDecodedTextureCacheRegions,FSDecodedTextureCacheSizeMB,FSDecodedTextureCacheSkipAvatars,FSDecodedTextureCacheUncompressed,FSDiagnosticsGPUWork,FSExperimentalReleaseNonAdjacentRegions,FSGameControlSlowUsesStop,FSGroupChatCloseGracePeriod,FSHitchLogThresholdMs,FSHitchStackMs,FSImpostorMinInterval,FSImpostorUpdateBudget,FSLogNewObjectJumps,FSMassObjectEditInventoryWorkers,FSMediaBrowserExtraSwitches,FSMediaHalfSizeLowPriority,FSMediaLowPriorityFrameRate,FSMediaLowPriorityUpdateRate,FSMediaLowPriorityUpdatesPerFrame,FSMediaUnloadHiddenDelay,FSMenuFPSLimit,FSMeshLODRebuildCacheMB,FSMeshLODRebuildDebug,FSMeshLODRebuildMinRatio,FSNameTagDistanceMinScale,FSNameTagPictureOnlyDistance,FSOfflineIMFetchIntervalSeconds,FSPasteNoCopyAsLink,FSPerfAnimationLODMaxPeriod,FSPerfAnimationLODMinPoseRate,FSPerfAnimationLODScreenSize,FSPerfDiskThread,FSPerfGPUDrivenAlphaStats,FSPerfGPUDrivenDrawsVerify,FSPerfGPUDrivenLegacyStats,FSPerfGPUDrivenLegacyVerify,FSPerfGPUDrivenMaterialsStats,FSPerfGPUDrivenMaterialsVerify,FSPerfGPUDrivenPBRStats,FSPerfGPUDrivenPBRVerify,FSPerfGeometryStoreVerify,FSPerfGroupRebuildBudgetMs,FSPerfImageBufferPoolMB,FSPerfOpenJPEGBufferCacheMB,FSPerfParallelAvatarUpdateVerify,FSPerfParallelGeometryMinVerts,FSPerfParallelGeometryVerify,FSPerfParallelMainCullVerify,FSPerfParallelPostSortMinGroups,FSPerfParallelPostSortVerify,FSPerfParallelShadowCullVerify,FSPerfParallelTexturePriorityVerify,FSPerfPooledAllocatorMB,FSPerfProbeIrradianceMaxAge,FSPerfProbeMaxStaleSeconds,FSPerfProbeRelightMinHitRate,FSPerfProbeRelightReach,FSPerfProbeSkyUnchangedPeriod,FSPerfProbeSunAngleThreshold,FSPerfProfileLogInterval,FSPerfRegionTeardownBudgetMs,FSPerfShadowBatchStats,FSPerfShadowStaticCacheSunAngle,FSPerfTextureSweepSeconds,FSPerfTextureThreadUploadRate,FSPerfTextureUpdateSlicePasses,FSPerfTextureUploadFullRoomMB,FSPerfTextureUploadRingMB,FSRegionUpdateBudgetMs,FSRenderAlphaCorePrepass,FSRenderAlphaGlassDiffusion,FSRenderAlphaGlassRefraction,FSRenderAlphaHybridOITDistance,FSRenderAutoMaskRiggedAlpha,FSRenderAvatarShadowCascades,FSRenderAvatarShadowDistance,FSRenderBloomLensDirtStrength,FSRenderBloomLevels,FSRenderBloomThreshold,FSRenderCloudShadowSoftness,FSRenderCloudShadowStrength,FSRenderCloudSilverLining,FSRenderClusteredLightsDebug,FSRenderColoredShadowAbsorption,FSRenderColoredShadowsProjectors,FSRenderCreaseAORadius,FSRenderCreaseAOStrength,FSRenderDustMotesBrightness,FSRenderDustMotesDensity,FSRenderDustMotesRange,FSRenderDustMotesSize,FSRenderDustMotesTurbulence,FSRenderDynamicResolutionMinScale,FSRenderEffectiveDrawDistanceScale,FSRenderExposureCenterWeight,FSRenderExposureLogMetering,FSRenderExposureRangeLimit,FSRenderExposureSpeedToBright,FSRenderExposureSpeedToDark,FSRenderFSRAccumulationPerFrame,FSRenderFSRDebug,FSRenderFSRFrameGenNativeFraction,FSRenderFSRReactiveScale,FSRenderFSRShadingChangeScale,FSRenderFSRVelocityFactor,FSRenderFilmGrain,FSRenderFilmGrainSize,FSRenderFoliageStrength,FSRenderGPUTimings,FSRenderGPUTimingsInterval,FSRenderHeightFogAnisotropy,FSRenderHeightFogBaseAbsolute,FSRenderHeightFogBaseHeight,FSRenderHeightFogDensity,FSRenderHeightFogFalloff,FSRenderHeightFogMaxOpacity,FSRenderHeightFogTint,FSRenderHorizonConeStrength,FSRenderJitterDebug,FSRenderLensFlareBlades,FSRenderLensFlareLights,FSRenderLensFlareMoon,FSRenderLensFlareStarburst,FSRenderLightCausticsDistance,FSRenderLightCausticsRoughness,FSRenderLightCausticsSteps,FSRenderLightCausticsStrength,FSRenderLocalLightShadowAvatarDistance,FSRenderLocalLightShadowDebug,FSRenderLocalLightShadowDistance,FSRenderLocalLightShadowFacesPerFrame,FSRenderLocalLightShadowNearClip,FSRenderLocalLightShadowResolution,FSRenderLocalLightShadowRiggedLOD,FSRenderLocalLightShadowStrength,FSRenderLowResParticlesDivisor,FSRenderMaxFramesQueued,FSRenderMicroShadowsStrength,FSRenderMirrorDrawDistance,FSRenderMirrorPlanarMaxResolution,FSRenderMirrorPlanarScale,FSRenderMoonCorona,FSRenderMoonGlade,FSRenderMotionStats,FSRenderMotionVectorsDebug,FSRenderMotionVectorsDebugScale,FSRenderMotionVectorsMinPixels,FSRenderMultiscatterDiffuseStrength,FSRenderNeighborAdjacentOnly,FSRenderNormalMapAOStrength,FSRenderPhotoShadowsFrames,FSRenderPhotoShadowsSnapshotFrames,FSRenderPhotoShadowsSoftness,FSRenderPointLightScatterAnisotropy,FSRenderPointLightScatterCoreSoftness,FSRenderPointLightScatterDensity,FSRenderPointLightScatterMaxLights,FSRenderPointLightScatterStrength,FSRenderPointLightScatterVariation,FSRenderProbeFilterQuality,FSRenderProbeInteriorMaskStrength,FSRenderProbeNewFacesPerFrame,FSRenderProbeOcclusionKeepDistance,FSRenderProbeRefreshBlendTime,FSRenderProbeSHBoostStrength,FSRenderProjectorShadowAvatarDistance,FSRenderProjectorShadowAvatarInterval,FSRenderProjectorShadowAvatarNearCamera,FSRenderSSGIDisocclusionSlices,FSRenderSSGIRadius,FSRenderSSGIStrength,FSRenderSSRThicknessFraction,FSRenderSceneImpostorAngle,FSRenderSceneImpostorDistance,FSRenderSceneImpostorUpdates,FSRenderScreenSpaceShadowsBias,FSRenderScreenSpaceShadowsLength,FSRenderScreenSpaceShadowsStrength,FSRenderScreenSpaceShadowsThickness,FSRenderShadowAlphaCascades,FSRenderShadowBiasMetres,FSRenderShadowBiasTexels,FSRenderShadowCascadeBand,FSRenderShadowFadeLength,FSRenderShadowFarCascadeMinCasterScale,FSRenderShadowFarCascadeResolution,FSRenderShadowSlopeBiasConstant,FSRenderShadowSplitsFullRange,FSRenderShoreSwellsReach,FSRenderShoreSwellsSpeed,FSRenderShoreSwellsStrength,FSRenderShoreSwellsTranslucency,FSRenderShoreSwellsWavelength,FSRenderSkinAlbedoSplitAmount,FSRenderSkinDebug,FSRenderSkinHairFilter,FSRenderSkinSSSRadius,FSRenderSkinSSSStrength,FSRenderSkinSSSTint,FSRenderSkinSSSToneMatch,FSRenderSkinSSSTranslucency,FSRenderSkinSheenStrength,FSRenderSkinSpecularMix,FSRenderSkinToneRange,FSRenderSkinWarmShadowStrength,FSRenderSmoothTerminatorLength,FSRenderSmoothTerminatorStrength,FSRenderSnellsWindow,FSRenderSoftParticlesDistance,FSRenderSpecularAAStrength,FSRenderSpecularAAThreshold,FSRenderSpecularOcclusionStrength,FSRenderSpotShadowUpdateInterval,FSRenderSpotVolumetricAnisotropy,FSRenderSpotVolumetricDensity,FSRenderSpotVolumetricNearRange,FSRenderSpotVolumetricStrength,FSRenderSunGlintsDensity,FSRenderSunGlintsIntensity,FSRenderSunRaysAnisotropy,FSRenderSunRaysDensity,FSRenderSunRaysDistance,FSRenderSunRaysHeightFalloff,FSRenderSunRaysStrength,FSRenderSunRaysTint,FSRenderTemporalFilter,FSRenderTemporalFilterCaustics,FSRenderTemporalFilterContactShadows,FSRenderTemporalFilterSSR,FSRenderTextureCompressMinSize,FSRenderTextureCompressPerFrame,FSRenderThread,FSRenderThreadCallStats,FSRenderThreadCheck,FSRenderTwilightBands,FSRenderUICapStats,FSRenderUIIdleRate,FSRenderUnderwaterRaysClarity,FSRenderUnderwaterRaysDensity,FSRenderUnderwaterRaysDistance,FSRenderUnderwaterRaysShafts,FSRenderUnderwaterRaysSteps,FSRenderUnderwaterRaysStrength,FSRenderVisibilityBitmaskThickness,FSRenderVolumetricFogLocalLightStrength,FSRenderVolumetricFogRange,FSRenderVolumetricFogResolution,FSRenderVolumetricFogSkyAmbient,FSRenderVolumetricFogSlices,FSRenderWaterCausticsScale,FSRenderWaterCausticsSpeed,FSRenderWaterCausticsStrength,FSRenderWaterFoamStrength,FSRenderWaterFoamWidth,FSRenderWaterFogPatchSize,FSRenderWaterFogVariation,FSRenderWaterRippleStats,FSRenderWaterRippleWaterlineStrength,FSRenderWaterRipplesDamping,FSRenderWaterRipplesGridSize,FSRenderWaterRipplesMaxSources,FSRenderWaterRipplesResolution,FSRenderWaterRipplesSpeed,FSRenderWaterRipplesSplash,FSRenderWaterRipplesStrength,FSRenderWaterWindStrength,FSRenderWetShoreHeight,FSRenderWetShoreStrength,FSRenderWetShoreSwell,FSRenderWindEffectsStats,FSRenderWindEffectsStrength,FSReportCameraAtAvatar,FSSnapshotTextureWaitTimeout,FSTextureAvatarSmallPartsSize,FSTextureBiasDistanceScale,FSTextureBiasHoldSeconds,FSTextureCameraBoostMaxLevels,FSTextureDownscalesPerFrame,FSTextureMaterialMapDistance,FSTextureMaxDiscardBias,FSTexturePriorityHiddenGrace,FSTextureReleaseFacelessDelay,FSTextureVRAMPagingFloorMB,FSTextureVRAMReserveMB,FSTextureVRAMTargetFraction,FSTextureVisibleFirstMax,FSVBOPoolTightKeepSeconds,RenderAvatarShadowDetail,RenderHiddenAvatarUpdatePeriod,RenderReflectionProbeMinRefresh,RenderScreenSpaceReflectionMaxDepth,RenderScreenSpaceReflectionMaxStretch,RenderScreenSpaceReflectionMaxThickness,RenderScreenSpaceReflectionsFilterScale,RenderSpotShadowMaxResolution,RenderTextureMemoryUsageBias,TextureFetchPipelineDiagnostics</string>
     <string name="preset_extra_settings">FSBuildClientUndo,FSChatHistoryLinesShown,RenderShadowDetail,RenderDeferredSSAO</string>
@@ -16053,7 +16053,7 @@
                      bottom="-1">
                         <panel
                          follows="left|top"
-                         height="752"
+                         height="778"
                          layout="topleft"
                          left="0"
                          name="experimental_performance_threads_settings"
@@ -16082,7 +16082,7 @@
                              width="120">
                                 <button.commit_callback
                                  function="FSExperimental.ResetSection"
-                                 parameter="FSPerfParallelShadowCull,FSPerfParallelShadowCullVerify,FSPerfParallelMainCull,FSPerfParallelMainCullVerify,FSPerfParallelGeometry,FSPerfParallelGeometryVerify,FSPerfParallelGeometryMinVerts,FSPerfParallelAvatarUpdate,FSPerfParallelAvatarUpdateVerify,FSPerfParallelPostSort,FSPerfParallelPostSortVerify,FSPerfParallelPostSortMinGroups,FSPerfParallelTexturePriority,FSPerfParallelTexturePriorityVerify,FSPerfThreadedObjectUpdates,FSPerfThreadedGeometry,FSPerfBackgroundVolumeFree,FSPerfDiskThread,FSPerfAudioThread" />
+                                 parameter="FSPerfParallelShadowCull,FSPerfParallelShadowCullVerify,FSPerfParallelMainCull,FSPerfParallelMainCullVerify,FSPerfParallelGeometry,FSPerfParallelGeometryVerify,FSPerfParallelGeometryMinVerts,FSPerfParallelAvatarUpdate,FSPerfParallelAvatarUpdateVerify,FSPerfParallelPostSort,FSPerfParallelPostSortVerify,FSPerfParallelPostSortMinGroups,FSPerfParallelTexturePriority,FSPerfParallelTexturePriorityVerify,FSPerfThreadedObjectUpdates,FSPerfThreadedGeometry,FSPerfBackgroundVolumeFree,FSPerfDiskThread,FSPerfAudioThread,FSPerfWorkersNormalPriority" />
                             </button>
                             <check_box
                              control_name="FSPerfParallelShadowCull"
@@ -16330,6 +16330,17 @@
                              tool_tip="EXPERIMENTAL. Make every OpenAL call on an audio thread of its own instead of the main thread. A call that waits inside OpenAL (its locks, the mixer, an output device being reopened) then can't hold up a frame. Sounds start up to a few milliseconds later. Takes effect after a restart."
                              top="506"
                              width="475" />
+                            <check_box
+                             control_name="FSPerfWorkersNormalPriority"
+                             follows="left|top"
+                             height="20"
+                             label="Worker threads at normal priority, texture threads below (A/B test)"
+                             layout="topleft"
+                             left="15"
+                             name="fs_fsperfworkersnormalpriority"
+                             tool_tip="EXPERIMENTAL, for testing. Off: the worker threads above run at a higher priority than other programs, so the main thread never waits for one. On: they run at normal priority and texture decoding and caching below normal, so no viewer worker thread can take CPU time from other programs (for example sound or video playing in a browser stuttering while the viewer is busy). Frames may be a little less smooth while loading. Windows only for the worker threads."
+                             top="532"
+                             width="475" />
                             <text
                              follows="left|top"
                              font="SansSerifBold"
@@ -16337,7 +16348,7 @@
                              layout="topleft"
                              left="15"
                              name="fs_heading_render_thread"
-                             top="548"
+                             top="574"
                              width="340">
                                 Render thread
                             </text>
@@ -16349,7 +16360,7 @@
                              left="370"
                              name="reset_fs_heading_render_thread"
                              tool_tip="Set every option in &quot;Render thread&quot; back to its default value."
-                             top="547"
+                             top="573"
                              width="120">
                                 <button.commit_callback
                                  function="FSExperimental.ResetSection"
@@ -16364,7 +16375,7 @@
                              left="15"
                              name="fs_fsrenderthread"
                              tool_tip="EXPERIMENTAL. Windows only, takes effect after a restart. The main thread hands its OpenGL work to a render thread, which talks to the graphics driver while the main thread already prepares the next frame. Can raise the frame rate when the main thread is the bottleneck. The picture is the same; if something renders wrongly or the viewer stalls, turn it off."
-                             top="574"
+                             top="600"
                              width="475" />
                             <check_box
                              control_name="FSPerfRenderThreadKeepVAOState"
@@ -16376,7 +16387,7 @@
                              left="35"
                              name="fs_fsperfrenderthreadkeepvaostate"
                              tool_tip="EXPERIMENTAL. With the render thread on: after a shader build the main thread forgot what it knew of every mesh's buffers and waited for the render thread once for each on its next draw, thousands of waits in one frame. It now keeps what didn't change. The picture is the same; if something renders wrongly after changing a shader setting, turn it off."
-                             top="600"
+                             top="626"
                              width="455" />
                             <check_box
                              control_name="FSRenderThreadFilter"
@@ -16388,7 +16399,7 @@
                              left="35"
                              name="fs_fsrenderthreadfilter"
                              tool_tip="With the render thread running, drop GL calls that would set state to what it already is before they reach the render thread and the driver. Turn off to rule it out if something renders wrong."
-                             top="626"
+                             top="652"
                              width="455" />
                             <check_box
                              control_name="FSRenderThreadTextureThread"
@@ -16400,7 +16411,7 @@
                              left="35"
                              name="fs_fsrenderthreadtexturethread"
                              tool_tip="Debug. With the render thread running, keep creating textures and updating media on their worker thread instead of copying every upload into the render thread inside the frame. Read when the render thread starts."
-                             top="652"
+                             top="678"
                              width="455" />
                             <text
                              follows="left|top"
@@ -16409,7 +16420,7 @@
                              layout="topleft"
                              left="15"
                              name="fs_heading_shaders"
-                             top="694"
+                             top="720"
                              width="340">
                                 Shaders
                             </text>
@@ -16421,7 +16432,7 @@
                              left="370"
                              name="reset_fs_heading_shaders"
                              tool_tip="Set every option in &quot;Shaders&quot; back to its default value."
-                             top="693"
+                             top="719"
                              width="120">
                                 <button.commit_callback
                                  function="FSExperimental.ResetSection"
@@ -16436,7 +16447,7 @@
                              left="15"
                              name="fs_fsperfparallelshadercompile"
                              tool_tip="EXPERIMENTAL. Shorter pauses when graphics settings change and shaders are rebuilt, because the graphics driver compiles them on several threads at once. Needs a driver that supports parallel shader compile (current NVIDIA and AMD drivers, Mesa). Without that support nothing changes. Applies from the next shader rebuild."
-                             top="720"
+                             top="746"
                              width="475" />
                         </panel>
                     </scroll_container>
