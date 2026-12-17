@@ -75,6 +75,7 @@ public:
 
     static void loadLoginPage();
     static void giveFocus();
+    static void showStartLocationChoice(); // <FS:Trish/> after a login region failed: open the start location list
     static void setAlwaysRefresh(bool refresh);
 
     // inherited from LLViewerMediaObserver

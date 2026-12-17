@@ -244,6 +244,7 @@ public:
     void            setHomePosRegion(const U64& region_handle, const LLVector3& pos_region);
     bool            getHomePosGlobal(LLVector3d* pos_global);
     bool            isInHomeRegion();
+    U64             getHomeRegionHandle() const { return mHaveHomePosition ? mHomeRegionHandle : 0; } // <FS:Trish/> 0: no home
 
 private:
     void            setStartPositionSuccess(const LLSD &result);

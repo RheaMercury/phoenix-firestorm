@@ -4136,7 +4136,9 @@ Forgetting the logged-in user requires you to log out.
    <tag>fail</tag>
 We&apos;re having trouble connecting. There may be a problem with your Internet connection or the [CURRENT_GRID].
 
-You can either check your Internet connection and try again in a few minutes, click Help to view the [SUPPORT_SITE], or click Teleport to attempt to teleport home.
+You can either check your Internet connection and try again in a few minutes, click Help to view the [SUPPORT_SITE], click Teleport to attempt to teleport home, or click Choose location to log in somewhere else.
+
+After a crash, the region you were in can take a few minutes to let go of your previous session. Logging in to another region usually works right away.
     <url option="1" name="url">
 
 			https://www.firestormviewer.org/support/
@@ -4155,6 +4157,38 @@ You can either check your Internet connection and try again in a few minutes, cl
        index="2"
        name="Teleport"
        text="Teleport"/>
+      <button
+       index="3"
+       name="ChooseLocation"
+       text="Choose location"/>
+    </form>
+  </notification>
+
+  <notification
+   icon="alertmodal.tga"
+   name="LoginPacketNeverReceivedHomeRegion"
+   type="alertmodal">
+    <tag>fail</tag>
+We&apos;re having trouble connecting: the region you logged in to, your home region, isn&apos;t answering.
+
+After a crash, the region you were in can take a few minutes to let go of your previous session, so logging in at home again would most likely fail too. Click Choose location to log in to another region (your favorites are in the list), or wait a few minutes and try again.
+    <url option="1" name="url">
+			https://www.firestormviewer.org/support/
+    </url>
+    <form name="form">
+      <button
+       default="true"
+       index="3"
+       name="ChooseLocation"
+       text="Choose location"/>
+      <button
+       index="0"
+       name="OK"
+       text="OK"/>
+      <button
+       index="1"
+       name="Help"
+       text="Help"/>
     </form>
   </notification>
 
@@ -4165,7 +4199,9 @@ You can either check your Internet connection and try again in a few minutes, cl
     <tag>fail</tag>
 We&apos;re having trouble connecting. There may be a problem with your Internet connection or the [CURRENT_GRID].
 
-You can either check your Internet connection and try again in a few minutes or click Help to view the [SUPPORT_SITE].
+You can either check your Internet connection and try again in a few minutes, click Help to view the [SUPPORT_SITE], or click Choose location to log in somewhere else.
+
+After a crash, the region you were in can take a few minutes to let go of your previous session. Logging in to another region usually works right away.
     <url option="1" name="url">
 			https://www.firestormviewer.org/support/
     </url>
@@ -4179,6 +4215,10 @@ You can either check your Internet connection and try again in a few minutes or 
        index="1"
        name="Help"
        text="Help"/>
+      <button
+       index="3"
+       name="ChooseLocation"
+       text="Choose location"/>
     </form>
   </notification>
 

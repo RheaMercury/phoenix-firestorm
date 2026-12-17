@@ -415,6 +415,31 @@ void transition_back_to_login_panel(const std::string& emsg);
 void update_static_eyes();
 // </FS:KC> FIRE-18250
 
+// <FS:Trish> The login went through but the region it sent us to never answered. After a crash
+// that is usually the region still holding the old session, and logging in anywhere else works.
+// The dialog offers Teleport (log in again at Home), and Choose location (back to the login
+// screen with the start location list open, favorites included). When the region that failed is
+// the home region itself, Teleport would only go back to it, so it isn't offered then.
+static void fs_notify_login_region_failed()
+{
+    const U64 home_handle = gAgent.getHomeRegionHandle();
+    const bool home_failed = gFirstSimHandle != 0 && home_handle == gFirstSimHandle;
+    LL_INFOS("AppInit") << "The login region never answered" << (home_failed ? ", it is the home region" : "") << LL_ENDL;
+    if (home_failed)
+    {
+        LLNotificationsUtil::add("LoginPacketNeverReceivedHomeRegion", LLSD(), LLSD(), login_alert_status);
+    }
+    else if (gRememberPassword)
+    {
+        LLNotificationsUtil::add("LoginPacketNeverReceived", LLSD(), LLSD(), login_alert_status);
+    }
+    else
+    {
+        LLNotificationsUtil::add("LoginPacketNeverReceivedNoTP", LLSD(), LLSD(), login_alert_status);
+    }
+}
+// </FS:Trish>
+
 void callback_cache_name(const LLUUID& id, const std::string& full_name, bool is_group)
 {
     LLNameBox::refreshAll(id, full_name, is_group);
@@ -2256,14 +2281,17 @@ bool idle_startup()
         else if (regionp->capabilitiesError())
         {
             LL_WARNS("AppInit") << "Failed to get capabilities. Logging out and backing up to login screen!" << LL_ENDL;
-            if (gRememberPassword)
-            {
-                LLNotificationsUtil::add("LoginPacketNeverReceived", LLSD(), LLSD(), login_alert_status);
-            }
-            else
-            {
-                LLNotificationsUtil::add("LoginPacketNeverReceivedNoTP", LLSD(), LLSD(), login_alert_status);
-            }
+            // <FS:Trish> Offer another location, not Teleport when Home is the region that failed
+            //if (gRememberPassword)
+            //{
+            //    LLNotificationsUtil::add("LoginPacketNeverReceived", LLSD(), LLSD(), login_alert_status);
+            //}
+            //else
+            //{
+            //    LLNotificationsUtil::add("LoginPacketNeverReceivedNoTP", LLSD(), LLSD(), login_alert_status);
+            //}
+            fs_notify_login_region_failed();
+            // </FS:Trish>
 
             // Session was created, don't just hang up on server, send a logout request
             LLMessageSystem* msg = gMessageSystem;
@@ -2281,14 +2309,17 @@ bool idle_startup()
             if (num_retries > MAX_SEED_CAP_ATTEMPTS_BEFORE_ABORT)
             {
                 LL_WARNS("AppInit") << "Failed to get capabilities. Logging out and backing up to login screen!" << LL_ENDL;
-                if (gRememberPassword)
-                {
-                    LLNotificationsUtil::add("LoginPacketNeverReceived", LLSD(), LLSD(), login_alert_status);
-                }
-                else
-                {
-                    LLNotificationsUtil::add("LoginPacketNeverReceivedNoTP", LLSD(), LLSD(), login_alert_status);
-                }
+                // <FS:Trish> Offer another location, not Teleport when Home is the region that failed
+                //if (gRememberPassword)
+                //{
+                //    LLNotificationsUtil::add("LoginPacketNeverReceived", LLSD(), LLSD(), login_alert_status);
+                //}
+                //else
+                //{
+                //    LLNotificationsUtil::add("LoginPacketNeverReceivedNoTP", LLSD(), LLSD(), login_alert_status);
+                //}
+                fs_notify_login_region_failed();
+                // </FS:Trish>
 
                 // Session was created, don't just hang up on server, send a logout request
                 LLMessageSystem* msg = gMessageSystem;
@@ -2572,14 +2603,17 @@ bool idle_startup()
                 {
                     // Make sure user knows something bad happened. JC
                     LL_WARNS("AppInit") << "Backing up to login screen!" << LL_ENDL;
-                    if (gRememberPassword)
-                    {
-                        LLNotificationsUtil::add("LoginPacketNeverReceived", LLSD(), LLSD(), login_alert_status);
-                    }
-                    else
-                    {
-                        LLNotificationsUtil::add("LoginPacketNeverReceivedNoTP", LLSD(), LLSD(), login_alert_status);
-                    }
+                    // <FS:Trish> Offer another location, not Teleport when Home is the region that failed
+                    //if (gRememberPassword)
+                    //{
+                    //    LLNotificationsUtil::add("LoginPacketNeverReceived", LLSD(), LLSD(), login_alert_status);
+                    //}
+                    //else
+                    //{
+                    //    LLNotificationsUtil::add("LoginPacketNeverReceivedNoTP", LLSD(), LLSD(), login_alert_status);
+                    //}
+                    fs_notify_login_region_failed();
+                    // </FS:Trish>
                     reset_login();
                 }
                 else
@@ -2708,14 +2742,17 @@ bool idle_startup()
         if (!gAgentMovementCompleted && timeout.getElapsedTimeF32() > STATE_AGENT_WAIT_TIMEOUT)
         {
             LL_WARNS("AppInit") << "Timeout on agent movement. Sending logout and backing up to login screen!" << LL_ENDL;
-            if (gRememberPassword)
-            {
-                LLNotificationsUtil::add("LoginPacketNeverReceived", LLSD(), LLSD(), login_alert_status);
-            }
-            else
-            {
-                LLNotificationsUtil::add("LoginPacketNeverReceivedNoTP", LLSD(), LLSD(), login_alert_status);
-            }
+            // <FS:Trish> Offer another location, not Teleport when Home is the region that failed
+            //if (gRememberPassword)
+            //{
+            //    LLNotificationsUtil::add("LoginPacketNeverReceived", LLSD(), LLSD(), login_alert_status);
+            //}
+            //else
+            //{
+            //    LLNotificationsUtil::add("LoginPacketNeverReceivedNoTP", LLSD(), LLSD(), login_alert_status);
+            //}
+            fs_notify_login_region_failed();
+            // </FS:Trish>
 
             // Session was created, don't just hang up on server, send a logout request
             LLMessageSystem* msg = gMessageSystem;
@@ -3912,6 +3949,12 @@ bool login_alert_status(const LLSD& notification, const LLSD& response)
       LLStartUp::setStartSLURL(LLSLURL(LLSLURL::SIM_LOCATION_HOME));
             LLStartUp::setStartupState( STATE_LOGIN_CLEANUP );
             break;
+        // <FS:Trish> Choose location: the login screen with the start location list open.
+        // Not giveFocus() below, that would move focus to the name or password and close the list.
+        case 3:
+            FSPanelLogin::showStartLocationChoice();
+            return false;
+        // </FS:Trish>
         default:
             LL_WARNS("AppInit") << "Missing case in login_alert_status switch" << LL_ENDL;
     }

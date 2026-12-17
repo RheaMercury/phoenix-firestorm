@@ -483,6 +483,23 @@ void FSPanelLogin::giveFocus()
     }
 }
 
+// <FS:Trish> static
+// The region a login went to never answered: open the start location list (it has the favorites)
+// so another region can be picked. Shown even when Preferences hide the start location, for this
+// login screen only; the setting itself is left alone.
+void FSPanelLogin::showStartLocationChoice()
+{
+    if (!sInstance)
+    {
+        return;
+    }
+    sInstance->getChild<LLLayoutPanel>("start_location_panel")->setVisible(true);
+    LLComboBox* location_combo = sInstance->getChild<LLComboBox>("start_location_combo");
+    location_combo->setFocus(true);
+    location_combo->showList();
+}
+// </FS:Trish>
+
 // static
 void FSPanelLogin::showLoginWidgets()
 {
