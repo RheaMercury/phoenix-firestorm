@@ -39,13 +39,13 @@ class LLVOVolume;
 
 // A mirror (hero probe) is a cube map centred on the camera reflected through the mirror plane,
 // looked up along the reflected view direction. For a flat mirror only the directions through the
-// mirror itself are ever looked up, a small part of the cube. With Planar mirrors on, a flat
+// mirror itself are ever looked up, a small part of the cube. With mirrors on (RenderMirrors), a flat
 // mirror is rendered as one view from that same reflected eye, fitted to the part of the mirror the
 // camera sees, at a resolution that follows its size on screen, and the mirror surface reads it with
 // the same direction lookup the cube used (FS_HERO_PLANAR in reflectionProbeF.glsl). Thick or curved
 // mirrors, and views the fit cannot cover, keep the cube.
 //
-// With the setting off nothing here is used and the mirrors render exactly as before.
+// With mirrors off nothing here is used and the mirrors render exactly as before.
 namespace FSMirrorPlanar
 {
     // The view LLViewerWindow::cubeSnapshot renders in place of a cube face, set only while the
@@ -58,7 +58,7 @@ namespace FSMirrorPlanar
         F32         mAspect = 1.f;
     };
 
-    // Planar mirrors (the shaders read the planar view only when they were built with it on)
+    // Planar mirrors, on with mirrors (the shaders read the planar view only when they were built with mirrors on)
     bool enabled();
 
     // Non-null only inside the planar render

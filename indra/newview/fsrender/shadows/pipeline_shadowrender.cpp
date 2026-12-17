@@ -239,8 +239,6 @@ void LLPipeline::renderShadow(const glm::mat4& view, const glm::mat4& proj, LLCa
     static LLCachedControl<U32> alpha_cascades(gSavedSettings, "FSRenderShadowAlphaCascades", 4);
     // FSRenderShadowReduceWhileMoving: none in the far cascades while the camera moves fast
     const S32 fs_alpha_limit = sFSShadowCameraMoving ? llmin((S32)alpha_cascades, 2) : (S32)alpha_cascades;
-    //const bool fs_alpha_casters = gCubeSnapshot || mFSSunShadowCascade < 0 ||
-    //                              mFSSunShadowCascade < fs_alpha_limit || mFSSunShadowCascade == mColoredShadowCascade;
     const bool fs_alpha_casters = gCubeSnapshot || mFSSunShadowCascade < 0 ||
                                   mFSSunShadowCascade < fs_alpha_limit;
     if (fs_alpha_casters)

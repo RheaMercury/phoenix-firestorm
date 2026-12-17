@@ -1,7 +1,7 @@
 // Weather: capsules on the skeletons of the nearest avatars, which the lying snow keeps off
 // (fsSnowCoverF.glsl).
 
-// Linked as an extra fragment object into the soften and snow pass programs when FS_AVATAR_OCCLUSION is
+// Linked as an extra fragment object into the snow pass program when FS_AVATAR_OCCLUSION is
 // defined. fsavatarocclusion.cpp fills the block each frame in eye space: per avatar FS_CAP_PER_AVATAR
 // capsules (start + radius, end) and a bounding sphere around them, so a pixel away from every avatar
 // costs one distance test per avatar.

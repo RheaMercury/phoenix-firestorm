@@ -191,8 +191,8 @@ void FSShelterMap::releaseFar()
 
 F32 FSShelterMap::farReach()
 {
-    // by quality (FSWeatherQuality): 40 m at low (the far map is off: the near roof map covers that), 100 m at
-    // medium, 200 m at high
+    // by quality (FSWeatherQuality): 0 at low (no far map; the near roof map covers about 40 m), 100 m at medium,
+    // 200 m at high
     const U32 quality = FSWeather::instance().quality();
     return quality >= 2 ? 200.f : (quality == 1 ? 100.f : 0.f);
 }

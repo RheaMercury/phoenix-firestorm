@@ -261,7 +261,6 @@ void LLDrawPoolAvatar::fsRenderImpostor(LLVOAvatar* avatarp)
     }
 }
 
-
 // LLDrawPoolGlow::renderPostDeferred: Glow writes alpha only, and a reflection probe's cube maps have no alpha (R11G11B10 or RGB8):
 // in a probe face this drew every glowing batch for nothing
 // (true: renderPostDeferred returns)

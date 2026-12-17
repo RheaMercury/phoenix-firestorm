@@ -38,7 +38,7 @@ class LLCamera;
 class LLGLSLShader;
 
 // Deep snow: real geometry, a square grid around the camera (fsweather::deepSnowGrid: N by FSWeatherQuality; the detail
-// range, where the cells are finest, by the deep snow range (by FSWeatherQuality) up to 35 m), on out to the far reach (the roof map's edge,
+// range, where the cells are finest, by the deep snow range (15 m at medium weather quality, 35 m at high)), on out to the far reach (the roof map's edge,
 // about 40 m, or with the far roof map the range itself, up to 200 m) on coarser extension rings
 // (fsweather::deepSnowExtension), fading to the flat cover before it ends, so no edge shows near the user. Past the near
 // roof map the nodes take their surface from the far roof map (FSShelterMap's far map, fsDeepSnowUtilF.glsl

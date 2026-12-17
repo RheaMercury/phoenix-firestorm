@@ -719,17 +719,11 @@ F32 FSWeather::deepSnowRange() const
     return quality() >= 2 ? 35.f : 15.f;
 }
 
-// Weather: snowflake size and count, times the defaults, 0.5 to 3
+// Weather: snowflake size, times the default, 0.5 to 3
 F32 FSWeather::flakeSize() const
 {
     static LLCachedControl<F32> v(gSavedSettings, "FSWeatherFlakeSize", 1.f);
     return v > 0.5f ? llmin((F32)v, 3.f) : 0.5f; // NaN takes the low end
-}
-
-// How many flakes there are for the weather's amount; FSWeatherAmount alone sets how heavy it falls
-F32 FSWeather::snowDensity() const
-{
-    return 1.f;
 }
 
 bool FSWeather::wetGround() const

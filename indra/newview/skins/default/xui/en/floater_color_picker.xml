@@ -312,8 +312,8 @@
      top_delta="14"
      name="color_pipette"
      width="28" />
+    <!-- <FS:Trish/> the CopyColorDestination setting was removed, so the copy format is not remembered; was: control_name="CopyColorDestination" -->
     <combo_box
-     control_name="CopyColorDestination"
      follows="right|bottom"
      layout="topleft"
      right="-175"

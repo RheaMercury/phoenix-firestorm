@@ -84,7 +84,7 @@ namespace FSViewerDisplay
     void updateImpostors();
     // display(), around the main camera's renderGeomDeferred: the weather's scene camera, then the AfterGBuffer
     // frame point
-    void beginGBuffer(bool for_snapshot);
+    void beginGBuffer();
     void endGBuffer();
     // display(): render_ui() and swap(), each under its FSPerfProfileLogInterval timer
     void renderUIAndSwap();

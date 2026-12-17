@@ -342,7 +342,7 @@ namespace
         { "FSWeatherSplashes", CL, VM },
         { "FSWeatherLyingSnow", CM, VL },
         { "FSWeatherSnowLightMelt", CL, VL },
-        { "FSPerfDeepSnowNodeRate", CS, VN }, // carved prints: ideas from i-doll's weather work (https://github.com/i-doll/phoenix-firestorm, feat/weather)
+        { "FSPerfDeepSnowNodeRate", CS, VN },
         { "FSWeatherOnAvatars", CL, VM },
         { "FSWeatherBreath", CL, VN },
         { "FSWeatherRainbow", CL, VM },

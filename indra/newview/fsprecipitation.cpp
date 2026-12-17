@@ -197,8 +197,7 @@ namespace
         const F32 DRIZZLE_SHARE = 1.8f; // Weather: many fine faint drops
         const F32 amount = llclamp(weather.amount(), 0.f, 1.f);
         const FSWeather::Kind kind = weather.kind();
-        // Weather: snow density setting; at 3 the most is about 900k instances, no buffers sized by it
-        const F32 kind_share = weather.snow() ? SNOW_SHARE * weather.snowDensity() : weather.dust() ? DUST_SHARE
+        const F32 kind_share = weather.snow() ? SNOW_SHARE : weather.dust() ? DUST_SHARE
                                : kind == FSWeather::Kind::Sleet ? SLEET_SHARE : kind == FSWeather::Kind::Hail ? HAIL_SHARE
                                : kind == FSWeather::Kind::Drizzle ? DRIZZLE_SHARE : 1.f;
         return (U32)(amount * kind_share * FULL_COUNT * QUALITY_SHARE[llmin(weather.quality(), 2U)] + 0.5f);

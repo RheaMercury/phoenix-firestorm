@@ -1584,7 +1584,7 @@ bool LLViewerShaderMgr::loadShadersDeferred()
             {
                 gDeferredMaterialProgram[i].addPermutation("HAS_SKIN", "1");
                 gDeferredMaterialProgram[i].mFeatures.hasObjectSkinning = true;
-                fs_add_rigged_material_permutations(gDeferredMaterialProgram[i], alpha_mode); // <FS:Trish/> two-pass rigged alpha, hybrid OIT (fsviewershaders.cpp)
+                fs_add_rigged_material_permutations(gDeferredMaterialProgram[i], alpha_mode); // <FS:Trish/> the hair split (hybrid OIT, core prepass) (fsviewershaders.cpp)
             }
             else
             {
@@ -1737,7 +1737,7 @@ bool LLViewerShaderMgr::loadShadersDeferred()
         shader->mShaderLevel = mShaderLevel[SHADER_DEFERRED];
         add_specular_aa(shader); // <FS:Trish/>
         fs_attach_avatar_weather(*shader); // <FS:Trish/> Weather: the rigged and hair split variants take it too
-        // <FS:Trish> Two-pass rigged alpha
+        // <FS:Trish> The hair split (hybrid OIT, core prepass)
         //success = make_rigged_variant(*shader, gDeferredSkinnedPBRAlphaProgram);
         success = make_rigged_variant_fs_hair(*shader, gDeferredSkinnedPBRAlphaProgram);
         // </FS:Trish>
@@ -2150,7 +2150,7 @@ bool LLViewerShaderMgr::loadShadersDeferred()
             {
                 shader->addPermutation("HAS_SKIN", "1");
             }
-            fs_add_alpha_split_permutations(shader, rigged, hud, no_discard); // <FS:Trish/> two-pass rigged alpha, hybrid OIT (fsviewershaders.cpp)
+            fs_add_alpha_split_permutations(shader, rigged, hud, no_discard); // <FS:Trish/> the hair split (hybrid OIT, core prepass) (fsviewershaders.cpp)
 
             if (hud)
             {
@@ -2365,7 +2365,7 @@ bool LLViewerShaderMgr::loadShadersDeferred()
         add_common_permutations(&gDeferredFullbrightAlphaMaskAlphaProgram);
 
         gDeferredFullbrightAlphaMaskAlphaProgram.mShaderLevel = mShaderLevel[SHADER_DEFERRED];
-        // <FS:Trish> Two-pass rigged alpha
+        // <FS:Trish> The hair split (hybrid OIT, core prepass)
         //success = make_rigged_variant(gDeferredFullbrightAlphaMaskAlphaProgram, gDeferredSkinnedFullbrightAlphaMaskAlphaProgram);
         success = make_rigged_variant_fs_hair(gDeferredFullbrightAlphaMaskAlphaProgram, gDeferredSkinnedFullbrightAlphaMaskAlphaProgram);
         // </FS:Trish>

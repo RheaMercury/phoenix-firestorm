@@ -385,8 +385,8 @@ void add_fs_vboit(LLGLSLShader& shader)
     shader.mShaderFiles.push_back(make_pair("deferred/fsVBOITF.glsl", GL_FRAGMENT_SHADER));
 }
 
-// FS_HAIR goes on the rigged world alpha shaders. make_rigged_variant copies the defines, so the
-// static shader takes it off again before it is built unless it needs it too (below).
+// FS_HAIR goes on the rigged world alpha shaders, and the static shader keeps it too (make_rigged_variant copies
+// the defines): every user of the split needs it on both.
 // Hybrid order-independent transparency (FSRenderAlphaHybridOIT, see LLDrawPoolAlpha::renderHybridOIT)
 // needs both on every world alpha shader, rigged and not: FS_HAIR for the core and fringe split,
 // FS_WBOIT for the fringe accumulation.
@@ -398,17 +398,16 @@ bool fs_plain_core_prepass_shaders()
     return plain;
 }
 
+// gFSAlphaHybridOITShaders is set by fsBeginDeferredShaders, before any program that asks is built
 bool fs_use_fs_hair()
 {
-    static LLCachedControl<bool> hybrid(gSavedSettings, "FSRenderAlphaHybridOIT", false);
-    return hybrid || FSVBOIT::standalone() || fs_plain_core_prepass_shaders(); // FSRenderAlphaVBOIT on its own: the hybrid's shaders
+    return gFSAlphaHybridOITShaders || fs_plain_core_prepass_shaders(); // FSRenderAlphaVBOIT on its own: the hybrid's shaders
 }
 
 bool make_rigged_variant_fs_hair(LLGLSLShader& shader, LLGLSLShader& riggedShader)
 {
     const bool hair = fs_use_fs_hair();
     const bool hybrid = gFSAlphaHybridOITShaders;
-    const bool static_hair = hybrid || fs_plain_core_prepass_shaders(); // the static shader keeps FS_HAIR too
     if (hair)
     {
         shader.addPermutation("FS_HAIR", "1");
@@ -420,10 +419,6 @@ bool make_rigged_variant_fs_hair(LLGLSLShader& shader, LLGLSLShader& riggedShade
     }
     bool success = make_rigged_variant(shader, riggedShader);
     FSVBOIT::noteSplatSource(riggedShader); // FSRenderAlphaVBOIT: its splat copy, with the hybrid OIT
-    if (hair && !static_hair)
-    {
-        shader.removePermutation("FS_HAIR");
-    }
     if (hybrid)
     {
         shader.removePermutation("FS_WBOIT");
@@ -901,7 +896,7 @@ bool fsBeginDeferredShaders(bool use_sun_shadow)
     const bool use_wboit = (gSavedSettings.getBOOL("FSRenderAlphaHybridOIT") || fs_vboit_standalone) &&
         (gGLManager.mGLSLVersionMajor > 3 || (gGLManager.mGLSLVersionMajor == 3 && gGLManager.mGLSLVersionMinor >= 30));
     gFSAlphaWBOITShaders = false;
-    gFSAlphaHybridOITShaders = use_wboit && (gSavedSettings.getBOOL("FSRenderAlphaHybridOIT") || fs_vboit_standalone);
+    gFSAlphaHybridOITShaders = use_wboit;
     // FSRenderAlphaVBOIT on top: the setting, OpenGL 4.3 (the image atomics need GLSL 4.20, which the loader asks
     // for from OpenGL 4.2)
     sFSUseVBOIT = use_wboit && FSVBOIT::wanted();
@@ -1324,13 +1319,6 @@ bool fsCreateSoftenProgram(LLViewerShaderMgr& mgr)
 
     // Avatar skin lighting, before the coloured shadow file, which the fallback below pops
     fs_add_skin_lighting(gDeferredSoftenProgram, true);
-    // Weather: the avatar capsules, likewise before it. The lying snow keeps off them (fsSnowCoverF.glsl, linked
-    // above); they are uniforms (FSAvatarOcclusion::bind).
-    if (FSAvatarOcclusion::linked())
-    {
-        gDeferredSoftenProgram.mShaderFiles.push_back(make_pair("deferred/fsAvatarOcclusionF.glsl", GL_FRAGMENT_SHADER));
-        gDeferredSoftenProgram.addPermutation("FS_AVATAR_OCCLUSION", "1");
-    }
 
     // Coloured shadows: sunlight through translucent casters
     if (gFSColoredShadowShaders)
@@ -1893,7 +1881,7 @@ void fsLoadPostPrograms(LLViewerShaderMgr& mgr, bool success, bool use_wboit)
     }
 
     // Weather: deep snow carving (high weather quality), the grid again with the prints carved per pixel
-    // (FS_DEEP_CARVE: it writes its depth). Built with the grid whatever the setting, so turning it on needs no reload;
+    // (FS_DEEP_CARVE: it writes its depth). Built with the grid whatever the weather quality;
     // optional: without it the nodes press the prints as before. Ideas from i-doll's weather work
     // (https://github.com/i-doll/phoenix-firestorm, feat/weather), done our own way.
     gFSDeepSnowCarveProgram.unload();

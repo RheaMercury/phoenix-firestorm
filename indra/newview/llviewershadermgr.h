@@ -37,7 +37,7 @@ class LLViewerShaderMgr: public LLShaderMgr
 public:
     static bool sInitialized;
     static bool sSkipReload;
-    static bool sRiggedLocalOrigin; // <FS:Trish/> RIGGED_LOCAL_ORIGIN is in the compiled global defines
+    static bool sRiggedLocalOrigin; // <FS:Trish/> the skinning shaders use the avatar's root as origin (set at shader load)
 
     LLViewerShaderMgr();
     /* virtual */ ~LLViewerShaderMgr();

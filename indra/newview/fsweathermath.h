@@ -299,7 +299,7 @@ namespace fsweather
 
     // Deep snow (mirrored by GLSL twins): a grid of real depth around the avatar, fine at the centre
     struct DeepSnowGrid { S32 n; F32 reach; };
-    // The deep snow range (the deep snow range (by FSWeatherQuality)): up to DEEP_SNOW_DETAIL_MAX it spreads the finest detail; past it the
+    // The deep snow range (by FSWeatherQuality): up to DEEP_SNOW_DETAIL_MAX it spreads the finest detail; past it the
     // finest detail stays as at DEEP_SNOW_DETAIL_MAX and the coarser extension rings carry the layer on out to the range
     constexpr F32 DEEP_SNOW_DETAIL_MAX = 35.f;
     constexpr F32 DEEP_SNOW_REACH_MAX = 200.f;

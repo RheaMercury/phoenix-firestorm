@@ -468,7 +468,7 @@ void fsGDDMaterialsLoadShaders()
 
 bool fsGDDRiggedWanted()
 {
-    return fsGDDEnabled() && FSSkinPaletteBuffer::wanted() && gGLManager.mFSHasGPUDrivenDraws;
+    return fsGDDEnabled() && gGLManager.mFSHasGPUDrivenDraws;
 }
 
 bool fsGDDRiggedEnabled()

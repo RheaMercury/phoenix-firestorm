@@ -627,7 +627,6 @@ void LLPipeline::fsLightSoften(FSLightingFrame& f)
         // </FS:Trish>
         fs_bind_flash(soften_shader, true); // <FS:Trish/> Weather: thunder
         fs_bind_foliage(soften_shader); // <FS:Trish/>
-        FSAvatarOcclusion::bind(soften_shader); // <FS:Trish/> capsules of the nearby avatars
         FSLightCaustics::bindSoften(soften_shader); // <FS:Trish/> FSRenderLightCaustics
         // <FS:Trish> FSPerfTiledClusteredLights: the point lights' data and cluster lists, on the two units past the
         // program's own samplers (the build checked they are free)

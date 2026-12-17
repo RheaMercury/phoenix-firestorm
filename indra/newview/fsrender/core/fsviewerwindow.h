@@ -65,7 +65,7 @@ namespace FSViewerWindow
     // rawSnapshot(), after the tiles: the avatars only snapshot's end and its matte
     void avatarsOnlyEnd(LLImageRaw* raw, LLPointer<LLImageRaw>& avatar_alpha, bool avatars_only, S32 avatars_only_old_occlusion);
 
-    // cubeSnapshot(): the face's camera direction, or Planar mirrors's mirror view
+    // cubeSnapshot(): the face's camera direction, or the planar mirror view
     void cubeLookDir(LLViewerCamera* camera, const FSMirrorPlanar::View* fs_planar_view, const LLVector3& look_dir, const LLVector3& look_upvec);
 }
 

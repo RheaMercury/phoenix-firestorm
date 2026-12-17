@@ -1171,8 +1171,8 @@ LLDrawPoolAlpha::FSGDDAlphaPassFlags LLDrawPoolAlpha::fsGDDAlphaPassFlags(bool d
 {
     // The GPU-driven alpha pass: runs of consecutive draws of a group as multi-draws, in their place
     // (fsgpudrivenalpha.cpp). Not for HUDs, impostors and reflection probes, the depth of field pass, the WBOIT
-    // residual phase, nor FSRenderAlphaPlainCorePrepass's depth pass; their programs are bound as the stock ones are
-    // (fs_bind_program).
+    // residual phase, nor the core prepasses outside the hybrid OIT (FSRenderAlphaPlainCorePrepass's and VBOIT's own);
+    // their programs are bound as the stock ones are (fs_bind_program).
     // FSRenderAlphaRiggedNoDiscard: whether this pass may draw rigged draws of the legacy alpha program that could
     // never fail the alpha test (FSAvatarAlpha::noDiscardDraw) with the program built without it. Only the plain
     // rigged colour pass: the hair, hybrid OIT and WBOIT passes rely on the program's own tests, an impostor bake or

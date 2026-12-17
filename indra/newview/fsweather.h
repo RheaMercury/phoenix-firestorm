@@ -149,11 +149,10 @@ public:
     bool lyingSnow() const;
     bool snowTrails() const; // Weather: snow trails
     bool deepSnow() const; // Weather: deep snow
-    F32 deepSnowRange() const; // Weather: deep snow, metres, 5-200
+    F32 deepSnowRange() const; // Weather: deep snow, metres: 15 at medium quality, 35 at high
     bool onAvatars() const; // Weather: avatars gather snow and get wet
-    // Weather: snowflake size and count, times the defaults (0.5..3)
+    // Weather: snowflake size, times the default (0.5..3)
     F32 flakeSize() const;
-    F32 snowDensity() const;
 
     // Weather: the new effects' settings, read where they draw
     bool rainbow() const;      // FSWeatherRainbow

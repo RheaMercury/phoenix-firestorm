@@ -1240,7 +1240,7 @@ void display(bool rebuild, F32 zoom_factor, int subfield, bool for_snapshot)
             }
 
             gGL.setColorMask(true, true);
-            FSViewerDisplay::beginGBuffer(for_snapshot); // <FS:Trish/> Weather: the camera of the main G-buffer
+            FSViewerDisplay::beginGBuffer(); // <FS:Trish/> Weather: the camera of the main G-buffer
             gPipeline.renderGeomDeferred(*LLViewerCamera::getInstance(), true);
             FSViewerDisplay::endGBuffer(); // <FS:Trish/> render-architecture
         }

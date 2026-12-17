@@ -44,7 +44,7 @@ std::mutex sMutex;
 std::unique_ptr<LL::ThreadPool> sPool;
 bool sShutdown = false;
 
-// Under sMutex. Null when writing here is off or over.
+// Under sMutex. Null once writing here is over (shutdown).
 LL::ThreadPool* pool()
 {
     if (sShutdown)

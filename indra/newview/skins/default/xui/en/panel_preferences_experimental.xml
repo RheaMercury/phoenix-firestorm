@@ -14999,7 +14999,7 @@
                      layout="topleft"
                      left="35"
                      name="fs_fsrenderalphacoreprepass"
-                     tool_tip="EXPERIMENTAL. With two-pass hair or hybrid transparency: the fully opaque parts of rigged alpha (hair, clothing layers) are drawn as depth first, so the layers they hide are skipped instead of lit and then covered. The picture is the same; one cheap extra pass over rigged alpha. Not with variable rate shading of rigged alpha."
+                     tool_tip="EXPERIMENTAL. With hybrid transparency: the fully opaque parts of rigged alpha (hair, clothing layers) are drawn as depth first, so the layers they hide are skipped instead of lit and then covered. The picture is the same; one cheap extra pass over rigged alpha."
                      top="848"
                      width="455" />
                     <check_box
@@ -15780,7 +15780,7 @@
                              layout="topleft"
                              left="15"
                              name="fs_fsperfsinglepassdownsample"
-                             tool_tip="EXPERIMENTAL. Needs OpenGL 4.3. The depth pyramids of the screen-space reflections and of the GPU occlusion culling, and the mips the auto exposure measures the scene with, are each built by one compute pass (after AMD's FidelityFX Single Pass Downsampler) instead of one pass per level with a wait between each. The same values, so nothing looks different; saves a little graphics card time when those features are on."
+                             tool_tip="EXPERIMENTAL. Needs OpenGL 4.3. The depth pyramid of the screen-space reflections and the mips the auto exposure measures the scene with are each built by one compute pass (after AMD's FidelityFX Single Pass Downsampler) instead of one pass per level with a wait between each. The same values, so nothing looks different; saves a little graphics card time when those features are on."
                              top="526"
                              width="475" />
                             <check_box

@@ -148,8 +148,8 @@ void main()
     // <FS:Trish> Interactive ripples tilt the underside too: the refraction of the world above
     // and the rim of Snell's window ripple around whatever moves through the surface
 #ifdef FS_WATER_RIPPLES
-    float fs_ripple_foam = 0.0;
-    vec2 fs_ripple_slope = fsWaterRipples(view.xy, fs_ripple_foam);
+    float fs_ripple_waterline = 0.0; // the touch of white around still objects (FSRenderWaterRippleWaterline)
+    vec2 fs_ripple_slope = fsWaterRipples(view.xy, fs_ripple_waterline);
     wavef = normalize(wavef - vec3(fs_ripple_slope * wavef.z, 0.0));
 #endif
     // </FS:Trish>
@@ -185,7 +185,7 @@ void main()
     foam = fsWaterFoam(screen_tc, vary_position, normalize(vary_normal), view.xy);
 #endif
 #ifdef FS_WATER_RIPPLES
-    foam = max(foam, fs_ripple_foam);
+    foam = max(foam, fs_ripple_waterline);
 #endif
     foam *= water_mask;
     // </FS:Trish>

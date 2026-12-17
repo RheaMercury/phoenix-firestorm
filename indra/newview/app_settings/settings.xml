@@ -28118,7 +28118,7 @@ Change of this parameter will affect the layout of buttons in notification toast
     <key>FSRenderMirrorPlanarScale</key>
     <map>
       <key>Comment</key>
-      <string>Planar mirror resolution against the mirror's size on screen (FSRenderMirrorPlanar). 1 matches the screen; the render target is the next of 256, 512, 1024 or 2048 up to FSRenderMirrorPlanarMaxResolution.</string>
+      <string>Planar mirror resolution against the mirror's size on screen. 1 matches the screen; the render target is the next of 256, 512, 1024 or 2048 up to FSRenderMirrorPlanarMaxResolution.</string>
       <key>Persist</key>
       <integer>1</integer>
       <key>Type</key>
@@ -28129,7 +28129,7 @@ Change of this parameter will affect the layout of buttons in notification toast
     <key>FSRenderMirrorPlanarMaxResolution</key>
     <map>
       <key>Comment</key>
-      <string>Largest planar mirror render target, 256 to 2048 (FSRenderMirrorPlanar).</string>
+      <string>Largest planar mirror render target, 256 to 2048.</string>
       <key>Persist</key>
       <integer>1</integer>
       <key>Type</key>
@@ -28140,7 +28140,7 @@ Change of this parameter will affect the layout of buttons in notification toast
     <key>FSRenderMirrorDrawDistance</key>
     <map>
       <key>Comment</key>
-      <string>How far a planar mirror reflects, in meters, never past the draw distance; 0 for the draw distance. The reflection cube uses RenderReflectionProbeDrawDistance (FSRenderMirrorPlanar).</string>
+      <string>How far a planar mirror reflects, in meters, never past the draw distance; 0 for the draw distance. The reflection cube uses RenderReflectionProbeDrawDistance.</string>
       <key>Persist</key>
       <integer>1</integer>
       <key>Type</key>
@@ -30648,7 +30648,7 @@ Change of this parameter will affect the layout of buttons in notification toast
     <key>FSRenderFrameBudget</key>
     <map>
       <key>Comment</key>
-      <string>EXPERIMENTAL. Holds the frame rate target (FSRenderDynamicResolutionTargetFPS, else the frame rate limit) while the graphics card is the bottleneck by lowering what the costliest passes do, one step at a time, least visible first: probe refreshes, far cascade and projector shadow updates, point light shadow faces, volumetric, underwater and sun ray steps, glow passes, mirror updates, SSR samples and steps, variable rate shading quality (each down to 35% of its setting, or 3 times its interval), and raising them back when there is room. Each one can be excluded (FSRenderFrameBudget...). The steps are free: no reallocation, no shader rebuild. With FSRenderDynamicResolution also on, the resolution only goes down once every step is taken, and comes back first.</string>
+      <string>EXPERIMENTAL. Holds the frame rate target (FSRenderDynamicResolutionTargetFPS, else the frame rate limit) while the graphics card is the bottleneck by lowering what the costliest passes do, one step at a time, least visible first: probe refreshes, far cascade and projector shadow updates, point light shadow faces, volumetric, underwater and sun ray steps, glow passes, mirror updates, SSR samples and steps (each down to 35% of its setting, or 3 times its interval), and raising them back when there is room. Each one can be excluded (FSRenderFrameBudget...). The steps are free: no reallocation, no shader rebuild. With FSRenderDynamicResolution also on, the resolution only goes down once every step is taken, and comes back first.</string>
       <key>Persist</key>
       <integer>1</integer>
       <key>Type</key>
@@ -31000,7 +31000,7 @@ Change of this parameter will affect the layout of buttons in notification toast
     <key>FSRenderHorizonConeStrength</key>
     <map>
       <key>Comment</key>
-      <string>EXPERIMENTAL. With FSRenderHorizonCone: how much of that light is hidden (0 to 1).</string>
+      <string>EXPERIMENTAL. How strongly normal map bumps stop reflecting probe light that comes from below their surface, on their sides facing away from the camera (0 to 1, 0 off). Costs a little in deferred lighting and PBR alpha.</string>
       <key>Persist</key>
       <integer>1</integer>
       <key>Type</key>
@@ -32445,7 +32445,7 @@ Change of this parameter will affect the layout of buttons in notification toast
     <key>FSPerfSinglePassDownsample</key>
     <map>
       <key>Comment</key>
-      <string>EXPERIMENTAL. Needs OpenGL 4.3. Builds these mip chains with one compute dispatch each, after AMD's FidelityFX Single Pass Downsampler, instead of a pass per level with a wait between each: the screen-space reflections' Hi-Z depth pyramid (GPU zone &quot;build Hi-Z&quot;), the occlusion culling depth pyramid (&quot;occlusion hi-z&quot;) and the auto exposure's luminance mips (&quot;luminance sample&quot;). The values are the same as the passes make (the luminance mips to the last bit of rounding), so nothing looks different. Drivers with fewer than 12 image units take a second, tiny dispatch for the last levels of the larger chains. Off, or where the driver can't, the chains are built as before.</string>
+      <string>EXPERIMENTAL. Needs OpenGL 4.3. Builds these mip chains with one compute dispatch each, after AMD's FidelityFX Single Pass Downsampler, instead of a pass per level with a wait between each: the screen-space reflections' Hi-Z depth pyramid (GPU zone &quot;build Hi-Z&quot;) and the auto exposure's luminance mips (&quot;luminance sample&quot;). The values are the same as the passes make (the luminance mips to the last bit of rounding), so nothing looks different. Drivers with fewer than 12 image units take a second, tiny dispatch for the last levels of the larger chains. Off, or where the driver can't, the chains are built as before.</string>
       <key>Persist</key>
       <integer>1</integer>
       <key>Type</key>

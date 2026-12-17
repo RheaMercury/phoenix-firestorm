@@ -608,7 +608,7 @@ namespace
             return false;
         }
         sSimProgram.uniform1i(s_prev, 0);
-        sSimProgram.uniform4f(s_sim, k, keep, 0.f, 0.f); // no foam
+        sSimProgram.uniform4f(s_sim, k, keep, 0.f, 0.f); // z and w unused
         sSimProgram.uniform2f(s_cell, (F32)CELL, (F32)RES);
         sSimProgram.uniform4fv(s_wind, 1, zero); // no wind
         sSimProgram.uniform4fv(s_wind_o1, 1, zero);

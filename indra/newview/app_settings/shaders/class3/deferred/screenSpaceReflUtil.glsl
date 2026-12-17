@@ -174,7 +174,7 @@ float ssrThickness(float viewZ)
 // in xyz, the surface normal from its four neighbours' central differences and, in w, the fringe weight,
 // both as the filtering stage in tapScreenSpaceReflection uses them, so it does not fetch and reconstruct
 // the same five pixels again. Meaningless when the candidate is rejected.
-float ssrHitConfidence(vec3 hit, vec3 viewRay, float overshoot,out float hitDepth, out vec4 hitInfo)
+float ssrHitConfidence(vec3 hit, vec3 viewRay, float overshoot, out float hitDepth, out vec4 hitInfo)
 {
     hitDepth = 1.0;
     hitInfo = vec4(0.0);
@@ -384,7 +384,7 @@ vec4 hiZTrace(vec3 origin, vec3 dir, vec3 viewRay, int maxIterations, out float 
             float z0 = fsSSRScenePosition(pos.xy, ssrStdDepth(cellDepth)).z;
             float z1 = fsSSRScenePosition(pos.xy, ssrStdDepth(pos.z)).z;
             // </FS:Trish>
-            // <FS:Trish>
+            // <FS:Trish> GCP: a thickness that grows with view depth, and the overshoot the hit test fades by
             //if ((z0 - z1) > maxThickness)
             //{
             //    hit = false;

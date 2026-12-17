@@ -1756,7 +1756,7 @@ void settings_setup_listeners()
     // so with them kept ready turning the weather on is instant. Rain rings add the ripples to the water shaders with
     // ripples off (FSWaterRipples::wanted), and the rain to the ripple simulation either way, so rain rings (medium weather quality and up)
     // reloads while the weather is loaded. The lying snow links the avatar
-    // capsules into the soften program (FSAvatarOcclusion::linked), so FSWeatherLyingSnow reloads it while the weather
+    // capsules into the snow pass program (FSAvatarOcclusion::linked), so FSWeatherLyingSnow reloads it while the weather
     // is loaded. Puddle trails (medium weather quality and up) adds or drops the
     // puddle ripple program while the weather is loaded
     FSWeather::instance().refreshLoaded(); // from the saved settings, so the first toggle compares right

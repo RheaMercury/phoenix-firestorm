@@ -240,8 +240,8 @@ void main()
     // the refraction, reflection, specular and glints. Called before any early return: it takes
     // derivatives.
 #ifdef FS_WATER_RIPPLES
-    float fs_ripple_foam = 0.0;
-    vec2 fs_ripple_slope = fsWaterRipples(view.xy, fs_ripple_foam);
+    float fs_ripple_waterline = 0.0; // the touch of white around still objects (FSRenderWaterRippleWaterline)
+    vec2 fs_ripple_slope = fsWaterRipples(view.xy, fs_ripple_waterline);
     wavef.xy -= fs_ripple_slope * wavef.z;
 #endif
     // </FS:Trish>
@@ -524,7 +524,7 @@ void main()
     foam = fsWaterFoam(distort, pos.xyz, up, view.xy);
 #endif
 #ifdef FS_WATER_RIPPLES
-    foam = max(foam, fs_ripple_foam);
+    foam = max(foam, fs_ripple_waterline);
 #endif
     // Shore swells add no foam: they only raise the surface
     //#ifdef FS_SHORE_SWELLS

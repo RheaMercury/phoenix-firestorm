@@ -92,7 +92,7 @@ class LLVertexBuffer;
 //
 // The far map: the same map, coarser and much wider, so the ground's weather (wet ground, puddles, their rings, the
 // lying cover and deep snow) reaches far past the near map's edge without a visible edge or a guess about roofs. A
-// square of 2 x (the ground reach (by FSWeatherQuality) + FAR_MOVE_M) metres at FAR_RES texels (about 0.44 m a texel at the default 200 m
+// square of 2 x (farReach() + FAR_MOVE_M) metres at FAR_RES texels (about 0.44 m a texel at high quality's 200 m
 // reach), drawn only while the near map is wanted and the reach is past the near map's half side. Its schedule is
 // the near map's, slower: it scrolls once the camera is half of FAR_MOVE_M from its centre, refreshes a band every
 // FAR_SAFETY_REDRAW_S / 8 and FAR_CHANGED_REDRAW_S after a scene change; its top moves after 25 m of height. At most
@@ -154,7 +154,7 @@ public:
     // During the map's pass (LLPipeline::sShelterRender): the porous casters drawn between on and off (see above)
     void porous(bool on);
 
-    // The far map (see above). How far it reaches from the camera (m, the ground reach (by FSWeatherQuality)), 0 when off.
+    // The far map (see above). How far it reaches from the camera (m, by weather quality), 0 when off.
     static F32 farReach();
     // Drawn and valid for the current region
     bool farValid() const { return mFar.mValid && mFar.mOut.isComplete(); }

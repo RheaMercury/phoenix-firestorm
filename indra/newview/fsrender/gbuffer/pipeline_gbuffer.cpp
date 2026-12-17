@@ -441,8 +441,7 @@ void LLPipeline::renderGeomDeferred(LLCamera& camera, bool do_occlusion)
 // where the water haze needs the depth: it reads this copy instead of making its own (doWaterHaze).
 U32 sFSTagDepthHazeFrame = U32_MAX;  // frame whose snapshot the water haze may read
 
-// Soft particles (FSRenderSoftParticles, fssoftparticles.cpp) fade against the same copy, so it is also
-// taken for them.
+// Soft particles (FSRenderSoftParticles, fssoftparticles.cpp) fade against the same copy.
 void fs_take_tag_depth(LLPipeline& pipe)
 {
     const bool soft_particles = FSSoftParticles::enabled();
@@ -467,7 +466,7 @@ void fs_take_tag_depth(LLPipeline& pipe)
             pipe.mFSTagDepth.copyContents(src, 0, 0, depth_w, depth_h, 0, 0, depth_w, depth_h, GL_DEPTH_BUFFER_BIT, GL_NEAREST);
             pipe.mRT->screen.bindTarget();
             // the water haze and the shoreline foam read this copy instead of taking their own of the same depth
-            // a moment later, whichever of the reasons above took it (they took two more copies unless the tags did)
+            // a moment later
             sFSTagDepthHazeFrame = LLFrameTimer::getFrameCount();
             pipe.mFSTagDepthFrame = LLFrameTimer::getFrameCount();
             if (soft_particles)

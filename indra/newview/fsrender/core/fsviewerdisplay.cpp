@@ -253,7 +253,7 @@ void FSViewerDisplay::updateImpostors()
     FSSceneImpostors::update(); // FSRenderSceneImpostors: the cards the last frame asked for
 }
 
-void FSViewerDisplay::beginGBuffer(bool for_snapshot)
+void FSViewerDisplay::beginGBuffer()
 {
     FSPrecipitation::captureSceneCamera(); // Weather: the camera the passes reading this G-buffer's depth use
 }
