@@ -433,6 +433,18 @@ namespace
     }
 }
 
+// After a shader load (fsGDDPrepareInputs): every built program's inputs found now, not at its first draw
+void fsGDDMaterialsPrepareInputs()
+{
+    for (U32 index = 0; index < FS_GDD_MAT_PROGRAMS; ++index)
+    {
+        if (sPrograms[index].isComplete() && !sInputsReady[index])
+        {
+            bind_program(index);
+        }
+    }
+}
+
 void fsGDDMaterialsUnloadShaders()
 {
     for (U32 index = 0; index < FS_GDD_MAT_PROGRAMS; ++index)

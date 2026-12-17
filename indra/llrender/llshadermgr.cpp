@@ -1313,8 +1313,8 @@ bool LLShaderMgr::saveCachedProgramBinary(LLGLSLShader* shader)
 // <FS:Trish> Parallel shader compile (FSPerfParallelShaderCompile): the rest is in fsshadermgr.cpp; this one uses get_program_log
 bool LLShaderMgr::fsCheckLinkStatus(GLuint program)
 {
-    // Same test as linkProgramObject(), minus the logs: a failure re-runs the phase the
-    // classic way, which logs it.
+    // Same test as linkProgramObject(), minus the logs: a failure builds the program again on
+    // its own the classic way (LLGLSLShader::fsResolveShader), which logs it.
     GLint success = GL_FALSE;
     glGetProgramiv(program, GL_LINK_STATUS, &success);
     if (success != GL_TRUE)

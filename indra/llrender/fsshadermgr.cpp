@@ -360,7 +360,7 @@ bool LLShaderMgr::fsRunBatched(const std::function<bool()>& load_phase)
     {
         // Put the phase back to where it started and run it the classic way, so shader level
         // fallback, optional-program handling and the error logs are exactly the original ones
-        LL_WARNS("ShaderLoading") << "Parallel shader compile: a shader in this phase failed; loading the phase again without batching" << LL_ENDL;
+        LL_WARNS("FSShaderLoad") << "Parallel shader compile: a shader in this phase failed; loading the phase again without batching" << LL_ENDL;
         // unload() deletes every shader object attached to the program. The shared objects of
         // earlier phases (objects/indexedTextureV.glsl, lighting/..., the basic shaders) stay in
         // mVertexShaderObjects/mFragmentShaderObjects and are attached again by the retry, so
@@ -467,6 +467,7 @@ void LLShaderMgr::fsBeginLoadStats(bool parallel_requested)
     mFSProgramsCached = 0;
     mFSObjectsCompiled = 0;
     mFSBatchRetries = 0;
+    mFSProgramRetries = 0;
     mFSLoadStart = LLTimer::getTotalSeconds();
 }
 
@@ -503,11 +504,12 @@ void LLShaderMgr::fsEndLoadStats()
     mFSLastGlobalDefines = LLGLSLShader::sGlobalDefines;
 
     const bool parallel = mFSParallelRequested && gGLManager.mHasParallelShaderCompile;
-    LL_INFOS("ShaderLoading") << "Shader load took " << llformat("%.3f", seconds) << " s: "
+    // Its own tag: logcontrol.xml keeps ShaderLoading to errors, which hid this line and the batch retries
+    LL_INFOS("FSShaderLoad") << "Shader load took " << llformat("%.3f", seconds) << " s: "
         << mFSProgramsCompiled << " programs compiled, " << mFSProgramsCached << " loaded from binary cache, "
         << mFSObjectsCompiled << " shader objects compiled; parallel compile "
         << (parallel ? "on" : (mFSParallelRequested ? "unavailable" : "off"))
-        << ", batch retries " << mFSBatchRetries
+        << ", programs built again on their own " << mFSProgramRetries << ", batch retries " << mFSBatchRetries
         << "; global defines changed:" << (changed.empty() ? std::string(" none") : changed) << LL_ENDL;
 }
 

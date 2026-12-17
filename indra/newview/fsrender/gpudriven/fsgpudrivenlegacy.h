@@ -50,6 +50,7 @@ extern LLGLSLShader gFSGDDFullbrightAlphaMaskProgram;
 
 // After the stock programs are set up (via fsGDDLoadShaders, after fsGDDPBRLoadShaders).
 void fsGDDLegacyLoadShaders();
+void fsGDDLegacyPrepareInputs();  // after a shader load, outside the compile batch (fsGDDPrepareInputs)
 void fsGDDLegacyUnloadShaders();
 // Frees the arena and the per draw buffers.
 void fsGDDLegacyReleaseGL();

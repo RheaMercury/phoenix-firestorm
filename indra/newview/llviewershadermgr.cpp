@@ -875,6 +875,7 @@ void LLViewerShaderMgr::setShaders()
     }
     // </FS:Trish>
 
+    fsAfterShaderLoad(loaded); // <FS:Trish/> per-program setup now, not at each program's first draw
     fsEndLoadStats(); // <FS:Trish/>
 
     reentrance = false;

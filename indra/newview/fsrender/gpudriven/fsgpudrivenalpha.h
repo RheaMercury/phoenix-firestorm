@@ -44,6 +44,7 @@ class LLGLSLShader;
 // bindless textures work (NVIDIA, fsGDDBindlessSetup); the skinned ones only when fsGDDRiggedLoadable
 // (fsgpudrivenmaterials.h) holds as well. After the stock programs are set up (via fsGDDLoadShaders).
 void fsGDDAlphaLoadShaders();
+void fsGDDAlphaPrepareInputs();   // after a shader load, outside the compile batch (fsGDDPrepareInputs)
 void fsGDDAlphaUnloadShaders();
 // Frees the arenas and the per draw buffers.
 void fsGDDAlphaReleaseGL();

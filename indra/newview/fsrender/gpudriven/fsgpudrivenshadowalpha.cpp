@@ -293,6 +293,18 @@ void fsGDDShadowAlphaReleaseGL()
     sActive = false;
 }
 
+// After a shader load (fsGDDPrepareInputs): every built program's inputs found now, not at its first draw
+void fsGDDShadowAlphaPrepareInputs()
+{
+    for (U32 which = 0; which < 2; ++which)
+    {
+        if (program(which).isComplete() && !sInputsReady[which])
+        {
+            bind_program(which);
+        }
+    }
+}
+
 void fsGDDShadowAlphaUnloadShaders()
 {
     gFSGDDShadowAlphaProgram.unload();

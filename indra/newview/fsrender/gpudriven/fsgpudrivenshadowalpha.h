@@ -53,6 +53,7 @@ enum EFSGDDShadowAlphaKind
 
 // Called by fsGDDLoadShaders, fsGDDUnloadShaders and fsGDDReleaseGL (fsgpudrivendraws.cpp).
 void fsGDDShadowAlphaLoadShaders(S32 shader_level, bool use_shadow);
+void fsGDDShadowAlphaPrepareInputs(); // after a shader load, outside the compile batch (fsGDDPrepareInputs)
 void fsGDDShadowAlphaUnloadShaders();
 void fsGDDShadowAlphaReleaseGL();
 

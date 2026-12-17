@@ -442,6 +442,18 @@ namespace
     }
 }
 
+// After a shader load (fsGDDPrepareInputs): every built program's inputs found now, not at its first draw
+void fsGDDLegacyPrepareInputs()
+{
+    for (U32 slot = 0; slot < SLOT_COUNT; ++slot)
+    {
+        if (program_of(slot).isComplete() && !sInputsReady[slot])
+        {
+            bind_program(slot);
+        }
+    }
+}
+
 void fsGDDLegacyUnloadShaders()
 {
     for (U32 slot = 0; slot < SLOT_COUNT; ++slot)

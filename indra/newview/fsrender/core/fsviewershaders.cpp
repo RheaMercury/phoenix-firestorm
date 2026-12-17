@@ -56,6 +56,7 @@
 #include "fsrender/environment/fswindfield.h"
 #include "fsrender/lighting/fsspotlightbatch.h"
 #include "fsrender/gpudriven/fsgpudrivenmaterials.h"
+#include "fsrender/gpudriven/fsgpudrivendraws.h"
 #include "fsrender/shadows/fsshadowdepthfit.h"
 #include "fsrender/shadows/fsscreenspaceshadows.h"
 #include "fsrender/lighting/fstiledsoften.h"
@@ -2410,4 +2411,12 @@ bool fs_no_discard_program_failed(LLGLSLShader* shader, bool no_discard)
                 }
             }
             return false;
+}
+
+void fsAfterShaderLoad(bool loaded)
+{
+    if (loaded)
+    {
+        fsGDDPrepareInputs();
+    }
 }

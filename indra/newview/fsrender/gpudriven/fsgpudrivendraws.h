@@ -45,6 +45,8 @@ extern LLGLSLShader gFSGDDShadowSPProgram;
 // Also builds (or not) the GPU-driven PBR programs, fsgpudrivenpbr.h.
 bool fsGDDLoadShaders(S32 shader_level, bool use_shadow);
 void fsGDDUnloadShaders();
+// After every shader load, outside the parallel compile batch: find every built program's inputs now, not mid-frame
+void fsGDDPrepareInputs();
 
 // Frees the arenas and the per draw buffers (GL context loss, shader reloads), the PBR ones too.
 void fsGDDReleaseGL();

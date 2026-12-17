@@ -78,6 +78,9 @@ bool hashShaderSources(HBXXH128& hash, const std::string& root, const std::strin
 bool fsRecoverFromShaderFailure(const char* phase);
 // true when the settings were reverted and setShaders ran again (the caller returns)
 bool fs_retry_after_failed_load(LLViewerShaderMgr& mgr, const char* phase, bool& reentrance);
+// The end of setShaders, after every compile batch: per-program setup that would otherwise wait for the render
+// thread at a program's first draw (fsGDDPrepareInputs)
+void fsAfterShaderLoad(bool loaded);
 
 // loadBasicShaders
 void fsAddSkinningDefines(std::map<std::string, std::string>& attribs);

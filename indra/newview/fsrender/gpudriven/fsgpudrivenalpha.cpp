@@ -525,6 +525,16 @@ namespace
     }
 }
 
+// After a shader load (fsGDDPrepareInputs): every built program's inputs found now, not at its first draw
+void fsGDDAlphaPrepareInputs()
+{
+    for (U32 slot = 0; slot < SLOT_COUNT; ++slot)
+    {
+        program_usable(slot, false);
+        program_usable(slot, true);
+    }
+}
+
 void fsGDDAlphaUnloadShaders()
 {
     for (U32 slot = 0; slot < SLOT_COUNT; ++slot)

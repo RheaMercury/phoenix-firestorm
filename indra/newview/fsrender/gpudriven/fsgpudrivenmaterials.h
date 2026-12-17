@@ -39,6 +39,7 @@ class LLGLSLShader;
 // the palette buffer (FSSkinPaletteBuffer::active). After the stock programs are set up (via fsGDDLoadShaders,
 // after fsGDDPBRLoadShaders).
 void fsGDDMaterialsLoadShaders();
+void fsGDDMaterialsPrepareInputs(); // after a shader load, outside the compile batch (fsGDDPrepareInputs)
 void fsGDDMaterialsUnloadShaders();
 // Frees the arenas and the per draw buffers.
 void fsGDDMaterialsReleaseGL();

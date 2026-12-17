@@ -33,8 +33,10 @@ public:
     // Parallel shader compile (FSPerfParallelShaderCompile).
     // fsRunBatched() runs one load phase with every compile and link submitted to the driver
     // up front (GL_KHR_parallel_shader_compile), and reads the results once at the end.
-    // If anything in the batch fails, the phase's programs are unloaded and the phase runs
-    // again the classic way, so the fallback and error logging are the original ones.
+    // A program that fails in the batch is built again on its own the classic way (with its shader
+    // level fallback). Only if that fails too, or a shared object fails, are the phase's programs
+    // unloaded and the phase run again the classic way, so the fallback and error logging are the
+    // original ones.
     bool fsRunBatched(const std::function<bool()>& load_phase);
     bool fsIsBatching() const { return mFSBatching; }
     // Called by LLGLSLShader while a batch is open
@@ -66,5 +68,6 @@ public:
     U32 mFSProgramsCached = 0;
     U32 mFSObjectsCompiled = 0;
     U32 mFSBatchRetries = 0;
+    U32 mFSProgramRetries = 0;                  // programs that failed in a batch and were built again on their own
     F64 mFSLoadStart = 0.0;
     std::map<std::string, std::string> mFSLastGlobalDefines;

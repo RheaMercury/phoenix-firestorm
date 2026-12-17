@@ -43,6 +43,7 @@ extern LLGLSLShader gFSGDDPBRBindlessProgram;
 
 // After gDeferredPBROpaqueProgram is set up (LLViewerShaderMgr::loadShadersDeferred, via fsGDDLoadShaders).
 void fsGDDPBRLoadShaders();
+void fsGDDPBRPrepareInputs();     // after a shader load, outside the compile batch (fsGDDPrepareInputs)
 void fsGDDPBRUnloadShaders();
 // Frees the arena, the per draw buffers and every bindless handle and sampler.
 void fsGDDPBRReleaseGL();

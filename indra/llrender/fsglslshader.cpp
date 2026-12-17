@@ -171,7 +171,33 @@ bool LLGLSLShader::fsResolveShader()
     LLShaderMgr* mgr = LLShaderMgr::instance();
     if (mProgramObject == 0 || !mgr->fsCheckLinkStatus(mProgramObject))
     {
-        // Left as is: the batch is loaded again the classic way, which logs the error
+        // Build just this program again the classic way, with its shader level fallback. Before, one failure
+        // here loaded the whole phase again one program at a time: the deferred phase took about 30 s.
+        // Only if it fails on its own as well is the phase loaded again (the caller sees false).
+        std::string info;
+        if (mProgramObject)
+        {
+            GLint len = 0;
+            glGetProgramiv(mProgramObject, GL_INFO_LOG_LENGTH, &len);
+            if (len > 1)
+            {
+                info.resize(len);
+                glGetProgramInfoLog(mProgramObject, len, nullptr, info.data());
+                info.resize(strnlen(info.c_str(), info.size()));
+                if (info.size() > 600)
+                {
+                    info.resize(600);
+                }
+            }
+        }
+        LL_WARNS("FSShaderLoad") << "Parallel shader compile: " << mName << " failed in the batch, building it on its own: "
+                                 << info << LL_ENDL;
+        ++mgr->mFSProgramRetries;
+        if (fsCreateShaderSync() && mProgramObject != 0)
+        {
+            return true;
+        }
+        LL_WARNS("FSShaderLoad") << "Parallel shader compile: " << mName << " failed on its own too" << LL_ENDL;
         return false;
     }
 
