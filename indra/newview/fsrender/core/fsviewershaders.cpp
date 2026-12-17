@@ -1216,7 +1216,10 @@ bool fsCreateSoftenProgram(LLViewerShaderMgr& mgr)
     // The bounced light is read from the last frame's image (mSceneMap), which is only kept
     // with screen-space reflections on; without it the pass would read an empty texture
     const bool ssgi = ssgi_setting && gSavedSettings.getBOOL("RenderScreenSpaceReflections");
-    if ((bent_normals || ssgi) && gDeferredSoftenProgram.mFeatures.hasReflectionProbes)
+    // The soften pass then calls sampleReflectionProbesFS, which only the class 3 reflectionProbeF.glsl has: it is
+    // attached with reflections on (loadBasicShaders), whatever hasReflectionProbes says
+    if ((bent_normals || ssgi) && gDeferredSoftenProgram.mFeatures.hasReflectionProbes &&
+        gSavedSettings.getBOOL("RenderReflectionsEnabled") && gGLManager.mGLVersion > 3.99f)
     {
         gFSIndirectHalfProgram.mName = "FS Indirect Half Resolution";
         gFSIndirectHalfProgram.mFeatures = gDeferredSoftenProgram.mFeatures;
