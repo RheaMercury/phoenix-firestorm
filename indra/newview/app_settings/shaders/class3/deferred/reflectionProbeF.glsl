@@ -78,7 +78,23 @@ uniform mat3 env_mat;
 
 // list of probeIndexes shader will actually use after "getRefIndex" is called
 // (stores refIndex/refSphere indices, NOT rerflectionProbes layer)
-int probeIndex[REF_SAMPLE_COUNT];
+// <FS:Trish> Four probe indices to an int, 8 bits each (an index is below MAX_REFMAP_COUNT, 256). The soften pass
+// keeps this list per pixel in local memory, and at 32 ints it pushed the whole sun lighting program into a build
+// twice as slow on NVIDIA. Written and read through fsSetProbeIndex and fsGetProbeIndex.
+//int probeIndex[REF_SAMPLE_COUNT];
+int probeIndex[(REF_SAMPLE_COUNT + 3) / 4];
+
+void fsSetProbeIndex(int k, int i)
+{
+    int s = (k & 3) * 8;
+    probeIndex[k >> 2] = (probeIndex[k >> 2] & ~(255 << s)) | ((i & 255) << s);
+}
+
+int fsGetProbeIndex(int k)
+{
+    return (probeIndex[k >> 2] >> ((k & 3) * 8)) & 255;
+}
+// </FS:Trish>
 
 // number of probes stored in probeIndex
 int probeInfluences = 0;
@@ -171,7 +187,10 @@ void preProbeSample(vec3 pos)
         // found an influencing probe
         if (shouldSampleProbe(i, pos))
         {
-            probeIndex[probeInfluences] = i;
+            // <FS:Trish> packed (see probeIndex)
+            //probeIndex[probeInfluences] = i;
+            fsSetProbeIndex(probeInfluences, i);
+            // </FS:Trish>
             ++probeInfluences;
             if (probeInfluences == REF_SAMPLE_COUNT)
             {
@@ -196,7 +215,10 @@ void preProbeSample(vec3 pos)
                     int idx = refNeighbor[neighborIdx].x;
                     if (shouldSampleProbe(idx, pos))
                     {
-                        probeIndex[probeInfluences++] = idx;
+                        // <FS:Trish> packed (see probeIndex)
+                        //probeIndex[probeInfluences++] = idx;
+                        fsSetProbeIndex(probeInfluences++, idx);
+                        // </FS:Trish>
                         if (probeInfluences == REF_SAMPLE_COUNT)
                         {
                             break;
@@ -212,7 +234,10 @@ void preProbeSample(vec3 pos)
                     idx = refNeighbor[neighborIdx].y;
                     if (shouldSampleProbe(idx, pos))
                     {
-                        probeIndex[probeInfluences++] = idx;
+                        // <FS:Trish> packed (see probeIndex)
+                        //probeIndex[probeInfluences++] = idx;
+                        fsSetProbeIndex(probeInfluences++, idx);
+                        // </FS:Trish>
                         if (probeInfluences == REF_SAMPLE_COUNT)
                         {
                             break;
@@ -228,7 +253,10 @@ void preProbeSample(vec3 pos)
                     idx = refNeighbor[neighborIdx].z;
                     if (shouldSampleProbe(idx, pos))
                     {
-                        probeIndex[probeInfluences++] = idx;
+                        // <FS:Trish> packed (see probeIndex)
+                        //probeIndex[probeInfluences++] = idx;
+                        fsSetProbeIndex(probeInfluences++, idx);
+                        // </FS:Trish>
                         if (probeInfluences == REF_SAMPLE_COUNT)
                         {
                             break;
@@ -244,7 +272,10 @@ void preProbeSample(vec3 pos)
                     idx = refNeighbor[neighborIdx].w;
                     if (shouldSampleProbe(idx, pos))
                     {
-                        probeIndex[probeInfluences++] = idx;
+                        // <FS:Trish> packed (see probeIndex)
+                        //probeIndex[probeInfluences++] = idx;
+                        fsSetProbeIndex(probeInfluences++, idx);
+                        // </FS:Trish>
                         if (probeInfluences == REF_SAMPLE_COUNT)
                         {
                             break;
@@ -262,10 +293,16 @@ void preProbeSample(vec3 pos)
 
     if (sample_automatic && probeInfluences < REF_SAMPLE_COUNT)
     { // probe at index 0 is a special probe for smoothing out automatic probes
-        probeIndex[probeInfluences++] = 0;
+        // <FS:Trish> packed (see probeIndex)
+        //probeIndex[probeInfluences++] = 0;
+        fsSetProbeIndex(probeInfluences++, 0);
+        // </FS:Trish>
     }
 #else
-    probeIndex[probeInfluences++] = 0;
+    // <FS:Trish> packed (see probeIndex)
+    //probeIndex[probeInfluences++] = 0;
+    fsSetProbeIndex(probeInfluences++, 0);
+    // </FS:Trish>
 #endif
 }
 
@@ -650,7 +687,7 @@ float fsProbeInteriorMask(vec3 pos, vec3 norm)
 void fsSetProbeInterior(vec3 pos, vec3 norm)
 {
     fs_interior_k = 0.0;
-    if (fs_probe_interior.x > 0.0 && probeInfluences > 0 && probeIndex[probeInfluences - 1] == 0)
+    if (fs_probe_interior.x > 0.0 && probeInfluences > 0 && fsGetProbeIndex(probeInfluences - 1) == 0)
     {
         fs_interior_k = clamp(fsProbeInteriorMask(pos, norm) * fs_probe_interior.x, 0.0, 1.0);
     }
@@ -904,7 +941,10 @@ vec3 sampleProbes(vec3 pos, vec3 dir, float lod)
 
     for (int idx = 0; idx < probeInfluences; ++idx)
     {
-        int i = probeIndex[idx];
+        // <FS:Trish> packed (see probeIndex)
+        //int i = probeIndex[idx];
+        int i = fsGetProbeIndex(idx);
+        // </FS:Trish>
         int p = clamp(abs(refIndex[i].w), 0, 1);
 
         if (p == 0 && !sample_automatic)
@@ -988,7 +1028,10 @@ vec3 sampleProbeAmbient(vec3 pos, vec3 dir, vec3 amblit)
 
     for (int idx = 0; idx < probeInfluences; ++idx)
     {
-        int i = probeIndex[idx];
+        // <FS:Trish> packed (see probeIndex)
+        //int i = probeIndex[idx];
+        int i = fsGetProbeIndex(idx);
+        // </FS:Trish>
         int p = clamp(abs(refIndex[i].w), 0, 1);
 
         if (p == 0 && !sample_automatic)
@@ -1115,7 +1158,10 @@ void sampleProbesAmbientAndGloss(vec3 pos, vec3 norm, vec3 refDir, float lod, ve
 
     for (int idx = 0; idx < probeInfluences; ++idx)
     {
-        int i = probeIndex[idx];
+        // <FS:Trish> packed (see probeIndex)
+        //int i = probeIndex[idx];
+        int i = fsGetProbeIndex(idx);
+        // </FS:Trish>
         int p = clamp(abs(refIndex[i].w), 0, 1);
 
         if (p == 0 && !sample_automatic)
@@ -1489,7 +1535,10 @@ void sampleReflectionProbesWater(inout vec3 ambenv, inout vec3 glossenv,
     // always include void probe on water
     if (refmapCount > 0 && probeInfluences < REF_SAMPLE_COUNT) // <FS:Trish/> no default while recapturing
     {
-        probeIndex[probeInfluences++] = 0;
+        // <FS:Trish> packed (see probeIndex)
+        //probeIndex[probeInfluences++] = 0;
+        fsSetProbeIndex(probeInfluences++, 0);
+        // </FS:Trish>
     }
 
     doProbeSample(ambenv, glossenv, tc, pos, norm, glossiness, false, amblit);
