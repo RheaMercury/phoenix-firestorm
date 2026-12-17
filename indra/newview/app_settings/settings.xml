@@ -26790,6 +26790,28 @@ Change of this parameter will affect the layout of buttons in notification toast
       <key>Value</key>
       <integer>0</integer>
       </map>
+    <key>FSWeatherBlackHole</key>
+      <map>
+      <key>Comment</key>
+      <string>EXPERIMENTAL. When the region announces a restart, a black hole opens in the sky: a white flash, then a black shadow ringed by a glowing, swirling disk that bends the sky and the world around it. It grows over the countdown and darkens the sky around it into starry space. In the last 10 seconds it swells, pulls the world in and swallows it, and at 0 the screen is black. A cancelled restart, leaving the region, or a restart that does not happen within 25 seconds closes it again. Costs one screen pass around the hole while a countdown runs (up to a few milliseconds in the last seconds, when it covers the screen), nothing otherwise. Works with the weather off. Off: restarts look as before.</string>
+      <key>Persist</key>
+      <integer>1</integer>
+      <key>Type</key>
+      <string>Boolean</string>
+      <key>Value</key>
+      <integer>0</integer>
+      </map>
+    <key>FSWeatherBlackHoleTest</key>
+      <map>
+      <key>Comment</key>
+      <string>Shows the region restart black hole (FSWeatherBlackHole, which must be on) as if the region would restart in this many seconds, to see it without a restart. 0 closes it. After 0 the screen stays black for 3 seconds, then the world comes back.</string>
+      <key>Persist</key>
+      <integer>0</integer>
+      <key>Type</key>
+      <string>S32</string>
+      <key>Value</key>
+      <integer>0</integer>
+      </map>
     <key>FSPerfShelterScroll</key>
       <map>
       <key>Comment</key>

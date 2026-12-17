@@ -1033,6 +1033,7 @@ set(viewer_FSRENDER_SOURCE_FILES
     fsrender/debug/pipeline_debug.cpp
     fsrender/debug/pipeline_pick.cpp
     fsrender/environment/fsaerialperspective.cpp
+    fsrender/environment/fsblackhole.cpp
     fsrender/environment/fsdrawpoolwater.cpp
     fsrender/environment/fsfoginterior.cpp
     fsrender/environment/fspuddleripples.cpp
@@ -2099,6 +2100,7 @@ set(viewer_FSRENDER_HEADER_FILES
     fsrender/debug/fssettingstuner.h
     fsrender/debug/fsstallwatch.h
     fsrender/environment/fsaerialperspective.h
+    fsrender/environment/fsblackhole.h
     fsrender/environment/fsdrawpoolwater.h
     fsrender/environment/fsfoginterior.h
     fsrender/environment/fspuddleripples.h

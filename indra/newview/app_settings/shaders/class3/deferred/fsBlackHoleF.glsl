@@ -1,0 +1,413 @@
+// Weather: the region restart black hole (FSWeatherBlackHole, fsrender/environment/fsblackhole.cpp). One pass over
+// the HDR scene before bloom, exposure and the reflections' copy of the scene, so its disk blooms and water reflects
+// it. Drawn into the scene inside a scissor box around the hole, from a copy of that box (fs_bh_scene).
+//
+// Everything is in view space; lengths around the hole are in Schwarzschild radii (fs_bh_center.w metres).
+//  - Rays that pass the hole within MARCH_R are traced as light bends in a Schwarzschild field: the photon's path
+//    obeys x'' = -1.5 h^2 x / r^5 (h = |x cross x'|, constant), which gives the true shadow (2.6 radii across), the
+//    photon ring and the lensed image of the disk's far side above and below the shadow.
+//  - The accretion disk: thin, from DISK_IN to DISK_OUT, turning as a Kepler disk (inner rings faster, so streaks
+//    shear into spirals). Each crossing adds its light: temperature falling outward, shifted and brightened by the
+//    Doppler effect (the side coming toward the camera brighter and bluer) and dimmed by the gravitational redshift.
+//  - What the escaping ray sees: the scene at the bent direction, read back from the screen, where that pixel is
+//    behind the hole; else deep space (dark, with stars), which also darkens the sky around the hole (fs_bh_params.z).
+//  - What is in front of the hole is drawn as it is, pulled toward the hole and turned with it as the end nears
+//    (fs_bh_pull), with a hot rim where the horizon reaches it, and swallowed inside the horizon.
+//  - Gravitational waves: thin rings running out from the hole that bend the image they cross (fs_bh_wave).
+//  - fs_bh_params.w fades everything to black: the world gone at 0.
+
+/*[EXTRA_CODE_HERE]*/
+
+out vec4 frag_color;
+
+uniform sampler2D diffuseRect;  // the copy of the HDR scene inside the box
+uniform sampler2D depthMap;
+uniform vec2 screen_res;
+uniform mat4 fs_inv_proj;       // inverse of the projection the depth was written with
+uniform mat4 fs_proj;           // the same projection, for directions back to the screen
+
+uniform vec4 fs_bh_center;      // view space centre (m), w: Schwarzschild radius (m)
+uniform vec3 fs_bh_normal;      // view space disk axis
+uniform vec3 fs_bh_e1;          // view space, in the disk plane
+uniform vec4 fs_bh_params;      // x: time (s, wraps), y: disk brightness, z: deep space around the hole 0..1, w: black 0..1
+uniform vec4 fs_bh_pull;        // x: tidal pull, y: swirl (rad), z: birth flash 0..1, w: disk shown 0..1
+uniform vec4 fs_bh_wave[3];     // x: radius (rad from the hole), y: width (rad), z: strength, w: unused
+uniform vec4 fs_bh_rect;        // the copied box, uv: min xy, max zw
+uniform float fs_bh_far;        // metres the sky counts as
+
+const float MARCH_R = 20.0;
+const float DISK_IN = 2.3;
+const float DISK_OUT = 11.0;
+const int MAX_STEPS = 110;
+const float PI = 3.14159265;
+
+// ---- noise ----
+float fs_bh_hash13(vec3 p)
+{
+    p = fract(p * 0.1031);
+    p += dot(p, p.zyx + 31.32);
+    return fract((p.x + p.y) * p.z);
+}
+
+float fs_bh_noise3(vec3 p)
+{
+    vec3 i = floor(p);
+    vec3 f = fract(p);
+    vec3 u = f * f * (3.0 - 2.0 * f);
+    float n000 = fs_bh_hash13(i);
+    float n100 = fs_bh_hash13(i + vec3(1, 0, 0));
+    float n010 = fs_bh_hash13(i + vec3(0, 1, 0));
+    float n110 = fs_bh_hash13(i + vec3(1, 1, 0));
+    float n001 = fs_bh_hash13(i + vec3(0, 0, 1));
+    float n101 = fs_bh_hash13(i + vec3(1, 0, 1));
+    float n011 = fs_bh_hash13(i + vec3(0, 1, 1));
+    float n111 = fs_bh_hash13(i + vec3(1, 1, 1));
+    return mix(mix(mix(n000, n100, u.x), mix(n010, n110, u.x), u.y),
+               mix(mix(n001, n101, u.x), mix(n011, n111, u.x), u.y), u.z);
+}
+
+float fs_bh_fbm(vec3 p)
+{
+    float a = 0.5;
+    float s = 0.0;
+    for (int i = 0; i < 4; ++i)
+    {
+        s += a * fs_bh_noise3(p);
+        p = p * 2.03 + vec3(1.7, 9.2, 3.1);
+        a *= 0.5;
+    }
+    return s;
+}
+
+// ---- colour ----
+// A black body's colour at temperature t (kelvin), linear, peak 1 (fit to the CIE curve, 1000 to 40000 K)
+vec3 fs_bh_blackbody(float t)
+{
+    t = clamp(t, 1000.0, 40000.0) / 100.0;
+    vec3 c;
+    c.r = t <= 66.0 ? 1.0 : clamp(1.29293618 * pow(t - 60.0, -0.1332047592), 0.0, 1.0);
+    c.g = t <= 66.0 ? clamp(0.39008157 * log(t) - 0.63184144, 0.0, 1.0) : clamp(1.12989086 * pow(t - 60.0, -0.0755148492), 0.0, 1.0);
+    c.b = t >= 66.0 ? 1.0 : (t <= 19.0 ? 0.0 : clamp(0.54320678 * log(t - 10.0) - 1.19625408, 0.0, 1.0));
+    return pow(c, vec3(2.2)); // the fit is of display values
+}
+
+// Deep space in direction d (view space). It is only seen around the hole, so its stars are placed in a frame fixed
+// to the hole's direction: they stay with the hole as the camera turns.
+vec3 fs_bh_space(vec3 d, vec3 axis, float px)
+{
+    // a frame fixed to the hole's direction, so the stars stay with the hole as the camera turns
+    vec3 up = abs(axis.y) < 0.99 ? vec3(0.0, 1.0, 0.0) : vec3(1.0, 0.0, 0.0);
+    vec3 t1 = normalize(cross(up, axis));
+    vec3 t2 = cross(axis, t1);
+    vec3 q = vec3(dot(d, t1), dot(d, t2), dot(d, axis));
+    vec3 col = vec3(0.0);
+    // three layers of stars: one in a cell at most, round, at least about a pixel and a half across so they never
+    // shimmer without temporal filtering
+    for (int layer = 0; layer < 3; ++layer)
+    {
+        float scale = 90.0 + 110.0 * float(layer);
+        vec3 p = q * scale;
+        vec3 cell = floor(p);
+        float h = fs_bh_hash13(cell + float(layer) * 17.0);
+        if (h > 0.82)
+        {
+            vec3 at = cell + 0.5 + 0.35 * (vec3(fs_bh_hash13(cell + 1.3), fs_bh_hash13(cell + 2.7), fs_bh_hash13(cell + 4.1)) - 0.5);
+            float dist = length(p - at) / scale;            // radians, about
+            float size = max(1.5 * px, 0.0004);
+            float k = exp(-dist * dist / (size * size));
+            float temp = mix(3500.0, 12000.0, fs_bh_hash13(cell + 7.7));
+            col += fs_bh_blackbody(temp) * k * (0.6 + 2.4 * pow((h - 0.82) / 0.18, 3.0));
+        }
+    }
+    // a faint nebula
+    float n = fs_bh_fbm(q * 3.0 + 4.0);
+    col += vec3(0.05, 0.025, 0.08) * smoothstep(0.45, 0.85, n);
+    return col * 0.6;
+}
+
+// ---- the screen ----
+float fs_bh_scene_dist(vec2 uv, vec3 ray)
+{
+    float d = textureLod(depthMap, uv, 0.0).r;
+#ifdef REVERSE_Z
+    if (d <= 0.0) return fs_bh_far;
+    float ndc_z = d;
+#else
+    if (d >= 1.0) return fs_bh_far;
+    float ndc_z = 2.0 * d - 1.0;
+#endif
+    vec4 p = fs_inv_proj * vec4(uv * 2.0 - 1.0, ndc_z, 1.0);
+    return length(p.xyz / p.w);
+}
+
+vec3 fs_bh_ray(vec2 uv)
+{
+#ifdef REVERSE_Z
+    const float NEAR_Z = 1.0;
+#else
+    const float NEAR_Z = -1.0;
+#endif
+    vec4 p = fs_inv_proj * vec4(uv * 2.0 - 1.0, NEAR_Z, 1.0);
+    return normalize(p.xyz / p.w);
+}
+
+bool fs_bh_to_uv(vec3 dir, out vec2 uv)
+{
+    if (dir.z > -1.0e-4)
+    {
+        uv = vec2(-1.0);
+        return false;
+    }
+    vec4 c = fs_proj * vec4(dir, 1.0); // a point 1 m away along it
+    uv = c.xy / c.w * 0.5 + 0.5;
+    return all(greaterThanEqual(uv, fs_bh_rect.xy)) && all(lessThanEqual(uv, fs_bh_rect.zw));
+}
+
+// How deep space shows in direction d: around the hole, and everywhere as the end nears
+float fs_bh_space_share(vec3 d, vec3 axis, float shadow_ang)
+{
+    float ang = acos(clamp(dot(d, axis), -1.0, 1.0));
+    float reach = shadow_ang * mix(5.0, 40.0, fs_bh_params.z * fs_bh_params.z);
+    return fs_bh_params.z * exp(-pow(ang / max(reach, 1.0e-4), 2.0));
+}
+
+// The background in bent direction d: the scene where that pixel is behind the hole, deep space elsewhere
+vec3 fs_bh_background(vec3 d, vec3 axis, float hole_dist, float shadow_ang, float px)
+{
+    vec3 space = fs_bh_space(d, axis, px);
+    vec2 uv;
+    float share = fs_bh_space_share(d, axis, shadow_ang);
+    if (!fs_bh_to_uv(d, uv))
+    {
+        return space;
+    }
+    float t = fs_bh_scene_dist(uv, d);
+    float behind = smoothstep(0.55, 0.75, t / max(hole_dist, 1.0));
+    // softly to space toward the box's edge, where the copy ends
+    vec2 edge = min(uv - fs_bh_rect.xy, fs_bh_rect.zw - uv) / max(fs_bh_rect.zw - fs_bh_rect.xy, vec2(1.0e-4));
+    float inside = smoothstep(0.0, 0.06, min(edge.x, edge.y));
+    vec3 scene = textureLod(diffuseRect, uv, 0.0).rgb;
+    float w = behind * inside * (1.0 - share);
+    return mix(space * max(share, 0.25), scene, w);
+}
+
+// ---- the disk ----
+// Its light where the ray crossed the plane at p (radii), the photon coming from the disk along -v
+vec4 fs_bh_disk(vec3 p, vec3 v)
+{
+    float r = length(p);
+    if (r < DISK_IN * 0.85 || r > DISK_OUT * 1.15)
+    {
+        return vec4(0.0);
+    }
+    vec3 n = fs_bh_normal;
+    vec3 e1 = fs_bh_e1;
+    vec3 e2 = cross(n, e1);
+    float phi = atan(dot(p, e2), dot(p, e1));
+    float t = fs_bh_params.x;
+    // Kepler: inner rings turn faster (omega ~ r^-1.5), so features shear into trailing spirals
+    float omega = 0.9 * pow(r, -1.5);
+    float a = phi + omega * t * 6.0;
+    vec3 q = vec3(cos(a), sin(a), 0.0);
+    float lr = log(r);
+    float fine = fs_bh_fbm(vec3(q.xy * 1.6, lr * 7.0));
+    float coarse = fs_bh_fbm(vec3(q.xy * 0.7 + 3.0, lr * 2.5 + 1.0));
+    float streaks = 0.55 + 0.9 * fine * coarse;
+    float lanes = 0.75 + 0.25 * sin(lr * 38.0 + 6.0 * coarse);
+    float edge = smoothstep(DISK_IN * 0.85, DISK_IN * 1.25, r) * (1.0 - smoothstep(DISK_OUT * 0.55, DISK_OUT * 1.15, r));
+    float density = clamp(streaks * lanes * edge, 0.0, 1.0);
+
+    // Shakura-Sunyaev: hottest just outside the inner edge
+    float x = DISK_IN / r;
+    float temp = 14000.0 * pow(x, 0.75) * pow(max(1.0 - sqrt(x * 0.92), 0.02), 0.25) * 2.2;
+    // orbital speed (Paczynski-Wiita), the photon's direction toward the camera is -v
+    float beta = clamp(sqrt(0.5 / max(r - 1.0, 0.2)), 0.0, 0.7);
+    vec3 vel = normalize(cross(n, p));
+    float cos_t = dot(vel, -normalize(v));
+    float doppler = sqrt(1.0 - beta * beta) / max(1.0 - beta * cos_t, 0.05); // observed over emitted frequency
+    float g = clamp(doppler, 0.25, 3.0) * sqrt(max(1.0 - 1.0 / r, 0.0));
+    vec3 col = fs_bh_blackbody(temp * g) * pow(g, 3.0);
+    float glow = pow(x, 2.2) * 1.6;
+    col *= fs_bh_params.y * (0.35 + glow) * (0.4 + 0.9 * streaks);
+    float alpha = density * 0.85;
+    return vec4(col * alpha, alpha);
+}
+
+void main()
+{
+    vec2 uv = gl_FragCoord.xy / screen_res;
+    vec3 ray = fs_bh_ray(uv);
+    vec3 hc = fs_bh_center.xyz;
+    float rs = fs_bh_center.w;
+    float hole_dist = length(hc);
+    vec3 axis = hc / max(hole_dist, 1.0e-3);
+    float px = 2.0 / (screen_res.y * fs_proj[1][1]);          // radians per pixel, about
+    float shadow_ang = asin(clamp(2.6 * rs / max(hole_dist, 1.0e-3), 0.0, 1.0));
+
+    // Gravitational waves: a thin ring stretches the image across it
+    vec2 hole_uv;
+    fs_bh_to_uv(axis, hole_uv); // (-1, -1) with the hole behind the camera
+    vec2 wave_uv = uv;
+    float ang = acos(clamp(dot(ray, axis), -1.0, 1.0));
+    for (int i = 0; i < 3; ++i)
+    {
+        vec4 w = fs_bh_wave[i];
+        if (w.z > 0.0)
+        {
+            float x = (ang - w.x) / max(w.y, 1.0e-4);
+            float bump = x * exp(-x * x);             // a push out then in: a refracting ring
+            vec2 dir_uv = normalize((uv - hole_uv) * screen_res + 1.0e-4) / screen_res;
+            wave_uv += dir_uv * bump * w.z * screen_res.y * 0.02;
+        }
+    }
+    if (wave_uv != uv)
+    {
+        wave_uv = clamp(wave_uv, fs_bh_rect.xy, fs_bh_rect.zw);
+        ray = fs_bh_ray(wave_uv);
+    }
+
+    float t_scene = fs_bh_scene_dist(wave_uv, ray);
+    float t_ca = dot(ray, hc);                                // along the ray, the closest point to the hole
+    vec3 col;
+
+    if ((t_scene >= fs_bh_far * 0.999 || t_scene > t_ca) && t_ca > 0.0)
+    {
+        // ---- traced: the ray passes the hole before it reaches anything ----
+        vec3 x = -hc / rs;                                    // the camera, relative to the hole, in radii
+        vec3 v = ray;
+        float b = length(cross(x, v));                        // impact parameter
+        if (b > MARCH_R)
+        {
+            // weak field: bent toward the hole by 2/b radians (the lens equation's source direction)
+            float bend = 2.0 / b;
+            vec3 toward = normalize(axis - ray * dot(axis, ray));
+            vec3 d = normalize(ray + toward * bend);
+            col = fs_bh_background(d, axis, hole_dist, shadow_ang, px);
+        }
+        else
+        {
+            // start where the ray enters the sphere MARCH_R across (or at the camera, inside it)
+            float r0 = length(x);
+            if (r0 > MARCH_R)
+            {
+                float tca = -dot(x, v);
+                float half_chord = sqrt(max(MARCH_R * MARCH_R - b * b, 0.0));
+                x += v * (tca - half_chord);
+            }
+            // the bending outside the sphere, both ways, added after: 2/b times the share of the path outside it
+            float outside = r0 > MARCH_R ? (2.0 / max(b, 1.0e-3)) * (1.0 - sqrt(max(1.0 - b * b / (MARCH_R * MARCH_R), 0.0))) : 0.0;
+            vec3 h3 = cross(x, v);
+            float h2 = dot(h3, h3);
+            vec3 acc_col = vec3(0.0);
+            float acc_a = 0.0;
+            bool captured = false;
+            float side = dot(x, fs_bh_normal);
+            for (int i = 0; i < MAX_STEPS; ++i)
+            {
+                float r = length(x);
+                if (r < 1.0)
+                {
+                    captured = true;
+                    break;
+                }
+                if (r > MARCH_R + 0.5 && dot(x, v) > 0.0)
+                {
+                    break;
+                }
+                float dt = clamp(0.09 * r * min(1.0, (r - 0.9) * 0.9), 0.012, 1.6);
+                // velocity Verlet
+                vec3 a0 = -1.5 * h2 * x / pow(r, 5.0);
+                vec3 xn = x + v * dt + 0.5 * a0 * dt * dt;
+                float rn = length(xn);
+                vec3 a1 = -1.5 * h2 * xn / pow(max(rn, 0.5), 5.0);
+                vec3 vn = v + 0.5 * (a0 + a1) * dt;
+                float side_n = dot(xn, fs_bh_normal);
+                if (side * side_n < 0.0 && fs_bh_pull.w > 0.0)
+                {
+                    float f = side / (side - side_n);
+                    vec3 p = mix(x, xn, f);
+                    vec4 disk = fs_bh_disk(p, mix(v, vn, f));
+                    disk *= fs_bh_pull.w;
+                    acc_col += (1.0 - acc_a) * disk.rgb;
+                    acc_a += (1.0 - acc_a) * disk.a;
+                    if (acc_a > 0.995)
+                    {
+                        break;
+                    }
+                }
+                side = side_n;
+                x = xn;
+                v = normalize(vn);
+            }
+            vec3 behind = vec3(0.0);
+            if (!captured && acc_a < 0.995)
+            {
+                vec3 d = v;
+                if (outside > 0.0)
+                {
+                    vec3 toward = normalize(-x - d * dot(-x, d) + 1.0e-5);
+                    d = normalize(d + toward * outside);
+                }
+                behind = fs_bh_background(d, axis, hole_dist, shadow_ang, px);
+            }
+            col = acc_col + (1.0 - acc_a) * behind;
+        }
+    }
+    else
+    {
+        // ---- in front of the hole: drawn as it is, pulled in, swallowed inside the horizon ----
+        vec3 p = ray * t_scene;
+        float q = length(p - hc) / rs;                        // its distance from the centre, in radii
+        float pull = clamp(fs_bh_pull.x / max(q * q, 1.0e-3), 0.0, 0.85);
+        vec2 src_uv = wave_uv;
+        if (pull > 1.0e-4 && hole_uv.x > -0.5)
+        {
+            // drawn from farther out, turned with the hole: the world streams in and around
+            vec2 rel = (wave_uv - hole_uv) * screen_res;
+            float turn = fs_bh_pull.y * pull;
+            float cs = cos(turn);
+            float sn = sin(turn);
+            rel = vec2(cs * rel.x - sn * rel.y, sn * rel.x + cs * rel.y) * (1.0 + pull * 1.5);
+            src_uv = clamp(hole_uv + rel / screen_res, fs_bh_rect.xy, fs_bh_rect.zw);
+        }
+        // the stretch smears it along the pull, a little apart in colour
+        vec3 c = vec3(0.0);
+        const int TAPS = 5;
+        for (int i = 0; i < TAPS; ++i)
+        {
+            float k = float(i) / float(TAPS - 1);
+            vec2 at = mix(src_uv, mix(src_uv, hole_uv, 0.25), k * pull);
+            vec2 sep = (at - hole_uv) * pull * 0.03;
+            c.r += textureLod(diffuseRect, clamp(at + sep, fs_bh_rect.xy, fs_bh_rect.zw), 0.0).r;
+            c.g += textureLod(diffuseRect, clamp(at, fs_bh_rect.xy, fs_bh_rect.zw), 0.0).g;
+            c.b += textureLod(diffuseRect, clamp(at - sep, fs_bh_rect.xy, fs_bh_rect.zw), 0.0).b;
+        }
+        col = c / float(TAPS);
+        // light falling in: darker the deeper the pull, a hot rim just outside the horizon
+        col *= 1.0 - 0.8 * pull;
+        float rim = exp(-pow((q - 1.15) / 0.22, 2.0)) * step(1.0, q);
+        col += fs_bh_blackbody(mix(2500.0, 9000.0, rim)) * rim * fs_bh_params.y * 0.6 * smoothstep(0.0, 0.2, fs_bh_pull.x);
+        col = q < 1.0 ? vec3(0.0) : col;
+        // the sky around the hole turns to space here too, where the scene shows sky
+        if (t_ca <= 0.0 && t_scene >= fs_bh_far * 0.999)
+        {
+            col = mix(col, fs_bh_space(ray, axis, px), fs_bh_space_share(ray, axis, shadow_ang));
+        }
+    }
+
+    // The birth: a white point flares and is gone as the hole opens
+    if (fs_bh_pull.z > 0.0)
+    {
+        float k = ang / max(px * 6.0, 1.0e-5);
+        float core = exp(-k * k * 0.05) * 30.0;
+        float halo = exp(-ang / max(px * 60.0, 1.0e-5)) * 2.0;
+        // four soft spikes
+        vec2 rel = (uv - hole_uv) * screen_res;
+        float spikes = exp(-abs(rel.x) * 0.5) * exp(-abs(rel.y) * 0.004) + exp(-abs(rel.y) * 0.5) * exp(-abs(rel.x) * 0.004);
+        col += vec3(0.9, 0.95, 1.0) * fs_bh_pull.z * (core + halo + spikes * 3.0);
+    }
+
+    col = max(col, vec3(0.0));
+    col *= 1.0 - fs_bh_params.w;
+    frag_color = vec4(col, 1.0);
+}

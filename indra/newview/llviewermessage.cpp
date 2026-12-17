@@ -81,6 +81,7 @@
 #include "fsfloaternearbychat.h"
 #include "fsregionobjectscanner.h" // <FS:Trish/>
 #include "fsobjectnames.h" // <FS:Trish/>
+#include "fsrender/environment/fsblackhole.h" // <FS:Trish/>
 // <FS:Trish>
 #include "fsregionluascripts.h"
 // </FS:Trish>
@@ -9279,6 +9280,7 @@ void LLOfferInfo::forceResponse(InventoryOfferResponse response)
 // <FS:PP> Announce region restart to a defined chat channel
 void fs_report_region_restart_to_channel(S32 seconds)
 {
+    FSBlackHole::restartCountdown(seconds); // <FS:Trish/> weather event: every restart notice and cancel passes here
     S32 channel = gSavedSettings.getS32("FSRegionRestartAnnounceChannel");
     if (gSavedSettings.getBOOL("FSUseNewRegionRestartNotification") && gSavedSettings.getBOOL("FSReportRegionRestartToChat") && channel != 0)
     {

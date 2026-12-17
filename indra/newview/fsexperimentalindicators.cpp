@@ -376,6 +376,7 @@ namespace
         { "FSWeatherNorthernLightsStrength", CL, VL },
         { "FSWeatherDebris", CL, VM },
         { "FSWeatherDebrisAmount", CL, VL },
+        { "FSWeatherBlackHole", CL, VM }, // only while a region restart counts down
 
         // Effects: underwater light
         { "FSRenderUnderwaterRays", CM, VM },
