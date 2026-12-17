@@ -29112,7 +29112,7 @@ Change of this parameter will affect the layout of buttons in notification toast
     <key>FSRenderWaterRippleStats</key>
     <map>
       <key>Comment</key>
-      <string>Debug: logs (FSWaterRipples) each time the ripple obstacle mask is drawn (why, the faces gathered and left out, the cells marked solid and the time; it reads the mask back, a short stall), and every 10 seconds whether the obstacles are active, when the mask was last drawn and how often the simulation read it.</string>
+      <string>Debug: logs (FSWaterRipples) each time the ripple obstacle mask is drawn (why, the faces gathered and left out, the cells marked solid and the time; the cells are counted from a copy read back once the GPU is done with it, without waiting), and every 10 seconds whether the obstacles are active, when the mask was last drawn and how often the simulation read it.</string>
       <key>Persist</key>
       <integer>1</integer>
       <key>Type</key>

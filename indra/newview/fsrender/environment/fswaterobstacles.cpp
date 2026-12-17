@@ -547,11 +547,41 @@ namespace
     std::atomic<U32> sCountLine{ 0 };
     std::atomic<U32> sCountShallow{ 0 };
 
-    // Render thread, in stream order after the copy into the pack buffer. Waits for the GPU to get there,
-    // which costs the render thread a little, the main thread nothing; debug stats only. The pack buffer
-    // binding is put back as found: the main thread's stream tracks it.
-    void gl_count_mask(U64 packed)
+    // Render thread, in stream order after the copy into the pack buffer: a fence behind the copy. The buffer is
+    // read once the fence has passed (gl_count_poll), so the render thread never waits for the GPU to finish the
+    // frame queued ahead of it. On AMD a read straight after the copy held the render thread, and the main thread
+    // behind it, for as long as the GPU took to get there.
+    GLsync sCountFence = nullptr; // render thread only
+    void gl_count_fence(U64)
     {
+        if (sCountFence)
+        {
+            glDeleteSync(sCountFence);
+        }
+        sCountFence = glFenceSync(GL_SYNC_GPU_COMMANDS_COMPLETE, 0);
+    }
+
+    // Render thread, queued once per water pass while a count is pending: reads and counts the pack buffer when
+    // the copy's fence has passed, otherwise does nothing and is asked again. The pack buffer binding is put back
+    // as found: the main thread's stream tracks it.
+    void gl_count_poll(U64 packed)
+    {
+        if (!sCountFence)
+        {
+            return;
+        }
+        const GLenum state = glClientWaitSync(sCountFence, 0, 0);
+        if (state == GL_TIMEOUT_EXPIRED)
+        {
+            return;
+        }
+        glDeleteSync(sCountFence);
+        sCountFence = nullptr;
+        if (state == GL_WAIT_FAILED)
+        {
+            sCountPending.store(false, std::memory_order_release);
+            return;
+        }
         const GLuint pbo = (GLuint)(packed & 0xffffffffu);
         const S32 res = (S32)(packed >> 32);
         static std::vector<F32> texels;
@@ -570,6 +600,25 @@ namespace
         sCountShallow.store(shallow, std::memory_order_relaxed);
         sCountReady.store(true, std::memory_order_release);
         sCountPending.store(false, std::memory_order_release);
+    }
+
+    // Render thread: a pending count dropped with its pack buffer
+    void gl_count_drop(U64)
+    {
+        if (sCountFence)
+        {
+            glDeleteSync(sCountFence);
+            sCountFence = nullptr;
+        }
+    }
+
+    // Main thread, once per water pass: asks the render thread to look at a pending count
+    void pollCount()
+    {
+        if (sCountPending.load(std::memory_order_acquire) && sCountPBO.isAllocated() && FSGLStream::isRecording())
+        {
+            FSGLStream::recordCall(&gl_count_poll, ((U64)(U32)sCountPBORes << 32) | (U64)sCountPBO.name());
+        }
     }
 
     // Main thread: true with the counts when they could be read now (no render thread), otherwise queues
@@ -608,7 +657,7 @@ namespace
         sMask->flush();
         glBindBuffer(GL_PIXEL_PACK_BUFFER, 0);
         sCountPending.store(true, std::memory_order_relaxed);
-        FSGLStream::recordCall(&gl_count_mask, ((U64)(U32)res << 32) | (U64)sCountPBO.name());
+        FSGLStream::recordCall(&gl_count_fence, 0);
         return false;
     }
 
@@ -629,7 +678,11 @@ namespace
     {
         if (sCountPBO.isAllocated())
         {
-            // In stream order, after any read back still queued for it
+            // In stream order, after any read back still queued for it; a count still pending is dropped
+            if (sCountPending.exchange(false) && FSGLStream::isRecording())
+            {
+                FSGLStream::recordCall(&gl_count_drop, 0);
+            }
             sCountPBO.release();
             sCountPBORes = 0;
         }
@@ -820,6 +873,7 @@ void FSWaterObstacles::noteSimulation(bool with_mask)
 void FSWaterObstacles::logStats(F64 now)
 {
     ++sStats.mWaterUpdates;
+    pollCount();
     logCountedMask();
     if (!statsOn())
     {
