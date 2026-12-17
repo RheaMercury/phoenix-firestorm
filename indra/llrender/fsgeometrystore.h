@@ -94,6 +94,9 @@ namespace FSGeometryStore
     bool allocate(U32 mask, U32 verts, U32 indices, FSGeomSlice& out);
     // Any thread: retires the slice (see above)
     void release(const FSGeomSlice& slice);
+    // Moves on with every release, and when chunks are sealed or all deleted: while it hasn't, every slice
+    // handed out is still its buffer's, where it was (the GPU-driven build cache relies on this)
+    U32 releases();
     // Main thread: the chunk with this id, nullptr when it is gone
     const FSGeomChunk* chunk(U32 id);
     // A chunk's buffer for type (an attribute it lacks reads its positions instead: in range, never used)

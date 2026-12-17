@@ -89,6 +89,7 @@
 #include "fsrender/gpudriven/fsgpudrivenpbr.h"
 #include "fsreversez.h"
 
+#include "fsgeometrystore.h"
 #include "fsglretire.h"
 #include "fsglstream.h"
 
@@ -241,12 +242,7 @@ namespace
     std::vector<U32> sPaletteOffsets;
     U32 sPaletteGeneration = 0;
 
-    std::vector<Op> sOps;
-    std::vector<FSGDDDrawCommand> sCommands;
-    std::vector<Record> sRecords;
     FSGDDMatrixTable sMatrices;
-    std::vector<Material> sMaterials;
-    std::vector<LLDrawInfo*> sCommandParams; // per command: its batch (verify, and the stock fallback)
 
     // The build cache: per material record, the material it was made from, and what of it the build
     // used besides the record (its face culling, whether it got handles)
@@ -257,7 +253,37 @@ namespace
         bool mBindless;
         U32 mCheckedFrame = 0;          // a kept pass's: when its record was last made again and found the same
     };
-    std::vector<MaterialSource> sMaterialSources;
+
+    // What a build makes of a pass besides the buffers: its ops, commands, records, materials
+    struct PassLists
+    {
+        std::vector<Op> mOps;
+        std::vector<FSGDDDrawCommand> mCommands;
+        std::vector<Record> mRecords;
+        std::vector<Material> mMaterials;
+        std::vector<MaterialSource> mSources;   // per material: the build cache
+        std::vector<LLDrawInfo*> mParams;       // per command: its batch (verify, and the stock fallback)
+
+        void swap(PassLists& other)
+        {
+            mOps.swap(other.mOps);
+            mCommands.swap(other.mCommands);
+            mRecords.swap(other.mRecords);
+            mMaterials.swap(other.mMaterials);
+            mSources.swap(other.mSources);
+            mParams.swap(other.mParams);
+        }
+    };
+    // The build writes its lists here (the names below); keep() trades them with a kept pass's
+    PassLists sBuild;
+    std::vector<Op>& sOps = sBuild.mOps;
+    std::vector<FSGDDDrawCommand>& sCommands = sBuild.mCommands;
+    std::vector<Record>& sRecords = sBuild.mRecords;
+    std::vector<Material>& sMaterials = sBuild.mMaterials;
+    std::vector<MaterialSource>& sMaterialSources = sBuild.mSources;
+    std::vector<LLDrawInfo*>& sCommandParams = sBuild.mParams;
+    // The lists of the pass being drawn: sBuild, or with the build cache a kept pass's, used where it is
+    PassLists* sCur = &sBuild;
 
     // The buffers the pass being drawn reads (the ones above, or with the build cache a kept pass's), and
     // which of them execute uploads to
@@ -279,16 +305,19 @@ namespace
     FSGDDBuildCache sCache(FS_GDD_BUILDER_PBR, FS_GDD_PBR_KEPT);
     struct Kept
     {
-        std::vector<Op> mOps;
-        std::vector<FSGDDDrawCommand> mCommands;
-        std::vector<Record> mRecords;
-        std::vector<Material> mMaterials;
-        std::vector<MaterialSource> mSources;
-        std::vector<LLDrawInfo*> mParams;
+        PassLists mLists;
         U32 mCheckedEpoch = 0;          // the handle table's epoch when every material was last found the same
+        // The arena check: when every arena entry was last found where it was, the arena's epoch and the
+        // geometry store's releases then, and whether every entry is a store view (FSPerfGeometryStore)
+        U32 mArenaCheckedFrame = 0;
+        U32 mArenaEpoch = 0;
+        U32 mStoreReleases = 0;
+        bool mAllStore = false;
     };
-    std::vector<Kept> sKept(FS_GDD_PBR_KEPT);
+    std::vector<Kept> sKept(FS_GDD_PBR_KEPT);   // never resized: sCur may point into it
     U32 sBuildEpoch = 0;                // the handle table's epoch when the pass being built started
+    U32 sBuildArenaEpoch = 0;           // and the arena's, and the geometry store's releases
+    U32 sBuildStoreReleases = 0;
     // what a build that may be kept looked up, and whether it may be
     std::vector<FSGDDArenaUse> sArenaUses;
     std::vector<FSGDDMatrixUse> sMatrixUses;
@@ -1677,17 +1706,17 @@ namespace
         const bool all = k.mCheckedEpoch != sHandleEpoch;
         const U32 every = material_check_frames();
         const U32 epoch = sHandleEpoch;
-        const size_t materials = k.mSources.size();
+        const size_t materials = k.mLists.mSources.size();
         for (size_t m = 0; m < materials; ++m)
         {
-            MaterialSource& source = k.mSources[m];
+            MaterialSource& source = k.mLists.mSources[m];
             if (!all && frame - source.mCheckedFrame < every)
             {
                 continue;
             }
             Material record;
             if (frame_material(source.mMat, bindless, frame, record) != source.mBindless ||
-                source.mMat->mDoubleSided != source.mDoubleSided || memcmp(&record, &k.mMaterials[m], sizeof(Material)))
+                source.mMat->mDoubleSided != source.mDoubleSided || memcmp(&record, &k.mLists.mMaterials[m], sizeof(Material)))
             {
                 return false;
             }
@@ -1697,45 +1726,56 @@ namespace
         // The check's own parts are split into the stages a build has (one pass in eight), so the statistics line
         // shows what a reused pass costs: the material records, the arena, the copies, the matrix table
         fsGDDLap(FS_GDD_STAGE_TEXTURES);
-        const size_t count = kept.mArena.size();
-        for (size_t i = 0; i < count; ++i)
+        // Then the arena: every batch's entry where the kept commands say. A store view (FSPerfGeometryStore) is
+        // its buffer's slice, which only a release can move or free, and an entry only goes with the arena's epoch
+        // moving on; so a pass of store views alone needs no lookups while neither moved since the last check.
+        // That check still comes every FS_GDD_ARENA_CHECK_FRAMES, which marks the entries used (no copy of the
+        // pass goes stale, FS_GDD_TIGHT_STALE_EVICT_AFTER in fsgddarena.cpp). A copy's room can be given back
+        // and used again without the epoch moving on, so a pass with copies is looked up every time.
+        constexpr U32 FS_GDD_ARENA_CHECK_FRAMES = 16;
+        const U32 releases = FSGeometryStore::releases();
+        if (!k.mAllStore || k.mArenaEpoch != arena.epoch() || k.mStoreReleases != releases ||
+            frame - k.mArenaCheckedFrame >= FS_GDD_ARENA_CHECK_FRAMES || FSGeometryStore::verify())
         {
-            if (i + 8 < count)
+            const size_t count = kept.mArena.size();
+            for (size_t i = 0; i < count; ++i)
             {
-                arena.prefetchBuffer(kept.mArena[i + 8].mBuffer);
+                if (i + 8 < count)
+                {
+                    arena.prefetchBuffer(kept.mArena[i + 8].mBuffer);
+                }
+                if (i + 4 < count)
+                {
+                    arena.prefetchEntry(kept.mArena[i + 4].mBuffer);
+                }
+                const FSGDDArenaUse& use = kept.mArena[i];
+                const FSGDDArenaEntry* entry = arena.find(use.mBuffer, frame);
+                if (!entry || entry->mVertex != use.mVertex || entry->mIndex != use.mIndex ||
+                    entry->mSource != use.mSource) // FSPerfGeometryStore: the same chunk too
+                {
+                    return false;
+                }
             }
-            if (i + 4 < count)
-            {
-                arena.prefetchEntry(kept.mArena[i + 4].mBuffer);
-            }
-            const FSGDDArenaUse& use = kept.mArena[i];
-            const FSGDDArenaEntry* entry = arena.find(use.mBuffer, frame);
-            if (!entry || entry->mVertex != use.mVertex || entry->mIndex != use.mIndex ||
-                entry->mSource != use.mSource) // FSPerfGeometryStore: the same chunk too
-            {
-                return false;
-            }
+            // every entry found as it was, now: an eviction during the lookups left this frame's alone
+            k.mArenaCheckedFrame = frame;
+            k.mArenaEpoch = arena.epoch();
+            k.mStoreReleases = releases;
         }
         fsGDDLap(FS_GDD_STAGE_ARENA);
 
-        sOps = k.mOps;
-        sCommands = k.mCommands;
-        sRecords = k.mRecords;
-        sMaterials = k.mMaterials;
-        sMaterialSources = k.mSources;
-        sCommandParams = k.mParams;
+        // the kept lists are the pass's, drawn from where they are
+        sCur = &k.mLists;
         sUploads = 0;
         fsGDDLap(FS_GDD_STAGE_RECORDS);
         sMatrices.begin(proj, view, true);
         if (!sMatrices.replay(kept.mMatrices, proj, view, sRemap))
         {   // the matrices are at other indices than the kept records say (the shared matrix table): the
             // records follow, kept so, and go up again
-            for (Record& record : sRecords)
+            for (Record& record : k.mLists.mRecords)
             {
                 record.mMatrix = record.mMatrix < sRemap.size() ? sRemap[record.mMatrix] : record.mMatrix;
                 record.mTexMatrix = record.mTexMatrix < sRemap.size() ? sRemap[record.mTexMatrix] : record.mTexMatrix;
             }
-            k.mRecords = sRecords;
             sUploads = UPLOAD_RECORDS;
         }
         fsGDDLap(FS_GDD_STAGE_MATRICES);
@@ -1762,19 +1802,29 @@ namespace
         kept->mBatches = batches;
         kept->mValid = true;
         Kept& k = sKept[sCache.slotOf(kept)];
-        k.mOps = sOps;
-        k.mCommands = sCommands;
-        k.mRecords = sRecords;
-        k.mMaterials = sMaterials;
-        k.mSources = sMaterialSources;
-        k.mParams = sCommandParams;
+        // the lists move to the kept pass, which is drawn from now (sBuild gets its old ones, cleared at the next build)
+        k.mLists.swap(sBuild);
+        sCur = &k.mLists;
         // the records were just made; their first checks spread over the next frames
         const U32 frame = LLFrameTimer::getFrameCount();
-        for (size_t m = 0; m < k.mSources.size(); ++m)
+        for (size_t m = 0; m < k.mLists.mSources.size(); ++m)
         {
-            k.mSources[m].mCheckedFrame = frame - (U32)(m % 8);
+            k.mLists.mSources[m].mCheckedFrame = frame - (U32)(m % 8);
         }
         k.mCheckedEpoch = sBuildEpoch;  // a handle dropped during the build makes the next use check them all
+        // the arena entries as the build found them; anything moved since its start makes the next use look again
+        k.mArenaCheckedFrame = frame;
+        k.mArenaEpoch = sBuildArenaEpoch;
+        k.mStoreReleases = sBuildStoreReleases;
+        k.mAllStore = true;
+        for (const FSGDDArenaUse& use : kept->mArena)
+        {
+            if (!use.mSource)
+            {
+                k.mAllStore = false;
+                break;
+            }
+        }
         sCurIndirect = &kept->mCommandBuffer;
         sCurRecords = &kept->mRecordBuffer;
         sCurMaterials = &kept->mDataBuffer;
@@ -1794,11 +1844,14 @@ namespace
         sCurRecords = &sRecordBuffer;
         sCurMaterials = &sMaterialBuffer;
         sUploads = UPLOAD_ALL;
+        sCur = &sBuild;
         sBuildEpoch = sHandleEpoch;
 
         const U32 frame = LLFrameTimer::getFrameCount();
         FSGDDArena& arena = *sPassArena;
         arena.beginFrame(frame);
+        sBuildArenaEpoch = arena.epoch();   // after beginFrame, whose sweep may move it on
+        sBuildStoreReleases = FSGeometryStore::releases();
         const glm::mat4 proj = FSReverseZ::rasterProjection(gGL.getProjectionMatrix()); // as LLRender::syncMatrices gives the shaders (FSRenderReverseZ)
         const glm::mat4 view = get_current_modelview();
 
@@ -2063,14 +2116,14 @@ namespace
     // Rigged pass: every palette it draws with into the palette buffer, and the offsets into the records
     bool assign_palettes()
     {
-        if (!FSSkinPaletteBuffer::place(sCommandParams, sStockRigged, sPaletteOffsets, sPaletteGeneration) ||
-            sPaletteOffsets.size() != sRecords.size())
+        if (!FSSkinPaletteBuffer::place(sCur->mParams, sStockRigged, sPaletteOffsets, sPaletteGeneration) ||
+            sPaletteOffsets.size() != sCur->mRecords.size())
         {
             return false;
         }
-        for (size_t c = 0; c < sRecords.size(); ++c)
+        for (size_t c = 0; c < sCur->mRecords.size(); ++c)
         {
-            sRecords[c].mSkin = (sRecords[c].mSkin & FS_GDD_SKIN_KEPT_BITS) | sPaletteOffsets[c];
+            sCur->mRecords[c].mSkin = (sCur->mRecords[c].mSkin & FS_GDD_SKIN_KEPT_BITS) | sPaletteOffsets[c];
         }
         return true;
     }
@@ -2091,16 +2144,16 @@ namespace
         // a kept pass used again (the build cache) has its commands, records and materials up already
         if (sUploads & UPLOAD_COMMANDS)
         {
-            sCurIndirect->upload(GL_DRAW_INDIRECT_BUFFER, sCommands.data(), sCommands.size() * sizeof(FSGDDDrawCommand));
+            sCurIndirect->upload(GL_DRAW_INDIRECT_BUFFER, sCur->mCommands.data(), sCur->mCommands.size() * sizeof(FSGDDDrawCommand));
         }
         if (sUploads & UPLOAD_RECORDS)
         {
-            sCurRecords->upload(GL_ARRAY_BUFFER, sRecords.data(), sRecords.size() * sizeof(Record));
+            sCurRecords->upload(GL_ARRAY_BUFFER, sCur->mRecords.data(), sCur->mRecords.size() * sizeof(Record));
         }
         sMatrices.upload();
         if (sUploads & UPLOAD_MATERIALS)
         {
-            sCurMaterials->upload(GL_SHADER_STORAGE_BUFFER, sMaterials.data(), sMaterials.size() * sizeof(Material));
+            sCurMaterials->upload(GL_SHADER_STORAGE_BUFFER, sCur->mMaterials.data(), sCur->mMaterials.size() * sizeof(Material));
         }
         glBindBuffer(GL_SHADER_STORAGE_BUFFER, 0);
         glBindBuffer(GL_DRAW_INDIRECT_BUFFER, 0);
@@ -2116,7 +2169,7 @@ namespace
         LLFetchedGLTFMaterial* bound_mat = nullptr;     // last material bound for gFSGDDPBRProgram
         LLViewerTexture* bound_tex = nullptr;
 
-        for (const Op& op : sOps)
+        for (const Op& op : sCur->mOps)
         {
             if (op.mKind == OP_STOCK)
             {
@@ -2147,7 +2200,7 @@ namespace
                 }
                 for (U32 c = op.mFirst; c < op.mFirst + op.mCount; ++c)
                 {
-                    push_stock(*sCommandParams[c], stock_mat, stock_tex);
+                    push_stock(*sCur->mParams[c], stock_mat, stock_tex);
                 }
                 drew = true;
                 continue;
@@ -2171,9 +2224,9 @@ namespace
                     // the stock way, in order
                     LL_WARNS_ONCE("Rendering") << "GPU-driven PBR: a program failed to bind mid pass" << LL_ENDL;
                     stock_mat = nullptr;
-                    for (size_t i = &op - sOps.data(); i < sOps.size(); ++i)
+                    for (size_t i = &op - sCur->mOps.data(); i < sCur->mOps.size(); ++i)
                     {
-                        const Op& rest = sOps[i];
+                        const Op& rest = sCur->mOps[i];
                         if (rest.mKind == OP_STOCK)
                         {
                             push_stock(*rest.mParams, stock_mat, stock_tex);
@@ -2182,7 +2235,7 @@ namespace
                         {
                             for (U32 c = rest.mFirst; c < rest.mFirst + rest.mCount; ++c)
                             {
-                                push_stock(*sCommandParams[c], stock_mat, stock_tex);
+                                push_stock(*sCur->mParams[c], stock_mat, stock_tex);
                             }
                         }
                     }
@@ -2220,7 +2273,7 @@ namespace
     // off, depth test GL_LESS against what the multi-draws left. The stock program must be bound.
     void verify_against_stock()
     {
-        if (sCommandParams.empty())
+        if (sCur->mParams.empty())
         {
             return;
         }
@@ -2230,7 +2283,7 @@ namespace
         fsGDDCheckGLError(error_timer, "FSPerfGPUDrivenPBRVerify", "PBR");
 
         // arena copies against their sources, a couple per pass
-        sStatMismatches += fsGDDVerifyArenaCopies(*sPassArena, sCommandParams,
+        sStatMismatches += fsGDDVerifyArenaCopies(*sPassArena, sCur->mParams,
                                                   [](LLDrawInfo* params) { return params->mVertexBuffer.get(); },
                                                   "FSPerfGPUDrivenPBRVerify");
 
@@ -2238,7 +2291,7 @@ namespace
         {
             LLFetchedGLTFMaterial* last_mat = nullptr;
             LLViewerTexture* last_tex = nullptr;
-            for (LLDrawInfo* params : sCommandParams)
+            for (LLDrawInfo* params : sCur->mParams)
             {
                 push_stock(*params, last_mat, last_tex);
             }
@@ -2249,7 +2302,7 @@ namespace
             static LLFrameTimer warn_timer;
             if (fsGDDWarnDue(warn_timer))
             {
-                LL_WARNS("Rendering") << "FSPerfGPUDrivenPBRVerify: " << samples << " samples of " << sCommandParams.size()
+                LL_WARNS("Rendering") << "FSPerfGPUDrivenPBRVerify: " << samples << " samples of " << sCur->mParams.size()
                                       << " stock PBR batches are nearer than the multi-draw depth; "
                                       << sStatMismatches << " mismatches so far" << LL_ENDL;
             }
@@ -2381,13 +2434,13 @@ bool draw_pbr(U32 type, bool rigged)
         const U64 key = ((U64)type << 32) | (gCubeSnapshot ? 4 : 0) | (bindless ? 2 : 0);
         build(begin, end, bindless, cache, key);
     }
-    if (rigged && !sCommands.empty() && !assign_palettes())
+    if (rigged && !sCur->mCommands.empty() && !assign_palettes())
     {   // no buffer, or it never held still: the stock loop draws the pass
         LL_WARNS_ONCE("Rendering") << "GPU-driven rigged: the joint palettes could not be put in the palette buffer; "
                                    << "a rigged PBR pass is drawn as before" << LL_ENDL;
         return false;
     }
-    if (sCommands.empty())
+    if (sCur->mCommands.empty())
     {   // nothing from the arena: the stock loop draws exactly the same
         if (verify || stats)
         {

@@ -248,6 +248,8 @@ namespace
     }
     std::vector<FSGeomSlice> sForeign;
     std::atomic<bool> sHaveForeign{ false };
+    // FSGeometryStore::releases: moves on with every slice let go of, and when chunks are sealed or all deleted
+    std::atomic<U32> sReleases{ 0 };
 
     // the GL thread (the render thread, or the main thread without it) stores the highest fence that has
     // signalled; the main thread reads it a frame later
@@ -627,6 +629,7 @@ void FSGeometryStore::release(const FSGeomSlice& slice)
     {
         return;
     }
+    sReleases.fetch_add(1, std::memory_order_relaxed);
     if (!on_main_thread())
     {
         std::lock_guard<std::mutex> lock(sForeignMutex);
@@ -635,6 +638,11 @@ void FSGeometryStore::release(const FSGeomSlice& slice)
         return;
     }
     retire(slice);
+}
+
+U32 FSGeometryStore::releases()
+{
+    return sReleases.load(std::memory_order_relaxed);
 }
 
 const FSGeomChunk* FSGeometryStore::chunk(U32 id)
@@ -740,6 +748,7 @@ U32 FSGeometryStore::sealChunks(U64& bytes)
     llassert(on_main_thread());
     U32 sealed = 0;
     bytes = 0;
+    sReleases.fetch_add(1, std::memory_order_relaxed);
     for (auto& entry : sChunks)
     {
         FSGeomChunk* chunk = entry.second;
@@ -755,6 +764,7 @@ U32 FSGeometryStore::sealChunks(U64& bytes)
 
 void FSGeometryStore::finish()
 {
+    sReleases.fetch_add(1, std::memory_order_relaxed);
     take_foreign();
     if (!sRetired.empty() || !reached(sKnownDone, sLastFence))
     {
