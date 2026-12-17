@@ -279,7 +279,7 @@
       <key>FSRenderAlphaVBOITAdaptive</key>
       <boolean>1</boolean>
       <key>FSRenderAlphaVBOITBias</key>
-      <real>2.5</real>
+      <real>1.25</real>
       <key>FSRenderAlphaVBOITResolution</key>
       <integer>8</integer>
       <key>FSRenderAlphaVBOITSlices</key>

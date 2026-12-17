@@ -474,7 +474,7 @@ namespace FSVBOIT
         static LLCachedControl<U32> resolution(gSavedSettings, "FSRenderAlphaVBOITResolution", 8);
         static LLCachedControl<U32> slices_setting(gSavedSettings, "FSRenderAlphaVBOITSlices", 128);
         static LLCachedControl<bool> adaptive(gSavedSettings, "FSRenderAlphaVBOITAdaptive", true);
-        static LLCachedControl<F32> bias(gSavedSettings, "FSRenderAlphaVBOITBias", 2.5f);
+        static LLCachedControl<F32> bias(gSavedSettings, "FSRenderAlphaVBOITBias", 1.25f);
         static LLCachedControl<F32> cheap_below(gSavedSettings, "FSPerfAlphaVBOITCheapHidden", 0.03f);
 
         const U32 divisor = llclamp((U32)resolution, 2u, 16u);
