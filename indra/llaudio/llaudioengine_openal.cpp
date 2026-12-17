@@ -36,11 +36,11 @@
 #include <boost/uuid/uuid_generators.hpp>
 #include <boost/uuid/uuid_io.hpp>
 
-// <FS:Trish>
+// <FS:Trish> WAV loading off the main thread and the audio thread (FSPerfDiskThread, FSPerfAudioThread)
 #include "workqueue.h"
 #include "fsdiskthread.h" // FSPerfDiskThread
 #include <mutex>
-// <FS:Trish> FSPerfAudioThread
+// FSPerfAudioThread
 #include <condition_variable>
 #include <deque>
 #if LL_WINDOWS
@@ -177,7 +177,6 @@ void fs_audio_run(std::function<void()> fn)
         fn();
     }
 }
-// </FS:Trish>
 
 // Result of reading a WAV file on a worker thread. Shared with the job so a buffer destroyed
 // while its file is still being read doesn't leave the job writing into freed memory.
@@ -438,10 +437,8 @@ void LLAudioEngine_OpenAL::pollDeviceChanges()
 
     const std::string current_default = ll_safe_string(alcGetString(nullptr,
         mHasEnumerateAllExt ? ALC_DEFAULT_ALL_DEVICES_SPECIFIER : ALC_DEFAULT_DEVICE_SPECIFIER));
-    // <FS:Trish> The poll runs on the audio thread: the UUID itself is written on the main thread
-    //const bool default_changed = mSelectedDeviceUUID.isNull() && !current_default.empty()
+    // The poll runs on the audio thread: the UUID itself is written on the main thread
     const bool default_changed = mFSFollowsDefault.load() && !current_default.empty()
-    // </FS:Trish>
         && current_default != mDefaultDeviceSpecifier;
 
     if (device_lost || default_changed)
@@ -1046,7 +1043,7 @@ bool LLAudioBufferOpenAL::loadWAV(const std::string& filename)
     return true;
 }
 
-// <FS:Trish>
+// <FS:Trish> WAV loaded on a worker thread (LoadJob)
 LLAudioBuffer::ELoadState LLAudioBufferOpenAL::getLoadState()
 {
     if (!mLoadJob)
@@ -1107,7 +1104,7 @@ LLAudioBuffer::ELoadState LLAudioBufferOpenAL::getLoadState()
         return LOAD_FAILED;
     }
 
-    // <FS:Trish> FSPerfAudioThread: the buffer made and filled there; ready here at once, since the
+    // FSPerfAudioThread: the buffer made and filled there; ready here at once, since the
     // commands using it run after
     if (fs_audio_threaded())
     {
@@ -1137,7 +1134,6 @@ LLAudioBuffer::ELoadState LLAudioBufferOpenAL::getLoadState()
         mFSSizeBytes = (U32)size;
         return LOAD_READY;
     }
-    // </FS:Trish>
 
     alGetError();
     alGenBuffers(1, &mALBuffer);

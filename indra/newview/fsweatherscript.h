@@ -41,18 +41,7 @@
 //    Ground actions, done at once without changing the weather: @setweather:clearsnow=force (no lying snow or sand,
 //    deep snow or prints), fillsnow (the lying snow full, the lee bare), fillpuddles (the ground soaked, puddles full),
 //    clearpuddles (the ground dry). They act on the weather showing: with none showing there is nothing to change.
-//    The kinds are rain, snow, dust (a sandstorm), sleet, hail, drizzle and off. "fog <0-100>" adds fog to any of them;
-//    without it there is no fog. "off fog 60" is fog alone, nothing falling. "thunder <1-3>" works with rain, dust
-//    and hail. "tint <r> <g> <b>" (0-255 each) or "tint #rrggbb" colours what falls (and the ground's cover and
-//    puddles a little), "tintstrength <0-100>" says how much (full when a tint is named without it), "fallspeed
-//    <25-400>" is the percent of the natural fall speed and "flutter <0-100>" a side to side flutter; each one left out
-//    is the user's own. "look <normal|blood|ash|acid|autumn>" is shorthand for a tint, strength, fall speed and
-//    flutter (fsweather::tintPreset). "fogtint" and "fogtintstrength" do the same for the fog and dust haze's colour.
-//    "northernlights <0-100>" shows the northern lights at night at that
-//    share of the default strength whatever the weather (0 none); without it the user's own setting.
-//    "snowdepth <0-100>" holds the lying snow (or sand) at that percent of a full cover, and "puddles <0-100>" the
-//    ground's wetness and puddles at that percent of full, while the weather stays set, whatever falls; the level
-//    moves there over a few seconds. Without them the weather builds and melts them as usual.
+//    Words left out keep the user's own settings; "snowdepth" and "puddles" move there over a few seconds.
 //    While nothing holds @setweather=n, the set weather shows only while the user's own weather is on. It goes
 //    when the object that set it is gone, or when the user presses "Clear" in the weather floater.
 //  - @setweather=n: while any object holds it, the set weather shows (and loads) even with the user's weather off,

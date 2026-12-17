@@ -1,6 +1,6 @@
 /**
  * @file pipeline_postchain.cpp
- * @brief Rendering pipeline: glow, anti-aliasing, CAS, DoF and the post chain (renderFinalize). Split from pipeline.cpp (2026-12-03, render-architecture), code moved unchanged.
+ * @brief Rendering pipeline: glow, anti-aliasing, CAS, DoF and the post chain (renderFinalize). Split from pipeline.cpp.
  *
  * $LicenseInfo:firstyear=2005&license=viewerlgpl$
  * Second Life Viewer Source Code
@@ -50,9 +50,6 @@
 #elif LL_GNUC
 #pragma GCC diagnostic pop
 #endif
-
-// ---- pipeline.cpp lines 11531-12915 (from LLPipeline::generateGlow) ----
-// </FS:Trish>
 
 void LLPipeline::generateGlow(LLRenderTarget* src)
 {
@@ -1015,7 +1012,7 @@ void LLPipeline::renderDoF(LLRenderTarget* src, LLRenderTarget* dst)
 
 // <FS:Trish> FSRenderMergePostPasses: the sun or underwater rays' composite, held back by renderSunRays or
 // renderUnderwaterRays for renderSpotVolumetrics to add in its own composite; renderFinalize draws what is left
-// the old way after it (fs_composite_rays)
+// in its own composite after it (fs_composite_rays)
 LLRenderTarget* sFSPendingRayMap = nullptr;
 LLColor3 sFSPendingRayColor;
 // FSRenderMergePostPasses: renderLensEffects applies the vignette too, and the levels of the targets the
@@ -1026,8 +1023,8 @@ F32 sFSVignetteQuantize[2] = { 0.f, 0.f };
 
 void LLPipeline::renderFinalize()
 {
-    // <FS:Trish> render-architecture 1c: the post processing chain, stage by stage, in FSPostChain
-    // (fsrender/post/fspostchain.cpp, the code moved there unchanged)
+    // <FS:Trish> The post processing chain, stage by stage, in FSPostChain
+    // (fsrender/post/fspostchain.cpp)
     FSPostChain::render(*this);
     // </FS:Trish>
 }

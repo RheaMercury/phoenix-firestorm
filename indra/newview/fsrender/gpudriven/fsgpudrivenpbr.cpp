@@ -966,7 +966,6 @@ namespace
         const U32 name = gl ? gl->getTexName() : 0;
         // nor for a texture that moved off a locked one (it keeps changing), nor a compressed one; one
         // and two channel textures do get handles (their swizzle is texture state, which the handle keeps)
-        //if (!name || gl->getTarget() != LLTexUnit::TT_TEXTURE || gl->getComponents() < 3 || gl->getFSTexOptionsDirty())
         if (!name || gl->getTarget() != LLTexUnit::TT_TEXTURE || gl->getFSTexOptionsDirty() ||
             gl->getFSNoBindless() || gl->fsIsCompressed())
         {   // a texture with pending options gets them at its next bind, which would drop its handle mid pass

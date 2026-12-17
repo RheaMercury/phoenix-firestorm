@@ -345,7 +345,6 @@ vec3 pbrBaseLight(vec3 diffuseColor,
 GBufferInfo getGBuffer(vec2 screenpos);
 float horizonOcclusion(vec3 r, vec3 geometricNormal);
 float fsHorizonOcclusion(vec3 r, vec3 n_m, vec3 n_v, float perceptual_roughness); // <FS:Trish/> Horizon cone (deferredUtil.glsl)
-float fsSpecularOcclusion(float ao, float nv, float perceptualRoughness); // deferredUtil.glsl
 float fsMicroShadow(float nl, float ao);
 vec3 clampHDRRange(vec3 color);
 
@@ -551,8 +550,6 @@ void main()
     {
         // <FS:Trish> The albedo only where the pattern is not 0, which is everywhere above the
         // water: the legacy albedo's sRGB decode was taken on every lit pixel to be multiplied by 0
-        //vec3 fs_albedo = is_pbr ? baseColor.rgb * (1.0 - spec.b) : srgb_to_linear(baseColor.rgb) * (1.0 - baseColor.a);
-        //fs_caustics = fsWaterCaustics(pos.xyz, gb.normal, light_dir, waterPlane) * scol * sunlit_linear * fs_albedo;
         float fs_caustic = fsWaterCaustics(pos.xyz, gb.normal, light_dir, waterPlane);
         if (fs_caustic != 0.0)
         {
@@ -884,7 +881,7 @@ void main()
         // it, a dielectric with no occlusion of its own: snow lit by the legacy model came out a few percent darker
         // than the same snow on a PBR surface (its own ambient and sun terms, adjustIrradiance), a visible square
         // where a PBR floor meets legacy ground. Mixed in by the cover at the end of this branch.
-        // <FS:Trish> Weather: the cover's probe walk and the bare legacy lighting's below from one call site, a loop
+        // Weather: the cover's probe walk and the bare legacy lighting's below from one call site, a loop
         // of one turn (wholly covered, or bare) or two (partly covered). Two call sites inlined two copies of the walk,
         // which cost occupancy on every legacy pixel, snow or none. The cover's walk is the legacy one at the snow's
         // gloss with no environment lobe: the same ambient and glossy walk as sampleReflectionProbes.
@@ -920,7 +917,6 @@ void main()
                 legacyenv = fs_w_leg;
             }
         }
-        // </FS:Trish>
         vec3 fs_snow_lit = vec3(0.0);
         if (fs_snow > 0.0)
         {
@@ -968,12 +964,7 @@ void main()
         //vec3 irradiance = amblit;
         //vec3 glossenv = vec3(0);
         //vec3 legacyenv = vec3(0);
-        //
-        //#ifdef FS_INDIRECT
-        //sampleReflectionProbesLegacyFS(irradiance, glossenv, legacyenv, tc, pos.xyz, gb.normal, fs_amb_norm, spec.a, envIntensity, amblit_linear);
-        //#else
         //sampleReflectionProbesLegacy(irradiance, glossenv, legacyenv, tc, pos.xyz, gb.normal, spec.a, envIntensity, false, amblit_linear);
-        //#endif
         // </FS:Trish>
 
         adjustIrradiance(irradiance, ambocc);
@@ -993,23 +984,6 @@ void main()
 #ifdef FS_WEATHER
         irradiance += fs_snow_bounce_light(pos.xyz, gb.normal, light_dir, sunlit_linear, 1.0, amblit_linear); // <FS:Trish/> Weather: light bounced off snow
 #endif
-
-        // <FS:Trish> Not on the reflections: the screen-space term is what the camera
-        // sees around this point, not what its reflection sees, and drew a shadow into reflections
-        // that moved with the camera. The legacy branch has no material occlusion to put there.
-        //// The environment lobes get the same ambient visibility the diffuse one does.
-        //// adjustIrradiance spends the screen-space buffer on irradiance alone, so a legacy
-        //// surface down in a crevice had its diffuse ambient occluded while its reflection
-        //// carried on at full strength -- the brighter of the two terms, and the one the eye
-        //// reads as contact. On the response curve the settings describe, not the raw buffer;
-        //// see ssaoVisibility.
-        //float envVisibility = ssaoVisibility(ambocc);
-        //// Specular occlusion (see fsSpecularOcclusion): envVisibility itself when off. glossenv
-        //// is filtered by (1 - glossiness), legacyenv is the mirror lookup.
-        //float fs_nv = dot(gb.normal, -normalize(pos.xyz));
-        //glossenv *= fsSpecularOcclusion(envVisibility, fs_nv, 1.0 - spec.a);
-        //legacyenv *= fsSpecularOcclusion(envVisibility, fs_nv, 0.0);
-        // </FS:Trish>
 
         // No normal-map micro-shadows here: the cone needs the material's own occlusion, which
         // legacy materials do not have, and SSAO is the wrong scale for it.

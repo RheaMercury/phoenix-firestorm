@@ -341,7 +341,7 @@ namespace tut
         ensure_near("puddle", g.puddle, before.puddle, 0.f);
     }
 
-    // <FS:Trish> Weather: lying snow
+    // Weather: lying snow
     template<> template<> void fsweathermath_object::test<24>()
     {
         set_test_name("snow builds");
@@ -488,9 +488,8 @@ namespace tut
         g.top[(size_t)(50.f / g.texel) * g.size + (S32)(49.f / g.texel)] = 2.f;
         ensure("no surface", fsweather::reachedHeight(g, LLVector2(50.1f, 50.1f), LLVector2(1.f, 0.f), 1.f, false) <= -1e8f);
     }
-    // </FS:Trish>
 
-    // <FS:Trish> Weather: snow trails
+    // Weather: snow trails
     template<> template<> void fsweathermath_object::test<34>()
     {
         set_test_name("foot tracker: warm up, set down, rest, drag, lift, carry");
@@ -1821,7 +1820,7 @@ namespace tut
         ensure_near("pattern", fsweather::groundPattern(37.3f, 411.9f), oracle(37.3f, 411.9f), 1e-6f);
         // gradient noise is 0 on its lattice nodes
         ensure_near("node", fsweather::groundGradNoise(5.f, 9.f, 64.f, 0.f), 0.f, 1e-6f);
-        // round blobs about 0..1, the old value noise field's spread: about half the ground above the middle, and
+        // round blobs about 0..1: about half the ground above the middle, and
         // some of it past each threshold the puddles use (fsweather::puddleThreshold 0.53 to 0.78)
         int above_mid = 0, above_heavy = 0, above_light = 0;
         const int n = 64;
@@ -2410,7 +2409,7 @@ namespace tut
     {
         set_test_name("advanceGround: melting snow wets the ground and fills puddles, which dry after");
         using namespace fsweather;
-        // no melt: exactly the old rule
+        // no melt: the same as without the melt argument
         GroundState a, b;
         for (int i = 0; i < 30; ++i)
         {
@@ -3210,5 +3209,4 @@ namespace tut
         }
     }
 
-    // </FS:Trish>
 }

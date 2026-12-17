@@ -46,7 +46,7 @@ class LLVector4a;
 //  - FSPerfShadowStaticCacheDemote: an object that keeps dropping the cache (3 times in 10 seconds, while the
 //    camera is still) or is known to animate (target omega, flexible, texture animation) is made active, as
 //    the viewer does itself for moving objects and objects the server updates often: it then has a spatial
-//    bridge and is drawn with the dynamic casters every update, and no longer drops the cache. Once it has
+//    bridge and is drawn with the dynamic casters every update, so it doesn't drop the cache. Once it has
 //    been still for a minute (doubling each time it is demoted again, up to 16 minutes) it is made static
 //    again. Region changes and teleports forget all of it (objects then stay as they are).
 // Main thread only.

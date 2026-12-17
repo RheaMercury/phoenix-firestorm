@@ -42,7 +42,7 @@
 //    between objects. Called here, on the main thread, under the same conditions the fill
 //    would call it; in the worker it then finds the tangents present and returns.
 //  - LLTextureEntry::getMaterialParams() returns an LLPointer copy, i.e. a non atomic reference
-//    count change on a material shared by many faces. getGeometryVolume now uses
+//    count change on a material shared by many faces. getGeometryVolume uses
 //    getMaterialParamsPtr() (same pointer, no count change).
 //  - LLFace state: GLOBAL is set or cleared and TEXTURE_ANIM may be cleared. Both are done here
 //    first, with the same rule, because the code between queueing and the join (registerFace)

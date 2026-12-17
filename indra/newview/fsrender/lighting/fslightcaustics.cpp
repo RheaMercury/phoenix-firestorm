@@ -66,7 +66,6 @@ namespace
     bool sRendered = false;                 // this frame's caustics are in sTarget
     FSTemporalFilter sTemporal("Light caustics");   // FSRenderTemporalFilter: their history
     bool sFiltered = false;                 // this frame's are in sTemporal
-    U32 sRenderedFrame = 0;
     S32 sBoundUnit = -1;
 
     const LLStaticHashedString sSunDir("fs_lc_sun_dir");
@@ -284,7 +283,6 @@ namespace FSLightCaustics
                 gGL.getTexUnit(unit + i)->unbind(LLTexUnit::TT_TEXTURE);
             }
             sRendered = true;
-            sRenderedFrame = FSFrameData::get().mFrame;
         }
         pipe.unbindDeferredShader(sResolve);
         sTarget.flush();
@@ -292,11 +290,8 @@ namespace FSLightCaustics
         static LLCachedControl<F32> weight(gSavedSettings, "FSRenderTemporalFilterCaustics", 0.9f);
         if (sRendered && weight > 0.f)
         {
-            // a loose clamp: a focused streak lands a few texels from last frame's (each frame's G-buffer is
-            // jittered, and a long reflected ray turns that sub-pixel into texels), so this frame's 3x3 range often
-            // doesn't hold it and a tight clamp threw its history away: the streaks jumped. With room to keep it, the
-            // landing spots average into a steady streak.
-            //sFiltered = sTemporal.apply(pipe, sTarget.getTexture(), width, height, GL_RGBA16F, weight, 0.5f);
+            // A loose clamp (3): a focused streak lands a few texels from last frame's, so a tight one would drop
+            // its history and the streaks would jump
             sFiltered = sTemporal.apply(pipe, sTarget.getTexture(), width, height, GL_RGBA16F, weight, 3.f);
         }
         else if (weight <= 0.f)

@@ -146,10 +146,9 @@ public:
 
     // <FS:Trish> Unique stamp of the last world matrix recompute, so a cached skin palette can tell if this joint moved
     U64             mWorldMatrixSerial;
-    // <FS:Trish> FSPerfParallelAvatarUpdate: avatars recompute their joints on worker threads, a lost
+    // FSPerfParallelAvatarUpdate: avatars recompute their joints on worker threads, a lost
     // increment could hand a joint its previous stamp again and leave a stale cached palette
     static std::atomic<U64> sWorldMatrixSerial;
-    // </FS:Trish>
     // </FS:Trish>
 
     // child joints

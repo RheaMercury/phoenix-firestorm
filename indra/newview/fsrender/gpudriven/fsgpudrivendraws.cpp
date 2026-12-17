@@ -1017,8 +1017,7 @@ U32 fsGDDDrawShadowSinglePass(std::vector<LLPipeline::FSShadowSPEntry>& list, co
 
 // After every shader load, outside the parallel compile batch (LLViewerShaderMgr::setShaders): find every built
 // GPU-driven program's storage blocks and draw record attribute now, while the load holds the GL context. Done at a
-// program's first draw instead, each lookup waited for the render thread mid-frame; with dozens of programs coming
-// into use as the camera turned onto new kinds of objects, those waits showed as hitches for the first minutes.
+// first draw, each lookup would wait for the render thread mid-frame (hitches as new programs come into use).
 void fsGDDPrepareInputs()
 {
     fsGDDPBRPrepareInputs();

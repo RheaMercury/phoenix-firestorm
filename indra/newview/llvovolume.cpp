@@ -1974,15 +1974,11 @@ bool LLVOVolume::calcLOD()
 
     if (cur_detail != mLOD)
     {
-        // <FS:Trish> FSRenderMovingLODHold: while the camera walks, runs or turns (FSRenderLighterWhileMoving), a
-        // change of detail rebuilds the object's whole group, and walking crossed thresholds every few steps. No
-        // decrease then (walking away, the object keeps its higher detail a little longer), and an increase only
-        // once it is clear of the threshold by a margin, so objects at the edge don't flip. What was held back is
-        // worked out again once the camera is still (FSMoving::catchUpLOD). HUDs, selections and avatars' objects
-        // change as before.
-        // A decrease held for a few seconds goes one level down (FSMoving::lodDecreaseDue): in continuous motion (a
-        // long drive, mouselook) everything passed at close range kept its highest detail until the camera stopped.
-        // An object not built yet takes its first detail without the margin (it would stay at the lowest).
+        // <FS:Trish> FSRenderMovingLODHold: while the camera moves, detail is not lowered (a held decrease drops one
+        // level after a few seconds, FSMoving::lodDecreaseDue) and is raised only once clear of the threshold by a margin,
+        // so walking doesn't rebuild groups every few steps. The rest catches up when the camera stops
+        // (FSMoving::catchUpLOD). HUDs, selections and avatars' objects are not held; an object not built yet takes its
+        // first detail without the margin.
         if (FSMoving::lodHold() && !isHUDAttachment() && !isSelected() && !getAvatar())
         {
             constexpr F32 FS_LOD_INCREASE_MARGIN = 1.15f; // 15% nearer than the threshold

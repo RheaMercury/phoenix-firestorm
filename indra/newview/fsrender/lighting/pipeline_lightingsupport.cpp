@@ -1,6 +1,6 @@
 /**
  * @file pipeline_lightingsupport.cpp
- * @brief Rendering pipeline: atmospherics, water haze, spot light setup and probes. Split from pipeline.cpp (2026-12-03, render-architecture), code moved unchanged.
+ * @brief Rendering pipeline: atmospherics, water haze, spot light setup and probes. Split from pipeline.cpp.
  *
  * $LicenseInfo:firstyear=2005&license=viewerlgpl$
  * Second Life Viewer Source Code
@@ -31,8 +31,6 @@
 #include "fsrender/core/fsframedata.h" // <FS:Trish/> FSRenderFSR: the SSR jitter offset
 #include "fsrender/post/fsfsr.h"
 #include "fstaajitter.h"
-
-// ---- pipeline.cpp lines 15202-15897 (from LLPipeline::doAtmospherics) ----
 
 void LLPipeline::doAtmospherics()
 {
@@ -599,12 +597,11 @@ void LLPipeline::bindReflectionProbes(LLGLSLShader& shader)
     {
         // Screen-space indirect light (fsIndirectHalfF.glsl) reads the lit scene itself
         const bool fs_reads_scene = (&shader == &gFSIndirectHalfProgram);
-        // <FS:Trish> A program that reads the SSR buffer, which isn't there this frame (it failed to allocate): the
+        // Changed from GCP: A program that reads the SSR buffer, which isn't there this frame (it failed to allocate): the
         // scene map bound below in its place is no reflection, and the program is told so (reflectionProbeF.glsl)
         static LLStaticHashedString s_ssr_none("fs_ssr_none");
         shader.uniform1i(s_ssr_none, (RenderScreenSpaceReflections && !inSSRTracePass && !fs_reads_scene && !gCubeSnapshot &&
                                       !mSSRBuffer.isComplete()) ? 1 : 0);
-        // </FS:Trish>
         if (RenderScreenSpaceReflections && !inSSRTracePass && !fs_reads_scene && mSSRBuffer.isComplete() && !gCubeSnapshot)
         {
             // Lighting pass: bind pre-computed SSR buffer with trilinear for mip sampling
@@ -643,7 +640,7 @@ void LLPipeline::bindReflectionProbes(LLGLSLShader& shader)
             //shader.uniform1f(LLShaderMgr::DEFERRED_SSR_GLOSSY_SAMPLES, (GLfloat)RenderScreenSpaceReflectionGlossySamples); // <FS:Trish/> FSRenderFrameBudget
             shader.uniform1f(LLShaderMgr::DEFERRED_SSR_GLOSSY_SAMPLES, (GLfloat)FSFrameBudget::apply(FSBudgetKnob::SSRGlossySamples, RenderScreenSpaceReflectionGlossySamples, 1));
 
-            // <FS:Trish> GCP hit tests: the surface thickness as a fraction of the view depth (capped by the
+            // Changed from GCP: hit tests: the surface thickness as a fraction of the view depth (capped by the
             // thickness above, in metres), and the magnification at which hits start to fade
             static LLCachedControl<F32> traceThicknessFraction(gSavedSettings, "FSRenderSSRThicknessFraction", 0.02f);
             static LLCachedControl<F32> traceMaxStretch(gSavedSettings, "RenderScreenSpaceReflectionMaxStretch", 2.f);
@@ -651,7 +648,6 @@ void LLPipeline::bindReflectionProbes(LLGLSLShader& shader)
             static LLStaticHashedString sMaxStretch("maxStretch");
             shader.uniform1f(sThicknessFraction, traceThicknessFraction);
             shader.uniform1f(sMaxStretch, traceMaxStretch);
-            // </FS:Trish>
 
             // The care package advances this seed at every bind of the SSR trace programs, a new
             // glossy ray pattern every frame for its temporal anti-aliasing to average out. This
@@ -674,7 +670,7 @@ void LLPipeline::bindReflectionProbes(LLGLSLShader& shader)
 
             // The care package corrects here for its SMAA T2x jitter between the scene map's frame
             // and this one.
-            // <FS:Trish> FSRenderFSR: the trace projects with this frame's jittered projection while
+            // Changed from GCP: FSRenderFSR: the trace projects with this frame's jittered projection while
             // the scene map was drawn last frame, with last frame's jitter. Off by the difference, a reflection moved by a new
             // sub-pixel amount every frame, which a grazing angle stretches into visible dancing.
             //static LLStaticHashedString sSSRJitterOffset("ssrJitterOffset");
@@ -704,7 +700,6 @@ void LLPipeline::bindReflectionProbes(LLGLSLShader& shader)
             const glm::mat4 fs_prev_proj = FSReverseZ::rasterProjection(gGL.getProjectionMatrix() * glm::inverse(fs_cur_proj) * fs_prev_plain);
             shader.uniformMatrix4fv(s_prev_proj, 1, GL_FALSE, glm::value_ptr(fs_prev_proj));
             shader.uniformMatrix4fv(s_prev_inv_proj, 1, GL_FALSE, glm::value_ptr(glm::inverse(fs_prev_proj)));
-            // </FS:Trish>
 
             static LLStaticHashedString sHiZMipCount("hizMipCount");
             shader.uniform1i(sHiZMipCount, (GLint)mSceneMap.getMipLevels());

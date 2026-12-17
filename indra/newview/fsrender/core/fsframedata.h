@@ -37,7 +37,7 @@ class LLCamera;
 class LLPipeline;
 class LLRenderTarget;
 
-// Everything that reuses an earlier frame (motion vectors and FSR today; ReSTIR and GI probes next)
+// Everything that reuses an earlier frame (motion vectors, FSR, the temporal filter)
 // needs the same few facts about the main view: the camera it was drawn with and last frame's, the
 // sub-pixel jitter, the resolution drawn at and the one presented at, and whether last frame shows the
 // same place at all. They are kept here, once, instead of each feature keeping its own copy.
@@ -92,7 +92,6 @@ public:
     U32 mRenderHeight = 0;
     U32 mOutputWidth = 0;           // what is presented: the window
     U32 mOutputHeight = 0;
-    F32 mRenderScale = 1.f;         // mRenderWidth / mOutputWidth as dynamic resolution set it
 
     static constexpr F32 CAMERA_CUT_METRES = 32.f;  // a camera move this long in one frame starts over
 

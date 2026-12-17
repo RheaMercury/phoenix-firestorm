@@ -111,7 +111,7 @@ namespace
 // Through the world's objects: attachments count, avatars' bodies don't (LLPipeline::lineSegmentIntersectInWorld picks
 // those and the name tags above the heads, so not that).
 // The partitions skip drawables no camera saw last frame unless LLPipeline::sFSPickUnseen: the roof above is often
-// outside the view, and the roof map that used to mark it is no longer drawn every frame.
+// outside the view, and the roof map is not drawn every frame, so it can't mark it.
 bool fs_weather_ray_hit(const LLVector3& from, const LLVector3& to, F32* hit_dist, bool skip_self)
 {
     return fs_weather_ray_hit(from, to, hit_dist, skip_self && isAgentAvatarValid() ? gAgentAvatarp.get() : nullptr);

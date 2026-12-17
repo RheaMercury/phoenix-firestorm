@@ -1,8 +1,7 @@
 /**
  * @file fspostchain.cpp
  * @brief The post processing chain of the main view, stage by stage (see fspostchain.h).
- * The code is LLPipeline::renderFinalize's (Linden Lab, with Firestorm's and Trishstorm's changes), moved
- * into stages unchanged on 2026-12-03 (render-architecture 1c).
+ * The code is LLPipeline::renderFinalize's (Linden Lab, with Firestorm's and Trishstorm's changes), split into stages.
  *
  * $LicenseInfo:firstyear=2005&license=viewerlgpl$
  * Second Life Viewer Source Code
@@ -33,7 +32,7 @@
 #include "fsrender/core/pipeline_internal.h"
 #include "fsrender/gbuffer/fstagdepth.h"
 #include "fsrender/post/fspostchain.h"
-#include "fsrender/post/fsfsr.h" // render-architecture: FSRenderFSR
+#include "fsrender/post/fsfsr.h" // FSRenderFSR
 #include "fsrender/core/fsframehooks.h"
 
 // static
@@ -174,7 +173,7 @@ void FSPostChain::prepareHDRScene()
         }
     }
     {
-        // render-architecture: the HDR scene with its alpha (FSR's reactive mask); the screen target stays the source
+        // The HDR scene with its alpha (FSR's reactive mask); the screen target stays the source
         LLRenderTarget* hdr_source = &pipe.mRT->screen;
         LLRenderTarget* hdr_target = nullptr;
         FSFrameHooks::run(FSFramePoint::PostHDRScene, mPipe, FSFrameData::get().mActive, &hdr_source, &hdr_target);
@@ -287,7 +286,7 @@ void FSPostChain::glowAndDepthOfField()
     mSource = &pipe.mPostPingMap;
     mTarget = &pipe.mPostPongMap;
 
-    // With glow off this was a full screen copy adding a cleared buffer
+    // Skipped with glow off: it would only add a cleared buffer
     //combineGlow(sourceBuffer, targetBuffer);
     //std::swap(sourceBuffer, targetBuffer);
     if (LLPipeline::sRenderGlow && !mAvatarsOnly) // Avatars only snapshot: no glow
@@ -350,7 +349,7 @@ void FSPostChain::finishingEffects()
     // Use whichever ping/pong buffer isn't the source, it depends on glow and DoF
     //LLRenderTarget* auxTargetBuffer = RenderFSAAType ? &mRT->screen : &mPostPingMap;
     LLRenderTarget* auxTargetBuffer = LLPipeline::RenderFSAAType ? &pipe.mRT->screen : (mSource == &pipe.mPostPingMap ? &pipe.mPostPongMap : &pipe.mPostPingMap);
-    // render-architecture: a frame point replaced the chain's image with one of its own (FSR's window sized upscale):
+    // A frame point replaced the chain's image with one of its own (FSR's window sized upscale):
     // the finishing effects go on in the pair it gave, at its size
     if (mTarget && mSource != &pipe.mRT->screen && mSource != &pipe.mPostPingMap && mSource != &pipe.mPostPongMap)
     {
@@ -407,7 +406,7 @@ void FSPostChain::finishingEffects()
     };
 
     mSource = auxActiveBuffer;
-    mTarget = auxTargetBuffer; // render-architecture: the free one, for the passes at PostAfterFinishing
+    mTarget = auxTargetBuffer; // the free one, for the passes at PostAfterFinishing
     // </FS:Beq>
 }
 
@@ -460,8 +459,6 @@ void FSPostChain::present()
 
     // Avatars only snapshot: no dither noise, the colour has to line up with the matte
     //gDeferredPostNoDoFNoiseProgram.bind(); // Add noise as part of final render to screen pass to avoid damaging other post effects
-    //LLGLSLShader& present_shader = avatars_only ? gDeferredPostNoDoFProgram : gDeferredPostNoDoFNoiseProgram; // Dynamic resolution
-    //LLGLSLShader& present_shader = avatars_only ? gDeferredPostNoDoFProgram : FSDynamicResolution::presentShader(gDeferredPostNoDoFNoiseProgram, sourceBuffer); // Dynamic resolution: sharpened upscale
     // Debanding dither: an 8 bit post chain was dithered when it was written, so the present
     // copies it unchanged; a 16 bit float one is dithered here, in place of the stock noise.
     // The dynamic resolution upscale resamples, so it always dithers.

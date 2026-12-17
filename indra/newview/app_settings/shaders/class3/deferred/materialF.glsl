@@ -66,7 +66,6 @@ vec4 fsApplySkyAndWaterFog(vec3 pos, vec3 additive, vec3 atten, vec4 color); // 
 // what is behind it
 #ifdef FS_WEATHER
 bool fsWeatherHazeAbove(vec3 pos);
-void fsWeatherHazeLight(vec3 ray, out vec3 light_dir, out vec3 sunlit, out vec3 amblit);
 void fsWeatherHazeLightFrom(vec3 ray, vec3 sky_sunlit, vec3 amb_srgb, out vec3 light_dir, out vec3 sunlit, out vec3 amblit);
 void fsCalcAtmosphericVarsLinear(vec3 inPositionEye, vec3 norm, vec3 light_dir, out vec3 sunlit, out vec3 amblit,
                                  out vec3 additive, out vec3 atten, out vec3 amb_srgb); // atmosphericsFuncs.glsl
@@ -438,7 +437,7 @@ vec3 getNormal(inout float glossiness)
     bool fs_no_z = vNt.z == 0.0;
     // </FS:Trish>
     vNt.xyz = vNt.xyz * 2 - 1;
-    // <FS:Trish>
+    // <FS:Trish> FSRenderTextureCompress: a BC5 normal map holds x and y only: z rebuilt
     if (fs_no_z)
     {
         vNt.z = sqrt(max(1.0 - dot(vNt.xy, vNt.xy), 0.0));
@@ -576,28 +575,27 @@ void main()
     }
 #endif
     // </FS:Trish>
+// <FS:Trish> FSRenderAlphaHybridOIT and FSRenderAlphaCorePrepass: the core and fringe split (fs_hair_pass 1, 2),
+// its depth pass (3) and the core prepass (4)
 #ifdef FS_HAIR
-    // <FS:Trish> FSRenderAlphaGlassScattering: a glass-like fragment is fringe, whatever its alpha
-    //if ((fs_hair_pass == 1 && diffcol.a * vertex_color.a < fs_hair_cut) || (fs_hair_pass == 2 && diffcol.a * vertex_color.a >= fs_hair_cut))
+    // FSRenderAlphaGlassScattering: a glass-like fragment is fringe, whatever its alpha
     bool fs_hair_core = diffcol.a * vertex_color.a >= fs_hair_cut;
 #ifdef FS_GLASS_SCATTER
     fs_hair_core = fs_hair_core && !((fs_glass & 1) != 0 && fs_glass_g > 0.0);
 #endif
     // FSRenderAlphaCorePrepass: 4, depth only, the core's fully opaque fragments
-    //if ((fs_hair_pass == 1 && !fs_hair_core) || (fs_hair_pass == 2 && fs_hair_core))
     if ((fs_hair_pass == 1 && !fs_hair_core) || (fs_hair_pass == 2 && fs_hair_core) ||
         (fs_hair_pass == 4 && (!fs_hair_core || (fs_hair_opaque_at_cut == 0 && diffcol.a * vertex_color.a < 0.998))))
-    // </FS:Trish>
     {
         discard;
     }
-    //if (fs_hair_pass == 3)
-    if (fs_hair_pass >= 3) // <FS:Trish/> FSRenderAlphaCorePrepass
+    if (fs_hair_pass >= 3)
     { // depth only: the colour mask is off, skip the lighting
         frag_color = vec4(0.0);
         return;
     }
 #endif
+// </FS:Trish>
 
 #ifdef FS_VBOIT_SPLAT
     // <FS:Trish> FSRenderAlphaVBOIT splat (fsVBOITF.glsl): a splat program, at the grid's resolution with the
@@ -656,7 +654,6 @@ void main()
     }
 #endif
 #ifdef HAS_SUN_SHADOW
-    //float shadow = fs_cheap ? fsSampleDirectionalShadowCheap(pos, norm) : getShadow(pos, norm);
     float shadow = fs_froxel_lit ? fs_froxel.a : fs_cheap ? fsSampleDirectionalShadowCheap(pos, norm) : getShadow(pos, norm);
 #else
     float shadow = getShadow(pos, norm);

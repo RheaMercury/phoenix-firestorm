@@ -1,8 +1,8 @@
 // Lens effects: the full screen triangle, and the sun's visibility for the lens flare
 
 // postDeferredNoTCV.glsl plus the one value of the lens flare (fsLensEffectsF.glsl) that is the
-// same for every pixel: how much of the sun's disc is uncovered. It takes 24 depth taps, which
-// each pixel used to repeat; here the three vertices take them and hand the result on flat.
+// same for every pixel: how much of the sun's disc is uncovered. It takes 24 depth taps,
+// so the three vertices take them once and hand the result on flat.
 
 /*[EXTRA_CODE_HERE]*/
 

@@ -1,6 +1,6 @@
 /**
  * @file pipeline_spotshadows.cpp
- * @brief Rendering pipeline: projector shadows. Split from pipeline.cpp (2026-12-03, render-architecture), code moved unchanged.
+ * @brief Rendering pipeline: projector shadows. Split from pipeline.cpp.
  *
  * $LicenseInfo:firstyear=2005&license=viewerlgpl$
  * Second Life Viewer Source Code
@@ -29,8 +29,6 @@
 
 #include "fsrender/core/pipeline_internal.h"
 #include "fsrender/shadows/pipeline_shadows_internal.h"
-
-// ---- pipeline.cpp lines 17502-19218 (from LLPipeline::getSunShadowTarget) ----
 
 
 LLRenderTarget* LLPipeline::getSunShadowTarget(U32 i)
@@ -283,7 +281,7 @@ void LLPipeline::fsRenderExtraSpotShadows(LLCamera& camera, const glm::mat4& sav
 
         // While the light and its settings are unchanged, re-render its shadow only every N frames
         SpotShadowState& spot_state = mSpotShadowState[i];
-        const U32 spot_interval = llclamp((U32)FSFrameBudget::applyInterval(FSBudgetKnob::ProjectorShadowInterval, (S32)spot_update_interval, 16), 1U, 16U); // <FS:Trish/> FSRenderFrameBudget
+        const U32 spot_interval = llclamp((U32)FSFrameBudget::applyInterval(FSBudgetKnob::ProjectorShadowInterval, (S32)spot_update_interval, 16), 1U, 16U); // FSRenderFrameBudget
         const FSSpotShadowKey spot_key = { drawable, mSpotShadow[i].getDepth(), center, quat, scale, params,
                                            volume->getLightRadius() };
         const bool spot_unchanged = fs_spot_unchanged(spot_state, spot_key);
@@ -455,9 +453,9 @@ void LLPipeline::fsSpotCacheBeginFrame()
         mFSSpotCacheInUse = false;
         // noted for the local light shadow maps, now in their faces' dirty flags
         mFSMovedBounds.clear();
-        mFSMovedStaticBounds.clear(); // <FS:Trish/>
+        mFSMovedStaticBounds.clear();
         mFSMovedAll = false;
-        mFSMovedStaticAll = false; // <FS:Trish/>
+        mFSMovedStaticAll = false;
         return;
     }
     mFSSpotCacheInUse = true;
@@ -487,28 +485,17 @@ void LLPipeline::fsSpotCacheBeginFrame()
     // the moves noted since the last call (this frame's updateMove and updateGeom included) are
     // now in every slot's dirty flag
     mFSMovedBounds.clear();
-    mFSMovedStaticBounds.clear(); // <FS:Trish/>
+    mFSMovedStaticBounds.clear();
     mFSMovedAll = false;
-    mFSMovedStaticAll = false; // <FS:Trish/>
+    mFSMovedStaticAll = false;
 }
 
 // A shadow map kept by its last render (a projector slot, a local light's cube face) is marked dirty
 // when static geometry changed in its frustum, or something moved through it, since that render
 bool LLPipeline::fsShadowStateNoteChanges(SpotShadowState& state)
 {
-    // <FS:Trish> FSPerfSpotShadowSplit: a moving object (a spatial bridge) is drawn by the dynamic pass, so it only
-    // dirties the whole map; the static part goes by static geometry changes and moves outside bridges. A spinning
-    // sign or a vehicle in the cone had the static part redrawn every frame.
-    //if (!state.mStaticOnly || state.mDirty)
-    //{
-    //    return false;
-    //}
-    //if (mFSShadowDirtyAll || mFSMovedAll ||
-    //    fs_boxes_in_clip(state.mClip, state.mClipMin, state.mClipMax, mFSShadowDirty) ||
-    //    fs_boxes_in_clip(state.mClip, state.mClipMin, state.mClipMax, mFSMovedBounds))
-    //{
-    //    state.mDirty = true;
-    //}
+    // FSPerfSpotShadowSplit: a moving object (a spatial bridge) is drawn by the dynamic pass, so it only
+    // dirties the whole map; the static part goes by static geometry changes and moves outside bridges.
     if (!state.mStaticOnly || (state.mDirty && state.mStaticDirty))
     {
         return false;
@@ -527,7 +514,6 @@ bool LLPipeline::fsShadowStateNoteChanges(SpotShadowState& state)
     {
         state.mDirty = true;
     }
-    // </FS:Trish>
     return state.mDirty;
 }
 
@@ -543,8 +529,7 @@ bool LLPipeline::fsBoxInClip(const glm::mat4& clip, const LLVector4a& lo, const 
 // are left to the avatar bounds of fsSpotShadowStill.
 void LLPipeline::fsSpotCacheNoteMoved(LLDrawable* drawable)
 {
-    //if (!drawable || drawable->isDead() || mFSMovedAll)
-    if (!drawable || drawable->isDead() || (mFSMovedAll && (mFSMovedStaticAll || drawable->isSpatialBridge()))) // <FS:Trish/>
+    if (!drawable || drawable->isDead() || (mFSMovedAll && (mFSMovedStaticAll || drawable->isSpatialBridge())))
     {
         return;
     }
@@ -573,16 +558,8 @@ void LLPipeline::fsSpotCacheNoteMoved(LLDrawable* drawable)
     {
         return;
     }
-    // <FS:Trish> FSPerfSpotShadowSplit: each list has its own cap, so a flood of moving objects (bridges) doesn't
+    // FSPerfSpotShadowSplit: each list has its own cap, so a flood of moving objects (bridges) doesn't
     // mark the static parts dirty as if static geometry had moved everywhere
-    //if (mFSMovedBounds.size() >= 8192)
-    //{
-    //    mFSMovedAll = true;
-    //    mFSMovedBounds.clear();
-    //    return;
-    //}
-    //mFSMovedBounds.push_back(ext[0]);
-    //mFSMovedBounds.push_back(ext[1]);
     if (!mFSMovedAll)
     {
         if (mFSMovedBounds.size() >= 8192)
@@ -610,7 +587,6 @@ void LLPipeline::fsSpotCacheNoteMoved(LLDrawable* drawable)
             mFSMovedStaticBounds.push_back(ext[1]);
         }
     }
-    // </FS:Trish>
 }
 
 void LLPipeline::fsSpotCacheForget(U32 slot)
@@ -620,7 +596,7 @@ void LLPipeline::fsSpotCacheForget(U32 slot)
         SpotShadowState& state = mSpotShadowState[slot];
         state.mStaticOnly = false;
         state.mMaskTextures.clear();
-        fsReleaseSpotStatic(slot); // <FS:Trish/> FSPerfSpotShadowSplit
+        fsReleaseSpotStatic(slot); // FSPerfSpotShadowSplit
     }
 }
 
@@ -631,9 +607,9 @@ void LLPipeline::fsSpotCacheForgetAll()
         fsSpotCacheForget(i);
     }
     mFSMovedBounds.clear();
-    mFSMovedStaticBounds.clear(); // <FS:Trish/>
+    mFSMovedStaticBounds.clear();
     mFSMovedAll = false;
-    mFSMovedStaticAll = false; // <FS:Trish/>
+    mFSMovedStaticAll = false;
     mFSSpotRecordTextures.clear();
 }
 
@@ -751,15 +727,12 @@ void LLPipeline::fsSpotShadowRecord(U32 slot, LLCullResult& result, const glm::m
     {
         return;
     }
-    // coloured casters no longer stop the map from being kept: their batches are checked as the others
-    // (PASS_ALPHA, with its textures and texture matrices), and fsSpotCacheBeginFrame drops kept maps when
-    // the settings they were coloured with change
-    //fsShadowStateRecord(mSpotShadowState[slot], result, clip,
-    //                    mFSSpotCacheInUse && !gCubeSnapshot && !mFSSpotColoredDrawn[slot]);
+    // Coloured casters are checked like the others (PASS_ALPHA, with its textures and texture matrices);
+    // fsSpotCacheBeginFrame drops kept maps when the settings they were coloured with change
     fsShadowStateRecord(mSpotShadowState[slot], result, clip, mFSSpotCacheInUse && !gCubeSnapshot);
 }
 
-// <FS:Trish> Why fsShadowStateRecord found a map not static only, counted for fs_log_spot_shadow_stats
+// Why fsShadowStateRecord found a map not static only, counted for fs_log_spot_shadow_stats
 namespace
 {
     enum EFSStaticReject
@@ -781,7 +754,6 @@ namespace
     // with an avatar in view reject on its bridge and would bury them)
     bool sFSStaticPartRecord = false;
 }
-// </FS:Trish>
 
 // Right after a shadow map's renderShadow (a projector slot, a local light's cube face): notes what
 // it drew, and whether that was static only, so the map may be kept while nothing changes.
@@ -790,7 +762,7 @@ void LLPipeline::fsShadowStateRecord(SpotShadowState& state, LLCullResult& resul
 {
     state.mStaticOnly = false;
     state.mDirty = false;
-    state.mStaticDirty = false; // <FS:Trish/>
+    state.mStaticDirty = false;
     state.mRenderTime = gFrameTimeSeconds;
     state.mClip = clip;
     state.mMaskTextures.clear();
@@ -802,7 +774,7 @@ void LLPipeline::fsShadowStateRecord(SpotShadowState& state, LLCullResult& resul
 
     if (result.beginVisibleBridge() != result.endVisibleBridge())
     {
-        sFSStaticRejects[FS_SR_BRIDGE] += sFSStaticPartRecord ? 1 : 0; // <FS:Trish/>
+        sFSStaticRejects[FS_SR_BRIDGE] += sFSStaticPartRecord ? 1 : 0;
         return;
     }
     for (LLCullResult::sg_iterator i = result.beginVisibleGroups(), end = result.endVisibleGroups(); i != end; ++i)
@@ -811,7 +783,6 @@ void LLPipeline::fsShadowStateRecord(SpotShadowState& state, LLCullResult& resul
         if (!part || part->isBridge() ||
             (part->mPartitionType != LLViewerRegion::PARTITION_VOLUME && part->mPartitionType != LLViewerRegion::PARTITION_TERRAIN))
         {
-            // <FS:Trish>
             if (sFSStaticPartRecord && part && part->isBridge())
             {
                 ++sFSStaticRejects[FS_SR_BRIDGE];
@@ -821,7 +792,6 @@ void LLPipeline::fsShadowStateRecord(SpotShadowState& state, LLCullResult& resul
                 ++sFSStaticRejects[FS_SR_PARTITION];
                 sFSStaticRejectPartition = part ? part->mPartitionType : U32_MAX;
             }
-            // </FS:Trish>
             return;
         }
     }
@@ -829,20 +799,17 @@ void LLPipeline::fsShadowStateRecord(SpotShadowState& state, LLCullResult& resul
     fsUpdateShadowStaticMatrices();
     std::vector<LLViewerTexture*>& textures = mFSSpotRecordTextures; // reused, no allocation per call
     textures.clear();
-    // <FS:Trish> Alpha blended batches are only drawn into a light's map with RenderAlphaBlendShadows or as coloured
+    // Alpha blended batches are only drawn into a light's map with RenderAlphaBlendShadows or as coloured
     // projector casters; otherwise they can't change it, and an animated one rejected the map for nothing
     static LLCachedControl<bool> fs_alpha_blend_shadows(gSavedSettings, "RenderAlphaBlendShadows", false);
     static LLCachedControl<bool> fs_colored_projectors(gSavedSettings, "FSRenderColoredShadowsProjectors", false);
     const bool fs_alpha_blend_drawn = fs_alpha_blend_shadows || fs_colored_projectors;
-    // </FS:Trish>
     for (U32 type = 0; type < LLRenderPass::NUM_RENDER_TYPES; ++type)
     {
-        // <FS:Trish>
         if (type == LLRenderPass::PASS_ALPHA && !fs_alpha_blend_drawn)
         {
             continue;
         }
-        // </FS:Trish>
         const bool alpha_tested = fs_alpha_tested_type(type);
         for (LLCullResult::drawinfo_iterator i = result.beginRenderMap(type), end = result.endRenderMap(type); i != end; ++i)
         {
@@ -853,11 +820,9 @@ void LLPipeline::fsShadowStateRecord(SpotShadowState& state, LLCullResult& resul
             }
             if (!fsIsStaticShadowBatch(params))
             {
-                // <FS:Trish>
                 sFSStaticRejects[!params->mModelMatrix ? FS_SR_NO_MATRIX :
                                  (params->mAvatar.notNull() || params->mSkinInfo.notNull()) ? FS_SR_AVATAR : FS_SR_OTHER_MATRIX] +=
                     sFSStaticPartRecord ? 1 : 0;
-                // </FS:Trish>
                 return;
             }
             if (alpha_tested)
@@ -899,7 +864,7 @@ void LLPipeline::fsShadowStateRecord(SpotShadowState& state, LLCullResult& resul
         const glm::vec4 p = inv_clip * glm::vec4((c & 1) ? 1.f : -1.f, (c & 2) ? 1.f : -1.f, (c & 4) ? 1.f : -1.f, 1.f);
         if (std::fabs(p.w) < 1e-8f)
         {
-            sFSStaticRejects[FS_SR_DEGENERATE] += sFSStaticPartRecord ? 1 : 0; // <FS:Trish/>
+            sFSStaticRejects[FS_SR_DEGENERATE] += sFSStaticPartRecord ? 1 : 0;
             return; // degenerate projection: keep nothing
         }
         const glm::vec3 v = glm::vec3(p) / p.w;
@@ -920,7 +885,7 @@ void LLPipeline::fsShadowStateRecord(SpotShadowState& state, LLCullResult& resul
     }
     textures.clear();
     state.mStaticOnly = true;
-    sFSStaticAccepted += sFSStaticPartRecord ? 1 : 0; // <FS:Trish/>
+    sFSStaticAccepted += sFSStaticPartRecord ? 1 : 0;
 }
 
 // FSPerfSpotShadowSplit. A projector with an avatar, attachment, animesh or moving object in its frustum
@@ -953,8 +918,7 @@ void fs_log_spot_shadow_stats()
     {
         return;
     }
-    //if (s.mStill + s.mKept + s.mStaticDrawn + s.mWhole + s.mSkipped)
-    if (s.mStill + s.mKept + s.mStaticDrawn + s.mWhole + s.mSkipped + s.mHeld) // <FS:Trish/> FSRenderProjectorShadowAvatarInterval
+    if (s.mStill + s.mKept + s.mStaticDrawn + s.mWhole + s.mSkipped + s.mHeld) // FSRenderProjectorShadowAvatarInterval
     {
         const F64 frames = (F64)llmax(s.mFrames, 1U);
         LL_INFOS("FSShadows") << llformat("Projector shadows over %u frames, per frame: kept whole %.2f, static part kept %.2f, "
@@ -965,7 +929,7 @@ void fs_log_spot_shadow_stats()
                                           s.mWhole / frames, s.mColored / frames, s.mSkipped / frames, s.mDynamic / frames,
                                           s.mDynamicMs / frames, s.mStaticMs / frames, s.mLightMoved / frames)
                               << LL_ENDL;
-        // <FS:Trish> FSRenderProjectorShadowAvatarInterval and FSPerfProjectorShadowAvatarCull
+        // FSRenderProjectorShadowAvatarInterval and FSPerfProjectorShadowAvatarCull
         LL_INFOS("FSShadows") << llformat("Projector moving casters over the same frames, per frame: dynamic passes held %.2f, "
                                           "drawn when due to be held for an avatar near the camera %.2f; avatars tested %.2f, "
                                           "left out as too small in the map %.2f, left out as their shadow can't reach the "
@@ -973,8 +937,7 @@ void fs_log_spot_shadow_stats()
                                           s.mHeld / frames, s.mNearForced / frames, s.mAvatarsTested / frames,
                                           s.mAvatarsSmall / frames, s.mAvatarsUnseen / frames)
                               << LL_ENDL;
-        // </FS:Trish>
-        // <FS:Trish> FSPerfSpotShadowSplit: what kept a projector's static part from being kept
+        // FSPerfSpotShadowSplit: what kept a projector's static part from being kept
         LL_INFOS("FSShadows") << llformat("Projector static parts checked over the same frames: keepable %u; not keepable because of: "
                                           "a bridge %u, a partition %u (last type %u), a batch without a model matrix %u, an avatar batch %u, "
                                           "another model matrix %u, a degenerate projection %u; kept with animated textures in them "
@@ -984,18 +947,15 @@ void fs_log_spot_shadow_stats()
                                           sFSStaticRejects[FS_SR_OTHER_MATRIX], sFSStaticRejects[FS_SR_DEGENERATE],
                                           sFSStaticRejects[FS_SR_TEX_ANIM], sFSStaticRejects[FS_SR_TEX_ANIM_BLEND])
                               << LL_ENDL;
-        // </FS:Trish>
     }
-    // <FS:Trish>
     for (U32& count : sFSStaticRejects)
     {
         count = 0;
     }
     sFSStaticAccepted = 0;
-    // </FS:Trish>
     s.mFrames = s.mSkipped = s.mStill = s.mKept = s.mStaticDrawn = s.mWhole = s.mColored = s.mDynamic = 0;
-    s.mLightMoved = 0; // <FS:Trish/>
-    s.mHeld = s.mNearForced = s.mAvatarsTested = s.mAvatarsSmall = s.mAvatarsUnseen = 0; // <FS:Trish/>
+    s.mLightMoved = 0;
+    s.mHeld = s.mNearForced = s.mAvatarsTested = s.mAvatarsSmall = s.mAvatarsUnseen = 0;
     s.mDynamicMs = s.mStaticMs = 0.0;
     s.mLogTimer.reset();
 }
@@ -1013,16 +973,15 @@ bool LLPipeline::fsRenderSpotShadowSplit(U32 slot, LLDrawable* light, const glm:
     LLRenderTarget& cache = mFSSpotStatic[slot];
     const U32 width = target.getWidth();
     const U32 height = target.getHeight();
-    // <FS:Trish> A light that moved since its last render (a rotating or scripted fixture, a worn light) can't keep a
+    // A light that moved since its last render (a rotating or scripted fixture, a worn light) can't keep a
     // static part: split, it would draw a static and a dynamic pass, two culls and sorts, where one whole render does
     const bool fs_light_moved = !light_unchanged && !gCubeSnapshot;
     if (fs_light_moved && split && mFSSpotCacheInUse)
     {
         ++sFSSpotStats.mLightMoved;
     }
-    // </FS:Trish>
     if (!split || !mFSSpotCacheInUse || gCubeSnapshot || gFrameTimeSeconds < state.mSplitRetryTime ||
-        fs_light_moved || // <FS:Trish/>
+        fs_light_moved ||
         !target.getDepth() || !width || !height)
     {
         if (!gCubeSnapshot)
@@ -1030,7 +989,7 @@ bool LLPipeline::fsRenderSpotShadowSplit(U32 slot, LLDrawable* light, const glm:
             // fsSpotShadowRecord clears the change notes the kept static part was checked against
             state.mHasDynamic = false;
             state.mStaticCached = false;
-            state.mDynamicFrame = mShadowFrame; // <FS:Trish/> FSRenderProjectorShadowAvatarInterval: the whole render draws them
+            state.mDynamicFrame = mShadowFrame; // FSRenderProjectorShadowAvatarInterval: the whole render draws them
             if (!split && cache.getDepth())
             {
                 fsReleaseSpotStatic(slot);
@@ -1040,37 +999,34 @@ bool LLPipeline::fsRenderSpotShadowSplit(U32 slot, LLDrawable* light, const glm:
     }
     LL_PROFILE_ZONE_SCOPED_CATEGORY_PIPELINE;
 
-    // <FS:Trish> mStaticDirty: a moving object in the cone is the dynamic pass's, it doesn't spoil the static part
-    //const bool kept = light_unchanged && state.mStaticCached && state.mStaticOnly && !state.mDirty &&
+    // mStaticDirty: a moving object in the cone is the dynamic pass's, it doesn't spoil the static part
     const bool kept = light_unchanged && state.mStaticCached && state.mStaticOnly && !state.mStaticDirty &&
-    // </FS:Trish>
                       state.mStaticTex == target.getDepth() && cache.getDepth() &&
                       cache.getWidth() == width && cache.getHeight() == height &&
                       gFrameTimeSeconds >= state.mRenderTime &&
                       gFrameTimeSeconds - state.mRenderTime <= FS_SPOT_CACHE_MAX_AGE &&
                       fsSpotMasksUnchanged(state);
 
-    // <FS:Trish> FSRenderProjectorShadowAvatarInterval: the static part is still valid and the map still holds it with
+    // FSRenderProjectorShadowAvatarInterval: the static part is still valid and the map still holds it with
     // the moving casters of a recent frame over it; nothing is drawn, the map stays as it is
     if (kept && fsSpotDynamicHeld(slot, shadow_cam, proj))
     {
         ++sFSSpotStats.mHeld;
         return true;
     }
-    // </FS:Trish>
 
     RenderSpotLight = light;
-    LLTimer fs_stat_timer; // <FS:Trish/> fs_log_spot_shadow_stats
+    LLTimer fs_stat_timer; // fs_log_spot_shadow_stats
     if (kept)
     {
-        ++sFSSpotStats.mKept; // <FS:Trish/>
+        ++sFSSpotStats.mKept;
         target.bindTarget();
         target.getViewport(gGLViewport);
         target.copyContents(cache, 0, 0, width, height, 0, 0, width, height, GL_DEPTH_BUFFER_BIT, GL_NEAREST);
     }
     else
     {
-        ++sFSSpotStats.mStaticDrawn; // <FS:Trish/>
+        ++sFSSpotStats.mStaticDrawn;
         fsBeginSpotColoredShadow(slot, light); // before the target is bound
         target.bindTarget();
         target.getViewport(gGLViewport);
@@ -1080,9 +1036,9 @@ bool LLPipeline::fsRenderSpotShadowSplit(U32 slot, LLDrawable* light, const glm:
         renderShadow(view, proj, shadow_cam, result, false);
         mFSShadowParts = FS_SHADOW_PARTS_ALL;
         fsEndSpotColoredShadow();
-        sFSStaticPartRecord = true; // <FS:Trish/> counted by the diagnostics
+        sFSStaticPartRecord = true; // counted by the diagnostics
         fsSpotShadowRecord(slot, result, proj * view);
-        sFSStaticPartRecord = false; // <FS:Trish/>
+        sFSStaticPartRecord = false;
 
         state.mStaticCached = false;
         if (state.mStaticOnly)
@@ -1106,22 +1062,21 @@ bool LLPipeline::fsRenderSpotShadowSplit(U32 slot, LLDrawable* light, const glm:
         {
             state.mSplitRetryTime = gFrameTimeSeconds + 2.f;
         }
-        sFSSpotStats.mColored += mFSSpotColoredDrawn[slot] ? 1 : 0; // <FS:Trish/>
+        sFSSpotStats.mColored += mFSSpotColoredDrawn[slot] ? 1 : 0;
     }
-    sFSSpotStats.mStaticMs += fs_stat_timer.getElapsedTimeAndResetF64() * 1000.0; // <FS:Trish/>
+    sFSSpotStats.mStaticMs += fs_stat_timer.getElapsedTimeAndResetF64() * 1000.0;
 
     // the dynamic casters over the static depth
     mFSShadowParts = FS_SHADOW_PARTS_DYNAMIC;
-    fsBeginSpotAvatarPass(light, shadow_cam, proj, height); // <FS:Trish/> FSPerfProjectorShadowAvatarCull
+    fsBeginSpotAvatarPass(light, shadow_cam, proj, height); // FSPerfProjectorShadowAvatarCull
     renderShadow(view, proj, shadow_cam, result, false);
-    fsEndSpotAvatarPass(); // <FS:Trish/>
+    fsEndSpotAvatarPass();
     mFSShadowParts = FS_SHADOW_PARTS_ALL;
-    state.mDynamicFrame = mShadowFrame; // <FS:Trish/> FSRenderProjectorShadowAvatarInterval
+    state.mDynamicFrame = mShadowFrame; // FSRenderProjectorShadowAvatarInterval
     state.mHasDynamic = result.getVisibleGroupsSize() || result.getVisibleBridgeSize() || result.getVisibleListSize();
-    // <FS:Trish> fs_log_spot_shadow_stats
+    // fs_log_spot_shadow_stats
     sFSSpotStats.mDynamicMs += fs_stat_timer.getElapsedTimeF64() * 1000.0;
     sFSSpotStats.mDynamic += state.mHasDynamic ? 1 : 0;
-    // </FS:Trish>
 
     RenderSpotLight = nullptr;
     target.flush();
@@ -1144,7 +1099,7 @@ void LLPipeline::fsReleaseSpotStatic(U32 slot)
     }
 }
 
-// <FS:Trish> FSPerfProjectorShadowAvatarCull and FSRenderProjectorShadowAvatarInterval.
+// FSPerfProjectorShadowAvatarCull and FSRenderProjectorShadowAvatarInterval.
 // With avatars in a projector's cone, FSPerfSpotShadowSplit keeps the static part but culls, sorts and draws the
 // avatars over it every frame: every attachment bridge in the cone is culled and sorted (LLSpatialBridge::setVisible,
 // stateSort, postSort) and every rigged mesh skinned into the map, a few ms a frame per projector in a crowd. Two
@@ -1384,7 +1339,6 @@ bool LLPipeline::fsSpotDynamicHeld(U32 slot, LLCamera& shadow_cam, const glm::ma
     }
     return true;
 }
-// </FS:Trish>
 
 // Whether a projector program can take fs_spot_shadow_map (and fs_spot_shadow_depth) on units
 // past its own, the same test fsBeginExtraSpotShadows makes at draw time.
@@ -1668,3 +1622,4 @@ bool LLPipeline::isShadowCasterTooSmall(LLSpatialGroup* group, F32 min_size)
     F32 largest = llmax(half_size[0], llmax(half_size[1], half_size[2])) * 2.f;
     return largest < min_size;
 }
+// </FS:Trish>

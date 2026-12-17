@@ -3,12 +3,12 @@
 
 // Linked as an extra fragment object into the programs that upsample a reduced resolution buffer
 // or fetch a history between texels: the sun ray and projector light composites, their temporal
-// resolve, the indirect light and sun shadow temporal passes, and the tone mapper's bloom fetch.
+// resolve, the sun shadow temporal pass, and the tone mapper's bloom fetch.
 //
 // Bilinear filtering is only continuous, not smooth: a reduced resolution buffer shows its texel
 // grid as diamond-shaped ridges, and a history fetched bilinearly every frame blurs a little more
 // each time it is reprojected. Cubic filters fix both:
-//  - fsBSplineWeight: cubic B-spline weight of a texel at an offset, for the bilateral composites,
+//  - fsBSpline: cubic B-spline weight of a texel at an offset along one axis, for the bilateral composites,
 //    which weigh every texel themselves (by depth too), so they can't use the hardware trick below.
 //    Smooth (C2) and exactly zero two texels out, so nothing jumps as the low resolution grid
 //    moves under the pixels.
@@ -34,12 +34,6 @@ float fsBSpline(float x)
         return t * t * t / 6.0;
     }
     return 0.0;
-}
-
-// weight of a texel d texels away (each axis) from the point being filtered
-float fsBSplineWeight(vec2 d)
-{
-    return fsBSpline(d.x) * fsBSpline(d.y);
 }
 
 vec4 fsBicubicBSpline(sampler2D tex, vec2 uv)

@@ -689,8 +689,7 @@ void FSRegionLuaScripts::substitutionCoro()
     pump_id.generate();
     LLEventMailDrop pump(std::string("RegionLuaSubstitution-") + pump_id.asString(), true);
 
-    // Held across every wait below: a raw pointer was used after the source prim could have been removed
-    //LLViewerObject* source_object = nullptr;
+    // Held across every wait below: the source prim can be removed during them
     LLPointer<LLViewerObject> source_object;
     ObjectInfo* source_info = nullptr;
     F64 closest_distance = std::numeric_limits<F64>::max();
@@ -745,7 +744,6 @@ void FSRegionLuaScripts::substitutionCoro()
     };
 
     LLInventoryObject::object_list_t source_inventory;
-    //if (!fetchInventory(source_object, pump, source_inventory))
     const bool fetched_source = fetchInventory(source_object, pump, source_inventory);
     if (source_gone())
     {
@@ -875,7 +873,6 @@ void FSRegionLuaScripts::substitutionCoro()
         }
 
         // Held across the waits below; a target removed during them is skipped
-        //LLViewerObject* object = gObjectList.findObject(info.id);
         LLPointer<LLViewerObject> object = gObjectList.findObject(info.id);
         if (object && RlvActions::isRlvEnabled() && !RlvActions::canEdit(object))
         {
@@ -885,14 +882,12 @@ void FSRegionLuaScripts::substitutionCoro()
         {
             return !object || object->isDead() || !object->getRegion() || object->getRegion()->getRegionID() != mRegionID;
         };
-        //if (!object || !object->getRegion() || object->getRegion()->getRegionID() != mRegionID)
         if (target_gone())
         {
             continue;
         }
 
         LLInventoryObject::object_list_t target_inventory;
-        //if (!fetchInventory(object, pump, target_inventory))
         const bool fetched_target = fetchInventory(object, pump, target_inventory);
         if (target_gone())
         {

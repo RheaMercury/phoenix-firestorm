@@ -1,6 +1,6 @@
 /**
  * @file pipeline_postdeferred.cpp
- * @brief Rendering pipeline: passes after lighting: fog, alpha, WBOIT, overlays. Split from pipeline.cpp (2026-12-03, render-architecture), code moved unchanged.
+ * @brief Rendering pipeline: passes after lighting: fog, alpha, WBOIT, overlays. Split from pipeline.cpp.
  *
  * $LicenseInfo:firstyear=2005&license=viewerlgpl$
  * Second Life Viewer Source Code
@@ -29,9 +29,8 @@
 
 #include "fsrender/core/pipeline_internal.h"
 
-// ---- pipeline.cpp lines 6132-6784 (from LLPipeline::renderGeomPostDeferred) ----
-// </FS:Trish>
-
+// Render all of our geometry that's required after our deferred pass.
+// This is gonna be stuff like alpha, water, etc.
 void LLPipeline::renderGeomPostDeferred(LLCamera& camera)
 {
     LL_PROFILE_ZONE_SCOPED_CATEGORY_DRAWPOOL;
@@ -312,7 +311,7 @@ void LLPipeline::renderGeomPostDeferred(LLCamera& camera)
     }
 }
 
-// FSRenderFSR: the selection highlights (renderHighlights), "Highlight Transparent" and the debug displays
+// <FS:Trish> FSRenderFSR: the selection highlights (renderHighlights), "Highlight Transparent" and the debug displays
 // (renderDebug) of a jittered frame. renderGeomPostDeferred held them back from the main view's alpha pass;
 // renderFinalize calls this after FSR's reactive mask, inside the jitter, so they go into the HDR scene with the
 // matrices and the GL state they were drawn with before, tested against the scene's own depth, and are not counted
@@ -392,9 +391,8 @@ void fs_render_held_overlays(LLPipeline& pipe, bool debug_alpha)
     llassert(LLRenderTarget::getCurrentBoundTarget() == &pipe.mRT->screen);
     pipe.mRT->screen.flush();
 }
-// </FS:Trish>
 
-// <FS:Trish> Weighted blended order-independent transparency (McGuire and Bavoil 2013), for the
+// Weighted blended order-independent transparency (McGuire and Bavoil 2013), for the
 // hybrid OIT's fringe and FSRenderAlphaVBOIT. The alpha pools accumulate their source-over draws into mWBOITTarget and
 // composite the weighted average over the scene once per pool, so the water surface still goes
 // between the under and above water alpha.
@@ -638,3 +636,4 @@ void LLPipeline::releaseWBOITTarget()
     // FSRenderAlphaVBOIT's grid and Water PPR's table no longer follow the screen: kept here, released when
     // off (canUseWBOIT, FSVBOIT::beginSplat, FSWaterPPR::build) and in releaseGL
 }
+// </FS:Trish>

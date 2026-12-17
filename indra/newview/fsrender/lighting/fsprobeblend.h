@@ -33,10 +33,10 @@
 class LLReflectionMap;
 class LLReflectionMapManager;
 
-// A reflection probe refresh used to replace the probe's maps in one go: its irradiance (nine SH
-// coefficients) when the six irradiance faces were done, and its radiance (the filtered cube) six
-// faces later, so a glossy floor changed twice per refresh, and a sun move that refreshes every
-// probe in turn sent a wave of such jumps across the scene.
+// Without blending, a probe refresh replaces its maps in one go: its irradiance (nine SH coefficients)
+// after the six irradiance faces and its radiance (the filtered cube) six faces later, so a glossy floor
+// changes twice per refresh, and a sun move that refreshes every probe in turn sends a wave of jumps
+// across the scene.
 //
 // With FSRenderProbeRefreshBlend the new maps are written as before, and copied aside together with
 // the maps they replace; for the next FSRenderProbeRefreshBlendTime seconds the probe's slot is

@@ -241,7 +241,7 @@ const std::string sTesterName("TextureFetchTester");
 // per-host connections x pipelining depth requests at once (TextureFetchConcurrency, max 12, x
 // PIPELINING_DEPTH 5 = 60), or the per-host limit unpipelined; anything above that sits in its
 // FIFO ready queue, where it can neither be reordered by priority nor aborted. Holding the
-// surplus here instead keeps it in the priority-sorted waiter set -- which is what decides
+// surplus here instead keeps it in the priority-sorted waiter set, which is what decides
 // whether the textures in front of the camera load first after a teleport.
 static const S32 HTTP_PIPE_REQUESTS_HIGH_WATER = 72;        // Maximum requests to have active in HTTP (pipelined)
 static const S32 HTTP_PIPE_REQUESTS_LOW_WATER = 36;         // Active level at which to refill
@@ -1323,7 +1323,7 @@ void LLTextureFetchWorker::setImagePriority(F32 priority)
 //
 // Every incomplete worker is re-run on a timer. At the default 16 ms, the thousands of requests
 // parked after a teleport each ran ~60 times a second just to find nothing had changed, and they
-// share a time-ordered queue with commonUpdate() -- which delivers the HTTP completions and
+// share a time-ordered queue with commonUpdate(), which delivers the HTTP completions and
 // releases the waiters everyone is waiting on. Workers that are only waiting ask for less.
 U32 LLTextureFetchWorker::getRetryDelayMs()
 {
@@ -2042,7 +2042,7 @@ bool LLTextureFetchWorker::doWork(S32 param)
 
         // <FS:Trish>
         // The capability URL was resolved when this worker entered the network states, which can
-        // be long before it reaches the head of the slot queue -- a whole teleport earlier, for
+        // be long before it reaches the head of the slot queue: a whole teleport earlier, for
         // the requests parked in WAIT_HTTP_RESOURCE2 when it started. Sending to the departed
         // region's capability only buys a 403/404 and a retry (or a texture marked missing once
         // the retries run out). Re-resolve against the current region instead. Only URLs that
@@ -3281,6 +3281,7 @@ void LLTextureFetchWorker::callbackCacheRead(bool success, LLImageFormatted* ima
     }
     fsApplyCacheRead(success, image, imagesize, islocal);
     mWorkMutex.unlock();
+    // </FS:Trish>
 }
 
 // <FS:Trish> The body callbackCacheRead had, with mWorkMutex held
@@ -3322,6 +3323,7 @@ void LLTextureFetchWorker::callbackCacheWrite(bool success)
     }
     fsApplyCacheWrite(success);
     mWorkMutex.unlock();
+    // </FS:Trish>
 }
 
 // <FS:Trish> The body callbackCacheWrite had, with mWorkMutex held
@@ -3681,12 +3683,9 @@ LLTextureFetch::LLTextureFetch(LLTextureCache* cache, bool threaded, bool qa_mod
     mHttpSemaphore = 0;
     mSelfHealEnabled = false; // <FS:Trish/>
 
-    // <FS:Trish> HTTP completions were only delivered by commonUpdate(), which
-    // the main thread schedules once per frame, so texture replies (and the
-    // next request on the freed slot) waited for the frame. When a reply is
-    // queued, schedule one extra commonUpdate() on the fetch thread itself,
-    // which is where update() must run. The notifier is called on the HTTP
-    // thread and only posts work, coalesced by the pending flag.
+    // <FS:Trish> A queued HTTP reply schedules one extra commonUpdate() at once, so texture replies and the next
+    // request on the freed slot don't wait for the next frame. It runs on the fetch thread, where update() must run;
+    // the notifier is called on the HTTP thread and only posts work, coalesced by the pending flag.
     if (mThreaded)
     {
         auto pending = std::make_shared<std::atomic<bool>>(false);
@@ -4217,23 +4216,23 @@ bool LLTextureFetch::updateRequestPriority(const LLUUID& id, F32 priority)
 {
     LL_PROFILE_ZONE_SCOPED;
 
-    // <FS:Trish>
-    // mRequestQueue.tryPost([=, this]()
-    //     {
-    // Priority changes must not wait behind the texture work queue.  During a
-    // region crossing, this is how old-region requests become abortable while
-    // current requests continue through the normal worker lifecycle.
-    // </FS:Trish>
+    // <FS:Trish> Priority changes run at once instead of behind the texture work queue, so old-region requests
+    // become abortable during a region crossing, and they never wait on a busy worker (one per texture destroyed:
+    // thousands at a teleport)
+    //mRequestQueue.tryPost([=, this]()
+    //    {
+    //        LLTextureFetchWorker* worker = getWorker(id);
+    //        if (worker)
+    //        {
+    //            worker->lockWorkMutex();                                        // +Mw
+    //            worker->setImagePriority(priority);
+    //            worker->unlockWorkMutex();                                      // -Mw
+    //        }
+    //    });
     LLTextureFetchWorker* worker = getWorker(id);
     if (worker)
     {
-        // <FS:Trish> Without waiting on a busy worker (one per texture destroyed: thousands at a teleport)
-        //worker->lockWorkMutex();                                        // +Mw
-        //worker->setImagePriority(priority);
-        //worker->unlockWorkMutex();                                      // -Mw
         worker->fsPostPriority(priority);
-        // </FS:Trish>
-    // <FS:Trish>
     }
     // </FS:Trish>
 
@@ -5180,18 +5179,11 @@ void LLTextureFetch::releaseHttpWaiters(bool force)
     LL_PROFILE_ZONE_SCOPED;
     // Use mHttpSemaphore rather than mHTTPTextureQueue.size()
     // to avoid a lock.
-    // <FS:Trish>
-    // if (mHttpSemaphore >= mHttpLowWater)
-    //
-    // Refill once an eighth of the slots are free rather than waiting for usage to fall below
-    // the low-water mark. This runs once per frame, so the old gate let up to half the pipe sit
-    // idle between refills -- most visible right after a teleport, when the waiter set is full and
-    // frames are slow. A small batch threshold still keeps the sort below from running for one
-    // slot at a time.
+    // <FS:Trish> Refill once an eighth of the slots are free, not only below the low-water mark: this runs once a
+    // frame, and the low-water gate left up to half the pipe idle between refills. The batch keeps the sort below from
+    // running for one slot at a time; the self-heal (force) may free fewer than a batch.
+    //if (mHttpSemaphore >= mHttpLowWater)
     const S32 refill_batch = llmax(4, mHttpHighWater / 8);
-    // </FS:Trish>
-    // <FS:Trish> The self-heal may free fewer slots than a batch, with nothing in flight to free more
-    //if (mHttpHighWater - mHttpSemaphore < refill_batch)
     if (!force && mHttpHighWater - mHttpSemaphore < refill_batch)
     // </FS:Trish>
         return;

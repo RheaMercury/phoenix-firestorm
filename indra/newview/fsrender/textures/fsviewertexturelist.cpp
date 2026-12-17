@@ -4,7 +4,7 @@
  * requests, newly visible, visible first, the urgent scan and the fetch priority refresh), the settled-texture
  * test of FSPerfTextureUpdateSlice, the upload queue's order and log, the downscale queue's filter,
  * the upload encode settings for worker threads and the texture memory breakdown. Split from
- * llviewertexturelist.cpp (2026-12-11), code moved unchanged. The members are declared in
+ * llviewertexturelist.cpp. The members are declared in
  * fsviewertexturelistmembers.h, inside the class.
  *
  * $LicenseInfo:firstyear=2026&license=viewerlgpl$
@@ -412,12 +412,10 @@ void LLViewerTextureList::fsPrepareCreateTextures(bool& fs_track_uploads)
     FSTextureUpload::setRingSizeMB(fs_upload_ring_mb);
     FSTextureUpload::setPBOEnabled(fs_upload_pbo);
     fs_track_uploads = fs_upload_pbo || fs_upload_diagnostics;
-    // The list is served in arrival order within the frame's time budget, which after a teleport put
-    // the destination's textures behind everything decoded on the way; now always the boosted and the
-    // largest on screen first (cheap: the list rarely holds more than a few hundred)
-    // Sorted again only when textures were added since the last frame (only this loop takes any out, so
-    // a list longer than it was left has new ones), and every few frames for on-screen size changes and
-    // the age promotion: a backlog of thousands was popped, sorted and refilled every frame.
+    // The list is served boosted and largest on screen first, so after a teleport the destination's
+    // textures come first (cheap: the list rarely holds more than a few hundred). Sorted again only when
+    // textures were added since the last frame (only this loop takes any out, so a list longer than it
+    // was left has new ones), and every few frames for on-screen size changes and the age promotion.
     static U32 s_fs_create_sorted = 0;
     if (mCreateTextureList.size() > 1 &&
         (mCreateTextureList.size() > s_fs_create_left || gFrameCount - s_fs_create_sorted >= 15))
@@ -599,8 +597,7 @@ F32 LLViewerTextureList::fsUpdateUrgentLanes(LLTimer& timer, F32 max_time)
     urgent_updates.clear();
     // FSTextureVisibleFirstMax: the textures last seen on screen (listed by
     // updateImageDecodePriority) are re-evaluated every frame ahead of the round-robin, up to this many,
-    // within a quarter of the budget. The scan of up to 2048 map entries for 32 visible ones below used to
-    // do this and found them only one time in a few; it stays as the fallback with the setting at 0.
+    // within a quarter of the budget. The scan of map entries below is the fallback with the setting at 0.
     // Textures done here are skipped by the sweep and the refresh lane this frame (urgent_updates).
     static LLCachedControl<U32> fs_visible_first_max(gSavedSettings, "FSTextureVisibleFirstMax", 256);
     const bool fs_visible_first = fs_visible_first_max > 0;
@@ -697,8 +694,8 @@ F32 LLViewerTextureList::fsUpdateUrgentLanes(LLTimer& timer, F32 max_time)
 
         // Spend the urgent slots only on textures that can still improve. A visible texture
         // already at full resolution (or a missing asset) gains nothing from an early visit, and
-        // used to fill the 32 slots in a busy view, while one that is still grey or blurry
-        // waited for the sweep. Checked before the face walk because it is cheaper.
+        // would take slots from one that is still grey or blurry. Checked before the face walk
+        // because it is cheaper.
         if (imagep->getGLTexture() == nullptr || imagep->isMissingAsset() || imagep->getDiscardLevel() == 0)
         {
             ++urgent_iter;

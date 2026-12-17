@@ -97,7 +97,7 @@ namespace FSFSR
     // FSRenderFSRFrameGenHalveLimit: while frame generation shows frames, the rendered frame rate the limiter holds to
     // (main loop, llappviewer.cpp) so the frames shown meet the cap: half the lowest of the frame budget's target
     // (FSDynamicResolution::targetFPS: FSRenderDynamicResolutionTargetFPS, else the limit), the frame rate limit when
-    // on, and the refresh. 0 when it doesn't apply (45 rendered no longer show as 90 under a 60 cap, but as 60).
+    // on, and the refresh. 0 when it doesn't apply.
     F32 frameGenRenderedCap();
     bool frameGenHalvesLimit();     // frameGenRenderedCap() > 0
     // overlap (vsync off): nothing presented here and W isn't copied back; the caller presents the generated frame

@@ -1,6 +1,6 @@
 /**
  * @file pipeline_ssr.cpp
- * @brief Rendering pipeline: screen-space reflections and Hi-Z. Split from pipeline.cpp (2026-12-03, render-architecture), code moved unchanged.
+ * @brief Rendering pipeline: screen-space reflections and Hi-Z. Split from pipeline.cpp.
  *
  * $LicenseInfo:firstyear=2005&license=viewerlgpl$
  * Second Life Viewer Source Code
@@ -41,16 +41,10 @@ namespace
 }
 // </FS:Trish>
 
-// ---- pipeline.cpp lines 10855-11530 (from LLPipeline::fsStageScreenSpaceReflections) ----
-
 // <FS:Trish> The colour and depth the next frame's screen-space reflections read, taken before the
-// post-water alpha pass. The finished scene copied at the end of the frame had the glass and other
-// alpha blended into its colour, but not into its depth, which alpha mostly doesn't write: where
-// glass covered a wall, a ray hitting the wall read the glass and the reflection it showed last frame.
-// Reflections showed displaced copies of what lies behind glass and of earlier reflections, shifting
-// with the camera. Transparent surfaces aren't reflected now, as they weren't correctly before; water
-// and everything opaque are. Neither are the sun rays, volumetrics, dust and bloom added later, nor
-// the HUD; probe and mirror captures don't stage (renderGeomPostDeferred).
+// post-water alpha pass: the finished frame has glass blended into its colour but not its depth, so rays
+// would read the glass instead of the wall behind it. Transparent surfaces, sun rays, volumetrics, dust,
+// bloom and the HUD aren't reflected; probe and mirror captures don't stage (renderGeomPostDeferred).
 void LLPipeline::fsStageScreenSpaceReflections()
 {
     if (!RenderScreenSpaceReflections || !mSceneMap.isComplete())
@@ -155,9 +149,7 @@ void LLPipeline::copyScreenSpaceReflections(LLRenderTarget* src, LLRenderTarget*
 // <FS:Trish> GCP: screen-space reflections, from the graphics care package
 // (geenz/26.3-gcp, pipeline.cpp). Run before renderDeferredLighting (llviewerdisplay.cpp).
 
-// The passes below that draw into single mip levels bind framebuffers directly, outside the
-// render target stack: the framebuffer and viewport of the target bound before them, none or one
-// <FS:Trish> The hand-made SSR mip chain can be used: a target for every level, each still complete. A target the
+// The hand-made SSR mip chain can be used: a target for every level, each still complete. A target the
 // render thread found failed after its allocation reports itself incomplete (LLRenderTarget::isComplete), so a
 // chain with one is left alone and the buffer's flush makes the mips instead.
 static bool fs_ssr_mip_chain_ready(const LLRenderTarget& buffer, const std::vector<LLRenderTarget>& temps)
@@ -175,8 +167,9 @@ static bool fs_ssr_mip_chain_ready(const LLRenderTarget& buffer, const std::vect
     }
     return true;
 }
-// </FS:Trish>
 
+// The passes below that draw into single mip levels bind framebuffers directly, outside the render target stack.
+// This binds back the target bound before them (none or one) and its viewport.
 static void fsRestoreBoundTarget()
 {
     glBindFramebuffer(GL_FRAMEBUFFER, LLRenderTarget::sCurFBO);
@@ -190,10 +183,9 @@ static void fsRestoreBoundTarget()
     }
 }
 
-// <FS:Trish> SSR buffer mips. The buffer generated its whole mip chain on every flush (the trace and the water
-// pass), and filterSSRBuffer then wrote over every level it reads with the Gaussian blur: two full chains a
-// frame thrown away. A flush now skips the generation when the blur will run this frame, once the chain exists
-// for this allocation (the mip storage is only made by a generation). Otherwise it generates as before.
+// Changed from GCP: SSR buffer mips: filterSSRBuffer's blur overwrites every level it reads, so a flush skips the mip
+// generation when the blur runs this frame and the chain exists for this allocation (the mip storage is only
+// made by a generation).
 namespace
 {
     U32 sFSSSRMipTex = 0;   // the texture and size the chain was last generated for
@@ -219,7 +211,6 @@ namespace
         sFSSSRMipH = rt.getHeight();
     }
 }
-// </FS:Trish>
 
 void LLPipeline::renderSSRTrace()
 {
@@ -234,10 +225,9 @@ void LLPipeline::renderSSRTrace()
 
     gGL.setColorMask(true, true);
     mSSRBuffer.bindTarget();
-    // <FS:Trish> The full screen trace below writes every pixel (screenSpaceReflTraceF: no discard, a colour on
+    // Changed from GCP: The full screen trace below writes every pixel (screenSpaceReflTraceF: no discard, a colour on
     // every path, blending off), so clearing the colour first was a full buffer write for nothing
     //mSSRBuffer.clear(GL_COLOR_BUFFER_BIT);
-    // </FS:Trish>
 
     LLGLDepthTest depth(GL_FALSE, GL_FALSE);
     LLGLDisable blend(GL_BLEND);
@@ -249,10 +239,9 @@ void LLPipeline::renderSSRTrace()
     mScreenTriangleVB->drawArrays(LLRender::TRIANGLES, 0, 3);
 
     unbindDeferredShader(gScreenSpaceReflTraceProgram);
-    // <FS:Trish> no mip chain when filterSSRBuffer will write it (see fs_flush_ssr_buffer)
+    // Changed from GCP: no mip chain when filterSSRBuffer will write it (see fs_flush_ssr_buffer)
     //mSSRBuffer.flush();
     fs_flush_ssr_buffer(mSSRBuffer, gGaussianProgram.isComplete() && fs_ssr_mip_chain_ready(mSSRBuffer, mSSRMipTemp));
-    // </FS:Trish>
 }
 
 void LLPipeline::renderSSRAlpha()
@@ -432,11 +421,10 @@ void LLPipeline::renderSSRWater()
 
     LLDrawPool* pool = findPool(LLDrawPool::POOL_WATER);
     if (!pool) return;
-    // <FS:Trish> No water in view: the bind and flush (with a whole mip chain) drew nothing
+    // Changed from GCP: No water in view: the bind and flush (with a whole mip chain) drew nothing
     if (static_cast<LLFacePool*>(pool)->mDrawFace.empty()) return;
-    // </FS:Trish>
 
-    // <FS:Trish> At reduced resolution (RenderScreenSpaceReflectionsResolutionMultiplier < 1) the SSR buffer has
+    // Changed from GCP: At reduced resolution (RenderScreenSpaceReflectionsResolutionMultiplier < 1) the SSR buffer has
     // a depth buffer of its own. Only renderSSRAlpha copied the scene's depth into it, and that pass isn't run any
     // more, so the water below tested against a depth buffer nothing ever wrote: water behind opaque geometry was
     // written into the SSR buffer (or none at all, depending on what the buffer held). At full resolution the
@@ -445,11 +433,10 @@ void LLPipeline::renderSSRWater()
     {
         mSSRBuffer.blitDepthFrom(mRT->deferredScreen);
     }
-    // </FS:Trish>
 
     LL_PROFILE_GPU_ZONE("SSR water");
 
-    // <FS:Trish> Water PPR: the projected reflection table from the staged scene (last frame's depth, in
+    // Changed from GCP: Water PPR: the projected reflection table from the staged scene (last frame's depth, in
     // last frame's view, where the water's SSR shader works), before the SSR buffer is bound
     {
         const glm::mat4 last_view = get_last_modelview();
@@ -472,7 +459,6 @@ void LLPipeline::renderSSRWater()
         FSWaterPPR::build(mSceneMap.isComplete() ? mSceneMap.getDepth() : 0, mSceneMap.getWidth(), mSceneMap.getHeight(), plane,
                           glm::value_ptr(proj), glm::value_ptr(inv_proj));
     }
-    // </FS:Trish>
 
     gGL.setColorMask(true, true);
     mSSRBuffer.bindTarget();
@@ -485,10 +471,9 @@ void LLPipeline::renderSSRWater()
     static_cast<LLDrawPoolWater*>(pool)->renderSSR();
     FSWaterPPR::unbind(); // <FS:Trish/> Water PPR
 
-    // <FS:Trish> no mip chain when filterSSRBuffer will write it (see fs_flush_ssr_buffer)
+    // Changed from GCP: no mip chain when filterSSRBuffer will write it (see fs_flush_ssr_buffer)
     //mSSRBuffer.flush();
     fs_flush_ssr_buffer(mSSRBuffer, gGaussianProgram.isComplete() && fs_ssr_mip_chain_ready(mSSRBuffer, mSSRMipTemp));
-    // </FS:Trish>
 
     // Same matrix reset as renderSSRAlpha: water geometry may leave a stale
     // modelview that would corrupt light volume positions in deferred lighting.
@@ -497,7 +482,7 @@ void LLPipeline::renderSSRWater()
     gGL.loadMatrix(gGLModelView);
 }
 
-// <FS:Trish> FSRenderDualFilterBlur: the SSR mip chain from the dual filter (Bjorge, "Bandwidth-Efficient
+// Changed from GCP: FSRenderDualFilterBlur: the SSR mip chain from the dual filter (Bjorge, "Bandwidth-Efficient
 // Rendering", SIGGRAPH 2015) instead of the separable Gaussian. The levels the lighting reads, 1 to last_mip,
 // keep their sizes; only how they are blurred changes.
 //
@@ -589,11 +574,10 @@ static void fs_filter_ssr_dual(LLRenderTarget& ssr, std::vector<LLRenderTarget>&
 
     ssr.resetColorMipLevel(); // its level 0 attached again
 }
-// </FS:Trish>
 
 void LLPipeline::filterSSRBuffer()
 {
-    // <FS:Trish> Turned off: its temporal history goes too (two RGBA16F + R32F targets at the SSR size)
+    // Changed from GCP: Turned off: its temporal history goes too (two RGBA16F + R32F targets at the SSR size)
     //if (!RenderScreenSpaceReflections || gCubeSnapshot) return;
     //if (!sReflectionProbesEnabled) return;
     if (!RenderScreenSpaceReflections || !sReflectionProbesEnabled)
@@ -602,13 +586,12 @@ void LLPipeline::filterSSRBuffer()
         return;
     }
     if (gCubeSnapshot) return;
-    // </FS:Trish>
     if (!mSSRBuffer.isComplete()) return;
     if (!gGaussianProgram.isComplete()) return;
 
     LL_PROFILE_GPU_ZONE("SSR mip chain");
 
-    // <FS:Trish> FSRenderTemporalFilter: level 0 blended with its reprojected history before the blurred levels are
+    // Changed from GCP: FSRenderTemporalFilter: level 0 blended with its reprojected history before the blurred levels are
     // made from it. A reflection is traced fresh every frame, so small or grazing ones flickered as the rays found
     // a slightly different hit each frame; the blurred levels inherit the stability.
     bool fs_copied = false;
@@ -631,14 +614,13 @@ void LLPipeline::filterSSRBuffer()
             sFSSSRTemporal.release();
         }
     }
-    // </FS:Trish>
 
     U32 mipLevels = mSSRBuffer.getMipLevels();
     if (mipLevels <= 1) return;
-    //if (mSSRMipTemp.empty()) return;
-    // <FS:Trish> Every level's target, each complete. Without them the flush made the levels automatically from the
+    // Changed from GCP: Every level's target, each complete. Without them the flush made the levels automatically from the
     // unfiltered level 0, which the copy above has since replaced: made again from it, or the rough reflections
     // showed the unfiltered picture and the sharp ones the filtered one
+    //if (mSSRMipTemp.empty()) return;
     if (!fs_ssr_mip_chain_ready(mSSRBuffer, mSSRMipTemp))
     {
         if (fs_copied)
@@ -649,7 +631,6 @@ void LLPipeline::filterSSRBuffer()
         }
         return;
     }
-    // </FS:Trish>
 
     LLGLDisable blend(GL_BLEND);
     LLGLDepthTest depth(GL_FALSE, GL_FALSE);
@@ -672,7 +653,7 @@ void LLPipeline::filterSSRBuffer()
 
     const U32 fs_prev_fbo = LLRenderTarget::sCurFBO; // <FS:Trish/> bindColorMipLevel sets it
 
-    // <FS:Trish> FSRenderDualFilterBlur: the dual filter chain instead of the Gaussian below, for the same levels
+    // Changed from GCP: FSRenderDualFilterBlur: the dual filter chain instead of the Gaussian below, for the same levels
     static LLCachedControl<bool> fs_dual_filter(gSavedSettings, "FSRenderDualFilterBlur", false);
     if (fs_dual_filter && gFSDualFilterDownProgram.isComplete() && gFSDualFilterUpProgram.isComplete())
     {
@@ -689,18 +670,16 @@ void LLPipeline::filterSSRBuffer()
         gGL.popMatrix();
         return;
     }
-    // </FS:Trish>
 
     gGaussianProgram.bind();
     S32 diffuseChannel = gGaussianProgram.enableTexture(LLShaderMgr::DEFERRED_DIFFUSE, LLTexUnit::TT_TEXTURE);
 
-    // <FS:Trish> The lighting reads the SSR buffer only below roughness 0.7 (reflectionProbeF.glsl), at mip
+    // Changed from GCP: The lighting reads the SSR buffer only below roughness 0.7 (reflectionProbeF.glsl), at mip
     // roughness * (mipLevels - 1) at most, so the levels above that (and one more for trilinear) were blurred
     // for nothing. They keep whatever they held; nothing samples them.
     const U32 fs_last_read_mip = llmin(mipLevels - 1, (U32)ceilf(0.7f * (F32)(mipLevels - 1)) + 1);
     //for (U32 m = 1; m < mipLevels && (m - 1) < mSSRMipTemp.size(); m++)
     for (U32 m = 1; m <= fs_last_read_mip && (m - 1) < mSSRMipTemp.size(); m++)
-    // </FS:Trish>
     {
         LL_PROFILE_GPU_ZONE("SSR mip blur");
 
@@ -820,3 +799,4 @@ void LLPipeline::buildHiZBuffer()
 
     gHiZReduceProgram.unbind();
 }
+// </FS:Trish>

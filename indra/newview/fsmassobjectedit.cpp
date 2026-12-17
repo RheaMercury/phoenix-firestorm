@@ -138,9 +138,8 @@ namespace
             LLSDMap("asset_id", asset_id)("status", status));
     }
 
-    // Each request waits on a mail drop of its own: on one shared by every wait, a reply that came after
-    // its wait timed out stayed queued and woke the next wait at once (an empty inventory taken as fetched, the wrong
-    // item taken as the one just added)
+    // Each request waits on its own mail drop: a reply that comes after its wait timed out must not
+    // wake a later wait (a mail drop keeps events nobody took).
     std::string ownPumpName(const char* prefix)
     {
         return std::string(prefix) + LLUUID::generateNewID().asString();
@@ -931,12 +930,9 @@ void FSMassObjectEdit::useSelectedSource()
 void FSMassObjectEdit::fetchSourceInventoryCoro(LLUUID source_id, U32 generation)
 {
     // The window can close during the wait (closing destroys it): nothing of it is touched after
-    //LLUUID pump_id = LLUUID::generateNewID();
-    //LLEventMailDrop pump("MassObjectSource-" + pump_id.asString(), true);
     LLHandle<LLFloater> handle = getHandle();
     LLViewerObject* object = gObjectList.findObject(source_id);
     LLInventoryObject::object_list_t inventory;
-    //if (!fetchInventory(object, pump, inventory))
     const bool fetched = fetchInventory(object, inventory);
     // Closed, or another fetch started meanwhile (even for the same prim: both would add the rows)
     if (handle.isDead() || source_id != mSourceObjectID || generation != mSourceFetchGen)
@@ -1518,8 +1514,6 @@ void FSMassObjectEdit::beginOperation(Operation operation)
     for (const LLUUID& id : source_items) payload["source_items"].append(id);
     for (const std::string& key : delete_keys) payload["delete_keys"].append(key);
     // The dialog can outlive the window
-    //LLNotificationsUtil::add("ConfirmMassObjectEdit", args, payload,
-    //    boost::bind(&FSMassObjectEdit::confirmOperation, this, _1, _2));
     LLNotificationsUtil::add("ConfirmMassObjectEdit", args, payload,
         [handle = getDerivedHandle<FSMassObjectEdit>()](const LLSD& notification, const LLSD& response)
         {
@@ -1555,9 +1549,6 @@ void FSMassObjectEdit::operationCoro(Operation operation, uuid_vec_t targets,
     // Every wait below can outlast the window (closing destroys it) and the prims: the window is checked
     // after each and the run stops with it, the temporary inventory copies still removed; the prims are held and
     // checked. Each request has its own mail drop (see ownPumpName).
-    //LLUUID pump_id = LLUUID::generateNewID();
-    //LLEventMailDrop pump("MassObjectApply-" + pump_id.asString(), true);
-    //LLViewerObject* source_object = gObjectList.findObject(mSourceObjectID);
     LLHandle<LLFloater> handle = getHandle();
     LLPointer<LLViewerObject> source_object = gObjectList.findObject(mSourceObjectID);
     std::map<LLUUID, LLPointer<LLViewerInventoryItem>> agent_items;
@@ -1584,7 +1575,6 @@ void FSMassObjectEdit::operationCoro(Operation operation, uuid_vec_t targets,
                 ++failures;
                 continue;
             }
-            //LLPointer<LLViewerInventoryItem> item = copyTaskItemToAgent(source_object, found->second);
             LLPointer<LLViewerInventoryItem> source_item = found->second; // mSourceItems may change meanwhile
             LLPointer<LLViewerInventoryItem> item = (source_object && !source_object->isDead()) ?
                 copyTaskItemToAgent(source_object, source_item) : nullptr;
@@ -1603,14 +1593,12 @@ void FSMassObjectEdit::operationCoro(Operation operation, uuid_vec_t targets,
                 continue;
             }
             agent_items[source_id] = item;
-            //temporary_items.push_back(item->getUUID()); // above
         }
     }
 
     for (const LLUUID& target_id : targets)
     {
         // The prim is held, and what is needed of its entry copied: mObjects can change during the waits
-        //LLViewerObject* target = gObjectList.findObject(target_id);
         LLPointer<LLViewerObject> target = gObjectList.findObject(target_id);
         auto object_info = mObjects.find(target_id);
         if (!target || object_info == mObjects.end() || !gAgent.allowOperation(
@@ -1636,7 +1624,6 @@ void FSMassObjectEdit::operationCoro(Operation operation, uuid_vec_t targets,
         };
 
         LLInventoryObject::object_list_t inventory;
-        //if (!fetchInventory(target, pump, inventory))
         const bool fetched = fetchInventory(target, inventory);
         if (interrupted())
         {
@@ -1688,7 +1675,6 @@ void FSMassObjectEdit::operationCoro(Operation operation, uuid_vec_t targets,
             }
 
             const bool replace = operation == Operation::REPLACE && !matches.empty();
-            //const bool own_object = object_info->second.owner_id == gAgent.getID();
             const bool own_object = target_owner_id == gAgent.getID();
             LLInventoryObject::object_list_t before_add = inventory;
             LLPointer<LLViewerInventoryItem> item_to_add = new LLViewerInventoryItem(agent_item.get());
@@ -1699,7 +1685,6 @@ void FSMassObjectEdit::operationCoro(Operation operation, uuid_vec_t targets,
                 for (S32 attempt = 0; attempt < 10 && !removal_confirmed; ++attempt)
                 {
                     before_add.clear();
-                    //if (fetchInventory(target, pump, before_add, true))
                     const bool refetched = fetchInventory(target, before_add, true);
                     if (interrupted())
                     {
@@ -1753,7 +1738,6 @@ void FSMassObjectEdit::operationCoro(Operation operation, uuid_vec_t targets,
             LLPointer<LLViewerInventoryItem> added;
             for (S32 attempt = 0; attempt < 10 && !added; ++attempt)
             {
-                //if (fetchInventory(target, pump, after_add, true))
                 const bool refetched = fetchInventory(target, after_add, true);
                 if (interrupted())
                 {
@@ -1783,14 +1767,6 @@ void FSMassObjectEdit::operationCoro(Operation operation, uuid_vec_t targets,
             if (added->getType() == LLAssetType::AT_LSL_TEXT)
             {
                 LLSD compile_result;
-                //bool compiled = fetchScriptAsset(target, added, pump) &&
-                //    compileScript(target, added, "lsl-luau",
-                //        pump, compile_result);
-                //if (!compiled)
-                //{
-                //    compiled = compileScript(target, added, "luau",
-                //        pump, compile_result);
-                //}
                 const bool fetched_asset = fetchScriptAsset(target, added);
                 if (interrupted())
                 {
@@ -1863,10 +1839,6 @@ void FSMassObjectEdit::operationCoro(Operation operation, uuid_vec_t targets,
         }
     }
 
-    //for (const LLUUID& id : temporary_items)
-    //{
-    //    remove_inventory_item(id, nullptr, true);
-    //}
     remove_temporary_items();
     mBusy = false;
     setStatus(llformat("Mass object edit complete: %d changes, %d failures.", changes, failures));

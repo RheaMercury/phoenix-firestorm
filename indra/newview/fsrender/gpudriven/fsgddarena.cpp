@@ -41,24 +41,16 @@ namespace
 {
     constexpr U32 FS_GDD_COPIES_PER_FRAME = 2048;   // vertex buffers copied into an arena per frame, at most
     constexpr U32 FS_GDD_EVICT_AFTER = 600;         // frames an entry may go unused before it is dropped
-    // An arena only grows, doubling, so after a crowd or a big region has left it holds video memory
-    // it no longer uses. Holding at least this much and using less than a quarter of it at a sweep, it is
-    // dropped and refills at the size it needs (copies on the GPU, at most FS_GDD_COPIES_PER_FRAME a frame; what
-    // isn't back yet is drawn the old way meanwhile). It grows back in one step to twice what was in use, not by
-    // doubling up from the first size: each growth copies the buffer, and the doublings back to a few hundred MB
-    // were hitches in a row. Refilled that way it is half used, twice the share it is dropped at, so ordinary
-    // coming and going doesn't drop it again (a quarter more than in use, against a drop below a third, left too
-    // little room: one growth by doubling and it was a third used again, and on an AMD card the shadow arena was
-    // dropped and refilled about every minute). Over the video memory budget it refills at what was in use and a
-    // quarter more (FS_GDD_REFILL_SHARE): then the memory is worth more than the room to grow.
-    // It drops at most once every FS_GDD_SHRINK_INTERVAL seconds.
+    // An arena only grows, so after a crowd or a big region has left it holds memory it no longer uses. Holding at
+    // least FS_GDD_SHRINK_MIN_BYTES and using under a quarter of it at a sweep, it is dropped and refills in one step
+    // to twice its use (half used, so normal coming and going doesn't drop it again), or a quarter over its use when
+    // video memory is over budget. At most once every FS_GDD_SHRINK_INTERVAL seconds.
     constexpr U64 FS_GDD_SHRINK_MIN_BYTES = 64ull << 20;
     constexpr U64 FS_GDD_SHRINK_USED_SHARE = 4;
     constexpr F64 FS_GDD_SHRINK_INTERVAL = 30.0;
     constexpr U32 FS_GDD_REFILL_SHARE = 4;          // over budget, the refill size is what was in use plus a quarter of it
-    // The drop goes by the most the arena used over this long, not by one sweep's use. The rigged arenas'
-    // use swings with avatars turning impostor and back (their copies go unused and are evicted, then come back):
-    // dropped at a low and grown straight back to the same size, 59 times in under an hour, each a full copy.
+    // The drop goes by the most the arena used over this long, not by one sweep's use: the rigged arenas' use
+    // swings as avatars turn impostor and back.
     constexpr F64 FS_GDD_RECENT_PEAK_SECONDS = 300.0;
     // The arena-full warning: at most this often, with how many times it filled in between
     constexpr F64 FS_GDD_FULL_WARN_INTERVAL = 60.0;
@@ -78,8 +70,7 @@ namespace
     constexpr U32 FS_GDD_FIRST_VERTS = 1u << 20;
     constexpr U32 FS_GDD_FIRST_INDICES = 3u << 20;
 
-    // FSAutoSizeResources. The fixed sizes above suit the big arenas, but in a busy scene the arenas held about
-    // 1 GB of video memory for about 560 MB in use, and the rigged legacy one 66 MB (its first size) for 1 MB.
+    // FSAutoSizeResources:
     //  - First size: a quarter more than the arena's peak use in the last session (FSGDDArenaPeaks), between
     //    FS_GDD_FIRST_*_MIN and the fixed first size: a first size only saves the first growths' copies, and
     //    the fixed one stays the most any arena starts with. Without history an arena that usually holds
@@ -110,14 +101,9 @@ namespace
     // A session's peak is remembered once the arena has been in use this long (a short visit says little),
     // and written again whenever it grew by a tenth
     constexpr F64 FS_GDD_PEAK_SAVE_AFTER = 300.0;
-    // Before growing, an arena first drops the copies no pass drew for this many frames (a couple of seconds).
-    // Its use counts every copy until the sweep forgets it (FS_GDD_EVICT_AFTER frames unused), and a rebuild
-    // makes a new vertex buffer, so after the camera moved, the draw distance changed or avatars rezzed, much of
-    // a full arena was copies of buffers already freed or out of view. It grew over them, and then at the limit
-    // step (allocate) dropped everything not drawn in the last two frames, so the growth landed with the arena
-    // mostly empty (432 MB allocated for 53 MB drawn), the sweep then dropped the whole arena as over four times
-    // its use, and the refills grew it again. While a growth that covers what is short is waiting for its check,
-    // that limit step waits for it too, rather than emptying the arena it is about to enlarge.
+    // Before growing, an arena first drops the copies no pass drew for this many frames (a couple of seconds): after
+    // a camera move or a rebuild much of a full arena is copies of freed or out of view buffers. While a growth is
+    // waiting for its check, the limit step in allocate waits too rather than emptying the arena it will enlarge.
     constexpr U32 FS_GDD_STALE_EVICT_AFTER = 120;
 
     bool fs_auto_size()
@@ -126,20 +112,13 @@ namespace
         return auto_size;
     }
 
-    // Freed buffers' copies. A rebuild makes new vertex buffers and frees the old ones, but an arena only let go of
-    // the old ones' copies at its sweep, once they had gone FS_GDD_EVICT_AFTER frames undrawn (20 s or so): an object
-    // rebuilt every few frames (moving, flexible, animated, an avatar changing LOD) left a trail of dead copies that
-    // filled the arena, and the arena grew over them. So a destroyed buffer that had a copy says so
-    // (LLVertexBuffer::fsNoteArenaDeath) and each arena lets its copy go at its next frame (releaseFreed).
+    // Freed buffers' copies: a destroyed buffer that had a copy says so (LLVertexBuffer::fsNoteArenaDeath) and each
+    // arena lets the copy go at its next frame (releaseFreed), so objects rebuilt every few frames leave no dead
+    // copies behind.
 
-    // Trimming at the cap. With the texture discard bias at its cap the textures are as blurry as the bias can make
-    // them, and what the arenas hold beyond their use is memory they could have:
-    //  - before growing, an arena drops the copies no pass drew for FS_GDD_TIGHT_STALE_EVICT_AFTER frames (about a
-    //    second) instead of FS_GDD_STALE_EVICT_AFTER: a spike of new copies (the camera turning, avatars rezzing)
-    //    then reuses the room of what left view instead of growing the arena for good;
-    //  - the drop of an arena that uses under a quarter of what it holds (beginFrame) is no longer held back at the
-    //    cap. Its refill takes less than half of what it gives back, so the room for it is there the next frame.
-    // What doesn't fit is drawn the stock way, as whenever an arena is full.
+    // Trimming at the cap: at the texture bias cap, before growing, an arena drops copies undrawn for
+    // FS_GDD_TIGHT_STALE_EVICT_AFTER frames (about a second) instead of FS_GDD_STALE_EVICT_AFTER, so a spike of new
+    // copies reuses that room.
     constexpr U32 FS_GDD_TIGHT_STALE_EVICT_AFTER = 30;
     bool fs_trim_at_cap()
     {
@@ -154,11 +133,10 @@ namespace
         return arenas;
     }
 
-    // Smooth growth. A growth of a big arena stalled the render thread for most of a second
-    // (736 ms with 209516 page faults when the PBR arena went from 10 to 15 million vertices, about 860 MB):
+    // Smooth growth, so a big arena's growth doesn't stall the render thread:
     //  - The new buffers are made with immutable storage and no client access (glBufferStorage, flags 0, GL 4.4)
     //    rather than glBufferData: the driver can place them in video memory only, instead of backing them with
-    //    system memory it then has to commit and fill (the page faults, a few hundred MB in one go).
+    //    system memory it then has to commit and fill.
     //  - An arena grows before it is full: at the start of a frame (before its first lookup) once it uses
     //    FS_GDD_EARLY_GROW_PERCENT of its vertices or indices, after dropping copies not drawn for a while, so
     //    the growth doesn't land in the middle of a busy frame with the arena already turning copies away.
@@ -189,8 +167,7 @@ namespace
     // A growth that isn't checked at once (FS_GDD_GROW_CHECK_FREE_MB) is checked in stream order instead,
     // without waiting: the render thread (or the main thread, without one) reads the new buffer's size and
     // counts the check, and a failed one, for its arena's slot here. Until all its checks are back the arena
-    // keeps drawing from its old buffers (a buffer the driver gave no storage was drawn from for a frame or
-    // two before); then the new ones replace them, or are dropped and it doesn't grow for
+    // keeps drawing from its old buffers; then the new ones replace them, or are dropped and it doesn't grow for
     // FS_GDD_GROW_BLOCK_SECONDS.
     constexpr U32 FS_GDD_CHECK_SLOTS = 32;
     std::atomic<U32> sGrowChecked[FS_GDD_CHECK_SLOTS] = {};
@@ -217,9 +194,8 @@ namespace
             }
             else
             {
-                // GL 4.3/4.4 (GPU-driven drawing runs there, DSA is loaded from 4.5): without this the
-                // check never failed and a buffer with no storage was drawn from. Bound to the copy-read
-                // target and put back, so the binding the recorder tracks stays true.
+                // GL 4.3/4.4 (no DSA before 4.5): bound to the copy-read target and put back, so the
+                // binding the recorder tracks stays true.
                 GLint prev = 0;
                 glGetIntegerv(GL_COPY_READ_BUFFER_BINDING, &prev);
                 glBindBuffer(GL_COPY_READ_BUFFER, buffer);
@@ -812,14 +788,7 @@ void FSGDDArena::beginFrame(U32 frame)
         if (mGLBytes >= FS_GDD_SHRINK_MIN_BYTES && mGLBytes >= 2 * first_bytes &&
             usedBytes() * FS_GDD_SHRINK_USED_SHARE < mGLBytes && now - mLastShrink >= FS_GDD_SHRINK_INTERVAL &&
             // and it hasn't needed even half of it lately, or it grows straight back
-            (recent_peak_bytes * 2 < mGLBytes || LLViewerTexture::sFreeVRAMMegabytes <= 0.f) &&
-            // with the texture bias at its cap, textures take what the arena gives back at once, and it
-            // can't grow again (no headroom): what doesn't fit is drawn the old way. Keep it until there is room,
-            // unless video memory is over its budget already: then the driver is paging to system memory and
-            // every frame pays for it, and the textures can't shrink any further, so the unused part of the
-            // arena is the one thing that can still be given back.
-            // and given back at the cap too (see fs_trim_at_cap)
-            (!LLViewerTexture::sFSBiasAtCap || LLViewerTexture::sFreeVRAMMegabytes <= 0.f || fs_trim_at_cap()))
+            (recent_peak_bytes * 2 < mGLBytes || LLViewerTexture::sFreeVRAMMegabytes <= 0.f))
         {
             // at the cap the refill takes less than half of what this gives back, so it waits for that
             // room (shown a frame later) without the usual headroom, as after a shrink to fit
@@ -841,8 +810,6 @@ void FSGDDArena::beginFrame(U32 frame)
             else
             {
                 // and at least a quarter over the most it used lately, so the next swing up fits
-                //mRefillVerts = (U32)llmin((U64)used_verts * 2, (U64)U32_MAX / 64);
-                //mRefillIndices = (U32)llmin((U64)used_indices * 2, (U64)U32_MAX / 4);
                 mRefillVerts = (U32)llmin(llmax((U64)used_verts * 2, (U64)mRecentPeakVerts * 5 / 4), (U64)U32_MAX / 64);
                 mRefillIndices = (U32)llmin(llmax((U64)used_indices * 2, (U64)mRecentPeakIndices * 5 / 4), (U64)U32_MAX / 4);
             }

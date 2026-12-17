@@ -325,7 +325,7 @@ void main()
     float clamp_scale = min(max(fs_ind_params.y, 1.0) / max(radius_px, 1e-4), 1.0);
     radius_tc *= clamp_scale;
     radius_px *= clamp_scale;
-    // Under 2 pixels the indirect light and the bend are left at zero (the walk used to stop here)
+    // Under 2 pixels the indirect light and the bend are left at zero
     bool gi_on = radius_px >= 2.0;
     float radius = fs_ind_params.x * clamp_scale;
 

@@ -111,7 +111,6 @@ vec4 applySkyAndWaterFog(vec3 pos, vec3 additive, vec3 atten, vec4 color);
 // This program has no reflection probes, so the haze keeps the sky's ambient.
 #ifdef FS_WEATHER
 bool fsWeatherHazeAbove(vec3 pos);
-void fsWeatherHazeLight(vec3 ray, out vec3 light_dir, out vec3 sunlit, out vec3 amblit);
 void fsWeatherHazeLightFrom(vec3 ray, vec3 sky_sunlit, vec3 amb_srgb, out vec3 light_dir, out vec3 sunlit, out vec3 amblit);
 vec3 fsWeatherSunlitLinear(vec3 sunlit_srgb);
 vec3 fsWeatherHazeOver(vec3 color, vec3 pos, vec3 light_dir, vec3 sunlit, vec3 amblit);
@@ -158,22 +157,21 @@ void main()
     }
 #endif
 
+// <FS:Trish> FSRenderAlphaHybridOIT and FSRenderAlphaCorePrepass: the core and fringe split (fs_hair_pass 1, 2),
+// its depth pass (3) and the core prepass (4)
 #ifdef FS_HAIR
-    // <FS:Trish> FSRenderAlphaCorePrepass: 4, depth only, the core's fully opaque fragments
-    //if ((fs_hair_pass == 1 && final_alpha < fs_hair_cut) || (fs_hair_pass == 2 && final_alpha >= fs_hair_cut))
     if ((fs_hair_pass == 1 && final_alpha < fs_hair_cut) || (fs_hair_pass == 2 && final_alpha >= fs_hair_cut) ||
         (fs_hair_pass == 4 && (final_alpha < fs_hair_cut || (fs_hair_opaque_at_cut == 0 && final_alpha < 0.998))))
-    // </FS:Trish>
     {
         discard;
     }
-    //if (fs_hair_pass == 3)
-    if (fs_hair_pass >= 3) // <FS:Trish/> FSRenderAlphaCorePrepass
+    if (fs_hair_pass >= 3)
     { // depth only: the colour mask is off, skip the lighting
         frag_color = vec4(0.0);
         return;
     }
 #endif
+// </FS:Trish>
 
 #ifdef FS_VBOIT_SPLAT
     // <FS:Trish> FSRenderAlphaVBOIT splat (fsVBOITF.glsl): a splat program, at the grid's resolution with the

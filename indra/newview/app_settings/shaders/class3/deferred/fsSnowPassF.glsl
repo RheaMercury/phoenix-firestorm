@@ -319,8 +319,7 @@ vec2 fs_far_fade_warp(vec2 g)
 // by the slope (fs_puddle_slope_bias), so on a gentle slope the puddles shrink to their middles instead of ending in a
 // line; the rim soft (fs_puddle_share), and a damp, darker halo around each puddle that stays while it dries.
 // foliage: an alpha masked pixel (leaves, grass, moss and ground cover cards and shells). Water does not stand on a
-// card, and stacked shells a few centimetres apart all pass the roof test, so each one became its own smooth mirror
-// of the sky: a stack of white sheets with every layer's edge showing. They only get damp: no puddle, halo or ice.
+// card, and stacked shells all pass the roof test, so they only get damp: no puddle, halo or ice.
 // known_pattern: fs_ground_pattern at this point if the snow already worked it out (fs_snow_layer), else below 0
 void fs_pass_rain(vec3 pos, vec3 geo_n, float lie_z, bool foliage, float known_pattern, out float wet, out float puddle, out float crest,
                   out vec3 up_eye, out float ice, out vec3 ice_base, out float ice_rough, out vec3 ice_n)

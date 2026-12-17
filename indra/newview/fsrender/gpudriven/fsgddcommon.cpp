@@ -364,8 +364,7 @@ void fsGDDParallelFor(size_t count, const std::function<void(size_t, size_t)>& j
 //    GL thread found, so nothing waits for the render thread.
 // A slot that runs out of room mid frame gets a buffer twice the size; the old one stays (its slices are still read
 // by the frame's draws, and may still be written by writeAt) until the slot comes round again.
-// FSAutoSizeResources: rather than a fixed 4 MB first size (a 5 slot ring held 20 MB for frames that took about
-// 0.5-1.5 MB, with peaks of 4-8 MB while a scene loads), each slot is sized, when it comes round, for the most a
+// FSAutoSizeResources: each slot is sized, when it comes round, for the most a
 // frame took in the last minute (RING_PEAK_BUCKETS of RING_PEAK_BUCKET_SECONDS) and a quarter more, in whole MB.
 // It gets a new buffer at that size when it is smaller (so a peak finds room at the start of the frame rather
 // than growing mid frame) or at least twice as big and RING_SHRINK_MIN_GAIN more (the gap keeps a slot from

@@ -2317,19 +2317,12 @@ void LLMeshRepoThread::headerUnavailable(const LLVolumeParams& mesh_params)
     {
         LLMutexLock lock(mPendingMutex);
         auto iter = mPendingLOD.find(mesh_params.getSculptID());
-        // <FS:Trish> Vulkanstorm 7aaa6d2e6f: the volumes waiting for the skin are released too, LODs pending or not
-        //if (iter == mPendingLOD.end())
-        //{
-        //    return;
-        //}
-        //pending_lods = iter->second;
-        //mPendingLOD.erase(iter);
+        // the volumes waiting for the skin are released too, LODs pending or not (Vulkanstorm 7aaa6d2e6f)
         if (iter != mPendingLOD.end())
         {
             pending_lods = iter->second;
             mPendingLOD.erase(iter);
         }
-        // </FS:Trish>
     }
 
     LLMutexLock lock(mLoadedMutex);

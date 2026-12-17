@@ -1,6 +1,6 @@
 /**
  * @file pipeline_exposure.cpp
- * @brief Rendering pipeline: luminance, exposure, tonemap and gamma. Split from pipeline.cpp (2026-12-03, render-architecture), code moved unchanged.
+ * @brief Rendering pipeline: luminance, exposure, tonemap and gamma. Split from pipeline.cpp.
  *
  * $LicenseInfo:firstyear=2005&license=viewerlgpl$
  * Second Life Viewer Source Code
@@ -29,8 +29,6 @@
 
 #include "fsrender/core/pipeline_internal.h"
 #include "fsrender/post/fsfsr.h"
-
-// ---- pipeline.cpp lines 10334-10854 (from apply_cube_face_rotation) ----
 
 void apply_cube_face_rotation(U32 face)
 {

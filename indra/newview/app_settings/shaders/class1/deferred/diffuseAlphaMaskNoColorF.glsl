@@ -39,7 +39,6 @@ vec4 encodeNormal(vec3 n, float env, float gbuffer_flag);
 uniform int fs_av_slot; // the avatar's slot, LLRenderPass::fsApplyAvatarWeather
 in vec2 fs_av_uv;
 in vec3 fs_av_pos;
-bool fs_avatar_weather_skin();
 float fs_avatar_weather_flag(float flag, float cover);
 void fs_avatar_weather_legacy(inout vec4 diffuse, inout vec4 spec, inout float env, inout vec3 n, vec3 pos, vec2 uv, int slot, bool skin, out float cover);
 void fs_avatar_weather_derivs(vec3 pos, vec2 uv);
@@ -80,7 +79,7 @@ void main()
     fs_avatar_weather_legacy(frag_data[0], frag_data[1], fs_av_env, nvn, fs_av_pos, fs_av_uv, fs_av_slot, true, fs_av_cover);
     fs_av_flag = fs_avatar_weather_flag(fs_av_flag, fs_av_cover);
 #endif
-    //frag_data[2] = encodeNormal(nvn.xyz, 0, FS_MASK_FLAG(GBUFFER_FLAG_HAS_ATMOS, minimum_alpha > 0.0));
+    //frag_data[2] = encodeNormal(nvn.xyz, 0, GBUFFER_FLAG_HAS_ATMOS);
     frag_data[2] = encodeNormal(nvn.xyz, fs_av_env, fs_av_flag);
     // </FS:Trish>
 

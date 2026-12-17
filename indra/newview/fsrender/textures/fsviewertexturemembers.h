@@ -65,8 +65,8 @@ public:
     // A texture a whole level or more finer than wanted is shrunk at once, as the Second
     // Life viewer does (so memory tracks the scene and the bias has less to do), keeping one drawn in
     // the last few seconds only while the bias is under 2. One finer than wanted is shrunk only under
-    // real memory pressure: a bias just above 1 used to downscale every texture that left the screen,
-    // which then came back full size and was uploaded again, continuously.
+    // real memory pressure, so a bias just above 1 doesn't keep downscaling textures that leave the
+    // screen and reloading them when they return.
     static bool fsUnderDownscalePressure();
     static bool fsMayDownscale(const LLImageGL* gl);
     static bool fsShouldDownscale(S32 current_discard, S32 desired_discard, const LLImageGL* gl);

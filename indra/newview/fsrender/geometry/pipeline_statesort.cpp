@@ -1,6 +1,6 @@
 /**
  * @file pipeline_statesort.cpp
- * @brief Rendering pipeline: state sort and post sort. Split from pipeline.cpp (2026-12-03, render-architecture), code moved unchanged.
+ * @brief Rendering pipeline: state sort and post sort. Split from pipeline.cpp.
  *
  * $LicenseInfo:firstyear=2005&license=viewerlgpl$
  * Second Life Viewer Source Code
@@ -30,8 +30,6 @@
 #include "fsrender/core/pipeline_internal.h"
 #include "fsrender/geometry/pipeline_postsort.h"
 #include "fsrender/geometry/fssceneimpostors.h" // FSRenderSceneImpostors
-
-// ---- pipeline.cpp lines 4253-4569 (from LLPipeline::stateSort) ----
 
 void LLPipeline::stateSort(LLCamera& camera, LLCullResult &result)
 {
@@ -349,7 +347,6 @@ void LLPipeline::forAllVisibleDrawables(void (*func)(LLDrawable*))
     forAllDrawables(sCull->beginDrawableGroups(), sCull->endDrawableGroups(), func);
     forAllDrawables(sCull->beginVisibleGroups(), sCull->endVisibleGroups(), func);
 }
-// ---- pipeline.cpp lines 4749-5336 (from LLPipeline::postSort) ----
 
 void LLPipeline::postSort(LLCamera &camera)
 {
@@ -945,3 +942,4 @@ bool LLPipeline::postSortBuildRenderMapParallel(LLCamera& camera)
 
     return true;
 }
+// </FS:Trish>

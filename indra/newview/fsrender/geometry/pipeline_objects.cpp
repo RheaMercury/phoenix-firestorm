@@ -1,6 +1,6 @@
 /**
  * @file pipeline_objects.cpp
- * @brief Rendering pipeline: draw pools, drawables, objects and moves. Split from pipeline.cpp (2026-12-03, render-architecture), code moved unchanged.
+ * @brief Rendering pipeline: draw pools, drawables, objects and moves. Split from pipeline.cpp.
  *
  * $LicenseInfo:firstyear=2005&license=viewerlgpl$
  * Second Life Viewer Source Code
@@ -28,8 +28,6 @@
 #include "llviewerprecompiledheaders.h"
 
 #include "fsrender/core/pipeline_internal.h"
-
-// ---- pipeline.cpp lines 2193-3085 (from LLPipeline::dirtyPoolObjectTextures) ----
 
 class LLOctreeDirtyTexture : public OctreeTraveler
 {

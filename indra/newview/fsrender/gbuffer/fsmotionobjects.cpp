@@ -127,7 +127,7 @@ namespace
         GLint mLocImpDepthMap = -1;
     };
     enum Kind { KIND_STATIC, KIND_RIGGED, KIND_AVATAR, KIND_ALPHA_STATIC, KIND_ALPHA_RIGGED, KIND_FLEXI, KIND_ALPHA_FLEXI,
-                KIND_ALPHA_RIGGED_MASK, KIND_IMPOSTOR };
+                KIND_IMPOSTOR };
     Program sStatic;
     Program sRigged;
     Program sAvatar;
@@ -135,11 +135,10 @@ namespace
     Program sAlphaRigged;
     Program sFlexi;         // flexible prims: last frame's positions from their history buffer (FS_MVO_FLEXI)
     Program sAlphaFlexi;
-    // How much of each pixel rigged alpha that wrote its own motion covers (FSMotionVectors::riggedAlphaMask, R8): its
-    // draws again with FS_MVO_MASK, their coverage blended together. FSR's reactive mask leaves the pixels it
-    // covers nearly whole to the history their motion vectors describe; soft edges stay reactive.
-    Program sAlphaRiggedMask;
     Program sImpostor;      // avatar impostor cards (FS_MVO_IMPOSTOR)
+    // How much of each pixel rigged alpha that wrote its own motion covers (FSMotionVectors::riggedAlphaMask, R8),
+    // written with the motion (FS_MVO_MASK_OUT). FSR's reactive mask leaves the pixels it covers nearly whole to the
+    // history their motion vectors describe; soft edges stay reactive.
     LLRenderTarget* sAlphaMask = nullptr;
     U32 sAlphaMaskFrame = 0;
 
@@ -369,7 +368,6 @@ namespace
         reset_program(sAlphaRigged);
         reset_program(sFlexi);
         reset_program(sAlphaFlexi);
-        reset_program(sAlphaRiggedMask);
         reset_program(sImpostor);
     }
 
@@ -396,8 +394,8 @@ namespace
     // Built on first use, after each shader load: the global defines (REVERSE_Z) are those of the G-buffer
     bool ensure(Program& prog, Kind kind)
     {
-        const bool rigged = kind == KIND_RIGGED || kind == KIND_ALPHA_RIGGED || kind == KIND_ALPHA_RIGGED_MASK;
-        const bool alpha = kind == KIND_ALPHA_STATIC || kind == KIND_ALPHA_RIGGED || kind == KIND_ALPHA_FLEXI || kind == KIND_ALPHA_RIGGED_MASK;
+        const bool rigged = kind == KIND_RIGGED || kind == KIND_ALPHA_RIGGED;
+        const bool alpha = kind == KIND_ALPHA_STATIC || kind == KIND_ALPHA_RIGGED || kind == KIND_ALPHA_FLEXI;
         const bool flexi = kind == KIND_FLEXI || kind == KIND_ALPHA_FLEXI;
         if (prog.mTried)
         {
@@ -405,7 +403,7 @@ namespace
         }
         prog.mTried = true;
         LLGLSLShader& shader = prog.mShader;
-        shader.mName = kind == KIND_ALPHA_RIGGED_MASK ? "FS Motion Vectors Rigged Alpha Mask" : kind == KIND_ALPHA_RIGGED ? "FS Motion Vectors Rigged Alpha" : kind == KIND_ALPHA_STATIC ? "FS Motion Vectors Objects Alpha"
+        shader.mName = kind == KIND_ALPHA_RIGGED ? "FS Motion Vectors Rigged Alpha" : kind == KIND_ALPHA_STATIC ? "FS Motion Vectors Objects Alpha"
                      : kind == KIND_ALPHA_FLEXI ? "FS Motion Vectors Flexi Alpha" : kind == KIND_FLEXI ? "FS Motion Vectors Flexi"
                      : rigged ? "FS Motion Vectors Rigged" : kind == KIND_AVATAR ? "FS Motion Vectors Avatars"
                      : kind == KIND_IMPOSTOR ? "FS Motion Vectors Impostors" : "FS Motion Vectors Objects";
@@ -438,13 +436,9 @@ namespace
             // OIT depth pass), and FSR takes each pixel's motion from the nearest depth around it: its motion must cover
             // the same pixels, or a soft hair edge (depth: the hair, motion: the background swinging past as the avatar
             // turns) jumped and shook. Other blended draws write no depth: where mostly opaque, as before.
-            shader.addPermutation("FS_MVO_ALPHA_CUT", (kind == KIND_ALPHA_RIGGED || kind == KIND_ALPHA_RIGGED_MASK) ? "0.05" : "0.5");
+            shader.addPermutation("FS_MVO_ALPHA_CUT", kind == KIND_ALPHA_RIGGED ? "0.05" : "0.5");
         }
-        if (kind == KIND_ALPHA_RIGGED_MASK)
-        {
-            shader.addPermutation("FS_MVO_MASK", "1");
-        }
-        else if (kind == KIND_ALPHA_RIGGED)
+        if (kind == KIND_ALPHA_RIGGED)
         {
             shader.addPermutation("FS_MVO_MASK_OUT", "1"); // the rigged alpha mask with the motion, when attached
         }

@@ -131,7 +131,7 @@ bool FSSpotLightBatch::begin()
     return mUBOAlignment > 0;
 }
 
-void FSSpotLightBatch::add(LLDrawable* drawablep, bool inside, const LLColor3& linear_color, F32 falloff)
+void FSSpotLightBatch::add(LLDrawable* drawablep, const LLColor3& linear_color, F32 falloff)
 {
     LLVOVolume* volume = drawablep ? drawablep->getVOVolume() : nullptr;
     if (!volume)
@@ -169,7 +169,6 @@ void FSSpotLightBatch::add(LLDrawable* drawablep, bool inside, const LLColor3& l
 
     // The light's matrix is a rotation and a translation, the view's inverse is taken once a pass in
     // begin(): an affine inverse and a product instead of a general 4x4 inverse for each of a few hundred lights
-    //glm::mat4 screen_to_light = glm::inverse(light_to_screen);
     glm::mat4 screen_to_light = glm::affineInverse(light_to_agent) * mInvView;
 
     F32 s = volume->getLightRadius() * 1.5f;
@@ -267,7 +266,6 @@ void FSSpotLightBatch::add(LLDrawable* drawablep, bool inside, const LLColor3& l
     Light light;
     light.mTexture = img;
     light.mFirst = (U32)mStaging.size();
-    //light.mInside = inside;
     light.mInside = box_inside; // against the box drawn, see above
     mLights.push_back(light);
 
@@ -322,9 +320,6 @@ void FSSpotLightBatch::flush(LLCamera* camera)
         // so the order changes nothing on screen.
         // Reused, and sorted with the index as the last key: stable_sort's order without its
         // temporary buffer, and no new vector every frame
-        //std::vector<U32> order(count);
-        //std::iota(order.begin(), order.end(), 0);
-        //std::stable_sort(order.begin(), order.end(), [this](U32 a, U32 b)
         std::vector<U32>& order = mOrder;
         order.resize(count);
         std::iota(order.begin(), order.end(), 0);
@@ -336,7 +331,6 @@ void FSSpotLightBatch::flush(LLCamera* camera)
             {
                 return !la.mInside;
             }
-            //return la.mTexture.get() < lb.mTexture.get();
             if (la.mTexture.get() != lb.mTexture.get())
             {
                 return la.mTexture.get() < lb.mTexture.get();

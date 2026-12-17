@@ -332,18 +332,11 @@ vec3 fsSkinCascadeTransmittance(sampler2D depth_map, mat4 m, vec3 p, vec3 l, flo
     vec4 sl = m * vec4(p + l * 0.1, 1.0);
     float z_per_m = max((c.z - sl.z / sl.w) / 0.1, 1e-6);
 
-    // The signed thickness is averaged, then put through the profile once. Each tap's caster depth
-    // is off by the caster's slope times the tap's offset, and that slope changes at every triangle
-    // edge; averaging taps placed symmetrically around p is a plane fit through them, so the
-    // errors cancel. Averaging the transmittance instead (as before) let a single tap whose error
-    // reached zero thickness light the whole pixel, drawing the caster's triangle edges as lines.
-    // Taps that miss the caster (it ends there, the background is behind p) count as at most
-    // FS_SKIN_TRANS_MISS_MM in front, so they thin the rim a little without swamping the average.
-    // The taps are the 4 x 4 texels around p, weighted by a cubic B-spline of p's position between
-    // their centres. Fixed taps around p each read one whole texel (the map is read unfiltered),
-    // so their average jumped every time p crossed a texel border: a staircase that, seen at a
-    // grazing angle where one texel spans many pixels, showed as long red lines. The B-spline
-    // weights change smoothly with p, so the thickness does too.
+    // The signed thickness is averaged, then put through the profile once: taps placed symmetrically around p cancel
+    // each other's slope error, where averaging the transmittance would let one tap at zero thickness light the whole
+    // pixel. Taps that miss the caster count as at most FS_SKIN_TRANS_MISS_MM in front, thinning the rim a little.
+    // The taps are the 4 x 4 texels around p, weighted by a cubic B-spline of p's position between their centres, so
+    // the thickness changes smoothly as p crosses texel borders.
     ivec2 size = textureSize(depth_map, 0);
     vec2 t = c.xy * vec2(size) - 0.5;
     vec2 base = floor(t);

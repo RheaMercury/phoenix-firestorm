@@ -209,7 +209,7 @@ float fs_lee_height(vec2 xy, vec2 wind_dir, float slope, bool snow)
     return best;
 }
 
-// <FS:Trish> Weather: lying snow
+// Weather: lying snow
 // How high the slanted snow passes over xy: along the same upwind march as fs_sheltered_slanted,
 // the highest of (surface at the sample - its distance / slope), never below xy's own surface, so
 // the result minus the surface is how deep xy sits in a lee. FS_SHELTER_NONE when xy has no
@@ -242,7 +242,6 @@ float fs_reached_height(vec2 xy, vec2 wind_dir, float slope, float reach)
     }
     return best;
 }
-// </FS:Trish>
 
 // Rain on the ground. A surface is exposed when it is the topmost one the map sees at its xy: within
 // 0.3 m below (fading out by 0.5 m below) to 0.15 m above the map's surface height, so roofs keep what is under them

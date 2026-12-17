@@ -365,7 +365,6 @@ bool LLShaderMgr::fsRunBatched(const std::function<bool()>& load_phase)
         {
             shared_objects.insert(entry.second);
         }
-        //for (GLuint object : mFSPendingObjects)
         for (GLuint object : sFSBatchObjects) // the programs' own objects too, not only the shared ones
         {
             shared_objects.erase(object); // compiled in this phase: deleted below, compiled again

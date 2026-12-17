@@ -1,6 +1,6 @@
 /**
  * @file pipeline_deferredlighting.cpp
- * @brief Rendering pipeline: the deferred lighting pass. Split from pipeline.cpp (2026-12-03, render-architecture), code moved unchanged.
+ * @brief Rendering pipeline: the deferred lighting pass. Split from pipeline.cpp.
  *
  * $LicenseInfo:firstyear=2005&license=viewerlgpl$
  * Second Life Viewer Source Code
@@ -30,9 +30,6 @@
 #include "fsrender/core/pipeline_internal.h"
 #include "fsrender/lighting/fslightcaustics.h" // <FS:Trish/> FSRenderLightCaustics
 #include "fsrender/lighting/fssnowpass.h" // <FS:Trish/> Weather: lying snow
-
-// ---- pipeline.cpp lines 14118-15201 (from LLPipeline::renderDeferredLighting) ----
-// </FS:Trish>
 
 // <FS:Trish> FSRenderGPUTimings: how the main view's local lights were drawn, per frame, logged every
 // 10 s with the GPU timings. A light whose box the camera is outside draws that box and shades only the
@@ -837,7 +834,6 @@ void LLPipeline::fsLocalLightVolumes(FSLightingFrame& f, FSLocalLightsFrame& l)
             // turning the camera doesn't hand the maps from one light to another
             if (!volume->isLightSpotlight())
             {
-                //gFSPointLightShadows.rank(drawablep, drawablep->getPositionAgent(), s, col);
                 gFSPointLightShadows.rank(drawablep, LLVector3(c), s, col); // the position just taken above
             }
             // </FS:Trish>
@@ -1017,7 +1013,7 @@ void LLPipeline::fsLocalQueueBatchedSpots(FSLightingFrame& f, FSLocalLightsFrame
             fsRankSpotShadowCandidate(drawablep.get());
         }
 
-        auto fs_queue_spots = [&](LLDrawable::drawable_list_t& lights, bool inside)
+        auto fs_queue_spots = [&](LLDrawable::drawable_list_t& lights)
         {
             for (LLDrawable::drawable_list_t::iterator iter = lights.begin(); iter != lights.end();)
             {
@@ -1029,13 +1025,13 @@ void LLPipeline::fsLocalQueueBatchedSpots(FSLightingFrame& f, FSLocalLightsFrame
                 sVisibleLightCount++;
                 LLVOVolume* volume = (*iter)->getVOVolume();
                 // send light color to shader in linear space, as the stock loops do
-                gFSSpotLightBatch.add(iter->get(), inside, volume->getLightLinearColor() * light_scale,
+                gFSSpotLightBatch.add(iter->get(), volume->getLightLinearColor() * light_scale,
                                       volume->getLightFalloff(DEFERRED_LIGHT_FALLOFF));
                 iter = lights.erase(iter);
             }
         };
-        fs_queue_spots(spot_lights, false);
-        fs_queue_spots(fullscreen_spot_lights, true);
+        fs_queue_spots(spot_lights);
+        fs_queue_spots(fullscreen_spot_lights);
     }
     // </FS:Trish>
 }

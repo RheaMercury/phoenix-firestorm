@@ -1064,7 +1064,7 @@ bool LLImageJ2COJ::decodeImpl(LLImageJ2C &base, LLImageRaw &raw_image, F32 decod
     bool sources_ok = true;
     for (S32 dest = 0; dest < channels; ++dest)
     {
-        // <FS:Trish> p#791: J2C permits per-component subsampling; the copy below reads every component
+        // p#791: J2C permits per-component subsampling; the copy below reads every component
         // with the first one's size, so one that differs (or has no data) refuses the image
         const S32 comp = first_channel + dest;
         if (image->comps[comp].w != image->comps[0].w ||
@@ -1083,7 +1083,6 @@ bool LLImageJ2COJ::decodeImpl(LLImageJ2C &base, LLImageRaw &raw_image, F32 decod
             LL_DEBUGS("Texture") << "J2C component data is missing; refusing image." << LL_ENDL;
             return true; // done
         }
-        // </FS:Trish>
         sources[dest] = image->comps[first_channel + dest].data;
         llassert(sources[dest]);
         sources_ok = sources_ok && sources[dest];

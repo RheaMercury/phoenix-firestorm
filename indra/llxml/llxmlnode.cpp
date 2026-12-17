@@ -153,7 +153,6 @@ LLXMLNodePtr LLXMLNode::deepCopy() const
             LLXMLNodePtr temp_ptr_for_gcc(child->deepCopy());
             newnode->addChild(temp_ptr_for_gcc);
         }
-        // </FS:Trish>
     }
     for (LLXMLAttribList::const_iterator iter = mAttributes.begin();
         iter != mAttributes.end(); ++iter)

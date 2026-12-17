@@ -77,10 +77,9 @@ public:
     static const char* failName(U32 reason);
 
     // types: the LLVertexBuffer::AttributeType values held. limit_mb: the size limit in MB on a card with 16 GB
-    // or more of video memory, less on smaller cards (limits); index_share: the part of it for indices is
-    // 1 / index_share until the arena holds enough
-    // to split it as its copies do (limits). optional_mask: held types
-    // (1 << type) a buffer may lack; they are copied when it has them (FSGDDArenaEntry::mTypeMask says which).
+    // or more of video memory, less on smaller cards (limits); index_share: indices get 1 / index_share of it
+    // until the copies show the split (limits). optional_mask: held types (1 << type) a buffer may lack; they are
+    // copied when it has them (FSGDDArenaEntry::mTypeMask says which).
     // first_share: with FSAutoSizeResources and no peak remembered from an earlier session, the first
     // allocation is the usual first size divided by this (for arenas that usually hold little).
     FSGDDArena(const char* name, const std::vector<U32>& types, S32 limit_mb, U32 index_share,
@@ -266,7 +265,7 @@ private:
     U32 mFullFrame = U32_MAX;       // frame an allocation found the arena full
     U32 mEvictFrame = U32_MAX;      // frame an allocation last evicted, at most once per frame
     U32 mOldestUse = 0;             // no entry's mLastFrame is older (set by evict's walk; uses only make them newer)
-    U32 mLimitsFrame = U32_MAX;     // frame mMaxVerts and mMaxIndices were read from the setting
+    U32 mLimitsFrame = U32_MAX;     // frame mMaxVerts and mMaxIndices were worked out (limits)
     U32 mSlot = U32_MAX;            // this arena's slot in LLVertexBuffer's entry cache
     U32 mEpoch = 1;                 // moves on when entries are evicted or released (buffers' cached entries go stale)
     U32 mMaxVerts = 0;

@@ -210,7 +210,7 @@ bool LLGLSLShader::fsResolveShader()
     return success && mProgramObject != 0;
 }
 
-// For the uniform*v calls of count 2 and more, which used to upload every time: true when the
+// For the uniform*v calls of count 2 and more: true when the
 // program already holds these count elements (words 32 bit words each, of the call's type tag) at
 // location, otherwise remembers them. The caller also checks the first element against mValue, the last
 // value any call put at location, so a single value set there since is caught. Arrays are only ever set

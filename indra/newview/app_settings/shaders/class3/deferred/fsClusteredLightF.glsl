@@ -52,12 +52,11 @@ bool isFarDepth(float d);
 vec4 getPositionWithDepth(vec2 pos_screen, float depth);
 vec2 getScreenCoord(vec4 clip);
 GBufferInfo getGBuffer(vec2 screenpos);
-// <FS:Trish> Weather: the rain's wetness and puddles and the lying snow or sand, from the weather pass's layer
+// Weather: the rain's wetness and puddles and the lying snow or sand, from the weather pass's layer
 // (fsWeatherLayerF.glsl, fssnowpass.cpp), applied to the G-buffer read: the surface as the sun pass lights it
 #ifdef FS_WEATHER
 void fs_weather_gbuffer(inout GBufferInfo gb, vec2 tc);
 #endif
-// </FS:Trish>
 
 // fsClusteredLightUtilF.glsl
 ivec2 fsClusterListOf(vec2 tc, vec3 pos);

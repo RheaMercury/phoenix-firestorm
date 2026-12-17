@@ -426,7 +426,7 @@ void LLAvatarTracker::terminateBuddy(const LLUUID& id)
     LLRelationship* buddy = get_ptr_in_map(mBuddyInfo, id);
     if(!buddy) return;
     mBuddyInfo.erase(id);
-    mRecentOfflineTime.erase(id); // <FS:Trish> drop any presence-guard marker
+    mRecentOfflineTime.erase(id); // <FS:Trish/> drop any presence-guard marker
     LLMessageSystem* msg = gMessageSystem;
     msg->newMessage("TerminateFriendship");
     msg->nextBlock("AgentData");
@@ -1092,7 +1092,7 @@ void LLAvatarTracker::processTerminateFriendship(LLMessageSystem* msg, void**)
         LLRelationship* buddy = get_ptr_in_map(at.mBuddyInfo, id);
         if(!buddy) return;
         at.mBuddyInfo.erase(id);
-        at.mRecentOfflineTime.erase(id); // <FS:Trish> drop any presence-guard marker
+        at.mRecentOfflineTime.erase(id); // <FS:Trish/> drop any presence-guard marker
         at.addChangedMask(LLFriendObserver::REMOVE, id);
         delete buddy;
         at.notifyObservers();

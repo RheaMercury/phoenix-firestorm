@@ -175,11 +175,9 @@ void main()
 
     // <FS:Trish> The water line touch from the ripples shares the
     // shoreline foam's look
-//#ifdef FS_WATER_FOAM
 #if defined(FS_WATER_FOAM) || defined(FS_WATER_RIPPLES)
     // Shoreline foam seen from below (fsWaterFoamF.glsl): it scatters the light coming down
     // through it, so it shows as a pale, washed out patch on the underside of the surface
-    //float foam = fsWaterFoam(screen_tc, vary_position, normalize(vary_normal), view.xy) * water_mask;
     float foam = 0.0;
 #ifdef FS_WATER_FOAM
     foam = fsWaterFoam(screen_tc, vary_position, normalize(vary_normal), view.xy);
@@ -207,8 +205,6 @@ void main()
         // <FS:Trish> Soft, slightly coloured rim: the pixel's footprint in angle to the vertical
         // (a derivative, fine here as the branch is on a uniform), from the flat surface so the
         // wave detail does not widen it
-        //float transmit = fsSnellTransmission(vary_position, wavef);
-        //transmit = mix(1.0, transmit, clamp(fs_snell_window, 0.0, 1.0) * water_mask);
         float fs_snell_cos = dot(normalize(vary_position), normalize(waterPlane.xyz));
         float fs_snell_fw = fwidth(acos(clamp(fs_snell_cos, -1.0, 1.0)));
         vec3 transmit = fsSnellTransmission(vary_position, wavef, min(fs_snell_fw, 0.1));

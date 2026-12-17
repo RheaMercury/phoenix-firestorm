@@ -2,7 +2,7 @@
  * @file fsviewerwindow.cpp
  * @brief Firestorm's steps in llviewerwindow.cpp: dropped files, threaded texture upload choices, the
  * avatars only and photo shadow snapshot passes, the planar mirror view of cube snapshots and the screen
- * height post effects scale by. Moved from llviewerwindow.cpp (2026-12-11), code unchanged. The
+ * height post effects scale by. Moved from llviewerwindow.cpp. The
  * LLViewerWindow members are declared in fsviewerwindowmembers.h.
  *
  * $LicenseInfo:firstyear=2026&license=viewerlgpl$

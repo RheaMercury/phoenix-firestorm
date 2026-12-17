@@ -101,10 +101,9 @@ namespace FSGeometryStore
 
     // Once a frame, main thread: fences, retired slices given back, empty chunks deleted
     void frame();
-    // Main thread, FSVRAMPagingRecovery (newview/fsvrampaging.cpp): every chunk there is now takes no new slices
-    // and is deleted once its slices are freed, so buffers made from now on go to new chunks. With the groups
-    // rebuilt, their geometry moves out of chunks the OS paged out to system memory. The chunks sealed and their
-    // bytes.
+    // Main thread, FSVRAMPagingRecovery (newview/fsvrampaging.cpp): every existing chunk takes no new slices and is
+    // deleted once its slices are freed, so new buffers go to new chunks; with the groups rebuilt, their geometry moves
+    // out of chunks the OS paged out to system memory. Returns the number of chunks sealed, and their size in bytes.
     U32 sealChunks(U64& bytes);
     // Main thread, once a frame: how many chunks the driver gave no storage (found by a check in stream order)
     // were sealed since the last call. Their buffers drew nothing: the caller rebuilds the groups, which puts

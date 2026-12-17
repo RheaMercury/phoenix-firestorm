@@ -140,7 +140,6 @@ void main()
     // against this plane, and depth knows nothing about normal-mapped detail -- testing against a
     // perturbed normal makes a flat wall occlude itself wherever its map has texture.
 #ifdef FS_GTAO
-    //col.g = fsCalcGTAO(pos.xyz, getGeoNorm(pos_screen), pos_screen);
     col.g = fsCalcGTAO(pos.xyz, fs_geo_norm, pos_screen); // <FS:Trish/>
 #else
     //col.g = calcAmbientOcclusion(pos, getGeoNorm(pos_screen), pos_screen);
@@ -148,7 +147,6 @@ void main()
 #endif
     // <FS:Trish> FSRenderCreaseAO: the corners and creases the wider search above barely sees, on top
 #ifdef FS_CREASE_AO
-    //col.g *= fsCreaseAO(pos.xyz, getGeoNorm(pos_screen), pos_screen);
     col.g *= fsCreaseAO(pos.xyz, fs_geo_norm, pos_screen);
 #endif
     // </FS:Trish>

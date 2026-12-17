@@ -355,7 +355,7 @@ void LLDrawPoolAlpha::forwardRender(bool rigged, EWBOITPhase wboit_phase)
         || LLPipeline::sImpostorRenderAlphaDepthPass
         || getType() == LLDrawPoolAlpha::POOL_ALPHA_PRE_WATER; // needed for accurate water fog
 
-    fsPassDepthWrites(write_depth, wboit_phase); // <FS:Trish/> WBOIT phase and two-pass rigged alpha
+    fsPassDepthWrites(write_depth, wboit_phase); // <FS:Trish/> WBOIT phase and the hair split pass
 
     // <FS:Trish> FSRenderAlphaVBOIT splat: into the grid's target, which has no depth buffer; a layer hidden by
     // the opaque scene only adds extinction behind what it could cover. Colour off, the shaders write images.
@@ -1185,7 +1185,7 @@ void LLDrawPoolAlpha::renderAlpha(U32 mask, bool depth_only, bool rigged, EWBOIT
                     }
                 }
 
-                bool hair_split = false; // <FS:Trish/> two-pass rigged alpha: whether the draw is split (fsHairSplit)
+                bool hair_split = false; // <FS:Trish/> the hair split (hybrid OIT): whether this draw is drawn as core, fringe and depth (fsHairSplit)
                 if (fsHairSplit(params, hair_split)) { continue; } // <FS:Trish/> core, fringe and depth of the split draws only (fsdrawpoolalpha.cpp)
 
                 if (params.mAvatar && !uploadMatrixPalette(params.mAvatar, params.mSkinInfo, lastAvatar, lastMeshId, lastAvatarShader, skipLastSkin))

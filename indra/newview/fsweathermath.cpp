@@ -1447,7 +1447,7 @@ namespace fsweather
             min_now = std::min(min_now, elev);
         }
         const F32 base = baseline();
-        // flat feet raise above 0.05 m as before; the margin grows smoothly to 0.08 m with a raised baseline (heels, hover)
+        // flat feet lift at 0.05 m; the margin grows smoothly to 0.08 m with a raised baseline (heels, hover)
         if (elev > base + LAND_M + std::min(LIFT_M - LAND_M, std::max(0.f, base)))
         {
             raised = true;
@@ -1493,7 +1493,7 @@ namespace fsweather
     {
         return feature_on && now - last_source <= 6.f;
     }
-    // <FS:Trish> Weather: script control rules
+    // Weather: script control rules
     namespace
     {
         bool parseNumber(const std::string& tok, F64& v)
@@ -1785,14 +1785,12 @@ namespace fsweather
         }
         return out + extraWords(w);
     }
-    // </FS:Trish>
-    // <FS:Trish> Weather: gates
+    // Weather: gates
     WeatherGates weatherGates(bool user_on, bool keep_ready, bool script_hold, bool script_off)
     {
         return { user_on || keep_ready || script_hold, script_hold ? !script_off : user_on };
     }
-    // </FS:Trish>
-    // <FS:Trish> Weather: fog and dust
+    // Weather: fog and dust
     namespace
     {
         constexpr F32 NO_HAZE_M = 1.0e9f; // a visibility so long nothing shows
@@ -1850,7 +1848,6 @@ namespace fsweather
         }
         return material + (falling - material) * std::min(share, 1.f);
     }
-    // </FS:Trish>
 
     // Weather: rainbow
     F32 rainbowStrength(F32 sun_elevation_deg, F32 rain, F32 since_rain, F32 cloud)
@@ -1901,7 +1898,7 @@ namespace fsweather
         }
         t.tint = lin;
         t.tint_amount = s;
-        t.opacity = 1.f + 0.6f * away; // a coloured fall shows a little more, as the old looks did
+        t.opacity = 1.f + 0.6f * away; // a coloured fall shows a little more
         // the lying cover in the tint's colour, gentled (the sRGB value used as a linear multiplier): blood pinks the
         // snow, ash greys it
         t.cover = srgb;
@@ -1914,7 +1911,7 @@ namespace fsweather
 
     const TintPreset* tintPreset(const std::string& word)
     {
-        // the old looks' colours, now sRGB tints
+        // each look's colours, as sRGB tints
         static const TintPreset presets[] = {
             { "normal", 255, 255, 255, 0, 100, 0 },
             { "blood", 179, 40, 40, 90, 100, 0 },   // dark red drops, a red film on puddles, pink snow

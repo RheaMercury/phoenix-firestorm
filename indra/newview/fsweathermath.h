@@ -128,7 +128,7 @@ namespace fsweather
     // so a full cover is gone in a few minutes. cap: the most it builds to (hail's and sleet's thin cover); above it while
     // snowing, it melts down to it at melt_rate. cap 1 is the plain rule.
     void advanceSnow(F32& level, F32 dt, bool snowing, F32 melt_rate, F32 amount, F32 cap = 1.f);
-    void advanceSnow(F32& level, F32 dt, bool snowing, bool raining, F32 amount, F32 cap = 1.f) = delete; // the old form
+    void advanceSnow(F32& level, F32 dt, bool snowing, bool raining, F32 amount, F32 cap = 1.f) = delete; // a bool here would convert silently to melt_rate
     // How fast the lying cover goes once nothing falls, in level a second (a full cover is 1): snow melts in about
     // SNOW_MELT_DRY_S seconds in shade, twice as fast in full sun, in SNOW_MELT_RAIN_S in rain (and sleet's and hail's
     // slush); sand blows away by the wind, about SNOW_MELT_DRY_S at 6 m/s, faster in a gale, slowly in calm air, and
@@ -155,7 +155,7 @@ namespace fsweather
     // rate (a lee thins over time); melts like the general level otherwise (melt_rate a second). cap: as advanceSnow's,
     // the share is scaled by it while snowing (fsSnowMemoryF.glsl fs_snow_cap).
     F32 snowCellStep(F32 depth, F32 share, F32 dt, F32 amount, bool snowing, F32 melt_rate, F32 cap = 1.f);
-    F32 snowCellStep(F32 depth, F32 share, F32 dt, F32 amount, bool snowing, bool raining, F32 cap = 1.f) = delete; // the old form
+    F32 snowCellStep(F32 depth, F32 share, F32 dt, F32 amount, bool snowing, bool raining, F32 cap = 1.f) = delete; // a bool here would convert silently to melt_rate
 
     // CPU twin of the GLSL fs_reached_height (fsShelterF.glsl): the highest surface - d/slope over the upwind march, never below the cell's
     // own surface; -1e9 (no surface) when the cell has none.
@@ -543,8 +543,8 @@ namespace fsweather
 
     // A foot landing, relative to the foot's own lowest elevation over the last 0.75-1.5 s (two 0.75 s buckets), so
     // heels, a hover height or an AO that keeps the ankle off the ground still step. A landing is the elevation falling
-    // to baseline + 0.05 m after being above baseline + 0.08 m. A baseline at or below 0 is the old rule (step at
-    // <= 0.05 m after being above it). A gap over 1.5 s (no footstep animation) starts afresh, raised = false.
+    // to baseline + 0.05 m after rising above it by 0.05 m (flat feet) to 0.08 m (a baseline 3 cm up or more).
+    // A gap over 1.5 s (no footstep animation) starts afresh, raised = false.
     struct FootfallDetector
     {
         F32 min_now = 0.f;
@@ -565,7 +565,7 @@ namespace fsweather
     enum FootSource { FOOT_NONE, FOOT_DIP, FOOT_DRAG };
     FootSource footSourceKind(PrintEvent press, F32 moved_while_down);
     bool keepMaps(bool feature_on, F32 now, F32 last_source); // true up to 6 s after the last source
-    // <FS:Trish> Weather: RLVa control (@setweather, rlvhandler.cpp)
+    // Weather: RLVa control (@setweather, rlvhandler.cpp)
     // "weather: rain|snow|dust|sleet|hail|drizzle|off [amount 0-100] [wind lull gust] [from deg] [thunder 1-3]
     // [fog 0-100] [tint <r> <g> <b> | tint #rrggbb] [tintstrength 0-100] [fallspeed 25-400] [flutter 0-100]
     // [look normal|blood|ash|acid|autumn] [northernlights 0-100] [snowdepth 0-100] [puddles 0-100]
@@ -605,14 +605,12 @@ namespace fsweather
     // words: the option, lower case, spaces trimmed (FSWeatherScript::force); NoAction for anything else.
     enum class WeatherAction { NoAction, ClearSnow, FillSnow, FillPuddles, ClearPuddles };
     WeatherAction parseWeatherAction(const std::string& words);
-    // </FS:Trish>
-    // <FS:Trish> Weather: gates
+    // Weather: gates
     struct WeatherGates { bool loaded; bool showing; };
     // loaded = user_on || keep_ready || script_hold; showing = script_hold ? !script_off : user_on (script_hold: RLVa
     // @setweather=n, script_off: the held weather says off).
     WeatherGates weatherGates(bool user_on, bool keep_ready, bool script_hold, bool script_off);
-    // </FS:Trish>
-    // <FS:Trish> Weather: fog and dust
+    // Weather: fog and dust
     // The fog's e-folding distance (m) at the ground for a fog level 0..1: 1200 m at 0 down to 24 m at 1, so a thin
     // mist at 0.2 still shows hills hazy and a thick fog at 1 hides a building 70 m away. Above the ground the fog
     // thins by exp(-height / FOG_HEIGHT_M).
@@ -639,7 +637,6 @@ namespace fsweather
     // cover still turns over; snow falling on old sand whitens it as it buries it. With no cover it is what falls.
     // Call only while something falls: a cover that thins after keeps its material.
     F32 lyingMaterial(F32 material, F32 level_before, F32 level_after, F32 falling, F32 dt, F32 amount);
-    // </FS:Trish>
 
     // Weather: the tint over what falls (FSWeatherTint, FSWeatherTintStrength) and how it falls (FSWeatherFallSpeed,
     // FSWeatherFlutter), like an environment's tint. Ideas from i-doll's weather work

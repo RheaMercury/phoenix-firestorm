@@ -2578,7 +2578,7 @@ void LLWindowWin32::gatherInput(bool app_has_focus)
 
     updateCursor();
 
-    updateImeCache(); // <FS:Trish>
+    updateImeCache(); // <FS:Trish/> IME requests answered from a main thread cache
 
     LLGameControl::processEvents(app_has_focus);
 }
@@ -3262,7 +3262,7 @@ LRESULT CALLBACK LLWindowWin32::mainWindowProc(HWND h_wnd, UINT u_msg, WPARAM w_
             LL_PROFILE_ZONE_NAMED_CATEGORY_WIN32("mwp - WM_IME_REQUEST");
             if (LLWinImm::isAvailable() && window_imp->mPreeditor)
             {
-                // <FS:Trish> IME requests answered from a main thread cache (NVIDIA driver crash, 0a60e89c347)
+                // <FS:Trish> IME requests answered from a main thread cache
                 //LRESULT result;
                 //window_imp->handleImeRequests(w_param, l_param, &result);
                 //return result;
@@ -5276,7 +5276,7 @@ bool LLWindowWin32::handleImeRequests(WPARAM request, LPARAM param, LRESULT *res
         {
             case IMR_CANDIDATEWINDOW:       // http://msdn2.microsoft.com/en-us/library/ms776080.aspx
             {
-                // <FS:Trish> IME requests answered from a main thread cache (NVIDIA driver crash, 0a60e89c347)
+                // <FS:Trish> IME requests answered from a main thread cache
                 //LLCoordGL caret_coord;
                 //LLRect preedit_bounds;
                 //mPreeditor->getPreeditLocation(-1, &caret_coord, &preedit_bounds, NULL);
@@ -5310,7 +5310,7 @@ bool LLWindowWin32::handleImeRequests(WPARAM request, LPARAM param, LRESULT *res
                 // WCHARs, i.e., UTF-16 encoding units, so we can't simply pass the
                 // number to getPreeditLocation.
 
-                // <FS:Trish> IME requests answered from a main thread cache (NVIDIA driver crash, 0a60e89c347)
+                // <FS:Trish> IME requests answered from a main thread cache
                 //const LLWString & wtext = mPreeditor->getPreeditString();
                 //S32 preedit, preedit_length;
                 //mPreeditor->getPreeditRange(&preedit, &preedit_length);
@@ -5340,7 +5340,7 @@ bool LLWindowWin32::handleImeRequests(WPARAM request, LPARAM param, LRESULT *res
                     LL_WARNS("Window") << "*** IMR_QUERYCHARPOSITON called but getPreeditLocation failed." << LL_ENDL;
                     return false;
                 }
-                // <FS:Trish> IME requests answered from a main thread cache (NVIDIA driver crash, 0a60e89c347)
+                // <FS:Trish> IME requests answered from a main thread cache
                 const LLCoordGL& caret_coord = location.mCaret;
                 const LLRect& preedit_bounds = location.mBounds;
                 const LLRect& text_control = location.mControl;
@@ -5360,7 +5360,7 @@ bool LLWindowWin32::handleImeRequests(WPARAM request, LPARAM param, LRESULT *res
             }
             case IMR_RECONVERTSTRING:
             {
-                // <FS:Trish> IME requests answered from a main thread cache (NVIDIA driver crash, 0a60e89c347)
+                // <FS:Trish> IME requests answered from a main thread cache
                 //mPreeditor->resetPreedit();
                 //const LLWString & wtext = mPreeditor->getPreeditString();
                 //S32 select, select_length;
@@ -5411,7 +5411,7 @@ bool LLWindowWin32::handleImeRequests(WPARAM request, LPARAM param, LRESULT *res
                             select += context_offset;
                         }
                     }
-                    // <FS:Trish> IME requests answered from a main thread cache (NVIDIA driver crash, 0a60e89c347)
+                    // <FS:Trish> IME requests answered from a main thread cache
                     //mPreeditor->markAsPreedit(select, select_length);
 
                     // The editor belongs to the main thread
@@ -5437,7 +5437,7 @@ bool LLWindowWin32::handleImeRequests(WPARAM request, LPARAM param, LRESULT *res
             }
             case IMR_DOCUMENTFEED:
             {
-                // <FS:Trish> IME requests answered from a main thread cache (NVIDIA driver crash, 0a60e89c347)
+                // <FS:Trish> IME requests answered from a main thread cache
                 //const LLWString & wtext = mPreeditor->getPreeditString();
                 //S32 preedit, preedit_length;
                 //mPreeditor->getPreeditRange(&preedit, &preedit_length);

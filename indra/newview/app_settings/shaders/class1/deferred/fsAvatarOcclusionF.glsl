@@ -18,7 +18,7 @@ layout(std140) uniform FSAvatarCapsules
 
 uniform vec4 fs_cap_params; // x: avatars in the block, yzw unused
 
-// <FS:Trish> Weather: lying snow. 1 on and right around the nearby avatars' capsules (eye space pos),
+// Weather: lying snow. 1 on and right around the nearby avatars' capsules (eye space pos),
 // 0 elsewhere: the roof map leaves avatars out, so a seated avatar's lap or a foot can sit in the
 // band of the surface under it. The margin takes in the body around the bone; the snow stays off.
 float fsAvatarCapsuleInside(vec3 pos)
@@ -53,4 +53,3 @@ float fsAvatarCapsuleInside(vec3 pos)
     }
     return inside;
 }
-// </FS:Trish>

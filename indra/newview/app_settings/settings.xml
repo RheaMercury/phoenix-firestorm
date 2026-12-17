@@ -29504,7 +29504,7 @@ Change of this parameter will affect the layout of buttons in notification toast
     <key>FSRenderLocalLightShadowDebug</key>
     <map>
       <key>Comment</key>
-      <string>Debug aid for FSRenderLocalLightShadows. 1: the light of each local light that has a shadow map is tinted by its map's slot (red, green, blue, yellow, magenta, cyan, orange, white); lights without a map keep their colour. The log (FSLocalLightShadows) also lists the lights ranked and which got maps each time the choice changes, and each slot taking or dropping a light. 2: as 1, and the shadow map atlas is drawn in the lower left corner (a row per slot, slot 0 at the bottom, the faces +X -X +Y -Y +Z -Z across; near the light white, far black, dark blue where nothing was drawn). 3: as 2, and every face is drawn again every frame (nothing kept: costly). 4: as 2, and maps once drawn are never drawn again (frozen). 5: as 2, but each mapped light paints half metre bands along the region axes measured from its map's centre the way the shadow lookup measures them: they must stay fixed to the floor and walls as the camera moves. 6: as 2, but each mapped light paints green where the light pass lights it from its map's centre and red where it lights it from somewhere else.</string>
+      <string>Debug aid for FSRenderLocalLightShadows. 1: lights with a shadow map are tinted by its slot (red, green, blue, yellow, magenta, cyan, orange, white), and the FSLocalLightShadows log lists the ranking and slot changes. 2: as 1, plus the shadow map atlas in the lower left (a row per slot, faces +X..-Z across). 3: as 2, every face redrawn every frame (costly). 4: as 2, maps never redrawn (frozen). 5: as 2, each mapped light paints half metre bands from its map's centre, which must stay fixed to floors and walls. 6: as 2, green where the light pass lights from the map's centre, red where it doesn't.</string>
       <key>Persist</key>
       <integer>0</integer>
       <key>Type</key>
@@ -31011,7 +31011,7 @@ Change of this parameter will affect the layout of buttons in notification toast
     <key>FSRenderProbeInteriorMask</key>
     <map>
       <key>Comment</key>
-      <string>EXPERIMENTAL. Reflection probes: keep the sky probe's ambient light and sky reflections out of interiors (interior masks, Patry 2021). Where no local probe covers a point inside a building, it used to be lit by the sky probe and glowed with sky light. Interiors are guessed from a map of roofs around the camera (128 m, made with a few ray casts per frame against static prims and mesh): a point under a roof with roofs all around fades the sky probe toward the local automatic probes or a dim, tinted fallback. Manual probes are untouched. Works on its own, without the height fog. No shader rebuild.</string>
+      <string>EXPERIMENTAL. Reflection probes: keep the sky probe's ambient light and sky reflections out of interiors (interior masks, Patry 2021), so rooms no local probe covers don't glow with sky light. Interiors are guessed from a map of roofs around the camera (128 m, a few ray casts per frame against static prims and mesh): a point under a roof with roofs all around fades the sky probe toward the local automatic probes or a dim, tinted fallback. Manual probes are untouched. Works on its own, without the height fog. No shader rebuild.</string>
       <key>Persist</key>
       <integer>1</integer>
       <key>Type</key>
@@ -31994,7 +31994,7 @@ Change of this parameter will affect the layout of buttons in notification toast
     <key>FSPerfGeometryStore</key>
     <map>
       <key>Comment</key>
-      <string>Experimental: static vertex buffers (with 16 bit indices, up to 65536 vertices, made on the main thread) live in one shared geometry store instead of each owning GL buffers: a group per vertex format, made of fixed size chunks with one buffer per attribute. The GPU-driven passes (FSPerfGPUDriven*) then draw those buffers where they are instead of copying them into their arenas, so geometry is held once instead of up to four times, and the arena copies and arena-full fallbacks go away for them. Buffers without indices, with 32 bit indices or too many vertices stay in the vertex buffer pool and are copied as before. Changing it rebuilds the scene's geometry and empties the arenas; buffers not rebuilt stay where they are until freed. Logged every 30 s as FSGeometryStore (FSVertexMemory).</string>
+      <string>Experimental: static vertex buffers (with 16 bit indices, up to 65536 vertices, made on the main thread) live in one shared geometry store instead of each owning GL buffers: a group per vertex format, made of fixed size chunks with one buffer per attribute. GPU-driven drawing (FSPerfGPUDriven) then draws those buffers where they are instead of copying them into their arenas, so geometry is held once instead of up to four times, and the arena copies and arena-full fallbacks go away for them. Buffers without indices, with 32 bit indices or too many vertices stay in the vertex buffer pool and are copied as before. Changing it rebuilds the scene's geometry and empties the arenas; buffers not rebuilt stay where they are until freed. Logged every 30 s as FSGeometryStore (FSVertexMemory).</string>
       <key>Persist</key>
       <integer>1</integer>
       <key>Type</key>

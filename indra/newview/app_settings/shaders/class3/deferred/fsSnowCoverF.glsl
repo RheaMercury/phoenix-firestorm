@@ -17,7 +17,7 @@ float fs_weather_breakup(vec2 g, float z, float fine); // fsRainNoiseF.glsl: the
 vec3 fs_ground_gnoise_d(vec2 p, float period, float salt); // fsRainNoiseF.glsl: gradient noise and its derivative
 float fs_ground_gnoise(vec2 p, float period, float salt); // fsRainNoiseF.glsl: gradient noise, about -0.7..0.7
 
-// <FS:Trish> Weather: lying snow. The same runtime branch as the rain: with fs_snow_on at 0 (fsSnowPassF.glsl) nothing
+// Weather: lying snow. The same runtime branch as the rain: with fs_snow_on at 0 (fsSnowPassF.glsl) nothing
 // is read (pipeline_bindshaders.cpp fs_bind_rain_ground binds these, the snow memory (FSSnowMemory) and the roof map).
 uniform float fs_snow_cheap;      // 1 in reflection probe captures: the cover's mean, no detail, trails or deep taps
 uniform sampler2D fs_snow_mem;    // r: depth 0..1 (filtered); g, the surface height, is not read here
@@ -61,7 +61,6 @@ vec3 fs_shelter_texel_all(ivec2 t);
 float fs_shelter_texel_height(ivec2 t);
 float fs_rain_band_soft(float h, float z, float above);
 vec2 fs_shelter_warp(vec2 xy, float texel);
-float fs_foliage_through(vec2 xy);
 float fs_surface_height(vec2 xy); // fsShelterF.glsl: -1e9 for no surface (or no map)
 float fs_far_on_top_open(vec3 pos_agent, vec3 geo_normal, float band_above, bool edge_fill, bool thin); // fsDeepSnowUtilF.glsl
 float fs_deep_maps_dist(vec2 xy, vec4 near_maps); // fsDeepSnowUtilF.glsl
@@ -274,10 +273,8 @@ float fs_snow_on_top(vec3 pos_agent, vec3 geo_normal, float band_above, bool thi
 // prim's step does not count, a ledge, a wall top or a cliff does). Right at a straight edge about half the directions
 // drop, a third of a metre in only the one straight out. 1 beyond the near map, with no map, or where a pixel spans the
 // reach (far off, where it would not show).
-// Six directions, each read from its four nearest texels and weighted bilinearly (24 texel fetches). With the nearest
-// texel alone each direction's answer jumped where its lookup crossed a texel border, so the thinning, and the patch
-// edge it moves, stepped in straight segments along the map's 15.6 cm grid: the straight cut-offs before a cliff's or a
-// prim's edge. Bilinear, it changes smoothly with the pixel's position.
+// Six directions, each read from its four nearest texels and weighted bilinearly (24 texel fetches), so the thinning
+// changes smoothly with the pixel's position instead of stepping along the map's 15.6 cm grid.
 float fs_snow_edge_drop(vec2 xy, float z, vec2 size)
 {
     vec2 st = fs_shelter_uv(xy) * size - 0.5;
@@ -925,9 +922,8 @@ void fs_snow_layer(vec3 pos, vec3 geo_n, float lie_z, bool foliage, bool deep, o
     snow_rough = clamp(snow_rough + FS_SNOW_TONE_ROUGH * tone, 0.0, 1.0); // fresh drifts rougher, older ones a soft sheen
     snow_rough = sqrt(min(snow_rough * snow_rough + FS_SNOW_TOKSVIG * toksvig, 1.0)); // the detail the mip averaged away
 }
-// </FS:Trish>
 
-// <FS:Trish> Weather: lying snow. The surface's tangents per pixel, for fs_snow_surface's geometric normal and
+// Weather: lying snow. The surface's tangents per pixel, for fs_snow_surface's geometric normal and
 // fs_snow_layer's texture gradients, from the depth of the neighbouring pixels: on each axis toward the neighbour
 // nearer in depth, so a silhouette's far side never tilts it. Not from screen derivatives, which are faceted over a
 // 2x2 quad, so nothing here needs uniform control flow; the callers still take it before their branches. pos: eye
@@ -963,8 +959,6 @@ void fs_snow_derivs(vec3 pos)
     ivec2 fs_size = textureSize(depthMap, 0);
     ivec2 fs_px = min(ivec2(gl_FragCoord.xy), fs_size - 1); // kept inside the depth target
     vec3 fs_pos_px = fs_deep_pos_at(fs_px, fs_size);
-    //fs_snow_dpdx = dFdx(fs_pos_px);
-    //fs_snow_dpdy = dFdy(fs_pos_px);
     fs_snow_dpdx = fs_snow_side(fs_px, ivec2(1, 0), fs_pos_px, fs_size);
     fs_snow_dpdy = fs_snow_side(fs_px, ivec2(0, 1), fs_pos_px, fs_size);
     fs_snow_dPx = mat3(fs_rain_inv_view) * fs_snow_dpdx; // agent space per pixel, metres
@@ -1124,5 +1118,3 @@ void fs_snow_surface(vec3 pos, GBufferInfo gb, out vec3 pos_agent, out vec3 rain
         }
     }
 }
-
-// </FS:Trish>

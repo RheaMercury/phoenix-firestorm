@@ -71,9 +71,9 @@ namespace FSSPD
     bool reduce(U32 src, bool src_is_depth, S32 src_lod, U32 width, U32 height, U32 dst, S32 dst_level, U32 levels,
                 EOp op, ERule rule, bool half_float);
 
-    // The SSR Hi-Z pyramid of the scene map's depth (levels 1 to mip_levels - 1). False leaves it to the old chain.
+    // The SSR Hi-Z pyramid of the scene map's depth (levels 1 to mip_levels - 1). False leaves it to the stock level-by-level chain.
     bool buildSSRHiZ(U32 depth_tex, U32 width, U32 height, U32 mip_levels);
-    // The old chain built the depth's own levels: the trace reads those
+    // The stock chain built the depth's own levels: the trace reads those
     void invalidateSSRHiZ();
     // While an SSR trace program is bound: whether it reads its Hi-Z levels after the first from here (fs_hiz_spd)
     // and those levels on their texture unit, for a scene map of width x height

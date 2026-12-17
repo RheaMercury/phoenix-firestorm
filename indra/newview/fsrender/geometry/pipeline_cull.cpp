@@ -1,6 +1,6 @@
 /**
  * @file pipeline_cull.cpp
- * @brief Rendering pipeline: culling and occlusion. Split from pipeline.cpp (2026-12-03, render-architecture), code moved unchanged.
+ * @brief Rendering pipeline: culling and occlusion. Split from pipeline.cpp.
  *
  * $LicenseInfo:firstyear=2005&license=viewerlgpl$
  * Second Life Viewer Source Code
@@ -28,8 +28,6 @@
 #include "llviewerprecompiledheaders.h"
 
 #include "fsrender/core/pipeline_internal.h"
-
-// ---- pipeline.cpp lines 3086-3550 (from LLPipeline::visibleObjectsInFrustum) ----
 
 
 bool LLPipeline::visibleObjectsInFrustum(LLCamera& camera)

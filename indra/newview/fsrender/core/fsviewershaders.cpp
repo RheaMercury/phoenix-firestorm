@@ -203,7 +203,7 @@ static bool load_fs_colored_shadow_casters(S32 shader_level)
     return success;
 }
 
-// Vulkanstorm ec84e25cfb9: PCSS soft shadows: the deferred sun program's shadow filter
+// PCSS soft shadows: the deferred sun program's shadow filter
 static bool use_pcss_shadows()
 {
     return gSavedSettings.getBOOL("RenderShadowPCSS") && gSavedSettings.getS32("RenderShadowDetail") > 0;
@@ -800,7 +800,7 @@ void fsLoadSkinObjectVariants(LLViewerShaderMgr& mgr, std::map<std::string, std:
 
 std::string fsLoadPCSSShadowUtil(LLViewerShaderMgr& mgr, std::map<std::string, std::string>& attribs)
 {
-    // Vulkanstorm ec84e25cfb9: PCSS: a second build of shadowUtil.glsl with PCSS_SHADOW defined, kept under
+    // PCSS: a second build of shadowUtil.glsl with PCSS_SHADOW defined, kept under
     // its own key for the deferred sun program alone (LLShaderMgr::attachShaderFeatures); every
     // other shadow consumer keeps the build above
     if (use_pcss_shadows())
@@ -1165,7 +1165,7 @@ void fs_add_sun_program_extras(LLViewerShaderMgr& mgr, bool use_ao)
         gDeferredSunProgram.addPermutation("FS_CREASE_AO", "1");
     }
 
-    // Vulkanstorm ec84e25cfb9: PCSS: the sun program alone (not the probe variant) filters with
+    // PCSS: the sun program alone (not the probe variant) filters with
     // the PCSS build of shadowUtil.glsl
     if (use_pcss_shadows())
     {
@@ -1337,8 +1337,8 @@ bool fsCreateSoftenProgram(LLViewerShaderMgr& mgr)
         LL_WARNS("ShaderLoading") << "Deferred Soften Shader failed to build with coloured shadows, building it without" << LL_ENDL;
         unload_fs_colored_shadow_casters();
         gDeferredSoftenProgram.unload();
-        // It used to remove the permutation and pop the last file after unload() had already
-        // emptied both: pop_back() on an empty list, and a rebuild with no files or features.
+        // unload() empties the files, defines and features, so put them back before removing the
+        // coloured shadow permutation.
         gDeferredSoftenProgram.mShaderFiles = soften_files;
         gDeferredSoftenProgram.mDefines = soften_defines;
         gDeferredSoftenProgram.mFeatures = soften_features;

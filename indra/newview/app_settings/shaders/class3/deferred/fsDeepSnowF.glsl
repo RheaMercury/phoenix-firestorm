@@ -90,14 +90,11 @@ vec4 fs_trail_sample(vec2 xy);
 vec2 fs_trail_smooth_rg(vec2 xy);
 float fs_trail_texel_at(vec2 xy);
 void fs_trail_smooth(vec2 xy, out vec2 rg, out vec4 grad, out vec2 mean_rg);
-// Even steps along the ray, about one trail map texel apart across the ground: a rim or a wall narrower than a step
-// could fall between two samples, and the ray then stopped on a later step, so neighbouring pixels landed on different
-// steps and the snow showed as flat stacked slices. Few steps for a steep view (a short ray), more for a grazing one.
-// The step's length changes smoothly from pixel to pixel and the samples sit at whole steps from the ray's start, so a
-// longer ray only adds samples at its end: with a whole number of even steps instead, the count changed by one along
-// straight lines on screen, every sample moved there at once, and thin rims showed straight streaks along those lines.
-// Each step reads the map as the same smooth B-spline the lighting takes (fs_trail_smooth_rg: four bilinear taps a level),
-// so the carved shape has no facets where the light expects a curve.
+// Even steps along the ray, about one trail map texel apart across the ground, so no rim or wall falls between two
+// samples: few for a steep view, more for a grazing one. The step length changes smoothly from pixel to pixel and
+// the samples sit at whole steps from the ray's start, so a longer ray only adds samples at its end and thin rims
+// show no streaks. Each step reads the map as the same smooth B-spline the lighting takes (fs_trail_smooth_rg:
+// four bilinear taps a level), so the carved shape has no facets where the light expects a curve.
 const int FS_CARVE_STEPS_MIN = 8;
 const int FS_CARVE_STEPS_MAX = 48;
 const float FS_CARVE_STEP_TEXELS = 1.0; // the ground covered by one step, in trail map texels

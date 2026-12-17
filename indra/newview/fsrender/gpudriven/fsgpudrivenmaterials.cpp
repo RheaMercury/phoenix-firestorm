@@ -306,13 +306,6 @@ namespace
                (rigged || !is_rigged(index));
     }
 
-    // The rigged multi-draws may draw now: GPU-driven drawing on, and the shaders now loaded read the palette
-    // buffer (the rigged programs exist only if both held when they were built)
-    bool rigged_enabled()
-    {
-        return fsGDDEnabled() && FSSkinPaletteBuffer::active();
-    }
-
     bool create_program(U32 index)
     {
         const LLGLSLShader& stock = gDeferredMaterialProgram[index];
@@ -813,7 +806,6 @@ namespace
         if (!sCommands.empty())
         {   // the commands first, as one run
             // FSPerfGeometryStore: one run per source, the commands (and their records) put in order of it
-            //sOps.insert(sOps.begin(), { false, 0, (U32)sCommands.size(), nullptr });
             fsGDDSortBySource(sCommandSources, sCommands, sRecords, sCommandParams, sCommandPalettes);
             std::vector<Op> runs;
             for (U32 c = 0; c < (U32)sCommands.size(); ++c)
@@ -1273,7 +1265,7 @@ bool fsGDDDrawMaterials(U32 type, LLGLSLShader& stock)
     {
         ++index;
     }
-    const bool rigged_ok = rigged_enabled() && !LLPipeline::sImpostorRender;
+    const bool rigged_ok = fsGDDRiggedEnabled();
     if (!wanted_program(index, rigged_ok) || LLGLSLShader::sCurBoundShaderPtr != &stock || !program_usable(index))
     {
         return false;

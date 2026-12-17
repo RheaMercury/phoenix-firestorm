@@ -3070,7 +3070,7 @@ void LLImageBase::generateMip(const U8* indata, U8* mipdata, S32 width, S32 heig
     }
 }
 
-// <FS:Trish> Moved from LLImageGL::analyzeAlphaData unchanged so decode threads can run it
+// <FS:Trish> Moved from LLImageGL::analyzeAlphaData so decode threads can run it; odd sizes take the plain scan (below)
 //static
 bool LLImageBase::analyzeAlphaMask(const U8* data_in, U32 w, U32 h, S8 alpha_offset, S8 alpha_stride)
 {
@@ -3092,12 +3092,11 @@ bool LLImageBase::analyzeAlphaMask(const U8* data_in, U32 w, U32 h, S8 alpha_off
     // this will mid-skew the data (and thus increase the chances of not
     // being used as a mask) from high-frequency alpha maps which
     // suffer the worst from aliasing when used as alpha masks.
-    // <FS:Trish> The 2x2 box pass reads the next pixel and the next row, which runs past the end of
+    // The 2x2 box pass reads the next pixel and the next row, which runs past the end of
     // the buffer for odd sizes. On the GL thread this only ever saw power of two textures; on the
     // decode thread it also gets odd sized images (UI icons and the like), so those take the plain scan.
     //if (w >= 2 && h >= 2)
     if (w >= 2 && h >= 2 && (w % 2) == 0 && (h % 2) == 0)
-    // </FS:Trish>
     {
         llassert(w % 2 == 0);
         llassert(h % 2 == 0);

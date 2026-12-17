@@ -43,7 +43,7 @@ public:
 
     // Build serial (LLVOAvatar::MatrixPaletteCache::mFSBuildSerial) of the skinning palette
     // last uploaded to this program by LLRenderPass::uploadMatrixPalette, 0 = unknown. Shadow passes
-    // and cascades used to upload the same palette again for every pass.
+    // and cascades skip uploading a palette the program already holds.
     U32 mFSPaletteSerial = 0;
 
     // Last value of each single 3x3 or 4x4 matrix uniform (uniformMatrix3fv/4fv): model and texture
@@ -75,9 +75,9 @@ public:
     static bool sFSHeightFog;
 
     // Deferred uniforms: values a caller wants this program to hold from now on, set at its next bind (fsApplyDeferred,
-    // from bind()) instead of binding it now just to set them. For state set on many programs of which a pass draws
-    // with few (the alpha pool's hair, OIT output and glass sweeps): each sweep used to bind every program, with its
-    // flush, vertex setup and, while marked dirty, the whole environment upload. A later value for the same name
+    // from bind()) instead of binding it now. For state set on many programs of which a pass draws with few (the alpha
+    // pool's hair, OIT output and glass sweeps), where binding each costs a flush, vertex setup and maybe the
+    // environment upload. A later value for the same name
     // replaces an earlier one, so the program ends up with what eager sets would have left. The caller must leave
     // the program unbound after deferring (LLGLSLShader::unbind), so its next use binds it. Cleared by unload().
     void fsDeferUniform1i(const LLStaticHashedString& name, GLint v);

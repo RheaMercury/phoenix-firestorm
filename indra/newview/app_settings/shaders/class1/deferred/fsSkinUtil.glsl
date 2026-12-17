@@ -498,12 +498,9 @@ vec3 fsSkinAlbedo(GBufferInfo gb)
 // visibility, as glTF's KHR_materials_sheen has it; the ambient part a rim, rising toward
 // grazing, on the ambient light. Its colour is the skin's own hue, lightened, times
 // fs_skin_sheen.
-// Both fade out over the last stretch to the silhouette (fsSkinSheenEdge). Neubelt's visibility
-// does not fall to zero at grazing as the full Charlie visibility does: N.L times it stays at a
-// quarter all along the silhouette, up to the terminator. And at a silhouette the interpolated
-// normal often already faces away from the eye, which the rim read as fully grazing. Together
-// they drew a hard, full strength line around every outline, including the scalp's under mesh
-// hair, which showed through the hair's fine strands as a bright edge around the hair.
+// Both fade out over the last stretch to the silhouette (fsSkinSheenEdge): Neubelt's visibility keeps N.L times it
+// at a quarter right up to the silhouette, and the interpolated normal there often faces away from the eye, which
+// together would draw a hard line around every outline (and the scalp under mesh hair).
 uniform float fs_skin_sheen;        // strength
 #define FS_SKIN_SHEEN_ALPHA 0.25    // sheen roughness 0.5, squared
 

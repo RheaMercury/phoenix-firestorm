@@ -61,7 +61,7 @@ public:
     // attribute layout, enabled arrays and index buffer. setBuffer() then binds one object
     // instead of binding both buffers and setting every attribute pointer again; buffers drawn
     // in only one frame (immediate mode batches, often drawn several times within it) keep the
-    // old path, or objects were made and thrown away every frame. Everything else, including code that
+    // stock path, so no objects are made and thrown away every frame. Everything else, including code that
     // sets attributes itself, works on the global object LLRender::init creates: it calls
     // fsUseDefaultVAO() first, and so do unbind(), setupClientArrays() and every path that binds
     // an index buffer for an upload. Main thread only.

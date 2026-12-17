@@ -57,8 +57,8 @@
 #include "llgiveinventory.h"
 
 #include "llviewercontrol.h"    // <FS:CR> FIRE-11247 - gSavedSettings
-#include "rlvactions.h"         // <FS:Trish> @sendgroupnotice
-#include "rlvcommon.h"          // <FS:Trish> @sendgroupnotice
+#include "rlvactions.h"         // <FS:Trish/> @sendgroupnotice
+#include "rlvcommon.h"          // <FS:Trish/> @sendgroupnotice
 
 static LLPanelInjector<LLPanelGroupNotices> t_panel_group_notices("panel_group_notices");
 

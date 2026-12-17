@@ -37,8 +37,8 @@ float fs_rain_noise(vec2 p, float period)
 // turned against the world's axes and each other (by about 27 and 63 degrees), and bent by a light, coarse warp, so no
 // axis or grid shows. Each lattice is turned by a whole number matrix and scaled so it still repeats every
 // FS_RAIN_PERIOD (768 m): the big blobs about 5.4 m across (12 m / sqrt 5), the small about 2.1 m (4.8 m / sqrt 5), the
-// warp's 10.7 m (24 m / sqrt 5) moving them up to about 1.4 m. About 0..1 with the old field's spread (its quantiles
-// within 0.01), so the puddle threshold and the snow's patch threshold keep their meaning.
+// warp's 10.7 m (24 m / sqrt 5) moving them up to about 1.4 m. About 0..1, the spread the puddle
+// threshold and the snow's patch threshold are set for.
 
 // The gradient at lattice node i (wrapped every period nodes), from a hashed angle; salt keeps the lattices apart
 vec2 fs_ground_grad(vec2 i, float period, float salt)

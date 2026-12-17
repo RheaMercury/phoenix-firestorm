@@ -404,11 +404,6 @@ void ContextImpl::popGroup()
         gl.PopDebugGroup();
 }
 
-void ContextImpl::barrierAll()
-{
-    gl.MemoryBarrier(ALL_BARRIER_BITS);
-}
-
 void ContextImpl::unbindAll()
 {
     for (uint32_t i = 0; i < 32; ++i)

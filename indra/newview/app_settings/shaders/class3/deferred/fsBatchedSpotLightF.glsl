@@ -85,12 +85,11 @@ void fsPbrPunctualSphere(vec3 diffuseColor, vec3 specularColor, float perceptual
 
 GBufferInfo getGBuffer(vec2 screenpos);
 vec4 getNormRaw(vec2 screenpos); // the frustum discard
-// <FS:Trish> Weather: the rain's wetness and puddles and the lying snow or sand, from the weather pass's layer
+// Weather: the rain's wetness and puddles and the lying snow or sand, from the weather pass's layer
 // (fsWeatherLayerF.glsl, fssnowpass.cpp), applied to the G-buffer read: the surface as the sun pass lights it
 #ifdef FS_WEATHER
 void fs_weather_gbuffer(inout GBufferInfo gb, vec2 tc);
 #endif
-// </FS:Trish>
 // Avatar skin lighting (fsSkinUtil.glsl)
 #ifdef FS_SKIN_LIGHTING
 float fsSkinWeightGB(GBufferInfo gb, vec2 tc);
@@ -102,7 +101,6 @@ vec3 fsSkinLegacySpecular(vec3 n, vec3 v, vec3 l, vec4 spec);
 #ifdef FS_SKIN_TRANS_LOCAL
 float fsSkinThickness(vec2 tc, vec3 pos, vec3 n);
 vec3 fsSkinLocalTranslucency(vec3 albedo, vec3 n, vec3 l, float thickness_mm, float w, vec3 pos);
-vec3 fsSkinAlbedo(GBufferInfo gb);
 #endif
 
 // deferredUtil.glsl's clipProjectedLightVars, with the light's size and projection as arguments

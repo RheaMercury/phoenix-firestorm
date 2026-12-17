@@ -240,11 +240,6 @@ void main()
         diff.rgb += bloom * (bloom_strength * fs_halation) * vec3(0.9, 0.35, 0.12);
     }
 
-    //if (fs_night_vision > 0.0) // <FS:Trish/> moved above the bloom
-    //{
-    //    diff.rgb = fsNightSoften(diff.rgb, vary_fragcoord);
-    //}
-
     if (grade_enabled != 0)
     {
         diff.rgb = max(grade_white_balance * diff.rgb, vec3(0.0));

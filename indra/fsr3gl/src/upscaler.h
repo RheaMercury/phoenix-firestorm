@@ -46,11 +46,6 @@ public:
     Result dispatch(const UpscaleDesc& desc);
     Result setTunable(Tunable key, float value);
 
-    // Shared with frame interpolation (render resolution, valid after dispatch()).
-    const Tex2D& dilatedDepth() const { return m_tex[DILATED_DEPTH]; }
-    const Tex2D& dilatedMotionVectors() const { return m_tex[DILATED_MV]; }
-    const Tex2D& reconstructedPrevDepth() const { return m_tex[RECONSTRUCTED_PREV_DEPTH]; }
-
 private:
     enum Owned
     {

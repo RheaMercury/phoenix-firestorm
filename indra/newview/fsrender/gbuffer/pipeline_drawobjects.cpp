@@ -1,6 +1,6 @@
 /**
  * @file pipeline_drawobjects.cpp
- * @brief Rendering pipeline: object draw helpers. Split from pipeline.cpp (2026-12-03, render-architecture), code moved unchanged.
+ * @brief Rendering pipeline: object draw helpers. Split from pipeline.cpp.
  *
  * $LicenseInfo:firstyear=2005&license=viewerlgpl$
  * Second Life Viewer Source Code
@@ -28,8 +28,6 @@
 #include "llviewerprecompiledheaders.h"
 
 #include "fsrender/core/pipeline_internal.h"
-
-// ---- pipeline.cpp lines 10163-10333 (from LLPipeline::renderObjects) ----
 
 void LLPipeline::renderObjects(U32 type, bool texture, bool batch_texture, bool rigged)
 {

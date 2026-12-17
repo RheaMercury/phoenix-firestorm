@@ -1,6 +1,6 @@
 /**
  * @file pipeline_effects.cpp
- * @brief Rendering pipeline: rays, volumetrics, dust, bloom, lens effects and colour grading. Split from pipeline.cpp (2026-12-03, render-architecture), code moved unchanged.
+ * @brief Rendering pipeline: rays, volumetrics, dust, bloom, lens effects and colour grading. Split from pipeline.cpp.
  *
  * $LicenseInfo:firstyear=2005&license=viewerlgpl$
  * Second Life Viewer Source Code
@@ -29,35 +29,30 @@
 
 #include "fsrender/core/pipeline_internal.h"
 
-// ---- pipeline.cpp lines 19219-21090 (from LLPipeline::releaseFSPostTargets) ----
-
 // <FS:Trish> Sun rays, bloom, colour grading and lens effects
 
 void LLPipeline::releaseFSPostTargets()
 {
     releaseAvatarOnlyTargets();
     mSunRayMap.release();
-    mUnderwaterRayMap.release(); // <FS:Trish/> Underwater light rays
+    mUnderwaterRayMap.release(); // Underwater light rays
     mSpotVolumeMap.release();
-    // <FS:Trish> FSRenderSpotVolumetricTemporal
+    // FSRenderSpotVolumetricTemporal
     mFSSpotVolumeHistory[0].release();
     mFSSpotVolumeHistory[1].release();
     mFSSpotVolumeHistoryFrame = 0;
-    // </FS:Trish>
     for (LLRenderTarget& level : mBloomLevels)
     {
         level.release();
     }
     mBloomLevelCount = 0;
-    // <FS:Trish> FSRenderBloomStreaks: the streak pair, sized from a bloom level
+    // FSRenderAnamorphicStreaks: the streak pair, sized from a bloom level
     mBloomStreak[0].release();
     mBloomStreak[1].release();
-    // </FS:Trish>
-    // <FS:Trish> FSRenderBloomLensDirt
+    // FSRenderBloomLensDirt
     mFSLensDirtMask.release();
     mFSLensDirtMaskStrength = -1.f;
-    // </FS:Trish>
-    FSLensFlare::release(); // <FS:Trish/> FSRenderLensFlareHQ
+    FSLensFlare::release(); // FSRenderLensFlareHQ
 }
 
 // (Re)allocate a post target when its size no longer matches; true when it is usable
@@ -66,15 +61,14 @@ bool fs_ensure_target(LLRenderTarget& target, U32 width, U32 height, U32 format)
     return fsEnsureTarget(target, width, height, format) != FSTargetResult::Failed;
 }
 
-// <FS:Trish> Underwater light rays: sUnderWaterRender is reset before renderFinalize, which runs
+// Underwater light rays: sUnderWaterRender is reset before renderFinalize, which runs
 // the post passes, so they ask the camera
 static bool fs_camera_under_water()
 {
     return LLViewerCamera::getInstance()->cameraUnderWater() && LLWorld::getInstance()->getAllowRenderWater();
 }
-// </FS:Trish>
 
-// <FS:Trish> FSRenderMergePostPasses: full screen post passes that can be one are drawn as one, with the
+// FSRenderMergePostPasses: full screen post passes that can be one are drawn as one, with the
 // same math: the rays' composite with the projector light's, the vignette in the lens effects pass
 bool fs_merge_post_passes()
 {
@@ -116,7 +110,6 @@ static bool fs_hold_rays(LLRenderTarget* map, const LLColor3& color)
     sFSPendingRayColor = color;
     return true;
 }
-// </FS:Trish>
 
 // Light scattered in the air toward the camera, darkened wherever the sun shadow maps say the
 // sunlight is blocked: shafts through foliage, windows and clouds of particles. Marched at
@@ -148,13 +141,12 @@ void LLPipeline::renderSunRays()
     {
         return;
     }
-    // <FS:Trish> Under water the underwater light rays scatter the sunlight instead
+    // Under water the underwater light rays scatter the sunlight instead
     static LLCachedControl<bool> underwater_rays(gSavedSettings, "FSRenderUnderwaterRays", false);
     if (underwater_rays && fs_camera_under_water())
     {
         return;
     }
-    // </FS:Trish>
 
     // The shadow maps follow the sun while it is up, else the moon
     LLEnvironment& environment = LLEnvironment::instance();
@@ -234,7 +226,7 @@ void LLPipeline::renderSunRays()
         mSunRayMap.bindTarget();
         bindDeferredShader(gFSSunRaysProgram); // depth, shadow maps, their matrices and the light directions
         gFSSunRaysProgram.uniform1i(LLShaderMgr::SUN_UP_FACTOR, sun_up ? 1 : 0);
-        gFSSunRaysProgram.uniform1i(s_ray_steps, llclamp(FSFrameBudget::apply(FSBudgetKnob::SunRaySteps, (S32)steps, 8), 4, 128)); // <FS:Trish/> FSRenderFrameBudget
+        gFSSunRaysProgram.uniform1i(s_ray_steps, llclamp(FSFrameBudget::apply(FSBudgetKnob::SunRaySteps, (S32)steps, 8), 4, 128)); // FSRenderFrameBudget
         gFSSunRaysProgram.uniform1f(s_ray_max_dist, llclamp((F32)max_distance, 8.f, 1024.f));
         gFSSunRaysProgram.uniform1f(s_ray_density, ray_density);
         gFSSunRaysProgram.uniform1f(s_ray_anisotropy, llclamp((F32)anisotropy, 0.f, 0.95f));
@@ -245,14 +237,13 @@ void LLPipeline::renderSunRays()
         mSunRayMap.flush();
     }
 
-    // <FS:Trish> FSRenderMergePostPasses: renderSpotVolumetrics adds them in its own composite
+    // FSRenderMergePostPasses: renderSpotVolumetrics adds them in its own composite
     if (fs_hold_rays(&mSunRayMap, light))
     {
         mFSDustSunColor = light * (1.f / (F32)strength); // Dust motes
         mFSDustSunValid = true;
         return;
     }
-    // </FS:Trish>
 
     // Composite onto the HDR scene
     {
@@ -268,8 +259,8 @@ void LLPipeline::renderSunRays()
         gFSSunRaysCompositeProgram.uniform3fv(s_ray_color, 1, light.mV);
         fsDrawScreenTriangle(mScreenTriangleVB);
         gFSSunRaysCompositeProgram.unbind();
-        mFSDustSunColor = light * (1.f / (F32)strength); // <FS:Trish/> Dust motes
-        mFSDustSunValid = true; // <FS:Trish/> Dust motes
+        mFSDustSunColor = light * (1.f / (F32)strength); // Dust motes
+        mFSDustSunValid = true; // Dust motes
 
         gGL.setSceneBlendType(LLRender::BT_ALPHA);
         gGL.setColorMask(true, true);
@@ -277,7 +268,7 @@ void LLPipeline::renderSunRays()
     }
 }
 
-// <FS:Trish> Underwater light rays: while the camera is under water, sunlight scattered in the
+// Underwater light rays: while the camera is under water, sunlight scattered in the
 // water toward the camera, in shafts that carry the caustic pattern down from the surface
 // (fsUnderwaterRaysF, linked with fsCausticsF). Marched at reduced resolution and added to the
 // scene by the sun rays composite, which renderSunRays doesn't draw under water.
@@ -372,7 +363,7 @@ void LLPipeline::renderUnderwaterRays()
         mUnderwaterRayMap.bindTarget();
         bindDeferredShader(gFSUnderwaterRaysProgram); // depth, shadow maps, their matrices and the light directions
         gFSUnderwaterRaysProgram.uniform4fv(LLShaderMgr::WATER_WATERPLANE, 1, LLDrawPoolAlpha::sWaterPlane.mV);
-        gFSUnderwaterRaysProgram.uniform1i(s_ray_steps, llclamp(FSFrameBudget::apply(FSBudgetKnob::UnderwaterRaySteps, (S32)steps, 8), 4, 128)); // <FS:Trish/> FSRenderFrameBudget
+        gFSUnderwaterRaysProgram.uniform1i(s_ray_steps, llclamp(FSFrameBudget::apply(FSBudgetKnob::UnderwaterRaySteps, (S32)steps, 8), 4, 128)); // FSRenderFrameBudget
         gFSUnderwaterRaysProgram.uniform1f(s_ray_max_dist, llclamp((F32)max_distance, 4.f, 256.f));
         gFSUnderwaterRaysProgram.uniform1f(s_ray_density, llclamp((F32)density, 0.f, 1.f));
         // Clarity: metres for the light to fall to about a third
@@ -386,12 +377,11 @@ void LLPipeline::renderUnderwaterRays()
         mUnderwaterRayMap.flush();
     }
 
-    // <FS:Trish> FSRenderMergePostPasses: renderSpotVolumetrics adds them in its own composite
+    // FSRenderMergePostPasses: renderSpotVolumetrics adds them in its own composite
     if (fs_hold_rays(&mUnderwaterRayMap, light))
     {
         return;
     }
-    // </FS:Trish>
 
     // Composite onto the HDR scene, as the sun rays
     {
@@ -413,7 +403,6 @@ void LLPipeline::renderUnderwaterRays()
         mRT->screen.flush();
     }
 }
-// </FS:Trish>
 
 // Volumetric projector light: light cones in the air from the nearest projectors.
 // Each light is ray marched through its range at reduced resolution (fsSpotVolumetricF), its
@@ -430,33 +419,30 @@ void LLPipeline::renderSpotVolumetrics()
     static LLCachedControl<S32> steps(gSavedSettings, "FSRenderSpotVolumetricSteps", 8);
     static LLCachedControl<bool> unshadowed(gSavedSettings, "FSRenderSpotVolumetricUnshadowed", false);
     static LLCachedControl<F32> anisotropy(gSavedSettings, "FSRenderSpotVolumetricAnisotropy", 0.3f);
-    static LLCachedControl<bool> dust_motes(gSavedSettings, "FSRenderDustMotes", false); // <FS:Trish/> Dust motes
-    static LLCachedControl<bool> temporal_setting(gSavedSettings, "FSRenderSpotVolumetricTemporal", false); // <FS:Trish/>
-    // <FS:Trish> Point lights glowing in fog (FSRenderPointLightScatter): drawn into the same map
+    static LLCachedControl<bool> dust_motes(gSavedSettings, "FSRenderDustMotes", false); // Dust motes
+    static LLCachedControl<bool> temporal_setting(gSavedSettings, "FSRenderSpotVolumetricTemporal", false);
+    // Point lights glowing in fog (FSRenderPointLightScatter): drawn into the same map
     // before the projectors, so they share its resolution, temporal resolve and composite
     static LLCachedControl<F32> point_strength(gSavedSettings, "FSRenderPointLightScatterStrength", 1.f);
     static LLCachedControl<S32> point_max_lights(gSavedSettings, "FSRenderPointLightScatterMaxLights", 16);
     static LLCachedControl<bool> spot_height_fog(gSavedSettings, "FSRenderSpotVolumetricUseHeightFog", true);
     const bool fs_points = FSClusteredLights::scatterWanted();
-    // </FS:Trish>
 
-    if (!enabled && !fs_points) // <FS:Trish/>
+    if (!enabled && !fs_points)
     {
         mSpotVolumeMap.release();
-        // <FS:Trish> FSRenderSpotVolumetricTemporal
+        // FSRenderSpotVolumetricTemporal
         mFSSpotVolumeHistory[0].release();
         mFSSpotVolumeHistory[1].release();
         mFSSpotVolumeHistoryFrame = 0;
-        // </FS:Trish>
         return;
     }
 
-    // <FS:Trish> The projector cones only when their own settings ask for them (with the height
+    // The projector cones only when their own settings ask for them (with the height
     // fog's air, their density setting is not used)
     const bool fs_spots = enabled && strength > 0.f && (density > 0.f || spot_height_fog);
     if ((!fs_spots && !fs_points) || gSnapshotNoPost || sUnderWaterRender ||
         !gFSSpotVolumetricProgram.isComplete() || !gFSSpotVolumetricCompositeProgram.isComplete())
-    // </FS:Trish>
     {
         return;
     }
@@ -480,7 +466,7 @@ void LLPipeline::renderSpotVolumetrics()
     auto usable = [&](LLDrawable* drawable) -> LLVOVolume*
     {
         LLVOVolume* volume = drawable ? drawable->getVOVolume() : nullptr;
-        if (!fs_spots || !volume || !volume->isLightSpotlight() || (volume->isAttachment() && !sRenderAttachedLights)) // <FS:Trish/> no cones while only the glow runs
+        if (!fs_spots || !volume || !volume->isLightSpotlight() || (volume->isAttachment() && !sRenderAttachedLights)) // no cones while only the glow runs
         {
             return nullptr;
         }
@@ -553,10 +539,9 @@ void LLPipeline::renderSpotVolumetrics()
     }
     s_weights.swap(weights);
     lights.swap(drawn);
-    // <FS:Trish> The point light glow's lists, from the light pass's lights
+    // The point light glow's lists, from the light pass's lights
     const bool fs_points_drawn = fs_points && gFSClusteredLights.prepareScatter(point_max_lights);
     if (lights.empty() && !fs_points_drawn)
-    // </FS:Trish>
     {
         return;
     }
@@ -581,14 +566,13 @@ void LLPipeline::renderSpotVolumetrics()
     static LLStaticHashedString s_vol_density("vol_density");
     static LLStaticHashedString s_vol_anisotropy("vol_anisotropy");
     static LLStaticHashedString s_vol_strength("vol_strength");
-    static LLStaticHashedString s_vol_frame_offset("vol_frame_offset"); // <FS:Trish/>
+    static LLStaticHashedString s_vol_frame_offset("vol_frame_offset");
     const glm::mat4 modelview = get_current_modelview();
-    // <FS:Trish> FSRenderSpotVolumetricTemporal: half the steps, a start offset that moves every
+    // FSRenderSpotVolumetricTemporal: half the steps, a start offset that moves every
     // frame, and a resolve that blends with the last frames
     const bool temporal = temporal_setting && gFSSpotVolumetricTemporalProgram.isComplete();
     const S32 budget_steps = FSFrameBudget::apply(FSBudgetKnob::SpotVolumetricSteps, (S32)steps, 4); // FSRenderFrameBudget
     const S32 march_steps = temporal ? llmax(budget_steps / 2, 4) : budget_steps;
-    // </FS:Trish>
     const glm::mat4 trans(0.5f, 0.0f, 0.0f, 0.0f,
                           0.0f, 0.5f, 0.0f, 0.0f,
                           0.0f, 0.0f, 0.5f, 0.0f,
@@ -603,7 +587,7 @@ void LLPipeline::renderSpotVolumetrics()
         LLGLEnable blend(GL_BLEND);
         gGL.setSceneBlendType(LLRender::BT_ADD);
 
-        // <FS:Trish> The point light glow first, writing the distances into alpha for the map
+        // The point light glow first, writing the distances into alpha for the map
         bool fs_glow_drawn = false;
         if (fs_points_drawn)
         {
@@ -612,20 +596,19 @@ void LLPipeline::renderSpotVolumetrics()
                                                            (F32)point_strength / (fs_spots ? (F32)strength : 1.f),
                                                            (F32)anisotropy, point_max_lights);
         }
-        // </FS:Trish>
 
         shader.bind();
         shader.bindTexture(LLShaderMgr::DEFERRED_DEPTH, &mRT->deferredScreen, true);
-        shader.uniform1i(s_vol_steps, llclamp(march_steps, 4, 64)); // <FS:Trish/>
-        shader.uniform1f(s_vol_frame_offset, temporal ? fmodf((F32)(LLFrameTimer::getFrameCount() % 4096) * 0.618034f, 1.f) : 0.f); // <FS:Trish/>
+        shader.uniform1i(s_vol_steps, llclamp(march_steps, 4, 64));
+        shader.uniform1f(s_vol_frame_offset, temporal ? fmodf((F32)(LLFrameTimer::getFrameCount() % 4096) * 0.618034f, 1.f) : 0.f);
         shader.uniform1f(s_vol_density, (F32)density);
-        FSClusteredLights::setAirUniforms(shader, spot_height_fog); // <FS:Trish/> FSRenderSpotVolumetricUseHeightFog
+        FSClusteredLights::setAirUniforms(shader, spot_height_fog); // FSRenderSpotVolumetricUseHeightFog
         shader.uniform1f(s_vol_anisotropy, llclamp((F32)anisotropy, 0.f, 0.9f));
         shader.uniform1f(LLShaderMgr::DEFERRED_SPOT_SHADOW_BIAS, RenderSpotShadowBias);
         const S32 shadow_channel = shader.enableTexture(LLShaderMgr::DEFERRED_SHADOW0);
         const S32 proj_channel = shader.enableTexture(LLShaderMgr::DEFERRED_PROJECTION);
 
-        bool first = !fs_glow_drawn; // <FS:Trish/> the glow wrote the distances
+        bool first = !fs_glow_drawn; // the glow wrote the distances
         for (const VolumeLight& light : lights)
         {
             LLDrawable* drawablep = light.mDrawable;
@@ -710,7 +693,7 @@ void LLPipeline::renderSpotVolumetrics()
                 shader.uniform1f(s_vol_shadow_fade, 1.f - mSpotLightFade[light.mSlot]);
             }
 
-            // <FS:Trish> Dust motes: the nearest lights also light the motes
+            // Dust motes: the nearest lights also light the motes
             if (dust_motes && mFSDustSpotCount < FS_DUST_MAX_SPOTS)
             {
                 const bool shadowed = light.mSlot >= 0 && shadow_channel > -1;
@@ -722,7 +705,6 @@ void LLPipeline::renderSpotVolumetrics()
                 dust.mColor.set(col.mV[0], col.mV[1], col.mV[2], shadowed ? 1.f - mSpotLightFade[light.mSlot] : -1.f);
                 dust.mSlot = shadowed ? light.mSlot : -1;
             }
-            // </FS:Trish>
 
             // The first light also writes the distances into alpha, the others add colour only,
             // so the others only need the pixels their light's sphere covers: a scissor around
@@ -787,7 +769,7 @@ void LLPipeline::renderSpotVolumetrics()
         mSpotVolumeMap.flush();
     }
 
-    // <FS:Trish> FSRenderSpotVolumetricTemporal: resolve against the history; the composite then
+    // FSRenderSpotVolumetricTemporal: resolve against the history; the composite then
     // filters the resolved light up instead of this frame's march
     LLRenderTarget* fs_volume = &mSpotVolumeMap;
     if (temporal)
@@ -822,7 +804,6 @@ void LLPipeline::renderSpotVolumetrics()
             const glm::mat4 proj = get_current_projection();
             // this frame's camera space to last frame's, then last frame's projection (a zoom changes it; the same
             // unjittered matrix as get_current_projection, FSFrameData::captureCamera)
-            //const glm::mat4 reproject = proj * gGLInverseDeltaModelView;
             const glm::mat4 prev_proj = fs_fd.mActive && fs_fd.mHasPrevCamera ? fs_fd.mPrevCamera.mProj : proj;
             const glm::mat4 reproject = prev_proj * gGLInverseDeltaModelView;
 
@@ -854,7 +835,6 @@ void LLPipeline::renderSpotVolumetrics()
         mFSSpotVolumeHistory[1].release();
         mFSSpotVolumeHistoryFrame = 0;
     }
-    // </FS:Trish>
 
     // Composite onto the HDR scene
     {
@@ -863,7 +843,7 @@ void LLPipeline::renderSpotVolumetrics()
         LLGLEnable blend(GL_BLEND);
         gGL.setSceneBlendType(LLRender::BT_ADD);
 
-        // <FS:Trish> FSRenderMergePostPasses: the rays renderSunRays or renderUnderwaterRays held back, in the same pass
+        // FSRenderMergePostPasses: the rays renderSunRays or renderUnderwaterRays held back, in the same pass
         if (sFSPendingRayMap)
         {
             static LLStaticHashedString s_ray_color("ray_color");
@@ -881,14 +861,13 @@ void LLPipeline::renderSpotVolumetrics()
         }
         else
         {
-        // </FS:Trish>
         gFSSpotVolumetricCompositeProgram.bind();
-        gFSSpotVolumetricCompositeProgram.bindTexture(LLShaderMgr::DEFERRED_DIFFUSE, fs_volume, false, LLTexUnit::TFO_POINT); // <FS:Trish/>
+        gFSSpotVolumetricCompositeProgram.bindTexture(LLShaderMgr::DEFERRED_DIFFUSE, fs_volume, false, LLTexUnit::TFO_POINT);
         gFSSpotVolumetricCompositeProgram.bindTexture(LLShaderMgr::DEFERRED_DEPTH, &mRT->deferredScreen, true);
-        gFSSpotVolumetricCompositeProgram.uniform1f(s_vol_strength, fs_spots ? (F32)strength : 1.f); // <FS:Trish/> the glow scales itself
+        gFSSpotVolumetricCompositeProgram.uniform1f(s_vol_strength, fs_spots ? (F32)strength : 1.f); // the glow scales itself
         fsDrawScreenTriangle(mScreenTriangleVB);
         gFSSpotVolumetricCompositeProgram.unbind();
-        } // <FS:Trish/>
+        }
 
         gGL.setSceneBlendType(LLRender::BT_ALPHA);
         gGL.setColorMask(true, true);
@@ -896,7 +875,7 @@ void LLPipeline::renderSpotVolumetrics()
     }
 }
 
-// <FS:Trish> Dust motes: tiny specks floating in the sunbeams and projector cones, sharp at full
+// Dust motes: tiny specks floating in the sunbeams and projector cones, sharp at full
 // resolution. One full screen draw (fsDustMotesF) walks each pixel's view ray through a world
 // fixed grid of cells near the camera, finds the first mote on it and lights it with the sun
 // shadow and the projectors the volumetric passes used this frame, added to the HDR scene before
@@ -1107,9 +1086,8 @@ void LLPipeline::renderDustMotes()
     shader.uniform4fv(s_spot_origin, FS_DUST_MAX_SPOTS, spot_origin);
     shader.uniform4fv(s_spot_color, FS_DUST_MAX_SPOTS, spot_color);
     shader.uniformMatrix4fv(s_view_to_world, 1, GL_FALSE, glm::value_ptr(view_to_world));
-    // <FS:Trish> FSRenderReverseZ: the motes are rasterised with it, like everything syncMatrices projects
+    // FSRenderReverseZ: the motes are rasterised with it, like everything syncMatrices projects
     shader.uniformMatrix4fv(s_proj, 1, GL_FALSE, glm::value_ptr(FSReverseZ::rasterProjection(get_current_projection())));
-    // </FS:Trish>
     shader.uniform3fv(s_cam_cell, 1, cam_cell);
     shader.uniform3fv(s_cell_base, 1, cell_base);
     shader.uniform1f(s_cell_size, cell);
@@ -1153,17 +1131,15 @@ void LLPipeline::renderDustMotes()
     gGL.setColorMask(true, true);
     mRT->screen.flush();
 }
-// </FS:Trish>
 
 // Lens dirt: scales the summed bloom by 1 + mask * strength, with a procedural smudge mask fixed
 // to the screen, so bright lights and the sun light up the grime on the lens. A blend of
 // (dst colour, one) does the multiply in place, without another target.
-// <FS:Trish> The mask depends only on the bloom's size and the strength, so it is drawn once into
+// The mask depends only on the bloom's size and the strength, so it is drawn once into
 // mask (each half resolution pixel hashing 27 noise cells) and copied in on the frames after,
 // one texel read per pixel, until the size or the strength changes. mask_strength: the strength
 // mask holds, -1 for none.
 static void fs_apply_lens_dirt(LLRenderTarget& bloom, LLRenderTarget& mask, F32& mask_strength, LLVertexBuffer* vb)
-// </FS:Trish>
 {
     static LLCachedControl<bool> enabled(gSavedSettings, "FSRenderBloomLensDirt", false);
     static LLCachedControl<F32> strength(gSavedSettings, "FSRenderBloomLensDirtStrength", 1.f);
@@ -1172,16 +1148,15 @@ static void fs_apply_lens_dirt(LLRenderTarget& bloom, LLRenderTarget& mask, F32&
     const F32 dirt = llclamp((F32)strength, 0.f, 10.f);
     if (!enabled || dirt <= 0.f || !gFSLensDirtProgram.isComplete())
     {
-        // <FS:Trish> The cached mask
+        // The cached mask
         mask.release();
         mask_strength = -1.f;
-        // </FS:Trish>
         return;
     }
 
     LL_PROFILE_GPU_ZONE("lens dirt");
 
-    // <FS:Trish> Draw the mask times the strength when the bloom's size or the strength changed. Its
+    // Draw the mask times the strength when the bloom's size or the strength changed. Its
     // alpha is 0, as the shader writes it, so the blend below keeps the bloom's alpha as before.
     const U32 width = bloom.getWidth();
     const U32 height = bloom.getHeight();
@@ -1206,12 +1181,11 @@ static void fs_apply_lens_dirt(LLRenderTarget& bloom, LLRenderTarget& mask, F32&
             cached = false;
         }
     }
-    // </FS:Trish>
 
     LLGLEnable blend(GL_BLEND);
     gGL.blendFunc(LLRender::BF_DEST_COLOR, LLRender::BF_ONE);
     bloom.bindTarget();
-    // <FS:Trish> The cached mask, texel for texel; the procedural pass if it could not be kept
+    // The cached mask, texel for texel; the procedural pass if it could not be kept
     if (cached)
     {
         gCopyProgram.bind();
@@ -1228,7 +1202,6 @@ static void fs_apply_lens_dirt(LLRenderTarget& bloom, LLRenderTarget& mask, F32&
         fsDrawScreenTriangle(vb);
         gFSLensDirtProgram.unbind();
     }
-    // </FS:Trish>
     bloom.flush();
     gGL.setSceneBlendType(LLRender::BT_ALPHA);
 }
@@ -1242,18 +1215,16 @@ void LLPipeline::renderBloom()
     static LLCachedControl<F32> knee(gSavedSettings, "FSRenderBloomKnee", 0.5f);
     static LLCachedControl<S32> levels(gSavedSettings, "FSRenderBloomLevels", 6);
     static LLCachedControl<F32> exposure(gSavedSettings, "RenderExposure", 1.f);
-    // <FS:Trish> FSRenderBloomHQFilter, for the prefilter, down and up passes
+    // FSRenderBloomHQFilter, for the prefilter, down and up passes
     static LLCachedControl<bool> bloom_hq(gSavedSettings, "FSRenderBloomHQFilter", true);
     static LLStaticHashedString s_bloom_hq("fs_bloom_hq");
-    // </FS:Trish>
-    // <FS:Trish> FSRenderDualFilterBlur: the down and up passes with the dual filter (Bjorge 2015), 5 and 8
+    // FSRenderDualFilterBlur: the down and up passes with the dual filter (Bjorge 2015), 5 and 8
     // taps a level instead of 13 and 13. The prefilter (threshold and firefly weights) stays as above.
     static LLCachedControl<bool> dual_filter(gSavedSettings, "FSRenderDualFilterBlur", false);
     static LLStaticHashedString s_dual_offset("dual_offset");
     const bool fs_dual = dual_filter && gFSDualFilterDownProgram.isComplete() && gFSDualFilterUpProgram.isComplete();
     LLGLSLShader& fs_down_program = fs_dual ? gFSDualFilterDownProgram : gFSBloomDownProgram;
     LLGLSLShader& fs_up_program = fs_dual ? gFSDualFilterUpProgram : gFSBloomUpProgram;
-    // </FS:Trish>
 
     mBloomLevelCount = 0;
     if (!enabled)
@@ -1264,10 +1235,9 @@ void LLPipeline::renderBloom()
         }
         mBloomStreak[0].release();
         mBloomStreak[1].release();
-        // <FS:Trish> FSRenderBloomLensDirt
+        // FSRenderBloomLensDirt
         mFSLensDirtMask.release();
         mFSLensDirtMaskStrength = -1.f;
-        // </FS:Trish>
         return;
     }
     // the tonemap pass only reads bloom when it runs the post programs
@@ -1294,12 +1264,11 @@ void LLPipeline::renderBloom()
         width /= 2;
         height /= 2;
     }
-    // <FS:Trish> Levels past this count (FSRenderBloomLevels lowered, a smaller screen) are not drawn or read: freed
+    // Levels past this count (FSRenderBloomLevels lowered, a smaller screen) are not drawn or read: freed
     for (U32 i = count; i < FS_BLOOM_MAX_LEVELS; ++i)
     {
         mBloomLevels[i].release(); // a no-op on a released target
     }
-    // </FS:Trish>
     if (count == 0)
     {
         return;
@@ -1325,10 +1294,9 @@ void LLPipeline::renderBloom()
         gFSBloomPrefilterProgram.uniform1f(s_exposure, llclamp((F32)exposure, 0.5f, 4.f)); // as tonemap() clamps it
         gFSBloomPrefilterProgram.uniform1f(s_threshold, llmax((F32)threshold, 0.f));
         gFSBloomPrefilterProgram.uniform1f(s_knee, llmax((F32)knee, 0.f));
-        // <FS:Trish> FSRenderBloomHQFilter: firefly weights that keep the shape of evenly bright areas
+        // FSRenderBloomHQFilter: firefly weights that keep the shape of evenly bright areas
         gFSBloomPrefilterProgram.uniform1i(s_bloom_hq, bloom_hq ? 1 : 0);
-        // </FS:Trish>
-        // <FS:Trish> The bright pass cap: the levels are summed into the first one, the streaks add up to
+        // The bright pass cap: the levels are summed into the first one, the streaks add up to
         // 1.2 * 6 * strength times the level count in blue, and the lens dirt multiplies by up to 1 + its
         // strength, all in half float. The cap keeps the end result finite (60,000 of 65,504).
         {
@@ -1341,18 +1309,14 @@ void LLPipeline::renderBloom()
             const F32 headroom = (F32)count * (1.f + streak_gain) * (1.f + dirt_gain);
             gFSBloomPrefilterProgram.uniform1f(s_bloom_cap, llmin(60000.f / headroom, 8000.f));
         }
-        // </FS:Trish>
         fsDrawScreenTriangle(mScreenTriangleVB);
         gFSBloomPrefilterProgram.unbind();
         mBloomLevels[0].flush();
 
         // Down the chain
-        // <FS:Trish> FSRenderDualFilterBlur: either program
-        //gFSBloomDownProgram.bind();
+        // FSRenderDualFilterBlur: either program
         fs_down_program.bind();
-        // </FS:Trish>
-        // <FS:Trish> FSRenderBloomHQFilter: the 13 tap down and round 13 tap up kernels
-        //gFSBloomDownProgram.uniform1i(s_bloom_hq, bloom_hq ? 1 : 0);
+        // FSRenderBloomHQFilter: the 13 tap down and round 13 tap up kernels
         if (fs_dual)
         {
             // FSRenderDualFilterBlur: the paper's offset, one source texel. Wider would leave gaps between the
@@ -1363,29 +1327,22 @@ void LLPipeline::renderBloom()
         {
             fs_down_program.uniform1i(s_bloom_hq, bloom_hq ? 1 : 0);
         }
-        // </FS:Trish>
         for (U32 i = 1; i < count; ++i)
         {
             LLRenderTarget& src = mBloomLevels[i - 1];
             mBloomLevels[i].bindTarget();
-            // <FS:Trish> FSRenderDualFilterBlur
-            //gFSBloomDownProgram.bindTexture(LLShaderMgr::DEFERRED_DIFFUSE, &src, false, LLTexUnit::TFO_BILINEAR);
-            //gFSBloomDownProgram.uniform2f(s_src_texel, 1.f / (F32)src.getWidth(), 1.f / (F32)src.getHeight());
+            // FSRenderDualFilterBlur
             fs_down_program.bindTexture(LLShaderMgr::DEFERRED_DIFFUSE, &src, false, LLTexUnit::TFO_BILINEAR);
             fs_down_program.uniform2f(s_src_texel, 1.f / (F32)src.getWidth(), 1.f / (F32)src.getHeight());
-            // </FS:Trish>
             fsDrawScreenTriangle(mScreenTriangleVB);
             mBloomLevels[i].flush();
         }
-        // <FS:Trish> FSRenderDualFilterBlur
-        //gFSBloomDownProgram.unbind();
+        // FSRenderDualFilterBlur
         fs_down_program.unbind();
-        // </FS:Trish>
     }
 
-    // <FS:Trish> FSRenderLensFlareHQ: the brightest small lights, from the levels before the up pass adds into them
+    // FSRenderLensFlareHQ: the brightest small lights, from the levels before the up pass adds into them
     FSLensFlare::pickLights(mBloomLevels, count, mRT->deferredScreen, mScreenTriangleVB);
-    // </FS:Trish>
 
     // Anamorphic streaks: blur the second level sideways before the up pass adds the smaller levels
     // into it, so only its own bright parts streak
@@ -1431,12 +1388,9 @@ void LLPipeline::renderBloom()
     {
         LLGLEnable blend(GL_BLEND);
         gGL.setSceneBlendType(LLRender::BT_ADD);
-        // <FS:Trish> FSRenderDualFilterBlur: either program
-        //gFSBloomUpProgram.bind();
+        // FSRenderDualFilterBlur: either program
         fs_up_program.bind();
-        // </FS:Trish>
-        // <FS:Trish> FSRenderBloomHQFilter
-        //gFSBloomUpProgram.uniform1i(s_bloom_hq, bloom_hq ? 1 : 0);
+        // FSRenderBloomHQFilter
         if (fs_dual)
         {
             // FSRenderDualFilterBlur: 1.09 times the 5 tap down's offset of one source texel (2.18 texels on the
@@ -1450,24 +1404,18 @@ void LLPipeline::renderBloom()
         {
             fs_up_program.uniform1i(s_bloom_hq, bloom_hq ? 1 : 0);
         }
-        // </FS:Trish>
         for (S32 i = (S32)count - 1; i > 0; --i)
         {
             LLRenderTarget& src = mBloomLevels[i];
             mBloomLevels[i - 1].bindTarget();
-            // <FS:Trish> FSRenderDualFilterBlur
-            //gFSBloomUpProgram.bindTexture(LLShaderMgr::DEFERRED_DIFFUSE, &src, false, LLTexUnit::TFO_BILINEAR);
-            //gFSBloomUpProgram.uniform2f(s_src_texel, 1.f / (F32)src.getWidth(), 1.f / (F32)src.getHeight());
+            // FSRenderDualFilterBlur
             fs_up_program.bindTexture(LLShaderMgr::DEFERRED_DIFFUSE, &src, false, LLTexUnit::TFO_BILINEAR);
             fs_up_program.uniform2f(s_src_texel, 1.f / (F32)src.getWidth(), 1.f / (F32)src.getHeight());
-            // </FS:Trish>
             fsDrawScreenTriangle(mScreenTriangleVB);
             mBloomLevels[i - 1].flush();
         }
-        // <FS:Trish> FSRenderDualFilterBlur
-        //gFSBloomUpProgram.unbind();
+        // FSRenderDualFilterBlur
         fs_up_program.unbind();
-        // </FS:Trish>
 
         // The streaks, tinted the cool blue of an anamorphic flare, added into the summed bloom.
         // The tonemap pass divides the bloom by the level count, so the gain takes it back out.
@@ -1487,7 +1435,7 @@ void LLPipeline::renderBloom()
         gGL.setSceneBlendType(LLRender::BT_ALPHA);
     }
 
-    fs_apply_lens_dirt(mBloomLevels[0], mFSLensDirtMask, mFSLensDirtMaskStrength, mScreenTriangleVB); // <FS:Trish/> the cached mask
+    fs_apply_lens_dirt(mBloomLevels[0], mFSLensDirtMask, mFSLensDirtMaskStrength, mScreenTriangleVB); // the cached mask
 
     mBloomLevelCount = count;
 }
@@ -1829,7 +1777,7 @@ bool LLPipeline::renderLensEffects(LLRenderTarget* src, LLRenderTarget* dst)
 
     F32 flare = llmax((F32)flare_strength, 0.f);
     const F32 grain = llclamp((F32)grain_strength, 0.f, 1.f);
-    const bool flare_hq = flare > 0.f && FSLensFlare::enabled(); // <FS:Trish/> FSRenderLensFlareHQ
+    const bool flare_hq = flare > 0.f && FSLensFlare::enabled(); // FSRenderLensFlareHQ
 
     // Where the sun or moon lands on screen
     LLVector3 sun_screen(0.f, 0.f, 0.f);
@@ -1841,12 +1789,11 @@ bool LLPipeline::renderLensEffects(LLRenderTarget* src, LLRenderTarget* dst)
         const bool sun_up = environment.getIsSunUp();
         if (!sun_up && !environment.getIsMoonUp())
         {
-            // <FS:Trish> FSRenderLensFlareHQ: the bright lights on screen still flare
+            // FSRenderLensFlareHQ: the bright lights on screen still flare
             if (!flare_hq)
             {
                 flare = 0.f;
             }
-            // </FS:Trish>
         }
         else
         {
@@ -1869,7 +1816,7 @@ bool LLPipeline::renderLensEffects(LLRenderTarget* src, LLRenderTarget* dst)
                 static LLCachedControl<F32> moon_flare(gSavedSettings, "FSRenderLensFlareMoon", 0.15f);
                 LLSettingsSky::ptr_t psky = environment.getCurrentSky();
                 const F32 moon_brightness = psky ? llclamp((F32)psky->getMoonBrightness(), 0.f, 1.f) : 1.f;
-                // <FS:Trish> FSRenderLensFlareHQ: only the moon's own flare, not that of the lights on screen
+                // FSRenderLensFlareHQ: only the moon's own flare, not that of the lights on screen
                 if (flare_hq)
                 {
                     flare_color *= llclamp((F32)moon_flare, 0.f, 1.f) * moon_brightness;
@@ -1878,7 +1825,6 @@ bool LLPipeline::renderLensEffects(LLRenderTarget* src, LLRenderTarget* dst)
                 {
                     flare *= llclamp((F32)moon_flare, 0.f, 1.f) * moon_brightness;
                 }
-                // </FS:Trish>
                 flare_ghosts = 0.15f;
             }
         }
@@ -1926,7 +1872,7 @@ bool LLPipeline::renderLensEffects(LLRenderTarget* src, LLRenderTarget* dst)
     shader.uniform3fv(s_flare_color, 1, flare_color.mV);
     shader.uniform3fv(s_sun_screen, 1, sun_screen.mV);
     shader.uniform1f(s_flare_ghosts, flare_ghosts);
-    FSLensFlare::setupLensPass(shader, flare_hq && flare > 0.f, src); // <FS:Trish/> FSRenderLensFlareHQ
+    FSLensFlare::setupLensPass(shader, flare_hq && flare > 0.f, src); // FSRenderLensFlareHQ
 
     shader.uniform1f(s_grain_strength, grain * 0.25f);
     // grain size is set in screen pixels, the shader works in target pixels
@@ -1951,3 +1897,4 @@ bool LLPipeline::renderLensEffects(LLRenderTarget* src, LLRenderTarget* dst)
     dst->flush();
     return true;
 }
+// </FS:Trish>

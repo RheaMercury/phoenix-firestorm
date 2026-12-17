@@ -440,8 +440,6 @@ void main()
         // that nothing settles; the lobe is widened by how much it turns (Tokuyoshi and
         // Kaplanyan 2019, as fsSpecularAAF), so the far water keeps a steady glitter path and the
         // near water a crisp disc. The derivatives were taken before the early return above.
-        //vec3 fs_dx = dFdx(fs_sun_n);
-        //vec3 fs_dy = dFdy(fs_sun_n);
         vec3 fs_dx = fs_sun_dx;
         vec3 fs_dy = fs_sun_dy;
         float fs_alpha = max(perceptualRoughness, 0.045); // MIN_PBR_ROUGHNESS
@@ -514,11 +512,9 @@ void main()
 
     // <FS:Trish> The water line touch from the ripples shares the
     // shoreline foam's look
-//#ifdef FS_WATER_FOAM
-#if defined(FS_WATER_FOAM) || defined(FS_WATER_RIPPLES) || defined(FS_SHORE_SWELLS)
+#if defined(FS_WATER_FOAM) || defined(FS_WATER_RIPPLES)
     // Shoreline foam on top of everything else (fsWaterFoamF.glsl): rough and white, so it
     // takes diffuse sun and sky light and hides the refraction and reflection beneath it
-    //float foam = fsWaterFoam(distort, pos.xyz, up, view.xy) * water_mask;
     float foam = 0.0;
 #ifdef FS_WATER_FOAM
     foam = fsWaterFoam(distort, pos.xyz, up, view.xy);
@@ -526,10 +522,6 @@ void main()
 #ifdef FS_WATER_RIPPLES
     foam = max(foam, fs_ripple_waterline);
 #endif
-    // Shore swells add no foam: they only raise the surface
-    //#ifdef FS_SHORE_SWELLS
-    //    foam = max(foam, fs_swell_foam);
-    //#endif
     foam *= water_mask;
     // </FS:Trish>
     if (foam > 0.0)

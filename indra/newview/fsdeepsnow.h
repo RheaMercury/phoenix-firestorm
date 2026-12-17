@@ -48,7 +48,7 @@ class LLGLSLShader;
 // frame:
 //   update(): the edge field (two full-screen draws at the roof map's size into R16F targets, fsDeepSnowNodeF.glsl passes
 //     0 and 1: where the layer must end per roof map texel, then the smoothed signed distance to it, world-fixed as the
-//     map's texels are), then the node pass, once a frame right after FSSnowTrails::render in display() (its inputs, the roof map,
+//     map's texels are), then the node pass, once a frame right after FSSnowTrails::render in FSViewerDisplay::renderWeatherMaps (its inputs, the roof map,
 //     snow memory and trail map, are drawn there). One full-screen draw into an (N+1)^2 RGBA32F target,
 //     one texel per grid node (fsDeepSnowNodeF.glsl): r the height above the surface (-1: invalid), g the surface
 //     (agent z), b, a the surface's slope dz/dx, dz/dy.

@@ -114,7 +114,7 @@ void main()
     fs_avatar_weather_legacy(frag_data[0], frag_data[1], fs_av_env, nvn, vary_position, fs_av_uv, fs_av_slot, fs_avatar_weather_skin(), fs_av_cover);
     fs_av_flag = fs_avatar_weather_flag(fs_av_flag, fs_av_cover);
 #endif
-    //frag_data[2] = encodeNormal(nvn.xyz, 0, FS_MASK_FLAG(GBUFFER_FLAG_HAS_ATMOS, minimum_alpha > 0.0));
+    //frag_data[2] = encodeNormal(nvn.xyz, 0, GBUFFER_FLAG_HAS_ATMOS);
     frag_data[2] = encodeNormal(nvn.xyz, fs_av_env, fs_av_flag);
     // </FS:Trish>
 

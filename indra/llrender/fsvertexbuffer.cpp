@@ -557,7 +557,6 @@ void LLVertexBuffer::fsStoreFlush(U32 target, U32 start, U32 end, const void* da
         {
             glBindBuffer(GL_COPY_WRITE_BUFFER, chunk->mIB);
         }
-        //upload(chunk->mIB, mFSIndexByteBase + start, bytes, src);
         upload(chunk->mIB, mFSIndexByteBase + start, index_bytes, src);
     }
     else
@@ -743,7 +742,6 @@ void LLVertexBuffer::fsSetupStoreAttributes(U32 data_mask)
     {
         // An attribute the chunk lacks (a shader wanting more than the buffer's mask; only asserted in setBuffer) reads
         // the positions instead: buffer 0 made the offset a client pointer to a small address in a compatibility context
-        //const U32 buffer = chunk->mVB[type];
         const U32 buffer = FSGeometryStore::attributeBuffer(chunk, type);
         if (buffer != bound)
         {

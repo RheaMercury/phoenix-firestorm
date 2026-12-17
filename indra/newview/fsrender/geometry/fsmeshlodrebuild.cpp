@@ -940,7 +940,6 @@ namespace
 
         LLPointer<LLVolume> volume = new LLVolume(job.mKey.mParams, LLVolumeLODGroup::getVolumeScaleFromDetail(job.mSource));
         // Without the tangents and the vertex cache order: only the shape is read, then thrown away
-        //if (!volume->unpackVolumeFaces(buffer.data(), job.mDiskSize))
         if (!volume->unpackVolumeFaces(buffer.data(), job.mDiskSize, false))
         {
             return false;

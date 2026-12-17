@@ -214,6 +214,7 @@
            execute_function="Avatar.ToggleMyProfile"
            is_running_function="Avatar.IsMyProfileOpen"
            />
+  <!-- <FS:Trish/> RLVa: Disable Search command while @showsearch is active. -->
   <command name="search"
            available_in_toybox="true"
            icon="Command_Search_Icon"
@@ -370,7 +371,7 @@
            control_name="MainChatbarVisible"
            />
 
-  <!-- <FS:Trish> RLVa: Disable Area Search command while @showareasearch is active. -->
+  <!-- <FS:Trish/> RLVa: Disable Area Search command while @showareasearch is active. -->
   <command name="areasearch"
            available_in_toybox="true"
            icon="areasearch"
@@ -599,7 +600,7 @@
            is_running_function="Floater.IsOpen"
            is_running_parameters="fs_group_titles"
            />
-  <!-- <FS:Trish> RLVa: Disable Favorite Wearables command while @showfavwear is active. -->
+  <!-- <FS:Trish/> RLVa: Disable Favorite Wearables command while @showfavwear is active. -->
   <command name="wearable_favorites"
            available_in_toybox="true"
            icon="Wearable_Favorites_Icon"

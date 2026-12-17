@@ -95,6 +95,7 @@
             <menu_item_check.on_enable
              function="RLV.EnableIfNot"
              parameter="showfavwear" />
+            <!-- </FS:Trish> -->
         </menu_item_check>
 
       <menu_item_call
@@ -1730,6 +1731,7 @@
         <menu_item_call.on_enable
           function="RLV.EnableIfNot"
           parameter="showareasearch" />
+        <!-- </FS:Trish> -->
       </menu_item_call>
       <menu_item_call
         label="Sound Explorer"

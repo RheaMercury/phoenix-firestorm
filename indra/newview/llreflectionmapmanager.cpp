@@ -471,23 +471,17 @@ void LLReflectionMapManager::update()
         LLReflectionMap* probe = mProbes[i];
         llassert(probe != nullptr);
 
-        // <FS:Trish> Reflections: Fuse probe walks, gate the hero probe and hoist radiance prefilter setup
+        // <FS:Trish> A slot is freed only well past the budget (release_limit) or when the probe is no longer relevant
         //if (probe && probe->mCubeIndex != -1 && mUpdatingProbe != probe)
-        // </FS:Trish>
-        // <FS:Trish>
-        //if (probe && probe->mCubeIndex != -1 && mUpdatingProbe != probe &&
-        //    (i >= mReflectionProbeCount || !probe->isRelevant()))
         if (probe && probe->mCubeIndex != -1 && mUpdatingProbe != probe &&
             (i >= release_limit || !probe->isRelevant()))
         { // free this index
-            // <FS:Trish> Reflections: Fuse probe walks, gate the hero probe and hoist radiance prefilter setup
             //mCubeFree.push_back(probe->mCubeIndex);
-//
+            //
             //probe->mCubeArray = nullptr;
             //probe->mCubeIndex = -1;
             //probe->mComplete = false;
             //probe->mFadeIn = 0;
-            // </FS:Trish>
             releaseCubeIndex(probe, probe->isRelevant() ? "slot released (far past budget)" : "slot released (no longer relevant)");
         }
         // </FS:Trish>
@@ -1096,8 +1090,9 @@ void LLReflectionMapManager::updateProbeFace(LLReflectionMap* probe, U32 face)
         // </FS:Trish>
     }
 
-    FSProbeRelight::endFace(); // <FS:Trish> FSPerfProbeRelight
-    if (fs_capture_new_irradiance) // restore the displayed blend
+    // <FS:Trish> FSPerfProbeRelight, and the radiance capture's displayed blend put back
+    FSProbeRelight::endFace();
+    if (fs_capture_new_irradiance)
     {
         FSProbeBlend::endRadianceCapture(*this, probe);
     }

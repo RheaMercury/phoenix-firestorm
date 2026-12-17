@@ -1,13 +1,12 @@
 // Weather: deep snow, the grid's per-node work (fsdeepsnow.cpp FSDeepSnow::update, right after the node pass, so
 // once per bake: at most FSPerfDeepSnowNodeRate times a second while nothing moves). One pixel per grid node of an
 // (N+1)^2 target with two RGBA32F attachments. Every node is a corner of up to six triangles, and the grid's vertex
-// shader (fsDeepSnowV.glsl) used to work all of this out again for each of them, every frame: the 5 x 5 block of nodes
+// shader (fsDeepSnowV.glsl) would otherwise work all of this out for each of them, every frame: the 5 x 5 block of nodes
 // around it, the open edge test, the smoothed heights, the normal and the ring morph. Here it is worked out once per
 // node, two ways, and the vertex shader reads the one its triangle needs:
 //   frag_data[0]: x the top as a corner of its own triangles, yz the slope its normal comes from, w the top as the low
 //     corner a lowered corner goes down to (always a foot: the lift, sunk into the support)
 //   frag_data[1]: xy the slope as that low corner (a foot's: mostly the support's own), zw the node's agent xy
-// The same code the vertex shader ran (moved here unchanged), so the layer comes out the same.
 
 /*[EXTRA_CODE_HERE]*/
 

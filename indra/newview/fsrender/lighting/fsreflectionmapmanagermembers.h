@@ -112,12 +112,6 @@ private:
 
     bool mFSUrgentProbeUpdate = false; // refresh invalidated lighting without the normal throttle
 
-    // Port Alchemy PBR BRDF and occlusion corrections
-    // resolution of irradiance maps
-    // Face edge length the SH projection integrates over. Irradiance is band-limited to nine
-    // coefficients, so this only has to be fine enough not to alias the source before the
-    // integral -- it is not an output resolution and does not bound reconstruction quality.
-    // 16: the mip the projection reads is already a box-filtered average of the finer ones, and
-    // nine coefficients hold nothing a 16x16 face cannot; a quarter of the texels for the same integral
-    //U32 mSHProjectionRes = 32;
+    // Face edge length the SH projection integrates over. Nine coefficients hold nothing a 16x16 face can't,
+    // and the mip it reads is already a box-filtered average of the finer ones.
     U32 mSHProjectionRes = 16;

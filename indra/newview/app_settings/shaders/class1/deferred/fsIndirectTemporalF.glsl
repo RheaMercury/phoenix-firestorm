@@ -36,17 +36,16 @@
 // camera to this one's before blending.
 //
 // Less flicker: the history is read as the 2x2 texels around the point's last position, each kept only
-// where it saw the same surface (bilateral), so a silhouette or a sloped surface no longer resets the whole texel
+// where it saw the same surface (bilateral), so a silhouette or a sloped surface does not reset the whole texel
 // whenever its blended depth drifts. Each texel also counts the frames it has held still (the bent target's alpha,
 // which nothing else reads): a fresh one takes the new frame at 1/n, a settled one at 1/FS_IND_MAX_FRAMES, so
-// disocclusions converge quickly and stable areas average longer than a fixed weight did. A history the clamp
+// disocclusions converge quickly and stable areas average longer. A history the clamp
 // pulled far is counted as nearly new, so a light switched on or off still follows within a few frames.
 
 /*[EXTRA_CODE_HERE]*/
 
 out vec4 frag_data[2];
 
-in vec2 vary_fragcoord;
 
 uniform sampler2D fs_indirect_gi;           // this frame: rgb light, a view depth
 uniform sampler2D fs_indirect_bent;         // this frame: xyz bend, a view depth
@@ -81,10 +80,8 @@ void main()
     vec4 gi_c = texelFetch(fs_indirect_gi, texel, 0);
     vec4 bend_c = texelFetch(fs_indirect_bent, texel, 0);
     float z = gi_c.a;
-    // The view depth's change across a texel is taken below from the axis neighbours on the same side as the
-    // smallest step: a quad derivative across a silhouette took the whole jump, and the tolerance it set let the
-    // background's history in at full weight (bent normals and light trailing along edges)
-    //float fs_dz = max(abs(dFdx(z)), abs(dFdy(z)));
+    // The view depth's change across a texel, from the axis neighbours on the side with the smaller step: a quad
+    // derivative would take a silhouette's whole jump and let the background's history in
     float fs_dzx = 1e9;
     float fs_dzy = 1e9;
 
@@ -160,7 +157,6 @@ void main()
         // this texel's point, then where it was last frame
         // The full-resolution pixel the walk took this texel from (fsIndirectHalfF.glsl: texel * 2), not the
         // middle of the 2x2 block: the point, and the motion vector read below, are that pixel's
-        //vec2 tc = vary_fragcoord.xy;
         vec2 tc = (vec2(min(texel * 2, ivec2(fs_ind_full_res) - 1)) + 0.5) / fs_ind_full_res;
         vec4 r = fs_ind_inv_proj * vec4(tc * 2.0 - 1.0, 1.0, 1.0);
         vec3 ray = r.xyz / r.w;
@@ -194,7 +190,6 @@ void main()
                 float tol = 0.03 + 2.0 * fs_dz / max(prev_z, 0.1);
                 // each history texel's point is its full-resolution pixel's (above), half a full pixel past the
                 // half-resolution texel's corner
-                //vec2 p = prev_tc * vec2(size) - 0.5;
                 vec2 p = (prev_tc * fs_ind_full_res - 0.5) * 0.5;
                 vec2 p0 = floor(p);
                 vec2 f = p - p0;

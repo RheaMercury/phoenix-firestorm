@@ -4,7 +4,7 @@
  * paging, settle floor, bias steps, upload inflow), downscale tests, scene and explicit texture demand,
  * disk thread fast cache reads, texture thread upload pacing and deferred commits, fetch retries and
  * back-off, nametag full resolution, asynchronous readbacks and the LOD texture's shrink and deadband.
- * Split from llviewertexture.cpp (2026-12-11), code moved unchanged. The members are declared in
+ * Split from llviewertexture.cpp. The members are declared in
  * fsviewertexturemembers.h, fsfetchedtexturemembers.h and llviewertexture.h.
  *
  * $LicenseInfo:firstyear=2026&license=viewerlgpl$
@@ -380,10 +380,8 @@ void LLViewerTexture::fsUpdateLiveVRAM(F32& used, F32& target, bool max_vram_bud
                                               << LL_ENDL;
                 }
                 fs_live_reserve = reserve; // FSTextureVRAMPagingFloorMB, FSPerfTextureUploadFullRoomMB
-                // FSTextureVRAMPagingFloorMB: what is taken outside of our textures used to be measured
-                // only above twice the reserve (about 4 GB free on a 16 GB card). Once textures filled
-                // more than that it was never measured again, so render targets and other programs that
-                // grew later were missing from the target. Clearly above the driver's floor is enough.
+                // FSTextureVRAMPagingFloorMB: clearly above the driver's floor is enough to measure what
+                // is taken outside our textures.
                 // The hold further down is only for drops that follow our own freeing (what we track
                 // went down since the last read): those are the driver handing memory back late. While
                 // we are loading, a drop in free memory is real and counts at once, or usage ran on
@@ -400,7 +398,7 @@ void LLViewerTexture::fsUpdateLiveVRAM(F32& used, F32& target, bool max_vram_bud
                 // over the window, so render targets, the desktop and other programs that grew are in the
                 // target at once, not only once the smallest sample has aged out. Not measured right after
                 // our own freeing (the driver hands that memory back late, so for a few seconds it looks
-                // taken by something else), which is what the smallest-of-window used to guard against.
+                // taken by something else).
                 // FSTextureUseDXGIVRAM: with DXGI, what is held outside our textures is the process use
                 // minus what we track; with the driver's free memory, the card minus free minus tracked
                 const bool from_dxgi = live_vram_used >= 0 && live_vram_budget > 0;
@@ -537,9 +535,8 @@ void LLViewerTexture::fsReleaseOffscreenOnPagingStart()
 void LLViewerTexture::fsSettleFloor(F32 fs_bias_in, bool recent_teleport, bool is_low, F32 over_pct)
 {
     // Settle floor. A bias that has to rise again soon after coming down came down too far: the
-    // textures it let back in didn't fit. It used to head for 1 every time, so in a scene that needs a bias
-    // above 1 it hunted (1.2 to 2.0 and back while sitting still), shrinking and reloading textures without
-    // end. The level it came down to, plus a step, becomes a floor that lowering stops at. The floor is
+    // textures it let back in didn't fit. Without it, a scene that needs a bias above 1 hunts (1.2 to 2.0
+    // and back), shrinking and reloading textures. The level it came down to, plus a step, becomes a floor that lowering stops at. The floor is
     // tried a step lower after a minute on it with plenty of room, and forgotten after a teleport or a move
     // of more than 128 m, as the scene and what it needs change: a bias that can afford to come down does.
     {
@@ -636,9 +633,7 @@ void LLViewerTexture::fsClampDiscardBias(F32& max_bias)
     max_bias = llclamp((F32)max_bias_setting, 4.f, 6.f);
     sDesiredDiscardBias = llclamp(sDesiredDiscardBias, 1.f, max_bias); // backgrounded (5) included
     sFSBiasAtCap = sDesiredDiscardBias >= max_bias - 0.01f;
-    // While the GPU pages, a texture shrunk for memory in the last 30 s keeps what it shows (updateFetch);
-    // it used to hold at the cap with little room too, and with the inflow now following the room
-    // (FSPerfTextureUploadFullRoomMB) that only kept visible textures blurry
+    // While the GPU pages, a texture shrunk for memory in the last 30 s keeps what it shows (updateFetch)
     sFSHoldSharpening = fs_paging;
     // Every 30 s while the bias is up: where it is and how full video memory is
     {
@@ -1098,9 +1093,9 @@ void LLViewerFetchedTexture::fsOnTransientFetchFailure()
 {
     // Finished without data, but not because the asset is gone: a transient HTTP failure,
     // or a worker aborted before it sent anything (a teleport zeroes every texture's
-    // priority, which aborts exactly these). Both branches below are permanent -- one
+    // priority, which aborts exactly these). Both branches below are permanent (one
     // greys the texture out until it is refreshed, the other caps it at whatever blurry
-    // level it has now -- so leave the texture as it was. The next updateFetch() visit
+    // level it has now), so leave the texture as it was. The next updateFetch() visit
     // makes a fresh request at the current desired discard.
     destroyRawImage();
     // Map tiles stay referenced by the world map and minimap, so a tile whose
@@ -1129,10 +1124,9 @@ void LLViewerFetchedTexture::fsOnTransientFetchFailure()
 // LLViewerFetchedTexture::processFetchResults
 void LLViewerFetchedTexture::fsDecideFetchGiveUp(bool& fs_give_up)
 {
-    // Vulkanstorm 95c781b500, 507dfde3de: both branches below are for good (a texture with
-    // nothing yet is greyed out as missing until Refresh Textures; one with a level is held there),
-    // and they used to run at the first failure: a 403, an empty or broken reply, an aborted request.
-    // Ask again after 1, 2 and 4 s first (transient HTTP failures never get here, see above).
+    // Both branches below are final (a texture with nothing yet is greyed out as missing until
+    // Refresh Textures; one with a level is held there), so ask again after 1, 2 and 4 s first, rather
+    // than at the first failure (a 403, an empty or broken reply, an aborted request; transient HTTP failures never get here, see above).
     // With no data yet the asset is still missing at once when the server says so (404), when it
     // can't arrive (a local file, a blacklisted asset), when it arrived and did not decode (the
     // fetcher has retried that already), and for server bakes (their own retry rules) and map tiles

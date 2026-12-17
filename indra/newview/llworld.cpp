@@ -1949,7 +1949,7 @@ void LLWorld::releaseNonAdjacentRegionExperimental()
 {
     static constexpr F32 CHECK_INTERVAL_SECONDS = 2.f;
     static constexpr F64 RELEASE_AFTER_SECONDS = 5.0;
-    // A region the agent has just left -- by crossing, or the departure region of a teleport -- is still
+    // A region the agent has just left (by crossing, or the departure region of a teleport) is still
     // being handed off by the server. Releasing it from under that breaks teleports, so leave it to the
     // server for a while; it normally disables such regions itself.
     static constexpr F64 RECENT_REGION_GRACE_SECONDS = 120.0;
@@ -2072,7 +2072,7 @@ void LLWorld::releaseNonAdjacentRegionExperimental()
     LL_INFOS("FSRegionRelease") << "Released " << name << "; " << mRegionList.size() << " regions remain connected" << LL_ENDL;
 }
 
-// <FS:Trish> Connects to a simulator as an EnableSimulator offer asks: process_enable_simulator, and a deferred
+// Connects to a simulator as an EnableSimulator offer asks: process_enable_simulator, and a deferred
 // offer of FSRenderNeighborAdjacentOnly once its region is adjacent
 static void fs_enable_simulator(U64 handle, const LLHost& sim, U32 region_size_x, U32 region_size_y)
 {
@@ -2159,7 +2159,6 @@ void LLWorld::fsConnectDeferredNeighbours()
         ++it;
     }
 }
-// </FS:Trish>
 
 void LLWorld::fsRestoreReleasedSeed(U64 handle, const LLHost& host)
 {

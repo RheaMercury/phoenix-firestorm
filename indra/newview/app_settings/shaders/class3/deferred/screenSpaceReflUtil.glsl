@@ -192,9 +192,9 @@ float ssrHitConfidence(vec3 hit, vec3 viewRay, float overshoot, out float hitDep
     if (-surface.z > maxZDepth)
         return 0.0;
     vec3 ray = fsSSRScenePosition(hit.xy, ssrStdDepth(hit.z)).xyz;
-    // <FS:Trish> GCP: the end depth error is ramped against the depth relative thickness and the overshoot
+    // GCP: the end depth error is ramped against the depth relative thickness and the overshoot
     // fades the hit from one allowance to two, so near misses around silhouettes fade instead of dropping
-    // out in blocks under the old hard cut
+    // out in blocks
     //float confidence = 1.0 - smoothstep(0.0, maxThickness, length(surface - ray));
     //confidence *= confidence;
     //if (confidence < 0.95)
@@ -207,7 +207,6 @@ float ssrHitConfidence(vec3 hit, vec3 viewRay, float overshoot, out float hitDep
                        (1.0 - smoothstep(1.0, 2.0, overshoot));
     if (confidence < 0.01)
         return 0.0;
-    // </FS:Trish>
 
     // All five samples are at pixel centres. Using the subpixel ray hit as the centre
     // skewed these derivatives as the ray crossed the pixel, especially at silhouettes.
@@ -223,12 +222,9 @@ float ssrHitConfidence(vec3 hit, vec3 viewRay, float overshoot, out float hitDep
     vec3 dx = abs(posR.z - centre.z) < abs(centre.z - posL.z) ? posR - centre : centre - posL;
     vec3 dy = abs(posD.z - centre.z) < abs(centre.z - posU.z) ? posD - centre : centre - posU;
     vec3 normal = cross(dx, dy);
-    // <FS:Trish> Turned toward the eye, not toward +z: off the middle of the screen a surface the camera sees can
-    // face away from +z (seen at a slant toward the edge), and flipping it rejected valid hits on its front
-    //if (normal.z < 0.0) normal = -normal;
+    // Turned toward the eye, not toward +z: off the middle of the screen a surface the camera sees can
+    // face away from +z (seen at a slant toward the edge), and flipping it would reject valid hits on its front
     if (dot(normal, centre) > 0.0) normal = -normal;
-    // </FS:Trish>
-    //return dot(viewRay, normal) < 0.0 ? confidence : 0.0;
     if (!(dot(viewRay, normal) < 0.0))
         return 0.0;
 
@@ -248,7 +244,6 @@ float ssrHitConfidence(vec3 hit, vec3 viewRay, float overshoot, out float hitDep
     float jumpX = max(abs(1.0 / max(-posL.z, 1e-4) - invC), abs(1.0 / max(-posR.z, 1e-4) - invC));
     float jumpY = max(abs(1.0 / max(-posU.z, 1e-4) - invC), abs(1.0 / max(-posD.z, 1e-4) - invC));
     float silhouette = smoothstep(2.0 * edgeFraction, 4.0 * edgeFraction, max(jumpX, jumpY) / invC);
-    //hitInfo.w = 1.0 - smoothstep(edgeFraction, 2.0 * edgeFraction, max(bendX, bendY) / invC);
     hitInfo.w = 1.0 - smoothstep(edgeFraction, 2.0 * edgeFraction, max(bendX, bendY) / invC) * silhouette;
     hitInfo.xyz = normalize(cross(posR - posL, posD - posU));
     return confidence;
@@ -309,7 +304,7 @@ vec4 hiZTrace(vec3 origin, vec3 dir, vec3 viewRay, int maxIterations, out float 
 
     int curLevel = 0;
     float t = 0.0;
-    // <FS:Trish>
+    // <FS:Trish> the hit's confidence, depth and normal (ssrHitConfidence)
     float hitConfidence = 0.0;
     hitDepth = 1.0;
     hitInfo = vec4(0.0);
@@ -405,7 +400,7 @@ vec4 hiZTrace(vec3 origin, vec3 dir, vec3 viewRay, int maxIterations, out float 
             // </FS:Trish>
         }
 
-        // <FS:Trish>
+        // <FS:Trish> candidates validated while marching (ssrHitConfidence)
         if (curLevel == 0 && hit)
         {
             float candidateT = facingCamera ? t : max(t, depthT);
@@ -455,7 +450,7 @@ vec4 hiZTrace(vec3 origin, vec3 dir, vec3 viewRay, int maxIterations, out float 
     // </FS:Trish>
         return vec4(-1.0);
 
-    // <FS:Trish>
+    // <FS:Trish> the hit's confidence in w
     //return vec4(hitPos, 1.0);
     return vec4(hitPos, hitConfidence);
     // </FS:Trish>
@@ -617,7 +612,7 @@ float tapScreenSpaceReflection(
         ssOrigin.z = min(ssOrigin.z, ssrStdDepth(texelFetch(sceneDepth, originPixel, 0).r));
         // </FS:Trish>
 
-        // <FS:Trish>
+        // <FS:Trish> the reflection direction, and the hit's depth and normal for the filter
         //vec4 result = hiZTrace(ssOrigin, ssDir, iterationCount);
         float hitSurfaceDepth;
         vec4 hitInfo;

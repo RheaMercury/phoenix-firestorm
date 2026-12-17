@@ -26,7 +26,7 @@
 
 #include "llviewerprecompiledheaders.h"
 
-// <FS:Trish>
+// <FS:Trish> Includes are in fsrender/core/pipeline_internal.h
 // #include "pipeline.h"
 //
 // // library includes
@@ -264,7 +264,7 @@ LLTrace::EventStatHandle<S64> LLPipeline::sStatBatchSize("renderbatchsize");
 constexpr U32 LLPipeline::MAX_PREVIEW_WIDTH = 2048;
 constexpr U32 LLPipeline::MAX_PREVIEW_HEIGHT = 2048;
 
-// <FS:Trish>
+// <FS:Trish> Moved to fsrender/core/pipeline_internal.h
 // const F32 BACKLIGHT_DAY_MAGNITUDE_OBJECT = 0.1f;
 // const F32 BACKLIGHT_NIGHT_MAGNITUDE_OBJECT = 0.08f;
 // const F32 ALPHA_BLEND_CUTOFF = 0.598f;
@@ -325,7 +325,7 @@ static LLTrace::BlockTimerStatHandle FTM_STATESORT_DRAWABLE("Sort Drawables");
 // static LLStaticHashedString sAlphaScale("alpha_scale");
 // </FS:Trish>
 
-// <FS:Trish>
+// <FS:Trish> Not static: shared with the fsrender/ files
 LLStaticHashedString sTint("tint");
 LLStaticHashedString sAmbiance("ambiance");
 LLStaticHashedString sAlphaScale("alpha_scale");
@@ -333,7 +333,7 @@ LLStaticHashedString sAlphaScale("alpha_scale");
 static LLStaticHashedString sNormMat("norm_mat");
 static LLStaticHashedString sOffset("offset");
 static LLStaticHashedString sScreenRes("screenRes");
-// <FS:Trish>
+// <FS:Trish> Not static: shared with the fsrender/ files
 // static LLStaticHashedString sDelta("delta");
 // static LLStaticHashedString sDistFactor("dist_factor");
 // static LLStaticHashedString sKern("kern");
@@ -414,7 +414,7 @@ bool    LLPipeline::sRenderTextures = true;
 // EventHost API LLPipeline listener.
 static LLPipelineListener sPipelineListener;
 
-// <FS:Trish>
+// <FS:Trish> Not static: shared with the fsrender/ files
 // static LLCullResult* sCull = NULL;
 LLCullResult* sCull = NULL;
 // </FS:Trish>
@@ -423,7 +423,7 @@ void validate_framebuffer_object();
 
 // Add color attachments for deferred rendering
 // target -- RenderTarget to add attachments to
-// <FS:Trish>
+// <FS:Trish> Not static: shared with the fsrender/ files
 // bool addDeferredAttachments(LLRenderTarget& target, bool for_impostor = false)
 bool addDeferredAttachments(LLRenderTarget& target, bool for_impostor)
 // </FS:Trish>
@@ -486,7 +486,7 @@ LLPipeline::LLPipeline() :
 {
     mNoiseMap = 0;
     mTrueNoiseMap = 0;
-    // <FS:Trish>
+    // <FS:Trish> mLightFunc removed (no user)
     // mLightFunc = 0;
     // </FS:Trish>
 
@@ -1578,7 +1578,7 @@ void LLPipeline::releaseGLBuffers()
 
 void LLPipeline::releaseLUTBuffers()
 {
-    // <FS:Trish>
+    // <FS:Trish> mLightFunc removed (no user)
     // if (mLightFunc)
     // {
     //     LLImageGL::deleteTextures(1, &mLightFunc);
@@ -1921,7 +1921,10 @@ void LLPipeline::createLUTBuffers()
     mLuminanceMap.flush();
     // </FS:Trish>
 
-    mLastExposure.allocate(1, 1, GL_R32F); // <FS:Trish/> as mExposureMap (was GL_R16F)
+    // <FS:Trish> GL_R32F as mExposureMap
+    //mLastExposure.allocate(1, 1, GL_R16F);
+    mLastExposure.allocate(1, 1, GL_R32F);
+    // </FS:Trish>
 }
 
 

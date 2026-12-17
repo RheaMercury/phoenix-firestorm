@@ -125,7 +125,6 @@ vec3 fsSkinLegacySpecular(vec3 n, vec3 v, vec3 l, vec4 spec);
 #ifdef FS_SKIN_TRANS_LOCAL
 float fsSkinThickness(vec2 tc, vec3 pos, vec3 n);
 vec3 fsSkinLocalTranslucency(vec3 albedo, vec3 n, vec3 l, float thickness_mm, float w, vec3 pos);
-vec3 fsSkinAlbedo(GBufferInfo gb);
 #endif
 // </FS:Trish>
 
@@ -256,9 +255,7 @@ void main()
 #else
                 // </FS:Trish>
                 pbrPunctual(diffuseColor, specularColor, perceptualRoughness, metallic, n.xyz, v, lv, nl, diffPunc, specPunc);
-                // <FS:Trish>
-#endif
-                // </FS:Trish>
+#endif // <FS:Trish/> FS_PHYSICAL_LIGHTS
                 // <FS:Trish> Skin: the two-lobe specular in place of the single lobe (FSRenderSkinDualSpecular)
 #ifdef FS_SKIN_DUAL_SPEC
                 if (fs_skin > 0.0)

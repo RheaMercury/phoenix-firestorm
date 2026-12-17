@@ -724,25 +724,19 @@ void LLTaskInvFVBridge::buildContextMenu(LLMenuGL& menu, U32 flags)
     {
         items.push_back(std::string("Task Stop Script"));
         bool is_running = true;
-        // <FS:Trish> Act on the item's own link
         if (!mPanel->getScriptRunningState(getTaskID(), item->getUUID(), is_running))
-        // </FS:Trish>
         {
-            // <FS:Trish> Act on the item's own link
             mPanel->requestScriptRunningInfo(getTaskID(), item->getUUID());
-            // </FS:Trish>
         }
         if (LLMenuItemGL* menu_item = menu.getChild<LLMenuItemGL>("Task Stop Script", true))
         {
             menu_item->setLabel(LLStringExplicit(is_running ? "Stop Script" : "Start Script"));
         }
-        // <FS:Trish> Act on the item's own link
         if (!mPanel->canStopScripts(getTaskID()))
-        // </FS:Trish>
         {
             disabled_items.push_back(std::string("Task Stop Script"));
         }
-        // <FS:Trish> Whole linkset view: run, stop or reset every selected script, each in its own link
+        // Whole linkset view: run, stop or reset every selected script, each in its own link
         if (mPanel->isLinksetMode())
         {
             items.push_back(std::string("Task Scripts Running"));
@@ -757,7 +751,6 @@ void LLTaskInvFVBridge::buildContextMenu(LLMenuGL& menu, U32 flags)
                 disabled_items.push_back(std::string("Task Reset Scripts"));
             }
         }
-        // </FS:Trish>
     }
     // </FS:Trish>
     // <FS:Ansariel> Improved object properties
@@ -918,9 +911,7 @@ void LLTaskCategoryBridge::buildContextMenu(LLMenuGL& menu, U32 flags)
     if (category && category->getParentUUID().isNull() && category->getName() == "Contents")
     {
         items.push_back(std::string("Task Stop Scripts"));
-        // <FS:Trish> Act on the item's own link
         if (!mPanel->canStopScripts(getTaskID()))
-        // </FS:Trish>
         {
             disabled_items.push_back(std::string("Task Stop Scripts"));
         }
@@ -1301,13 +1292,9 @@ LLFontGL::StyleFlags LLTaskScriptBridge::getLabelStyle() const
     bool is_running = true;
     if (mPanel)
     {
-        // <FS:Trish> Act on the item's own link
         if (!mPanel->getScriptRunningState(getTaskID(), mUUID, is_running))
-        // </FS:Trish>
         {
-            // <FS:Trish> Act on the item's own link
             mPanel->requestScriptRunningInfo(getTaskID(), mUUID);
-            // </FS:Trish>
         }
     }
 
@@ -1331,13 +1318,9 @@ std::string LLTaskScriptBridge::getLabelSuffix() const
     bool is_running = true;
     if (mPanel)
     {
-        // <FS:Trish> Act on the item's own link
         if (!mPanel->getScriptRunningState(getTaskID(), mUUID, is_running))
-        // </FS:Trish>
         {
-            // <FS:Trish> Act on the item's own link
             mPanel->requestScriptRunningInfo(getTaskID(), mUUID);
-            // </FS:Trish>
             return suffix;
         }
     }
@@ -1906,12 +1889,10 @@ bool LLPanelObjectInventory::postBuild()
     return true;
 }
 
-// <FS:Trish> Script running state in object contents
-// <FS:Trish> Script state is per link
+// <FS:Trish> Script running state in object contents, per link
 bool LLPanelObjectInventory::getScriptRunningState(const LLUUID& task_id, const LLUUID& item_id, bool& running) const
 {
     auto it = mScriptRunningState.find(makeItemKey(task_id, item_id));
-// </FS:Trish>
     if (it == mScriptRunningState.end())
     {
         return false;
@@ -1921,27 +1902,21 @@ bool LLPanelObjectInventory::getScriptRunningState(const LLUUID& task_id, const 
     return true;
 }
 
-// <FS:Trish> Script state is per link
 void LLPanelObjectInventory::requestScriptRunningInfo(const LLUUID& task_id, const LLUUID& item_id)
 {
     const LLUUID key = makeItemKey(task_id, item_id);
-// </FS:Trish>
     if (item_id.isNull())
     {
         return;
     }
 
-    // <FS:Trish> Script state is per link
     if (mScriptRunningRequested.find(key) != mScriptRunningRequested.end() ||
         mScriptRunningState.find(key) != mScriptRunningState.end())
-    // </FS:Trish>
     {
         return;
     }
 
-    // <FS:Trish> Script state is per link
     LLViewerObject* object = gObjectList.findObject(task_id);
-    // </FS:Trish>
     if (!object || object->isInventoryPending())
     {
         return;
@@ -1962,16 +1937,13 @@ void LLPanelObjectInventory::requestScriptRunningInfo(const LLUUID& task_id, con
     LLMessageSystem* msg = gMessageSystem;
     msg->newMessageFast(_PREHASH_GetScriptRunning);
     msg->nextBlockFast(_PREHASH_Script);
-    // <FS:Trish> Script state is per link
     msg->addUUIDFast(_PREHASH_ObjectID, task_id);
     msg->addUUIDFast(_PREHASH_ItemID, item_id);
     msg->sendReliable(region->getHost());
 
     mScriptRunningRequested.insert(key);
-    // </FS:Trish>
 }
 
-// <FS:Trish> Script state is per link
 void LLPanelObjectInventory::setScriptRunningState(const LLUUID& task_id, const LLUUID& item_id, bool running)
 {
     const LLUUID key = makeItemKey(task_id, item_id);
@@ -1979,7 +1951,6 @@ void LLPanelObjectInventory::setScriptRunningState(const LLUUID& task_id, const 
     const bool state_changed = existing == mScriptRunningState.end() || existing->second != running;
     mScriptRunningState[key] = running;
     mScriptRunningRequested.insert(key);
-// </FS:Trish>
 
     // GetScriptRunning replies can be duplicated while task inventory is being
     // saved or rebuilt. Do not repeatedly invalidate layout for the same state.
@@ -1988,10 +1959,8 @@ void LLPanelObjectInventory::setScriptRunningState(const LLUUID& task_id, const 
         return;
     }
 
-    // <FS:Trish> Script state is per link
     mLinksetSummaryDirty = true;
     if (LLFolderViewItem* item = getItemByID(key))
-    // </FS:Trish>
     {
         // Only the style and "[stopped]" suffix changed. A full refresh also
         // dirties the inventory filter and can create a refresh/arrange loop
@@ -2004,28 +1973,21 @@ void LLPanelObjectInventory::setScriptRunningState(const LLUUID& task_id, const 
     }
 }
 
-// <FS:Trish> Also remembers which VM the script runs on, for the Content tab summary
+// Also remembers which VM the script runs on, for the Content tab summary
 void LLPanelObjectInventory::handleScriptRunningReply(const LLUUID& object_id, const LLUUID& item_id, bool running, S32 vm)
-// </FS:Trish>
 {
     for (LLPanelObjectInventory* panel : sInstances)
     {
-        // <FS:Trish> Script state is per link
         if (!panel || !panel->isShowingTask(object_id))
-        // </FS:Trish>
         {
             continue;
         }
 
-        // <FS:Trish> Script state is per link
         panel->setScriptRunningState(object_id, item_id, running);
-        // </FS:Trish>
-        // <FS:Trish>
         if (vm >= 0)
         {
             panel->mScriptVM[makeItemKey(object_id, item_id)] = vm; // per link
         }
-        // </FS:Trish>
     }
 }
 // </FS:Trish>
@@ -2127,7 +2089,7 @@ void LLPanelObjectInventory::doToSelected(const LLSD& userdata)
 }
 
 // <FS:Trish> Script running state in object contents
-// <FS:Trish> Any link of the linkset
+// Any link of the linkset
 bool LLPanelObjectInventory::canStopScripts() const
 {
     return canStopScripts(mTaskUUID);
@@ -2136,7 +2098,6 @@ bool LLPanelObjectInventory::canStopScripts() const
 bool LLPanelObjectInventory::canStopScripts(const LLUUID& task_id) const
 {
     LLViewerObject* object = gObjectList.findObject(task_id);
-// </FS:Trish>
     if (!object || object->isInventoryPending() || !object->permModify())
     {
         return false;
@@ -2189,15 +2150,13 @@ void LLPanelObjectInventory::stopScripts()
         msg->addBOOLFast(_PREHASH_Running, false);
         msg->sendReliable(region->getHost());
 
-        // <FS:Trish> Script state is per link
         setScriptRunningState(mTaskUUID, inventory->getUUID(), false);
-        // </FS:Trish>
     }
 }
 
 void LLPanelObjectInventory::toggleScript()
 {
-    // <FS:Trish> Whole linkset view: the clicked script decides, every selected script follows in its own link
+    // Whole linkset view: the clicked script decides, every selected script follows in its own link
     if (mLinksetActive)
     {
         LLFolderViewItem* current = mFolders ? mFolders->getCurSelectedItem() : nullptr;
@@ -2214,7 +2173,6 @@ void LLPanelObjectInventory::toggleScript()
         doScriptsAction(LLSD(is_running ? "stop" : "run"));
         return;
     }
-    // </FS:Trish>
     if (!canStopScripts() || !mFolders)
     {
         return;
@@ -2242,12 +2200,10 @@ void LLPanelObjectInventory::toggleScript()
     }
 
     bool is_running = true;
-    // <FS:Trish> Script state is per link
     if (!getScriptRunningState(mTaskUUID, inventory->getUUID(), is_running))
     {
         requestScriptRunningInfo(mTaskUUID, inventory->getUUID());
     }
-    // </FS:Trish>
     const bool new_running_state = !is_running;
 
     // The context-menu label and action are based on the current item, but
@@ -2274,9 +2230,7 @@ void LLPanelObjectInventory::toggleScript()
         msg->addBOOLFast(_PREHASH_Running, new_running_state);
         msg->sendReliable(region->getHost());
 
-        // <FS:Trish> Script state is per link
         setScriptRunningState(mTaskUUID, selected_script->getUUID(), new_running_state);
-        // </FS:Trish>
     }
 }
 // </FS:Trish>
@@ -3203,13 +3157,12 @@ void LLPanelObjectInventory::refreshLinkset(LLViewerObject* root)
                     folder.mName = name;
                     relabel_link_folder(mFolders, folder.mFolder, getLinkLabel(link_id));
                 }
-                // <FS:Trish> A link renamed since (a script, another viewer): asked again once the answer is old
+                // A link renamed since (a script, another viewer): asked again once the answer is old
                 if (FSObjectNames::nameIsOld(link_id) && name_requests < MAX_NAME_REQUESTS_PER_REFRESH)
                 {
                     ++name_requests;
                     FSObjectNames::requestName(link);
                 }
-                // </FS:Trish>
             }
             else if (folder.mName.empty() && name_requests < MAX_NAME_REQUESTS_PER_REFRESH)
             {

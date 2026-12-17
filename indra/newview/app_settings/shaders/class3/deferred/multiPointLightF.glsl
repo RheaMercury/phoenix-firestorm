@@ -111,7 +111,6 @@ vec3 fsSkinAlbedo(GBufferInfo gb);
 // <FS:Trish> Shadow maps of the local point lights (FSRenderLocalLightShadows, fsPointShadowMapF.glsl)
 #ifdef FS_POINT_SHADOW_MAP
 uniform int fs_lls_slots[LIGHT_COUNT];  // per light: its shadow map slot, -1 for none
-//vec3 fsPointShadowMap(int slot, vec3 pos, vec3 n, vec3 shading_light);
 // The surface's position and normal along the agent axes, taken once per pixel
 vec3 fsPointShadowPosAgent(vec3 pos);
 vec3 fsPointShadowDirAgent(vec3 v);
@@ -228,7 +227,6 @@ void main()
 #ifdef FS_POINT_SHADOW_MAP
                 if (fs_lls_slots[light_idx] >= 0)
                 {
-                    //intensity *= fsPointShadowMap(fs_lls_slots[light_idx], pos, n, light[light_idx].xyz);
                     intensity *= fsPointShadowMapAgent(fs_lls_slots[light_idx], fs_pos_agent, fs_n_agent, light[light_idx].xyz);
                 }
 #endif
@@ -313,7 +311,6 @@ void main()
 #ifdef FS_POINT_SHADOW_MAP
                     if (fs_lls_slots[i] >= 0)
                     {
-                        //col *= fsPointShadowMap(fs_lls_slots[i], pos, n, light[i].xyz);
                         col *= fsPointShadowMapAgent(fs_lls_slots[i], fs_pos_agent, fs_n_agent, light[i].xyz);
                     }
 #endif
@@ -345,7 +342,7 @@ void main()
     vec4 dummy2 = light_col[0];
     vec4 dummy3 = light[LIGHT_COUNT - 1];
     vec4 dummy4 = light_col[LIGHT_COUNT - 1];
-    // <FS:Trish>
+    // <FS:Trish> AMD: the point shadow slot array referenced by static index too, like the arrays above
 #ifdef FS_POINT_SHADOW_MAP
     int dummy5 = fs_lls_slots[0];
     int dummy6 = fs_lls_slots[LIGHT_COUNT - 1];

@@ -114,7 +114,6 @@ public:
 
     void pushGroup(const char* name);
     void popGroup();
-    void barrierAll();          // full shader-write -> anything barrier
     void unbindAll();           // reset every binding the library may have touched
 
     ShaderBuildOptions baseOptions() const;

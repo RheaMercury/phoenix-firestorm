@@ -139,7 +139,7 @@ enum class Tunable : int32_t
     MinDisocclusionAccumulation,     // [-1,1] default -1/3
 };
 
-// --- Frame interpolation (phase 2, CONTEXT_ENABLE_FRAME_INTERPOLATION) ----------------------
+// --- Frame interpolation (CONTEXT_ENABLE_FRAME_INTERPOLATION) ----------------------
 // Per real (rendered) frame, after the upscaler: records depth / motion data for the frame.
 struct FrameGenPrepareDesc
 {

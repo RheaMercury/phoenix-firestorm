@@ -165,10 +165,6 @@ void main()
         if (all(greaterThanEqual(prev_tc, vec2(0.0))) && all(lessThanEqual(prev_tc, vec2(1.0))))
         {
             // the four texels around it, by their bilinear share and whether they saw this surface
-            //vec4 hist = texture(fs_tf_history, prev_tc);
-            //float hist_z = texture(fs_tf_history_z, prev_tc).r;
-            //float rel = abs(hist_z - prev_z) / max(prev_z, 0.1);
-            //float w = fs_tf_weight * (1.0 - smoothstep(0.03, 0.12, rel));
             float tol = 0.03 + 2.0 * fs_dz / max(prev_z, 0.1);
             vec2 hp = prev_tc * vec2(size) - 0.5;
             vec2 hp0 = floor(hp);

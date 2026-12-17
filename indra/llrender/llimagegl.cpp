@@ -2819,9 +2819,6 @@ bool LLImageGL::scaleDown(S32 desired_discard)
 
     S32 mip = desired_discard - mCurrentDiscardLevel;
 
-    // <FS:Trish> Bindless textures: a locked texture moves to a fresh one below, once it was read
-    // </FS:Trish>
-
     S32 desired_width = getWidth(desired_discard);
     S32 desired_height = getHeight(desired_discard);
 

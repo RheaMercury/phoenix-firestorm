@@ -1,6 +1,6 @@
 /**
  * @file pipeline_bindshaders.cpp
- * @brief Rendering pipeline: deferred shader binding and lighting helpers. Split from pipeline.cpp (2026-12-03, render-architecture).
+ * @brief Rendering pipeline: deferred shader binding and lighting helpers. Split from pipeline.cpp.
  *
  * $LicenseInfo:firstyear=2005&license=viewerlgpl$
  * Second Life Viewer Source Code
@@ -36,8 +36,6 @@
 #include "fsrender/environment/fspuddleripples.h" // <FS:Trish/> Weather: puddle trails
 #include "fsrender/lighting/fssnowpass.h" // <FS:Trish/> Weather: lying snow
 #include "fsrender/core/fsrenderlifecycle.h" // <FS:Trish/> FSRenderSkinSSS: the prep target's release
-
-// ---- pipeline.cpp lines 12916-14117 (from LLPipeline::bindBrdfLut) ----
 
 void LLPipeline::bindBrdfLut(LLGLSLShader& shader)
 {
@@ -234,7 +232,7 @@ LLVector3 fs_shadow_matrix_eye(const glm::mat4& m)
 // as fs_shadow_plane_matrix next to shadow_matrix. mat4 only: GLM_FORCE_DEFAULT_ALIGNED_GENTYPES
 // pads a vec3 or mat3 to four floats a column, and uploading those packed has gone wrong before.
 // An unused slot's matrix may be singular: its plane is uploaded as zeros, which the shader reads
-// as edge on (the capped gradient), as the old finite differences gave it.
+// as edge on (the capped gradient).
 static void fs_upload_shadow_plane_matrices(LLGLSLShader& shader, const glm::mat4* shadow_matrix)
 {
     static LLStaticHashedString s_plane("fs_shadow_plane_matrix");
@@ -378,7 +376,7 @@ void LLPipeline::bindDeferredShader(LLGLSLShader& shader, LLRenderTarget* light_
     fs_upload_shadow_plane_matrices(shader, mSunShadowMatrix); // <FS:Trish/> the receiver plane's matrices with them
 
     // <FS:Trish> The two shadowed projectors' positions in view space, for the PCSS spot filter
-    // (shadowUtil.glsl), which used to invert a 3 x 3 matrix per pixel to find them
+    // (shadowUtil.glsl), so it doesn't invert a 3 x 3 matrix per pixel
     {
         static LLStaticHashedString s_spot_eye("fs_spot_shadow_eye");
         // Two inverses per bind otherwise: kept until the matrices change
@@ -1238,7 +1236,7 @@ void fs_bind_sun_shadow_extras(LLGLSLShader& shader, const glm::mat4& modelview)
     }
 }
 
-// <FS:Trish> FSRenderShadowSlopeBias: a sun program that takes the surface's slope from the depth
+// FSRenderShadowSlopeBias: a sun program that takes the surface's slope from the depth
 // buffer (fsShadowSlopeF.glsl) keeps only part of the fixed sun shadow bias and offset that
 // bindDeferredShader gave it. Probe captures keep them whole: they use the shading normal.
 void fs_bind_shadow_slope_bias(LLGLSLShader& shader)
@@ -1252,7 +1250,6 @@ void fs_bind_shadow_slope_bias(LLGLSLShader& shader)
     shader.uniform1f(LLShaderMgr::DEFERRED_SHADOW_BIAS, LLPipeline::RenderShadowBias * keep);
     shader.uniform1f(LLShaderMgr::DEFERRED_SHADOW_OFFSET, LLPipeline::RenderShadowOffset * keep);
 }
-// </FS:Trish>
 
 // Takes the cloud noise textures fs_bind_sun_shadow_extras bound off their units again
 void fs_unbind_sun_shadow_extras(LLGLSLShader& shader)
@@ -1664,16 +1661,14 @@ LLRenderTarget* fs_render_indirect(LLRenderTarget* screen)
 
     static LLCachedControl<F32> radius(gSavedSettings, "FSRenderSSGIRadius", 2.f);
     const U32 frame = LLFrameTimer::getFrameCount();
-    // <FS:Trish> Not across a teleport, region crossing, camera cut or resize (FSFrameData), nor into or out of a
+    // Not across a teleport, region crossing, camera cut or resize (FSFrameData), nor into or out of a
     // snapshot: last frame's picture is of somewhere else, and pixels without a history take the extra slices
-    //history = history && gPipeline.mFSIndirectHistoryFrame != 0 && gPipeline.mFSIndirectHistoryFrame + 1 == frame;
     const FSFrameData& fs_fd = FSFrameData::get();
     history = history && gPipeline.mFSIndirectHistoryFrame != 0 && gPipeline.mFSIndirectHistoryFrame + 1 == frame &&
               fs_fd.mActive && fs_fd.mHistoryValid;
     // Last frame's projection for every look-up into last frame (zoom changes it), this frame's for the points
     // themselves; the same unjittered matrix as get_current_projection (FSFrameData::captureCamera)
     const glm::mat4 fs_prev_proj = fs_fd.mActive && fs_fd.mHasPrevCamera ? fs_fd.mPrevCamera.mProj : get_current_projection();
-    // </FS:Trish>
 
     LLGLDisable blend(GL_BLEND);
     LLGLDepthTest depth(GL_FALSE, GL_FALSE);
@@ -1712,18 +1707,16 @@ LLRenderTarget* fs_render_indirect(LLRenderTarget* screen)
             static LLStaticHashedString s_vb_thickness("fs_ind_vb_thickness");
             shader.uniform1f(s_vb_thickness, llclamp((F32)vb_thickness, 0.05f, 2.f));
         }
-        // <FS:Trish> The scene map is last frame's: the bounce samples are looked up where they were then,
+        // The scene map is last frame's: the bounce samples are looked up where they were then,
         // through the projection times inv_modelview_delta (gGLInverseDeltaModelView), taken once here.
         // mat4 only (GLM_FORCE_DEFAULT_ALIGNED_GENTYPES).
         static LLStaticHashedString s_ind_prev_clip("fs_ind_prev_clip");
-        //const glm::mat4 prev_clip = get_current_projection() * gGLInverseDeltaModelView;
         // with last frame's jitter (0 when it had none): the scene map and the history were drawn with it, and their
         // texels are looked up where it put each point
         const glm::mat4 fs_prev_jitter = glm::translate(glm::mat4(1.f), glm::vec3(fs_fd.mPrevJitterX, fs_fd.mPrevJitterY, 0.f));
         const glm::mat4 prev_clip = fs_prev_jitter * fs_prev_proj * gGLInverseDeltaModelView;
         shader.uniformMatrix4fv(s_ind_prev_clip, 1, GL_FALSE, glm::value_ptr(prev_clip));
-        // </FS:Trish>
-        // <FS:Trish> FSRenderSSGIDisocclusionSlices: last frame's blended result, on the unit past the program's own, so
+        // FSRenderSSGIDisocclusionSlices: last frame's blended result, on the unit past the program's own, so
         // pixels without a history take more slices
         static LLCachedControl<S32> boost_slices(gSavedSettings, "FSRenderSSGIDisocclusionSlices", 6);
         static LLStaticHashedString s_hist("fs_ind_hist");
@@ -1746,12 +1739,11 @@ LLRenderTarget* fs_render_indirect(LLRenderTarget* screen)
         const bool fs_scene_valid = fs_fd.mActive && fs_fd.mHistoryValid && gPipeline.mFSSceneMapFrame != 0 &&
                                     gPipeline.mFSSceneMapFrame + 1 == frame;
         shader.uniform1i(s_scene_valid, fs_scene_valid ? 1 : 0);
-        // </FS:Trish>
         gPipeline.mScreenTriangleVB->setBuffer();
         gPipeline.mScreenTriangleVB->drawArrays(LLRender::TRIANGLES, 0, 3);
         if (fs_hist_bound)
         {
-            gGL.getTexUnit(fs_hist_unit)->unbind(LLTexUnit::TT_TEXTURE); // <FS:Trish/>
+            gGL.getTexUnit(fs_hist_unit)->unbind(LLTexUnit::TT_TEXTURE);
         }
         gPipeline.unbindDeferredShader(shader);
         raw.flush();
@@ -1771,32 +1763,23 @@ LLRenderTarget* fs_render_indirect(LLRenderTarget* screen)
         shader.bind();
         shader.bindTexture(LLShaderMgr::FS_INDIRECT_GI_MAP, &raw, false, LLTexUnit::TFO_POINT, 0);
         shader.bindTexture(LLShaderMgr::FS_INDIRECT_BENT_MAP, &raw, false, LLTexUnit::TFO_POINT, 1);
-        // <FS:Trish> read texel by texel (the shader's own depth-aware 2x2)
-        //shader.bindTexture(LLShaderMgr::FS_INDIRECT_GI_HISTORY, &prev, false, LLTexUnit::TFO_BILINEAR, 0);
-        //shader.bindTexture(LLShaderMgr::FS_INDIRECT_BENT_HISTORY, &prev, false, LLTexUnit::TFO_BILINEAR, 1);
+        // read texel by texel (the shader's own depth-aware 2x2)
         shader.bindTexture(LLShaderMgr::FS_INDIRECT_GI_HISTORY, &prev, false, LLTexUnit::TFO_POINT, 0);
         shader.bindTexture(LLShaderMgr::FS_INDIRECT_BENT_HISTORY, &prev, false, LLTexUnit::TFO_POINT, 1);
-        // </FS:Trish>
         shader.uniformMatrix4fv(s_inv_proj, 1, GL_FALSE, glm::value_ptr(glm::inverse(proj)));
         shader.uniformMatrix4fv(s_to_prev, 1, GL_FALSE, glm::value_ptr(gGLInverseDeltaModelView));
-        // <FS:Trish> last frame's projection (zoom)
-        //shader.uniformMatrix4fv(s_proj, 1, GL_FALSE, glm::value_ptr(proj));
+        // last frame's projection (zoom)
         shader.uniformMatrix4fv(s_proj, 1, GL_FALSE, glm::value_ptr(fs_prev_proj));
-        // </FS:Trish>
-        // <FS:Trish> the full-resolution pixel each texel was taken from, for its point and its motion vector
+        // the full-resolution pixel each texel was taken from, for its point and its motion vector
         static LLStaticHashedString s_temporal_full_res("fs_ind_full_res");
         shader.uniform2f(s_temporal_full_res, (GLfloat)full_x, (GLfloat)full_y);
-        // </FS:Trish>
-        // <FS:Trish> the cap of the history's weight; each texel's own comes from how long it held still (up to 16 frames)
-        //shader.uniform1f(s_history, history ? 0.9f : 0.f);
+        // the cap of the history's weight; each texel's own comes from how long it held still (up to 16 frames)
         shader.uniform1f(s_history, history ? 0.94f : 0.f);
-        // </FS:Trish>
-        // <FS:Trish> The walk's fixed 4x4 pattern (no FSR, see fs_ind_params.w above): a 5x5 spatial filter, which
+        // The walk's fixed 4x4 pattern (no FSR, see fs_ind_params.w above): a 5x5 spatial filter, which
         // takes in all 16 of its offsets wherever the surface allows
         static LLStaticHashedString s_fixed("fs_ind_fixed");
         shader.uniform1i(s_fixed, !FSFSR::frameActive() ? 1 : 0);
-        // </FS:Trish>
-        // <FS:Trish> FSRenderTemporalFilter: the motion vectors, on the unit past the program's own
+        // FSRenderTemporalFilter: the motion vectors, on the unit past the program's own
         static LLStaticHashedString s_motion("fs_ind_motion");
         static LLStaticHashedString s_use_motion("fs_ind_use_motion");
         LLRenderTarget* fs_motion = FSTemporalFilter::enabled() ? FSMotionVectors::current() : nullptr;
@@ -1817,12 +1800,11 @@ LLRenderTarget* fs_render_indirect(LLRenderTarget* screen)
             shader.uniform2f(s_prev_jitter, (fs_frame.mPrevJitterX - (fs_jittered ? fs_frame.mJitterX : 0.f)) * 0.5f,
                              (fs_frame.mPrevJitterY - (fs_jittered ? fs_frame.mJitterY : 0.f)) * 0.5f);
         }
-        // </FS:Trish>
         gPipeline.mScreenTriangleVB->setBuffer();
         gPipeline.mScreenTriangleVB->drawArrays(LLRender::TRIANGLES, 0, 3);
         if (fs_motion_bound)
         {
-            gGL.getTexUnit(fs_motion_unit)->unbind(LLTexUnit::TT_TEXTURE); // <FS:Trish/>
+            gGL.getTexUnit(fs_motion_unit)->unbind(LLTexUnit::TT_TEXTURE);
         }
         shader.unbind();
         next.flush();
@@ -1897,3 +1879,4 @@ void fs_bind_indirect(LLGLSLShader& soften, LLRenderTarget* indirect)
         }
     }
 }
+// </FS:Trish>

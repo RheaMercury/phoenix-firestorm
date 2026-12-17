@@ -93,8 +93,6 @@ FSDecodedTextureCache& FSDecodedTextureCache::instance()
     // machinery its queue locks is gone; the lock threw (boost lock_error) out of a destructor and every exit
     // ended in std::terminate, with Windows then holding the process for minutes over its crash report.
     // shutdown() closes the pool in LLAppViewer::cleanup; the process's exit ends its thread.
-    //static FSDecodedTextureCache sInstance;
-    //return sInstance;
     static FSDecodedTextureCache* sInstance = new FSDecodedTextureCache();
     return *sInstance;
 }
@@ -1021,7 +1019,8 @@ void FSDecodedTextureCache::evictIfNeeded()
 }
 
 //----------------------------------------------------------------------------
-// Preferences > Experimental shows how the cache is doing
+// The Preferences > Experimental panel (presets, section resets, unsupported options, cost marks), kept in this
+// file with the decoded texture cache's stats line it shows
 
 #include "llbutton.h"
 #include "llcombobox.h"

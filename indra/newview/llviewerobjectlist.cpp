@@ -811,8 +811,6 @@ void LLViewerObjectList::processObjectUpdate(LLMessageSystem *mesgsys,
                 {
                     LL_DEBUGS() << "update for unknown localid " << local_id << " host " << gMessageSystem->getSender() << ":" << gMessageSystem->getSenderPort() << LL_ENDL;
                     mNumUnknownUpdates++;
-                    // <FS:Trish> Requested below if updateCacheEntry() can't create it from the object cache
-                    // </FS:Trish>
                 }
             }
         }

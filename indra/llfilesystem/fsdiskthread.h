@@ -31,7 +31,7 @@
 #include <functional>
 
 // FSPerfDiskThread: one thread, below normal priority, for the asset disk cache work the main thread
-// used to do itself: whether an asset is cached (and reading it once so the main thread's later read
+// would otherwise do: whether an asset is cached (and reading it once so the main thread's later read
 // comes from the OS file cache) and the last access time update when a cached file is opened. Each of
 // those is a few filesystem calls through every file system filter (antivirus, cloud sync), which with
 // a slow disk or real time scanning cost milliseconds each, in bursts when content arrives.

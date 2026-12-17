@@ -190,12 +190,11 @@ PBRMix sample_pbr(
     mix.rm = textureGrad(tex_orm, uv, uv_ddx, uv_ddy).yz;
 #endif
 #if (TERRAIN_PBR_DETAIL >= TERRAIN_PBR_DETAIL_NORMAL)
-    // <FS:Trish> Terrain anti-tiling: the normal from the same cells, turned with them
+    // <FS:Trish> Terrain anti-tiling: the normal from the same cells, turned with them; otherwise a BC5 normal map
+    // (FSRenderTextureCompress, a terrain material can share an object's) has blue 0: z rebuilt there
 #ifdef FS_TERRAIN_ANTI_TILING
     mix.vNt = fsAntiTileSampleNormal(tex_vNt, uv, uv_ddx, uv_ddy, fs_hex_w);
 #else
-    // <FS:Trish> FSRenderTextureCompress: a BC5 normal map (a terrain material can share an object's) holds x and y
-    // only, blue reads 0: z rebuilt there
     //mix.vNt = textureGrad(tex_vNt, uv, uv_ddx, uv_ddy).xyz*2.0-1.0;
     vec3 fs_nt = textureGrad(tex_vNt, uv, uv_ddx, uv_ddy).xyz;
     mix.vNt = fs_nt*2.0-1.0;
@@ -203,7 +202,6 @@ PBRMix sample_pbr(
     {
         mix.vNt.z = sqrt(max(1.0 - dot(mix.vNt.xy, mix.vNt.xy), 0.0));
     }
-    // </FS:Trish>
 #endif
     // </FS:Trish>
 #endif

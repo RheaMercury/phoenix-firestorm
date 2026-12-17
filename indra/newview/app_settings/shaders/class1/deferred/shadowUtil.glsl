@@ -175,8 +175,7 @@ vec2 pcfDepthGradient(mat4 pm, vec3 pos, vec3 norm)
 
 // <FS:Trish> FSRenderShadowBiasMetric: bias_m, the cascade's fs_shadow_bias_metres; pm: the cascade's
 // fs_shadow_plane_matrix (pcfDepthGradient)
-//float pcfShadow(sampler2DShadow shadowMap, vec3 norm, vec4 stc, float bias_mul, vec2 pos_screen, vec3 light_dir, mat4 m, vec3 pos)
-//float pcfShadow(sampler2DShadow shadowMap, vec3 norm, vec4 stc, float bias_mul, vec2 pos_screen, vec3 light_dir, mat4 m, vec3 pos, float bias_m)
+//float pcfShadow(sampler2DShadow shadowMap, vec3 norm, vec4 stc, float bias_mul, vec2 pos_screen, vec3 light_dir)
 float pcfShadow(sampler2DShadow shadowMap, vec3 norm, vec4 stc, float bias_mul, vec2 pos_screen, vec3 light_dir, mat4 m, vec3 pos, float bias_m, mat4 pm)
 // </FS:Trish>
 {
@@ -208,8 +207,7 @@ float pcfShadow(sampler2DShadow shadowMap, vec3 norm, vec4 stc, float bias_mul, 
     // Per-tap receiver-plane bias: the tap's offset plus half a texel of bilinear footprint, in uv
     // <FS:Trish> No snap, so no snap shift
     //vec2 snap = vec2(abs(stc.x - x0), 0.0) + 0.5 * texel;
-    //vec2 snap = 0.5 * texel;
-    // <FS:Trish> The hardware 2x2 comparison of a tap reads the four texel centres around it, the farthest of them
+    // The hardware 2x2 comparison of a tap reads the four texel centres around it, the farthest of them
     // up to a whole texel away on each axis (max(f, 1 - f) of the tap's fraction f between centres), not half a
     // texel: under a low sun the far texels of a slanted lit surface failed the test, acne in stripes. snap is
     // that distance for the centre tap; snap_o for the four taps, which sit half a texel further along each axis.
@@ -217,7 +215,6 @@ float pcfShadow(sampler2DShadow shadowMap, vec3 norm, vec4 stc, float bias_mul, 
     vec2 snap = max(fs_f, 1.0 - fs_f) * texel;
     vec2 fs_fo = fract(fs_f + 0.5);
     vec2 snap_o = max(fs_fo, 1.0 - fs_fo) * texel;
-    // </FS:Trish>
     // </FS:Trish>
     float cs = texture(shadowMap, vec3(stc.xy, stc.z - min(dot(grad, snap), PCF_RPDB_MAX)));
 #ifdef FS_SHADOW_SMOOTH_PCF
@@ -591,7 +588,6 @@ float fsScreenPixels(float metres, vec3 pos)
 // <FS:Trish> FSRenderShadowBiasMetric: bias_m, the cascade's fs_shadow_bias_metres
 //float pcssSunContactShadow(sampler2DShadow shadowMap, sampler2D depthMap, mat4 m, vec4 stc, vec3 pos, vec3 norm, vec3 light_dir, float d_max)
 // pm: the cascade's fs_shadow_plane_matrix (pcssDepthGradient)
-//float pcssSunContactShadow(sampler2DShadow shadowMap, sampler2D depthMap, mat4 m, vec4 stc, vec3 pos, vec3 norm, vec3 light_dir, float d_max, float bias_m)
 float pcssSunContactShadow(sampler2DShadow shadowMap, sampler2D depthMap, mat4 m, vec4 stc, vec3 pos, vec3 norm, vec3 light_dir, float d_max, float bias_m, mat4 pm)
 // </FS:Trish>
 {
@@ -656,7 +652,6 @@ vec3 pcssProjectorEye(mat4 m)
 // which knows it: a 3 x 3 inverse per pixel per projector before
 //float pcssSpotContactShadow(sampler2DShadow shadowMap, sampler2D depthMap, mat4 m, vec4 stc, vec3 pos, vec3 norm, float bias_scale)
 // pm: the map's fs_shadow_plane_matrix (pcssDepthGradient)
-//float pcssSpotContactShadow(sampler2DShadow shadowMap, sampler2D depthMap, mat4 m, vec4 stc, vec3 pos, vec3 norm, float bias_scale, vec3 eye)
 float pcssSpotContactShadow(sampler2DShadow shadowMap, sampler2D depthMap, mat4 m, vec4 stc, vec3 pos, vec3 norm, float bias_scale, vec3 eye, mat4 pm)
 // </FS:Trish>
 {
@@ -798,7 +793,7 @@ float sampleDirectionalShadow(vec3 pos, vec3 norm, vec2 pos_screen)
 #if defined(PCSS_SHADOW)
                 float contrib = pcssShadow(shadowMap3, 3, lpos, spos.xyz, norm)*w;
 #else
-                //float contrib = pcfShadow(shadowMap3, norm, lpos, 1.0, pos_screen, light_dir, shadow_matrix[3], spos.xyz, fs_shadow_bias_metres[3])*w; // <FS:Trish/> FSRenderShadowBiasMetric
+                //float contrib = pcfShadow(shadowMap3, norm, lpos, 1.0, pos_screen, light_dir)*w;
                 float contrib = pcfShadow(shadowMap3, norm, lpos, 1.0, pos_screen, light_dir, shadow_matrix[3], spos.xyz, fs_shadow_bias_metres[3], fs_shadow_plane_matrix[3])*w; // <FS:Trish/> FSRenderShadowBiasMetric, the plane matrix
 #endif
                 //if (contrib > 0)
@@ -835,7 +830,7 @@ float sampleDirectionalShadow(vec3 pos, vec3 norm, vec2 pos_screen)
 #if defined(PCSS_SHADOW)
                 float contrib = pcssShadow(shadowMap2, 2, lpos, spos.xyz, norm)*w;
 #else
-                //float contrib = pcfShadow(shadowMap2, norm, lpos, 1.0, pos_screen, light_dir, shadow_matrix[2], spos.xyz, fs_shadow_bias_metres[2])*w; // <FS:Trish/> FSRenderShadowBiasMetric
+                //float contrib = pcfShadow(shadowMap2, norm, lpos, 1.0, pos_screen, light_dir)*w;
                 float contrib = pcfShadow(shadowMap2, norm, lpos, 1.0, pos_screen, light_dir, shadow_matrix[2], spos.xyz, fs_shadow_bias_metres[2], fs_shadow_plane_matrix[2])*w; // <FS:Trish/> FSRenderShadowBiasMetric, the plane matrix
 #endif
                 //if (contrib > 0)
@@ -861,7 +856,6 @@ float sampleDirectionalShadow(vec3 pos, vec3 norm, vec2 pos_screen)
             if (w != 0.0)
             {
 #if defined(PCSS_SHADOW) && defined(PCSS_SHADOW_FETCH)
-                //float contrib = pcssSunContactShadow(shadowMap1, shadowDepth1, shadow_matrix[1], lpos, spos.xyz, norm, light_dir, PCSS_BLOCKER_DIST1, fs_shadow_bias_metres[1])*w; // <FS:Trish/> FSRenderShadowBiasMetric
                 float contrib = pcssSunContactShadow(shadowMap1, shadowDepth1, shadow_matrix[1], lpos, spos.xyz, norm, light_dir, PCSS_BLOCKER_DIST1, fs_shadow_bias_metres[1], fs_shadow_plane_matrix[1])*w; // <FS:Trish/> FSRenderShadowBiasMetric, the plane matrix
 #if defined(FS_SHADOW_SCREEN_FILTER)
                 fs_pen_sum += fs_pcss_radius_px * w; // <FS:Trish/>
@@ -869,7 +863,7 @@ float sampleDirectionalShadow(vec3 pos, vec3 norm, vec2 pos_screen)
 #elif defined(PCSS_SHADOW)
                 float contrib = pcssShadow(shadowMap1, 1, lpos, spos.xyz, norm)*w;
 #else
-                //float contrib = pcfShadow(shadowMap1, norm, lpos, 1.0, pos_screen, light_dir, shadow_matrix[1], spos.xyz, fs_shadow_bias_metres[1])*w; // <FS:Trish/> FSRenderShadowBiasMetric
+                //float contrib = pcfShadow(shadowMap1, norm, lpos, 1.0, pos_screen, light_dir)*w;
                 float contrib = pcfShadow(shadowMap1, norm, lpos, 1.0, pos_screen, light_dir, shadow_matrix[1], spos.xyz, fs_shadow_bias_metres[1], fs_shadow_plane_matrix[1])*w; // <FS:Trish/> FSRenderShadowBiasMetric, the plane matrix
 #endif
                 //if (contrib > 0)
@@ -894,7 +888,6 @@ float sampleDirectionalShadow(vec3 pos, vec3 norm, vec2 pos_screen)
             if (w != 0.0)
             {
 #if defined(PCSS_SHADOW) && defined(PCSS_SHADOW_FETCH)
-                //float contrib = pcssSunContactShadow(shadowMap0, shadowDepth0, shadow_matrix[0], lpos, spos.xyz, norm, light_dir, PCSS_BLOCKER_DIST0, fs_shadow_bias_metres[0])*w; // <FS:Trish/> FSRenderShadowBiasMetric
                 float contrib = pcssSunContactShadow(shadowMap0, shadowDepth0, shadow_matrix[0], lpos, spos.xyz, norm, light_dir, PCSS_BLOCKER_DIST0, fs_shadow_bias_metres[0], fs_shadow_plane_matrix[0])*w; // <FS:Trish/> FSRenderShadowBiasMetric, the plane matrix
 #if defined(FS_SHADOW_SCREEN_FILTER)
                 fs_pen_sum += fs_pcss_radius_px * w; // <FS:Trish/>
@@ -902,7 +895,7 @@ float sampleDirectionalShadow(vec3 pos, vec3 norm, vec2 pos_screen)
 #elif defined(PCSS_SHADOW)
                 float contrib = pcssShadow(shadowMap0, 0, lpos, spos.xyz, norm)*w;
 #else
-                //float contrib = pcfShadow(shadowMap0, norm, lpos, 1.0, pos_screen, light_dir, shadow_matrix[0], spos.xyz, fs_shadow_bias_metres[0])*w; // <FS:Trish/> FSRenderShadowBiasMetric
+                //float contrib = pcfShadow(shadowMap0, norm, lpos, 1.0, pos_screen, light_dir)*w;
                 float contrib = pcfShadow(shadowMap0, norm, lpos, 1.0, pos_screen, light_dir, shadow_matrix[0], spos.xyz, fs_shadow_bias_metres[0], fs_shadow_plane_matrix[0])*w; // <FS:Trish/> FSRenderShadowBiasMetric, the plane matrix
 #endif
                 //if (contrib > 0)
@@ -926,10 +919,6 @@ float sampleDirectionalShadow(vec3 pos, vec3 norm, vec2 pos_screen)
         // past what is in view (fs_shadow_fade_length, FSShadowDepthFit::fadeLength). Skipped, a read back a
         // few frames old ended the shadows at a hard line across the ground.
         shadow = fsShadowEdgeFade(shadow, spos.z); // replaces the linear ramp over the far half of cascade 3
-        //if (fs_shadow_no_fade == 0)
-        //{
-        //    shadow = fsShadowEdgeFade(shadow, spos.z); // replaces the linear ramp over the far half of cascade 3
-        //}
         // </FS:Trish>
 #endif
     }
@@ -966,38 +955,26 @@ float fsSampleDirectionalShadowCheap(vec3 pos, vec3 norm)
     if (spos.z > -shadow_clip.x)
     {
         lpos = shadow_matrix[0] * spos;
-        // <FS:Trish> FSRenderShadowBiasMetric
-        //shadow = texture(shadowMap0, vec3(lpos.xy / lpos.w, lpos.z / lpos.w + shadow_bias * 2.0));
         shadow = texture(shadowMap0, vec3(lpos.xy / lpos.w, lpos.z / lpos.w
                          + fsShadowBiasDepth(fs_shadow_bias_metres[0], shadow_bias * 2.0, shadow_matrix[0], lpos, light_dir)));
-        // </FS:Trish>
     }
     else if (spos.z > -shadow_clip.y)
     {
         lpos = shadow_matrix[1] * spos;
-        // <FS:Trish> FSRenderShadowBiasMetric
-        //shadow = texture(shadowMap1, vec3(lpos.xy / lpos.w, lpos.z / lpos.w + shadow_bias * 2.0));
         shadow = texture(shadowMap1, vec3(lpos.xy / lpos.w, lpos.z / lpos.w
                          + fsShadowBiasDepth(fs_shadow_bias_metres[1], shadow_bias * 2.0, shadow_matrix[1], lpos, light_dir)));
-        // </FS:Trish>
     }
     else if (spos.z > -shadow_clip.z)
     {
         lpos = shadow_matrix[2] * spos;
-        // <FS:Trish> FSRenderShadowBiasMetric
-        //shadow = texture(shadowMap2, vec3(lpos.xy / lpos.w, lpos.z / lpos.w + shadow_bias * 2.0));
         shadow = texture(shadowMap2, vec3(lpos.xy / lpos.w, lpos.z / lpos.w
                          + fsShadowBiasDepth(fs_shadow_bias_metres[2], shadow_bias * 2.0, shadow_matrix[2], lpos, light_dir)));
-        // </FS:Trish>
     }
     else
     {
         lpos = shadow_matrix[3] * spos;
-        // <FS:Trish> FSRenderShadowBiasMetric
-        //shadow = texture(shadowMap3, vec3(lpos.xy / lpos.w, lpos.z / lpos.w + shadow_bias * 2.0));
         shadow = texture(shadowMap3, vec3(lpos.xy / lpos.w, lpos.z / lpos.w
                          + fsShadowBiasDepth(fs_shadow_bias_metres[3], shadow_bias * 2.0, shadow_matrix[3], lpos, light_dir)));
-        // </FS:Trish>
 #if !defined(FS_SHADOW_EDGE_FADE)
         if (fs_shadow_no_fade == 0)
         {
@@ -1041,9 +1018,8 @@ float sampleSpotShadow(vec3 pos, vec3 norm, int index, vec2 pos_screen, float fa
     {
         lpos = shadow_matrix[4]*spos;
 #if defined(PCSS_SHADOW) && defined(PCSS_SHADOW_FETCH)
-        // <FS:Trish> The projector's position from a uniform
+        // <FS:Trish> The projector's position and plane matrix from uniforms
         //shadow = pcssSpotContactShadow(shadowMap4, shadowDepth4, shadow_matrix[4], lpos, spos.xyz, norm, 0.8);
-        //shadow = pcssSpotContactShadow(shadowMap4, shadowDepth4, shadow_matrix[4], lpos, spos.xyz, norm, 0.8, fs_spot_shadow_eye[0]);
         shadow = pcssSpotContactShadow(shadowMap4, shadowDepth4, shadow_matrix[4], lpos, spos.xyz, norm, 0.8, fs_spot_shadow_eye[0], fs_shadow_plane_matrix[4]);
         // </FS:Trish>
 #elif defined(PCSS_SHADOW)
@@ -1060,9 +1036,8 @@ float sampleSpotShadow(vec3 pos, vec3 norm, int index, vec2 pos_screen, float fa
     {
         lpos = shadow_matrix[5]*spos;
 #if defined(PCSS_SHADOW) && defined(PCSS_SHADOW_FETCH)
-        // <FS:Trish> The projector's position from a uniform
+        // <FS:Trish> The projector's position and plane matrix from uniforms
         //shadow = pcssSpotContactShadow(shadowMap5, shadowDepth5, shadow_matrix[5], lpos, spos.xyz, norm, 0.8);
-        //shadow = pcssSpotContactShadow(shadowMap5, shadowDepth5, shadow_matrix[5], lpos, spos.xyz, norm, 0.8, fs_spot_shadow_eye[1]);
         shadow = pcssSpotContactShadow(shadowMap5, shadowDepth5, shadow_matrix[5], lpos, spos.xyz, norm, 0.8, fs_spot_shadow_eye[1], fs_shadow_plane_matrix[5]);
         // </FS:Trish>
 #elif defined(PCSS_SHADOW)

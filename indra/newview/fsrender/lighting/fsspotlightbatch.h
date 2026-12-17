@@ -85,10 +85,9 @@ public:
 
     // Queue one spotlight: its projection exactly as setupSpotLight computes it against the
     // current modelview. linear_color and falloff as the stock loops send them (colour already
-    // scaled). inside: the camera is within the light's stock box (renderDeferredLighting's rule);
-    // unused now, the batch tests the camera against its own, tighter box. A light that can reach
-    // nothing (its sphere wholly behind the near plane) is not queued.
-    void add(LLDrawable* drawablep, bool inside, const LLColor3& linear_color, F32 falloff);
+    // scaled). The batch tests the camera against its own box, tighter than the stock one. A light
+    // that can reach nothing (its sphere wholly behind the near plane) is not queued.
+    void add(LLDrawable* drawablep, const LLColor3& linear_color, F32 falloff);
 
     // Upload and draw everything queued since begin(). The lighting target, additive blend
     // and depth buffer are those renderDeferredLighting already has bound.

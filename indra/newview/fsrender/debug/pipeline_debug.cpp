@@ -1,6 +1,6 @@
 /**
  * @file pipeline_debug.cpp
- * @brief Rendering pipeline: snapshot guides, physics display and debug rendering. Split from pipeline.cpp (2026-12-03, render-architecture), code moved unchanged.
+ * @brief Rendering pipeline: snapshot guides, physics display and debug rendering. Split from pipeline.cpp.
  *
  * $LicenseInfo:firstyear=2005&license=viewerlgpl$
  * Second Life Viewer Source Code
@@ -28,8 +28,6 @@
 #include "llviewerprecompiledheaders.h"
 
 #include "fsrender/core/pipeline_internal.h"
-
-// ---- pipeline.cpp lines 7125-8241 (from LLPipeline::renderSnapshotGuidesOverlay) ----
 
 // <FS:Beq> Rework Snapshot Guide Rendering
 void LLPipeline::renderSnapshotGuidesOverlay()

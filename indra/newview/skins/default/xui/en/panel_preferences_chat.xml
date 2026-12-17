@@ -1288,7 +1288,7 @@
 			 function="Pref.OpenEmailSettings" />
 		</button>
 		<!-- </FS:Trish> -->
-		<!-- <FS:Trish> FIRE-33025 top_delta 0 -> 2 -->
+		<!-- <FS:Trish/> FIRE-33025 top_delta 0 -> 2 -->
 		<text
 		 font="SansSerifSmall"
 		 follows="left|top"
@@ -1302,7 +1302,7 @@
 		 width="400">
 		 Login to change offline IMs to Email settings
 		</text>
-		<!-- <FS:Trish> FIRE-33025 top_pad -1 -> 2 -->
+		<!-- <FS:Trish/> FIRE-33025 top_pad -1 -> 2 -->
 		<check_box
 		 layout="topleft"
 		 follows="left|top"

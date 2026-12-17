@@ -48,7 +48,7 @@ F32 fs_avatar_ground(LLVOAvatar* avatar, const LLVector3& at_agent);
 
 // Collects the prints that avatars and moving objects press into the lying snow, per region, in
 // region-local metres (fsweather::PrintStore). Updated once a frame right after FSSnowMemory::update,
-// in display(): the avatars' poses are final there (the idle update, the parallel pose workers
+// in FSViewerDisplay::renderWeatherMaps: the avatars' poses are final there (the idle update, the parallel pose workers
 // included, has finished). Runs while weather, lying snow and snow trails (medium weather quality and up) are on and snow
 // lies or falls; prints are recorded only while it lies. A teleport clears them.
 //
@@ -75,7 +75,7 @@ F32 fs_avatar_ground(LLVOAvatar* avatar, const LLVector3& at_agent);
 // (fs_trail_weights). Both levels sit side by side in the one texture (near on the left), so the readers still take
 // one sampler and one texture unit. Redrawn when its corner snaps, the regions change, or, at most four times a second,
 // when the prints changed. Past the near roof map (about 40 m) its prints skip the roof test (fsSnowTrailF.glsl).
-// Off (the range at 15 m or less), the texture is the near map alone, as before.
+// Off (the range at 15 m or less), the texture is the near map alone.
 //
 // In a shader (after bindUniforms), read through fsDeepSnowUtilF.glsl (fs_trail_sample, fs_trail_smooth, the
 // fs_trail_*_level functions), never sampled directly:

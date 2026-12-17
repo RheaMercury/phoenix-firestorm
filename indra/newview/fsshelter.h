@@ -50,19 +50,9 @@ class LLVertexBuffer;
 //
 // Drawn with LLPipeline::renderShadow under LLPipeline::sShelterRender, after the sun shadow maps
 // and before the main stateSort. It doesn't depend on RenderShadowDetail.
-// When it is drawn (FSPerfShelterScroll, after the sun shadow cache's scrolling): the map's square stays put while
-// the camera is within 4 m of its centre. Past that it moves to the camera, snapped to whole texels, and the map in
-// use is copied into the other pass target shifted by those texels; only the strips the shift uncovered are drawn,
-// each culled to its own box, so walking costs a thin strip now and then instead of the whole square. Its top stays
-// too, until the camera has risen or sunk a quarter of the space above it (a full draw then, as the stored depths
-// count from the top). A full draw only for no map yet, a region change, a want() (which sets the params), a new
-// allocation, a shift of half the square or more, or a ridden linkset that moves (its roof moves with the camera).
-// The scene under the map has no cheap change signal, so it is refreshed in 8 bands of rows: a second after the
-// object count changed by enough (objects arrived or left), one band a frame until all are done; otherwise one band
-// every 1.25 s, a full pass over the map every 10 s (a door that moved, a prim that was resized), at an eighth of a
-// full draw's cost each. With FSPerfShelterScroll off it is drawn whole on those occasions, as before. Between draws
-// the map, its centre, top and matrix stay as last drawn, so a consumer must place itself by those, never by the
-// camera.
+// Redrawn on a schedule (FSPerfShelterScroll: scrolled by whole texels as the camera moves, refreshed in bands as the
+// scene changes; render-pipeline.html has the details). Between draws the map, its centre, top and matrix stay as
+// last drawn, so a consumer must place itself by those, never by the camera.
 //
 // The lee map (bindLee): R32F, the map's own texels, each the height below which a drop arriving along the current
 // wind's slant is blocked (fs_lee_height, fsShelterF.glsl; FS_SHELTER_NONE for nothing). Baked by a small pass

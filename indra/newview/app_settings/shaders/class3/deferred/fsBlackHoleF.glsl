@@ -286,8 +286,8 @@ float fs_bh_behind(vec2 uv, vec3 d, float hole_dist)
 // The background in bent direction d: the scene at that direction where that pixel is behind the hole, else (off the
 // screen or the copied box) the pixel's own scene, own; turned to deep space by its share, at least ray_share, the share
 // where the pixel itself looks: the strongly bent rays by the shadow's edge come out far from the hole, and by their own
-// share alone they showed the scene again in a bright ring around it. Never plain black: a bent direction past the
-// box's edge used to show space there, a dark frame.
+// share alone they would show the scene again in a bright ring around it. Never plain black, so a bent direction past
+// the box's edge shows no dark frame.
 // Where the bent direction lands on something in front of the hole (a post, a tree, an avatar near the camera), the
 // sky it should show is hidden there. Taking the pixel's own, unbent scene left a strip beside the object the width of
 // the bend, where the sky showed unbent between bent sky: a ghost of the object's outline. Instead the lookup is walked

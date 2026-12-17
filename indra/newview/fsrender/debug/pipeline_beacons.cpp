@@ -1,6 +1,6 @@
 /**
  * @file pipeline_beacons.cpp
- * @brief Rendering pipeline: beacons. Split from pipeline.cpp (2026-12-03, render-architecture), code moved unchanged.
+ * @brief Rendering pipeline: beacons. Split from pipeline.cpp.
  *
  * $LicenseInfo:firstyear=2005&license=viewerlgpl$
  * Second Life Viewer Source Code
@@ -28,8 +28,6 @@
 #include "llviewerprecompiledheaders.h"
 
 #include "fsrender/core/pipeline_internal.h"
-
-// ---- pipeline.cpp lines 4570-4748 (from LLPipeline::renderScriptedBeacons) ----
 
 //function for creating scripted beacons
 void renderScriptedBeacons(LLDrawable* drawablep)

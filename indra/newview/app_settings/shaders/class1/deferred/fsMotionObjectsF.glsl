@@ -125,12 +125,7 @@ void main()
     {
         motion = (v_prev.xy / v_prev.w - v_cur.xy / v_cur.w) * 0.5;
     }
-#ifdef FS_MVO_MASK
-    // FSMotionVectors::riggedAlphaMask: this layer's coverage, blended (ONE, ONE_MINUS_SRC_COLOR) into the layers' total
-    frag_color = vec4(fs_coverage);
-#else
     frag_color = vec4(motion, 0.0, 0.0);
-#endif
 #ifdef FS_MVO_MASK_OUT
     fs_mask_out = vec4(fs_coverage);
 #endif

@@ -722,9 +722,9 @@ void LLViewerTexture::updateClass()
         {
             FREE_PERCENTAGE_TRESHOLD = llmin(FREE_PERCENTAGE_TRESHOLD, -soft_zone - 0.15f);
         }
-        // <FS:Trish> Textures are only shrunk while memory is actually tight: in the soft zone (or
+        // Textures are only shrunk while memory is actually tight: in the soft zone (or
         // close to the target without one). A bias held up after running out still keeps new
-        // loads smaller, but no longer shrinks textures while there is plenty of room.
+        // loads smaller, but doesn't shrink textures while there is plenty of room.
         vram_tight = over_pct > -llmax(soft_zone, 0.1f);
         // FSTextureBiasHoldSeconds: the hold after the last overshoot, up to twice as long the further
         // usage went over the target (1 % over: the setting; 20 % or more: twice it)
@@ -736,7 +736,6 @@ void LLViewerTexture::updateClass()
         constexpr F32 TELEPORT_HOLD_STEP = 0.15f;   // one step of the applied bias
         constexpr F32 TELEPORT_HOLD_STEP_WAIT = 5.f; // seconds between steps
         constexpr F32 BAND_DECREMENT = 0.05f;       // per second, between the soft zone and the lowering threshold
-        // </FS:Trish>
         if (soft_zone > 0.f && over_pct > -soft_zone)
         {
             static LLCachedControl<F32> soft_discard_increment(gSavedSettings, "RenderLowMemMinDiscardIncrement", .1f);

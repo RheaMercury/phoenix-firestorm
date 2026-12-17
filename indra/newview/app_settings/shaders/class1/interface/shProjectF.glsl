@@ -304,16 +304,7 @@ void main()
     //
     //            vec3 radiance = textureLod(reflectionProbes, vec4(dir, float(sourceIdx)), mipLevel).rgb;
     //
-    //            // <FS:Trish> all nine
-    //            //sum += radiance * shBasis(coef, normalize(dir)) * sa;
-    //            float basis[9];
-    //            shBasis9(normalize(dir), basis);
-    //            vec3 weighted = radiance * sa;
-    //            for (int i = 0; i < 9; ++i)
-    //            {
-    //                sum[i] += weighted * basis[i];
-    //            }
-    //            // </FS:Trish>
+    //            sum += radiance * shBasis(coef, normalize(dir)) * sa;
     //        }
     //    }
     //}

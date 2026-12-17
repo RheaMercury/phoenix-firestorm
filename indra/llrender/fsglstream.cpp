@@ -1177,11 +1177,10 @@ namespace
     Shadow sSh;     // main thread
     bool sCoreProfile = false;  // main thread: no client-side vertex arrays in this context
 
-    // FSPerfRenderThreadKeepVAOState: what the shadow knows of each vertex array's element buffer is kept
-    // over a DirectScope. Reading the state again afterwards used to forget it for every vertex array, so
-    // the first indexed draw from each (thousands after a shader reload) ran synchronously to learn it again
-    // ("FS Wait GL Sync" thousands of times in one frame). While the main thread calls GL directly, only
-    // what can change a vertex array's element buffer is noted, and those vertex arrays are forgotten.
+    // FSPerfRenderThreadKeepVAOState: what the shadow knows of each vertex array's element buffer is kept over a
+    // DirectScope, so the first indexed draw from each doesn't run synchronously to learn it again (thousands after a
+    // shader reload). While the main thread calls GL directly, only calls that can change a vertex array's element
+    // buffer are noted, and those vertex arrays are forgotten.
     bool sKeepVAOState = false;                 // main thread: the setting
     thread_local bool tDirectScope = false;     // main thread inside a DirectScope that paused recording
     std::vector<GLuint> sDirectTouched;         // vertex arrays whose element buffer may have changed
@@ -1204,17 +1203,11 @@ namespace
         sSh.mEBO[vao] = { buffer, bufferGen(buffer) };
     }
 
-    // The bound VAO's element buffer: set (known) or forget (unknown)
+    // The bound VAO's element buffer, known
     void setCurEBO(GLuint buffer)
     {
         sSh.mCurEBO = buffer;
         sSh.mCurEBOOk = true;
-        sSh.mCurEBODirty = true;
-    }
-
-    void forgetCurEBO()
-    {
-        sSh.mCurEBOOk = false;
         sSh.mCurEBODirty = true;
     }
 
@@ -3590,11 +3583,9 @@ namespace
             if (r && r->mGen == *issued)
             {
                 if (r->mDropped)
-                {   // The render thread gave up on it (not in after 2 s): only the driver can tell. It used to be
-                    // called available here without asking, and the caller's GL_QUERY_RESULT read that followed then
-                    // waited in the driver for a result that never came: the main thread hung on that read until
-                    // the watchdog ended the viewer (Display:CullQueryResult). Both reads now go to the driver, the
-                    // availability as it is and the result with a bounded wait (boundedQueryResult).
+                {   // The render thread gave up on it (not in after 2 s): ask the driver. Reporting it available
+                    // here would make the caller's GL_QUERY_RESULT read wait forever in the driver (the watchdog
+                    // ended the viewer); the result read has a bounded wait (boundedQueryResult).
                     return false;
                 }
                 have = true;

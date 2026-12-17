@@ -30,10 +30,9 @@
 // Included inside class LLReflectionMap (llreflectionmap.h), once, at the end of the class body: no include guard.
 
 public:
-    // Guard probe sampling against NaN and index overflow
     // True if this probe's influence volume completely swallows other's, to the point where
     // other cannot change any pixel this one already covers. Stricter than plain containment
-    // for sphere volumes -- see the implementation.
+    // for sphere volumes (see the implementation).
     bool eclipses(const LLReflectionMap* other, F32 margin) const;
 
     // Refresh origin and radius from the viewer object this probe is attached to, if any.
@@ -52,11 +51,9 @@ public:
     // a result pending too many frames is from an old view: discard it
     void fsDiscardStaleOcclusion();
 
-    // Guard probe sampling against NaN and index overflow
     // automatic probe completely covered by a manual probe
     bool mInsideManualProbe = false;
 
-    // Guard probe sampling against NaN and index overflow
     // influence volume the neighbor list was built against
     LLVector4a mNeighborOrigin;
     F32 mNeighborRadius = -1.f;

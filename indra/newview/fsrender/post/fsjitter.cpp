@@ -29,9 +29,9 @@
 #include "fsrender/core/pipeline_internal.h"
 
 #include "fsrender/post/fsjitter.h"
-#include "fsrender/core/fsdrawutil.h" // render-architecture: fsDrawScreenTriangle
+#include "fsrender/core/fsdrawutil.h" // fsDrawScreenTriangle
 #include "fsrender/core/fsframedata.h"
-#include "fsrender/core/fstargetutil.h" // render-architecture: shared target (re)allocation
+#include "fsrender/core/fstargetutil.h" // shared target (re)allocation
 #include "fsrender/gbuffer/fsmotionvectors.h"
 #include "fsrender/post/fsfsr.h"
 

@@ -71,7 +71,7 @@
      width="430">
     </text>
     <!-- </FS:Trish> -->
-    <!-- <FS:Trish> Moved down below the filter row: was top="25" height="170" -->
+    <!-- <FS:Trish/> Moved down below the filter row: was top="25" height="170" -->
     <text_editor
      bg_visible="false"
      follows="left|top|right|bottom"

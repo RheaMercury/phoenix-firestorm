@@ -29,7 +29,6 @@
 
 #include "fsrender/core/fsframedata.h"
 
-#include "fsrender/budget/fsdynamicresolution.h"
 #include "llrender.h"
 #include "llrendertarget.h"
 #include "llviewercamera.h"
@@ -92,7 +91,6 @@ void FSFrameData::beginFrame(const LLRenderTarget& screen, bool for_snapshot)
     f.mRenderHeight = height;
     f.mOutputWidth = gViewerWindow ? (U32)gViewerWindow->getWorldViewWidthRaw() : width;
     f.mOutputHeight = gViewerWindow ? (U32)gViewerWindow->getWorldViewHeightRaw() : height;
-    f.mRenderScale = FSDynamicResolution::getScale();
 
     f.mHistoryValid = f.mHasPrevCamera && !f.mOriginShifted && !f.mCameraCut && !f.mResized;
 }

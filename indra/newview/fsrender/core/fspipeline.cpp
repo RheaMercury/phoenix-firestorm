@@ -2,7 +2,7 @@
  * @file fspipeline.cpp
  * @brief Firestorm's steps in pipeline.cpp's set up and tear down: the fork's cached settings and static
  * members, the render pass block timers, camera motion, supersampling, the fork's target allocations and
- * the release of its targets and modules. Moved from pipeline.cpp (2026-12-11), code unchanged.
+ * the release of its targets and modules. Moved from pipeline.cpp.
  *
  * $LicenseInfo:firstyear=2026&license=viewerlgpl$
  * Phoenix Firestorm Viewer Source Code

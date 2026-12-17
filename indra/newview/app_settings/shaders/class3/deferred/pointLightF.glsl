@@ -200,9 +200,7 @@ void main()
 #else
         // </FS:Trish>
         pbrPunctual(diffuseColor, specularColor, perceptualRoughness, metallic, n.xyz, v, normalize(lv), nl, diffPunc, specPunc);
-        // <FS:Trish>
-#endif
-        // </FS:Trish>
+#endif // <FS:Trish/> FS_PHYSICAL_LIGHTS
         // <FS:Trish> Skin: the two-lobe specular in place of the single lobe (FSRenderSkinDualSpecular)
 #ifdef FS_SKIN_DUAL_SPEC
         if (fs_skin > 0.0)

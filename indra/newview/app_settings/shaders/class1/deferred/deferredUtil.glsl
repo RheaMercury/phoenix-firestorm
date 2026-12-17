@@ -72,9 +72,6 @@ uniform int classic_mode;
 uniform vec3 color; // light_color
 uniform float size; // light_size
 
-// Shared matrix stack + derived matrices, spliced from
-// class1/deferred/matricesBlock.glsl and bound at UB_MATRICES.
-//[ENGINE_BLOCK Matrices]
 uniform mat4 inv_proj;
 uniform vec2 screen_res;
 
@@ -172,9 +169,7 @@ float calcLegacyDistanceAttenuation(float distance, float falloff)
     // NOTE: this magic number also shows up in a great many other places, search for dist_atten *= to audit
     dist_atten *= 2.0;
     return dist_atten;
-// <FS:Trish>
-#endif
-// </FS:Trish>
+#endif // <FS:Trish/> FS_PHYSICAL_LIGHTS
 }
 
 // The normalized Blinn-Phong specular lobe for a legacy glossiness.
@@ -900,10 +895,8 @@ void pbrIbl(vec3 diffuseColor,
             out vec3 diffuseOut,
             out vec3 specularOut)
 {
-    // Keep Firestorm's established single-scatter response. The added multiple-scattering
-    // compensation raised rough reflective materials enough to look self-lit under probes.
     vec2 brdf = BRDF(clamp(nv, 0.0, 1.0), 1.0-perceptualRough);
-    // <FS:Trish> FSRenderMultiscatter: the energy single scattering loses, added back
+    // <FS:Trish> FSRenderMultiscatter (the energy single scattering loses, added back), FSRenderEONDiffuse, the reflection's own visibility (specAo) and FSRenderConeSpecularOcclusion
     vec3 FssEss = specularColor * brdf.x + brdf.y;
     vec3 ms = vec3(0.0);
     float kd = 1.0;
@@ -912,22 +905,19 @@ void pbrIbl(vec3 diffuseColor,
 #endif
     // Multi-bounce (see gtaoMultiBounce), as the classic branch of pbrBaseLight applies it
     diffuseOut = irradiance * diffuseColor * (gtaoMultiBounce(ao, diffuseColor) * kd);
-    // <FS:Trish> FSRenderEONDiffuse: the rough surface's own directional albedo under the probes
+    // FSRenderEONDiffuse: the rough surface's own directional albedo under the probes
     if (fs_eon_diffuse > 0.0)
     {
         diffuseOut *= mix(vec3(1.0), fsEONAmbientScale(diffuseColor, perceptualRough, nv), min(fs_eon_diffuse, 1.0));
     }
-    // </FS:Trish>
-    // <FS:Trish> The reflection's own visibility
-    //specularOut = (radiance * FssEss + ms) * fsSpecularOcclusion(ao, nv, perceptualRough);
+    // The reflection's own visibility
     // (not evaluated when FSRenderConeSpecularOcclusion at full strength replaces it entirely, below)
     specularOut = vec3(0.0);
     if (fs_cone_spec_occ < 1.0)
     {
         specularOut = (radiance * FssEss + ms) * fsSpecularOcclusion(specAo, nv, perceptualRough);
     }
-    // </FS:Trish>
-    // <FS:Trish> FSRenderConeSpecularOcclusion (Chan 2018): the reflection's visibility as a cone around the normal
+    // FSRenderConeSpecularOcclusion (Chan 2018): the reflection's visibility as a cone around the normal
     // (cos^2 of its half-angle = 1 - visibility, Nusselt), and the split-sum integral taken only over light
     // directions inside it (fsConeBRDF), in place of the visibility approximation above. The cone opens up for
     // glossy surfaces seen at grazing angles, where a sharp lobe misses a cone that only roughly fits the real
@@ -946,7 +936,6 @@ void pbrIbl(vec3 diffuseColor,
         vec3 cone_spec = radiance * FssEssCone + ms * kept;
         specularOut = fs_cone_spec_occ >= 1.0 ? cone_spec : mix(specularOut, cone_spec, fs_cone_spec_occ);
     }
-    // </FS:Trish>
     // </FS:Trish>
 }
 
@@ -1040,19 +1029,8 @@ vec3 fsEONAmbientScale(vec3 rho, float r, float NdotV)
 }
 // </FS:Trish>
 
-// <FS:Trish> FSRenderMultiscatterDiffuse: the multiple-scattering diffuse BRDF of Chan 2018 ("Material Advances in
-// Call of Duty: WWII"), their hand fit of a simulated BRDF of Lambertian microfacets on the GGX distribution, in
-// place of (1 - F) Lambert. Rough surfaces flatten and brighten towards grazing (a retroreflective bump), smooth
-// ones darken at the silhouette from the energy their reflection takes (Burley's diffuse), so materials of
-// different roughness read apart. Energy going to the specular is built into the fit, so no (1 - F) on top.
-// g is their gloss, from GGX alpha by their parameterization alpha^2 = 2 / (1 + 2^(18 g)).
-//   f0 = L.H + (1 - L.H)^5                                       (rough)
-//   f1 = (1 - 0.75 (1 - N.L)^5) (1 - 0.75 (1 - N.V)^5)           (smooth)
-//   fd = mix(f0, f1, clamp(2.2 g - 0.5, 0, 1))
-//   fb = (34.5 g^2 - 59 g + 24.5) L.H 2^(-max(73.2 g - 21.2, 8.9) sqrt(N.H))
-//   f  = albedo / pi (fd + fb)
-// Returns the diffuse BRDF times what reaches the diffuse layer; (1 - F) Lambert when off, as before.
-// <FS:Trish> FSRenderDiffuseAA: the Proxima BRDF of Jimenez and Petersen 2023 ("The Rendering of The Callisto
+// <FS:Trish> FSRenderDiffuseAA (Proxima), FSRenderSmoothTerminator and FSRenderMultiscatterDiffuse (Chan)
+// FSRenderDiffuseAA: the Proxima BRDF of Jimenez and Petersen 2023 ("The Rendering of The Callisto
 // Protocol"), their fit of a diffuse BRDF over the same GGX microsurface the specular uses, in place of Lambert.
 // A surface whose normal map detail is lost to distance (FSRenderSpecularAA turns that loss into roughness, which
 // this reads through alpha) keeps lighting as the detail did: flatter, darker head-on and brighter towards the
@@ -1098,14 +1076,24 @@ float fsSmoothTerminator(float NdotL, float LdotH, float NdotH)
     float s = smoothstep(0.0, max(fs_smooth_terminator.y, 0.01), NdotL);
     return mix(1.0, s, mask * clamp(fs_smooth_terminator.x, -1.0, 1.0));
 }
-// </FS:Trish>
 
+// FSRenderMultiscatterDiffuse: the multiple-scattering diffuse BRDF of Chan 2018 ("Material Advances in
+// Call of Duty: WWII"), their hand fit of a simulated BRDF of Lambertian microfacets on the GGX distribution, in
+// place of (1 - F) Lambert. Rough surfaces flatten and brighten towards grazing (a retroreflective bump), smooth
+// ones darken at the silhouette from the energy their reflection takes (Burley's diffuse), so materials of
+// different roughness read apart. Energy going to the specular is built into the fit, so no (1 - F) on top.
+// g is their gloss, from GGX alpha by their parameterization alpha^2 = 2 / (1 + 2^(18 g)).
+//   f0 = L.H + (1 - L.H)^5                                       (rough)
+//   f1 = (1 - 0.75 (1 - N.L)^5) (1 - 0.75 (1 - N.V)^5)           (smooth)
+//   fd = mix(f0, f1, clamp(2.2 g - 0.5, 0, 1))
+//   fb = (34.5 g^2 - 59 g + 24.5) L.H 2^(-max(73.2 g - 21.2, 8.9) sqrt(N.H))
+//   f  = albedo / pi (fd + fb)
+// Returns the diffuse BRDF times what reaches the diffuse layer; (1 - F) Lambert when off, as before.
 vec3 fsDiffuseContrib(PBRInfo pbrInputs, vec3 F, float VdotL)
 {
     if (fs_ms_diffuse <= 0.0)
     {
-        //vec3 lambert = (1.0 - F) * diffuse(pbrInputs);
-        return (1.0 - F) * fsDiffuseBase(pbrInputs, VdotL); // <FS:Trish/> FSRenderDiffuseAA
+        return (1.0 - F) * fsDiffuseBase(pbrInputs, VdotL);
     }
     float a2 = max(pbrInputs.alphaRoughness * pbrInputs.alphaRoughness, 1e-6);
     float g = clamp(log2(max(2.0 / a2 - 1.0, 1.0)) / 18.0, 0.0, 1.0);
@@ -1500,9 +1488,7 @@ vec3 pbrCalcPointLightOrSpotLight(vec3 diffuseColor, vec3 specularColor,
 #else
         // </FS:Trish>
         pbrPunctual(diffuseColor, specularColor, perceptualRoughness, metallic, n.xyz, v, lv, nl, diffPunc, specPunc);
-        // <FS:Trish>
-#endif
-        // </FS:Trish>
+#endif // <FS:Trish/> FS_PHYSICAL_LIGHTS
         color = intensity * clampRadiance(nl * (diffPunc + specPunc));
     }
     float final_scale = 1.0;

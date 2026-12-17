@@ -1,6 +1,6 @@
 /**
  * @file pipeline_lights.cpp
- * @brief Rendering pipeline: light selection and fixed-function light setup. Split from pipeline.cpp (2026-12-03, render-architecture), code moved unchanged.
+ * @brief Rendering pipeline: light selection and fixed-function light setup. Split from pipeline.cpp.
  *
  * $LicenseInfo:firstyear=2005&license=viewerlgpl$
  * Second Life Viewer Source Code
@@ -28,8 +28,6 @@
 #include "llviewerprecompiledheaders.h"
 
 #include "fsrender/core/pipeline_internal.h"
-
-// ---- pipeline.cpp lines 8631-9612 (from LLPipeline::setupAvatarLights) ----
 
 //============================================================================
 // Once-per-frame setup of hardware lights,
@@ -190,16 +188,13 @@ void LLPipeline::calcNearbyLights(LLCamera& camera)
         static U32 last_scan_light_serial = 0;
         static bool last_scan_attached = true;
         const F32 now = gFrameTimeSeconds;
-        // <FS:Trish> Which lights are nearby is decided against the draw distance: half a metre of camera travel
-        // can't change it visibly, yet it forced a full scan of every light in every region on nearly every frame
-        // while walking or flying. A move of a hundredth of the draw distance (2 m at least) does now.
+        // Rescan the nearby lights after a move of a hundredth of the draw distance (2 m at least), not
+        // every half metre
         const F32 fs_move_limit = llmax(2.f, max_dist * 0.01f);
-        // </FS:Trish>
         const bool full_scan = !throttle_rescan
             || now - last_scan_time >= 0.1f
             || now < last_scan_time
-            //|| dist_vec_squared(cam_pos, last_scan_pos) > 0.25f
-            || dist_vec_squared(cam_pos, last_scan_pos) > fs_move_limit * fs_move_limit // <FS:Trish/>
+            || dist_vec_squared(cam_pos, last_scan_pos) > fs_move_limit * fs_move_limit
             || max_dist != last_scan_max_dist
             || sLightSetSerial != last_scan_light_serial
             || sRenderAttachedLights != last_scan_attached;

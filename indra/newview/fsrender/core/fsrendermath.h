@@ -45,16 +45,5 @@ inline F32 fsHalton(U32 index, U32 base)
     return r;
 }
 
-// The mean of fsHalton(1 .. count, base). A jitter centred on it averages exactly 0: the base 2 sequence
-// from 1 to 8 averages 0.4453, not 0.5, so centring on 0.5 leaves the image off centre on average.
-inline F32 fsHaltonMean(U32 base, U32 count)
-{
-    F32 sum = 0.f;
-    for (U32 i = 1; i <= count; ++i)
-    {
-        sum += fsHalton(i, base);
-    }
-    return sum / (F32)count;
-}
 
 #endif // FS_RENDERMATH_H

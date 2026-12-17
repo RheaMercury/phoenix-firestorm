@@ -1,6 +1,6 @@
 /**
  * @file pipeline_avataronly.cpp
- * @brief Rendering pipeline: avatar shadow distance and avatar-only rendering. Split from pipeline.cpp (2026-12-03, render-architecture), code moved unchanged.
+ * @brief Rendering pipeline: avatar shadow distance and avatar-only rendering. Split from pipeline.cpp.
  *
  * $LicenseInfo:firstyear=2005&license=viewerlgpl$
  * Second Life Viewer Source Code
@@ -29,7 +29,6 @@
 
 #include "fsrender/core/pipeline_internal.h"
 
-// ---- pipeline.cpp lines 24074-24619 (from LLPipeline::isBeyondAvatarShadowDistance) ----
 // </FS:Ansariel>
 
 // <FS:Trish> Avatars only snapshot.
@@ -89,7 +88,7 @@ bool LLPipeline::fsShadowSkipsAvatar(const LLVOAvatar* avatar)
             }
         }
     }
-    // <FS:Trish> Projector and local light maps: an avatar beyond the light's reach (its radius, with 2 m for the avatar's size) can only
+    // Projector and local light maps: an avatar beyond the light's reach (its radius, with 2 m for the avatar's size) can only
     // shadow ground the light doesn't light, yet every avatar in the cone (it reaches half as far again) was culled,
     // sorted and skinned into the map. FSRenderProjectorShadowAvatarDistance limits it further, as
     // FSRenderLocalLightShadowAvatarDistance does for the local light maps.
@@ -99,18 +98,7 @@ bool LLPipeline::fsShadowSkipsAvatar(const LLVOAvatar* avatar)
         if (spot)
         {
             static LLCachedControl<F32> projector_avatar_distance(gSavedSettings, "FSRenderProjectorShadowAvatarDistance", 0.f);
-            //F32 limit = spot->getLightRadius() + 2.f;
-            //LLVector3 fs_point_center; // a local light's shadow face sets RenderSpotLight too; it has its own setting
-            //if (projector_avatar_distance > 0.f && !gFSPointLightShadows.renderingLight(fs_point_center))
-            //{
-            //    limit = llmin(limit, (F32)projector_avatar_distance);
-            //}
-            //if (dist_vec_squared(avatar->getPositionAgent(), RenderSpotLight->getPositionAgent()) > limit * limit)
-            //{
-            //    return true;
-            //}
-            // The reach test by the avatar's bounds (attachments included), not its position and a fixed 2 m: a large
-            // avatar, or one with long attachments, still within the light lost its shadow. 2 m stays the least.
+            // The reach test by the avatar's bounds (attachments included), at least 2 m, so large avatars keep their shadow.
             const LLVector3 light_pos = RenderSpotLight->getPositionAgent();
             LLVector3 avatar_center = avatar->getPositionAgent();
             F32 avatar_radius = 2.f;
@@ -152,7 +140,6 @@ bool LLPipeline::fsShadowSkipsAvatar(const LLVOAvatar* avatar)
             }
         }
     }
-    // </FS:Trish>
     if (!sShadowRender || gCubeSnapshot || !avatar || gPipeline.mFSSunShadowCascade < 0 || avatar->isSelf())
     {
         return false;

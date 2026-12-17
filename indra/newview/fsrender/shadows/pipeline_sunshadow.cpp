@@ -1,6 +1,6 @@
 /**
  * @file pipeline_sunshadow.cpp
- * @brief Rendering pipeline: sun shadow cascades. Split from pipeline.cpp (2026-12-03, render-architecture), code moved unchanged.
+ * @brief Rendering pipeline: sun shadow cascades. Split from pipeline.cpp.
  *
  * $LicenseInfo:firstyear=2005&license=viewerlgpl$
  * Second Life Viewer Source Code
@@ -29,9 +29,6 @@
 
 #include "fsrender/core/pipeline_internal.h"
 #include "fsrender/shadows/pipeline_shadows_internal.h"
-
-// ---- pipeline.cpp lines 21091-23097 (from shadowGroupInCascade) ----
-// </FS:Trish>
 
 // <FS:Trish> The union cull also takes the groups of every spatial bridge it reaches (moving linksets,
 // vehicles, attachments, animesh): LLSpatialBridge::setVisible marks their whole octree not culled. Those
@@ -173,7 +170,7 @@ static void bucketShadowCull(LLCullResult& src, LLCamera& cam, LLCullResult& dst
     }
 
     // Individual drawables and spatial bridges (attachments/animesh) are few; pass them
-    // through unfiltered -- conservative (they render into every cascade) but correct.
+    // through unfiltered: conservative (they render into every cascade) but correct.
     for (LLCullResult::drawable_iterator i = src.beginVisibleList(), end = src.endVisibleList(); i != end; ++i)
     {
         // <FS:Trish>
@@ -338,10 +335,9 @@ bool LLPipeline::fsFarCascadeStillFits(S32 cascade, const LLCamera& camera, F32 
             why = FSMoving::FORCE_SLICE;
             return false;
         }
-        // <FS:Trish> FSRenderShadowCascadeBand: as the cascade loop
+        // FSRenderShadowCascadeBand: as the cascade loop
         frust[i] = eye + (delta * near_dist * (1.f - FSShadowBias::cascadeBand())) / dp;
         frust[i + 4] = eye + (delta * far_dist * (1.f + FSShadowBias::cascadeBand())) / dp;
-        // </FS:Trish>
     }
     shadow_cam.calcAgentFrustumPlanes(frust);
     shadow_cam.mFrustumCornerDist = 0.f;
@@ -771,10 +767,8 @@ void LLPipeline::generateSunShadow(LLCamera& camera)
         ++mShadowFrame;
 
         // a FOV or aspect change moves the splits and frustum, and tiled snapshots render sub-frusta
-        // FSRenderMovingShadowHold: moving or turning the camera doesn't render them all any more. A held map is
-        // used for as long as the view's slice of it still fits inside it (fsFarCascadeStillFits, below): walking
-        // with the follow camera moved 2% of the shadow range or turned 3 degrees within a few frames, so the far
-        // cascades rendered every frame while walking.
+        // FSRenderMovingShadowHold: a held map is used for as long as the view's slice of it still fits inside it
+        // (fsFarCascadeStillFits, below), so walking doesn't re-render the far cascades every frame.
         const bool fs_fit_test = FSMoving::shadowHoldEnabled();
         const bool fs_view_changed = interval <= 1 || gSnapshot ||
                                      lightDir * mFarCascadeLight < 0.99999f ||          // about a quarter of a degree
@@ -802,7 +796,7 @@ void LLPipeline::generateSunShadow(LLCamera& camera)
                 skip_cascade[j] = !due && (S32)j <= RenderShadowSplits && mFarCascadeValid[j] &&
                                   mFarCascadeTex[j] == mRT->shadow[j].getDepth();
             }
-            // <FS:Trish> FSRenderMovingShadowHold: a held map must still hold this frame's view, or all render now.
+            // FSRenderMovingShadowHold: a held map must still hold this frame's view, or all render now.
             // Cascade j covers the view between the split distances it was rendered for, which are held with it.
             for (U32 j = 2; fs_fit_test && j < 4; ++j)
             {
@@ -819,10 +813,9 @@ void LLPipeline::generateSunShadow(LLCamera& camera)
                     break;
                 }
             }
-            // </FS:Trish>
         }
 
-        // <FS:Trish> The last held map ends the sun shadows where the range ended when it was drawn (shadow_clip.w is
+        // The last held map ends the sun shadows where the range ended when it was drawn (shadow_clip.w is
         // held with it). When the range has since grown (FSRenderShadowFitDepth widening to something farther now in
         // view, or the visible bounds moving out), holding it would end the shadows short of what is in view for up to
         // twice the interval, at a hard line while the fit leaves no fade at the end. Draw it now instead.
@@ -830,7 +823,6 @@ void LLPipeline::generateSunShadow(LLCamera& camera)
         {
             skip_cascade[3] = false;
         }
-        // </FS:Trish>
 
         LLVector4 clip = mSunClipPlanes;
         if (skip_cascade[2])
@@ -945,7 +937,7 @@ void LLPipeline::fsShadowSunCascades(FSSunShadowFrame& f)
         // spanning every sun cascade, then have each cascade cheaply re-bucket the union's
         // visible groups by its own frustum (bucketShadowCull) and build its own render
         // map. Saves 3 of 4 octree walks per frame while each cascade still renders only
-        // its own slice -- GPU-neutral vs. per-cascade culling, so it helps CPU-bound
+        // its own slice, GPU-neutral vs. per-cascade culling, so it helps CPU-bound
         // targets without regressing GPU-bound ones. Disabled in cube snapshots. Default 0.
         // <FS:Trish> Probe faces share cascades rendered once per probe update
         const bool probe_shadow_done = gCubeSnapshot && generateProbeSunShadow(camera, lightDir, shadow_near_clip, inv_view, view, proj);
@@ -1012,7 +1004,7 @@ void LLPipeline::fsShadowSunCascades(FSSunShadowFrame& f)
                 // cloud. updateFrustumPlanes derives the cull frustum from the *current*
                 // GL modelview/projection, so set them here. Ortho is looser than the
                 // per-cascade perspective fit, so the result is a superset of every
-                // cascade frustum -- no dropped casters.
+                // cascade frustum: no dropped casters.
                 //
                 // Pad the depth range: with the sun near-overhead the light-space
                 // footprint is nearly planar (znear ~= zfar), which makes glm::ortho
@@ -1040,7 +1032,7 @@ void LLPipeline::fsShadowSunCascades(FSSunShadowFrame& f)
                 // leaving them on wrongly culls casters hidden from the main view (their
                 // shadows still show) and flickers as the queries resolve frame to frame.
                 sUseOcclusion = 0;
-                // One octree walk for the whole sun shadow. No stateSort here -- each
+                // One octree walk for the whole sun shadow. No stateSort here: each
                 // cascade re-buckets these visible groups and sorts its own render map.
                 // <FS:Trish> FSPerfProfileLogInterval
                 //updateCull(ucam, sUnionShadowResult);
@@ -1726,7 +1718,7 @@ void LLPipeline::fsShadowCascade(FSSunShadowFrame& f, S32 j)
     }
 }
 
-// Projector shadows: the two stock slots, then FSRenderExtraSpotShadows' slots
+// Projector shadows: the two stock slots, then the extra slots up to FSRenderSpotShadowCount
 void LLPipeline::fsShadowProjectors(FSSunShadowFrame& f)
 {
     LLCamera& camera = *f.camera;
@@ -1975,7 +1967,7 @@ void LLPipeline::fsShadowProjectors(FSSunShadowFrame& f)
 }
 
 
-// <FS:Trish>
+// <FS:Trish> Probe capture sun shadows: cascades fitted to the cube around the probe, valid for every face
 // A cube face camera has a 90 degree FOV, so anything a face sees closer than view depth d lies in the
 // axis aligned cube of half size d around the probe. Fitting each cascade to that cube instead of one
 // face's frustum makes the shadow maps valid for every face of the probe; each face only needs its own
@@ -2130,3 +2122,4 @@ bool LLPipeline::generateProbeSunShadow(LLCamera& camera, const LLVector3& light
 
     return true;
 }
+// </FS:Trish>

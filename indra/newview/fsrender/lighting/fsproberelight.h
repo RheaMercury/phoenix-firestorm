@@ -63,7 +63,7 @@ class LLRenderTarget;
 //    animesh) with the same transforms and members, no terrain patch rebuilt, nothing waiting for a rebuild,
 //    and the same regions. Objects smaller than about one probe texel as seen from the probe are left out.
 //    Rebuilds that only follow the main camera (LOD switches, texture animation size thresholds, batching)
-//    no longer count as changes; changes further out than the reach, or that leave the CRC alone (textures
+//    don't count as changes; changes further out than the reach, or that leave the CRC alone (textures
 //    streaming in, media, animated textures, material overrides, flexi and tree sway), are caught by age:
 //  - it is younger than FSPerfProbeMaxStaleSeconds (at most 30 s while textures are still downloading).
 // Never used for the default (sky) probe, dynamic and realtime probes, mirrors, wireframe, or while probe

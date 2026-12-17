@@ -43,7 +43,7 @@
 
 extern F32SecondsImplicit gFrameTimeSeconds;
 
-// Guard probe sampling against NaN and index overflow
+// Keeps a manual probe's origin and radius on the object it belongs to
 void LLReflectionMap::syncToViewerObject()
 {
     if (!mViewerObject || mViewerObject->isDead())

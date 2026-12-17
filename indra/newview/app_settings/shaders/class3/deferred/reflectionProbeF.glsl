@@ -1436,7 +1436,6 @@ void fsDoProbeSample(inout vec3 ambenv, inout vec3 glossenv,
     if (classic_mode == 0)
     {
         // <FS:Trish> No legacy environment lobe here
-        //sampleProbesAmbientAndGloss(pos, fs_amb_norm, refnormpersp, lod, amblit, ambenv, glossenv);
         vec3 fs_no_legacy = vec3(0.0);
         sampleProbesAmbientAndGloss(pos, fs_amb_norm, refnormpersp, lod, amblit, ambenv, glossenv, false, refnormpersp, fs_no_legacy);
         // </FS:Trish>
@@ -1630,7 +1629,6 @@ void fsSampleReflectionProbesLegacy(inout vec3 ambenv, inout vec3 glossenv, inou
         if (fused)
         {
             // <FS:Trish> With the legacy environment lobe when it is wanted (fs_fold_legacy)
-            //sampleProbesAmbientAndGloss(pos, fs_amb_norm, dominantDir, lod, amblit, ambenv, glossenv);
             sampleProbesAmbientAndGloss(pos, fs_amb_norm, dominantDir, lod, amblit, ambenv, glossenv,
                                         fs_fold_legacy, normalize(refnormpersp), legacyenv);
             // </FS:Trish>

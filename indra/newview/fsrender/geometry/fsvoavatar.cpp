@@ -3,8 +3,8 @@
  * @brief Firestorm additions to LLVOAvatar: impostor budget, rank hysteresis and fade, pose signatures,
  * animation LOD skipped frames, deferred attachment moves, skin palette prebuild, reuse and sweep, hidden
  * update period, name tag throttling and pills, keep-self-loaded, animation repair and start order, seat
- * follow-cams, cloud and appearance recovery, profiling timers. Split from llvoavatar.cpp (2026-12-11),
- * code moved unchanged. The members are declared in fsvoavatarmembers.h, inside class LLVOAvatar.
+ * follow-cams, cloud and appearance recovery, profiling timers. Split from llvoavatar.cpp.
+ * The members are declared in fsvoavatarmembers.h, inside class LLVOAvatar.
  *
  * $LicenseInfo:firstyear=2026&license=viewerlgpl$
  * Phoenix Firestorm Viewer Source Code
@@ -76,7 +76,7 @@ void LLVOAvatar::fsDeleteGPUTimerQuery()
     }
 }
 
-// Object updates no longer force a re-rank, so re-rank the remaining avatars here
+// Object updates don't re-rank avatars (FSPerfAvatarRankHysteresis), so re-rank the remaining ones here
 void LLVOAvatar::fsReRankAfterMarkDead()
 {
     static LLCachedControl<bool> perf_rank_hysteresis(gSavedSettings, "FSPerfAvatarRankHysteresis", false);

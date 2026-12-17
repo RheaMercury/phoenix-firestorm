@@ -211,7 +211,7 @@ vec3 fsHeightFogColor(vec3 blue_light, vec3 haze_light, vec3 cs, vec3 amb, float
     // atmosFragLighting converts the haze
     vec3 col = blue_light * (cs + amb) + haze_light * (cs * lobe + amb);
     // Clamp after the conversion and by the peak channel, so a bright lobe keeps its hue.
-    // 1174 is srgb_to_linear(20), the old per channel cap of 10 doubled.
+    // 1174 is srgb_to_linear(20).
     col = srgb_to_linear(col * 2.0);
     col *= min(1.0, 1174.0 / max(max(col.r, max(col.g, col.b)), 1e-6));
     col *= sky_hdr_scale;

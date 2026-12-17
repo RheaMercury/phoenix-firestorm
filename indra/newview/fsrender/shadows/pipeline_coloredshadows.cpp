@@ -1,6 +1,6 @@
 /**
  * @file pipeline_coloredshadows.cpp
- * @brief Rendering pipeline: coloured shadows and shadow geometry. Split from pipeline.cpp (2026-12-03, render-architecture), code moved unchanged.
+ * @brief Rendering pipeline: coloured shadows and shadow geometry. Split from pipeline.cpp.
  *
  * $LicenseInfo:firstyear=2005&license=viewerlgpl$
  * Second Life Viewer Source Code
@@ -28,9 +28,6 @@
 #include "llviewerprecompiledheaders.h"
 
 #include "fsrender/core/pipeline_internal.h"
-
-// ---- pipeline.cpp lines 6785-7124 (from LLPipeline::fsGetNearbyLights) ----
-// </FS:Trish>
 
 // <FS:Trish> FSRenderVolumetricFog
 void LLPipeline::fsGetNearbyLights(std::vector<LLDrawable*>& out) const

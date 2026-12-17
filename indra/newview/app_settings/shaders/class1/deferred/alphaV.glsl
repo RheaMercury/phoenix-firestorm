@@ -65,10 +65,9 @@ uint fsGDDSkinBase()        // objectSkinV.glsl (FS_GDD_RIGGED): the palette's f
 {
     return fs_gdd_draw.w;
 }
-// <FS:Trish> Skin SSS: the record's top bit (FS_GDD_SKIN_EXCLUDE_BIT), 1 for a batch that doesn't mark its
+// Skin SSS: the record's top bit (FS_GDD_SKIN_EXCLUDE_BIT), 1 for a batch that doesn't mark its
 // pixels as avatar skin; the fragment shader reads it in place of fs_skin_exclude (LLShaderMgr::loadShaderFile)
 flat out float fs_gdd_skin_exclude;
-// </FS:Trish>
 #endif
 // </FS:Trish>
 #else

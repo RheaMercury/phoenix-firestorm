@@ -148,11 +148,9 @@ namespace
                     cache.mBytes -= h->mCapacity;
                     h->mNext = nullptr;
                     void* p = reinterpret_cast<char*>(h) + HEADER;
-                    // Always zeroed, not only for calloc: a large block used to be fresh pages from the
-                    // OS, which are zero, and OpenJPEG relies on that. It leaves the parts of a partial
-                    // stream that have no data yet untouched, which then decode as flat gray. With the
-                    // previous decode still in the block they showed that texture instead (often a
-                    // normal map) until a fuller decode arrived.
+                    // Always zeroed, not only for calloc: OpenJPEG leaves the parts of a partial stream
+                    // with no data yet untouched and expects them zero (flat gray), as fresh OS pages are.
+                    // A reused block would show the previous texture there until a fuller decode arrived.
                     (void)zero;
                     memset(p, 0, n);
                     return p;

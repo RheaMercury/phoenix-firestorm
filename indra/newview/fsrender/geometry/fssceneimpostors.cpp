@@ -52,8 +52,7 @@
 namespace
 {
     // The states of a group being rebuilt: no card is made from it or drawn for it. Not IMAGE_DIRTY: LLSpatialGroup sets
-    // it whenever a drawable over a metre joins the group, and nothing clears it (what used to, the image queue, is
-    // gone), so it ruled out nearly every group for good. A rebuild changes the draw map, which the card's signature
+    // it whenever a drawable over a metre joins the group, and nothing clears it, so it ruled out nearly every group for good. A rebuild changes the draw map, which the card's signature
     // follows, and the textures are taken again by the refresh (FSRenderSceneImpostorRefresh).
     constexpr U32 FS_SI_REBUILDING = LLSpatialGroup::GEOM_DIRTY | LLSpatialGroup::MESH_DIRTY | LLSpatialGroup::NEW_DRAWINFO |
                                      LLSpatialGroup::ALPHA_DIRTY;

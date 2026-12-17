@@ -129,16 +129,10 @@ void FSDeepSnow::update()
         }
     }
 
-    // The centre follows what the camera looks at, its focus (the avatar, or what the user cams to), and snaps in
-    // global coordinates, so moving steps the whole grid one fine cell at a time. On the camera itself, orbiting around
-    // the avatar slid the grid under the snow by metres and its edges along walls and drops shifted as they were
-    // sampled again; around the focus the grid stays put while the camera orbits, and still follows a camera that
-    // moves away. A far focus is held inside a square around the roof map's centre (DEEP_FOCUS_MAX m, or less for a
-    // short reach or a small map), not a circle around the camera: the map's centre moves only when the map is
-    // redrawn, so orbiting a far focus no longer swings the grid around. In mouselook the focus is a metre in front of
-    // the camera and turns with it, so the camera itself is the centre there. The grid's far side may reach past the
-    // roof map, where the nodes fade out before the maps end as everywhere. The grid draw and soften take this same
-    // agent space centre.
+    // The centre follows the camera's focus (the avatar, or what the user cams to), snapped to whole fine cells in global
+    // coordinates, so the grid stays put while the camera orbits. A far focus is held inside a square around the roof
+    // map's centre (DEEP_FOCUS_MAX m), which moves only when the map is redrawn. In mouselook the focus is a metre in
+    // front of the camera. The grid draw and soften take this same agent space centre.
     mGrid = grid;
     mExtension = extension;
     mOuter = outer;

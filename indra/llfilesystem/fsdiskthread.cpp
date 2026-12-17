@@ -44,12 +44,8 @@
 
 namespace
 {
-    // Deliberately leaked: a process ending without FSDiskThread::shutdown() (an early exit) destroyed a joinable
-    // std::thread, which calls std::terminate, and the thread went on using the mutex and queue destroyed with it
-    //std::mutex sMutex;
-    //std::condition_variable sWake;
-    //std::deque<std::function<void()>> sJobs;    // sMutex
-    //std::thread sThread;
+    // Deliberately leaked: a process that ends without FSDiskThread::shutdown() (an early exit) must not destroy a
+    // joinable std::thread (std::terminate) or the mutex and queue the thread is still using
     std::mutex& sMutex = *new std::mutex;
     std::condition_variable& sWake = *new std::condition_variable;
     std::deque<std::function<void()>>& sJobs = *new std::deque<std::function<void()>>; // sMutex

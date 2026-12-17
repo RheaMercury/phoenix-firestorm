@@ -56,7 +56,7 @@ class LLViewerFetchedTexture;
 //    size it had before would hold. A face found visible again counts in full at once (no grace that way).
 //  - FSTextureBiasRamp: an in view face takes the texture bias in proportion to how far the bias is above 1
 //    (less the face's importance to the camera), instead of all of it once the bias crosses 1.9 (2.4 for the
-//    most important faces). A bias drifting across 1.9 no longer flips the whole mid and far scene between
+//    most important faces), so a bias drifting across 1.9 doesn't flip the whole mid and far scene between
 //    full and quarter resolution; each texture steps by its own size as the bias moves.
 //  - FSTextureMaterialMapReduce: a normal, specular or metallic-roughness map on a face further than
 //    FSTextureMaterialMapDistance from the camera is wanted one level below its colour texture. Only unboosted

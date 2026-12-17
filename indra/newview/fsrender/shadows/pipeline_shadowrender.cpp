@@ -1,6 +1,6 @@
 /**
  * @file pipeline_shadowrender.cpp
- * @brief Rendering pipeline: shadow map rendering and the static shadow cache. Split from pipeline.cpp (2026-12-03, render-architecture), code moved unchanged.
+ * @brief Rendering pipeline: shadow map rendering and the static shadow cache. Split from pipeline.cpp.
  *
  * $LicenseInfo:firstyear=2005&license=viewerlgpl$
  * Second Life Viewer Source Code
@@ -28,8 +28,6 @@
 #include "llviewerprecompiledheaders.h"
 
 #include "fsrender/core/pipeline_internal.h"
-
-// ---- pipeline.cpp lines 15898-17501 (from LLPipeline::renderShadow) ----
 
 static LLTrace::BlockTimerStatHandle FTM_SHADOW_RENDER("Render Shadows");
 static LLTrace::BlockTimerStatHandle FTM_SHADOW_ALPHA("Alpha Shadow");
@@ -233,9 +231,8 @@ void LLPipeline::renderShadow(const glm::mat4& view, const glm::mat4& proj, LLCa
     // <FS:Trish> FSRenderShadowAlphaCascades: alpha tested casters (leaves, grass, fences, alpha
     // masked materials) only in the nearer sun cascades. In the far ones their shadows are a few
     // texels of a large map, and they are a large share of the shadow pass.
-    // The coloured shadow cascades (0 and 1) follow the same limit. They used to draw them always, so with
-    // a limit of 1 coloured shadows put grass and leaf shadows into cascade 1 but not cascade 2: the seam
-    // between the two then cut those shadows off, and every small shift of the split made them pop in a band.
+    // The coloured shadow cascades (0 and 1) follow the same limit, so alpha casters never stop at the seam
+    // between a coloured and a plain cascade.
     static LLCachedControl<U32> alpha_cascades(gSavedSettings, "FSRenderShadowAlphaCascades", 4);
     // FSRenderShadowReduceWhileMoving: none in the far cascades while the camera moves fast
     const S32 fs_alpha_limit = sFSShadowCameraMoving ? llmin((S32)alpha_cascades, 2) : (S32)alpha_cascades;
@@ -481,10 +478,9 @@ bool LLPipeline::fsRenderShadowOpaqueBatches(const U32* types, U32 type_count)
     static LLCachedControl<bool> batch_stats(gSavedSettings, "FSPerfShadowBatchStats", false);
 
     const U32 filter = mFSShadowCasterFilter;
-    // <FS:Trish> The GPU-driven shadow pass: collect the list for the multi-draw too
+    // The GPU-driven shadow pass: collect the list for the multi-draw too
     const bool gpu_driven = fsGDDShadowEnabled(false);
     if (!merged_batches && filter == FS_SHADOW_ALL && !gpu_driven)
-    // </FS:Trish>
     {
         if (batch_stats)
         {   // count what the per pass type path is about to draw: one call per non-empty batch
@@ -752,14 +748,9 @@ void LLPipeline::fsCountShadowDraws(U32 batches, U32 draws)
 // follows the real one once it moved more than FSPerfShadowStaticCacheSunAngle degrees, and their depth
 // range is widened onto a world anchored grid with some hysteresis.
 //
-// FSPerfShadowStaticCacheStable: even with all that, a busy view re-rendered the cache on every update:
-//  - the split distances follow what is in view (the visible receivers, FSRenderShadowFitDepth's depth
-//    read back), so with avatars moving in front of the camera the far slice slides a little along the
-//    view axis every update, and the snapped map window moved with it by a texel or more;
-//  - every rebuild of a static group was reported as a change, and changed the hash (new draw infos and
-//    vertex buffers), though a colour, texture or material change (light shows, texture changing
-//    signs, textures loading) moves no vertex and leaves the depth as it was.
-// With it on, a far cascade's map window stays where it is on the world anchored texel grid while the
+// FSPerfShadowStaticCacheStable: the split distances follow what is in view (the visible receivers,
+// FSRenderShadowFitDepth's depth read back), so the far slice slides a little along the view axis every
+// update, and a colour, texture or material rebuild moves no vertex. With it on, a far cascade's map window stays where it is on the world anchored texel grid while the
 // slice still fits inside it with its own radius; it is placed again, centred, only when the slice leaves
 // it or the texel size steps (fsShadowCacheSnapWindow). The texel grid, texel size and depth range are the
 // same either way, and the whole slice is inside the map either way, so the shadows are the same. Rebuilds
@@ -782,7 +773,7 @@ void LLPipeline::fsCountShadowDraws(U32 batches, U32 draws)
 // the strips stay thin while walking or flying. A shift of half the map or more is drawn in full.
 //
 // FSPerfShadowCachePartial: a static change inside a cached far cascade (an object added, removed or rebuilt,
-// a detail level switch) no longer throws the whole map away. Its extents (before and after, as noted) go into
+// a detail level switch) redraws only part of the map. Its extents (before and after, as noted) go into
 // a dirty rectangle in the stored map's texels; at the next update that rectangle alone is cleared and its
 // static casters drawn again with the same scissor as the strips, and the target is stored
 // again. Several changes merge into one rectangle; one covering more than a quarter of the map, or a change of

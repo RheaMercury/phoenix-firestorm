@@ -1,6 +1,6 @@
 /**
  * @file pipeline_rebuild.cpp
- * @brief Rendering pipeline: geometry rebuild queues and dirty marking. Split from pipeline.cpp (2026-12-03, render-architecture), code moved unchanged.
+ * @brief Rendering pipeline: geometry rebuild queues and dirty marking. Split from pipeline.cpp.
  *
  * $LicenseInfo:firstyear=2005&license=viewerlgpl$
  * Second Life Viewer Source Code
@@ -29,8 +29,6 @@
 
 #include "fsrender/core/pipeline_internal.h"
 #include "fsrender/geometry/fsvovolume.h" // FSRenderEffectiveDrawDistance
-
-// ---- pipeline.cpp lines 3551-4252 (from LLPipeline::updateDrawableGeom) ----
 
 bool LLPipeline::updateDrawableGeom(LLDrawable* drawablep)
 {
@@ -423,11 +421,9 @@ void LLPipeline::updateGeom(F32 max_dtime)
         // <FS:Trish> Always update at least one drawable, then stop once the time budget is used up
         if (fs_budget_active && drawablep && !drawablep->isDead() && num_updated > 0 && !over_budget)
         {
-            // <FS:Trish> 2026-12-05: queue preparation must not consume the drawable-update budget.
-            //over_budget = update_timer.getElapsedTimeF32() > max_dtime ||
+            // only the drawable updates count against the budget, not the queue preparation
             over_budget = fs_loop_timer.getElapsedTimeF32() > max_dtime ||
                           (fs_loop_cap_s > 0.f && fs_loop_timer.getElapsedTimeF32() > fs_loop_cap_s);
-            // </FS:Trish>
         }
         // What only moves (child prims moving against their root, scale changes, snaps) never waits: it is
         // cheap, and a group rebuilt before it would take the object's old transform. Animated children

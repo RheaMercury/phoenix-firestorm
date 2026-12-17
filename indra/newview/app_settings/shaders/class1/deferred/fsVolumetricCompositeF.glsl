@@ -26,7 +26,7 @@ vec4 getPositionWithDepth(vec2 pos_screen, float depth);
 #ifdef FS_BICUBIC
 // FSRenderBicubicUpsample: the 4x4 texels around the point, weighted by a cubic B-spline instead of
 // the 3x3 Gaussian, whose window jumped by a texel as the reduced grid moved under the pixels.
-// The weight is separable (fsBSplineWeight(d) = fsBSpline(d.x) * fsBSpline(d.y)), so each axis's
+// The weight is separable (fsBSpline(d.x) * fsBSpline(d.y)), so each axis's
 // four weights are taken once, from the same clamped texel coordinates the taps use.
 float fsBSpline(float x); // fsBicubicF.glsl
 #define FS_UP_LAST 2

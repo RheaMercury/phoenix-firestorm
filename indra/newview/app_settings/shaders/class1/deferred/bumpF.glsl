@@ -106,7 +106,6 @@ void main()
     // <FS:Trish> Marked like the other alpha masked writers, so masked shiny-bump leaves are backlit too (FSRenderFoliage)
     //frag_data[2] = encodeNormal(nvn, vertex_color.a, GBUFFER_FLAG_HAS_ATMOS);
     // Weather: snow and wetness on avatars, onto the legacy G-buffer values
-    //frag_data[2] = encodeNormal(nvn, vertex_color.a, FS_MASK_FLAG(GBUFFER_FLAG_HAS_ATMOS, minimum_alpha > 0.0));
     float fs_av_env = vertex_color.a;
     float fs_av_flag = FS_MASK_FLAG(GBUFFER_FLAG_HAS_ATMOS, minimum_alpha > 0.0);
 #ifdef FS_AVATAR_WEATHER

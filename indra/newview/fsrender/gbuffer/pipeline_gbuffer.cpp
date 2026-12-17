@@ -1,6 +1,6 @@
 /**
  * @file pipeline_gbuffer.cpp
- * @brief Rendering pipeline: HUD elements, highlights and the deferred geometry pass. Split from pipeline.cpp (2026-12-03, render-architecture), code moved unchanged.
+ * @brief Rendering pipeline: HUD elements, highlights and the deferred geometry pass. Split from pipeline.cpp.
  *
  * $LicenseInfo:firstyear=2005&license=viewerlgpl$
  * Second Life Viewer Source Code
@@ -30,10 +30,6 @@
 #include "fsrender/core/pipeline_internal.h"
 #include "fsrender/gbuffer/fstagdepth.h"
 #include "fsrender/geometry/fssceneimpostors.h" // FSRenderSceneImpostors
-
-// ---- pipeline.cpp lines 5695-6131 (from render_hud_elements) ----
-// </FS:Trish>
-
 
 void render_hud_elements()
 {
@@ -260,12 +256,11 @@ void LLPipeline::renderGeomDeferred(LLCamera& camera, bool do_occlusion)
     }
 
     // <FS:Trish> FSRenderFSR: the G-buffer with this frame's sub-pixel jitter (GPU projection only)
-    // <FS:Trish> render-architecture: the main view's camera as culling saw it (FSFrameData)
+    // the main view's camera as culling saw it (FSFrameData)
     if (FSFrameData::isMainView(*this, camera))
     {
         FSFrameData::captureCamera();
     }
-    // </FS:Trish>
     FSJitter::JitterScope fs_jitter(fs_jitter_main_view(*this, camera));
     // </FS:Trish>
 
@@ -430,8 +425,6 @@ void LLPipeline::renderGeomDeferred(LLCamera& camera, bool do_occlusion)
     }
 }
 
-// Render all of our geometry that's required after our deferred pass.
-// This is gonna be stuff like alpha, water, etc.
 // <FS:Trish> Name tags through alpha: the window's depth, which the UI drawn over the world tests against,
 // was the scene's after alpha. Rigged alpha writes depth for every fragment it blends (hair, layered
 // clothing, even nearly invisible parts), as does alpha below the water and the depth of field pass,
@@ -552,3 +545,4 @@ namespace FSTagDepth
         sTagCoreFrame = 0;
     }
 }
+// </FS:Trish>

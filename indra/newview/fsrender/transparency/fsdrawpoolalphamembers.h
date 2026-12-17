@@ -31,7 +31,6 @@
 
 private:
     // Switch the non-rigged alpha shaders between stock and WBOIT output (FSVBOIT::EOutput)
-    //void setWBOITOutput(bool enable);
     void setWBOITOutput(S32 output);
     // One order-independent accumulation of the source-over draws: WBOIT, with FSRenderAlphaVBOIT the extinction
     // splat and integration first. with_rigged: the rigged draws too (hybrid OIT). False without the targets.
@@ -71,7 +70,7 @@ private:
     void fsHairPrograms(std::vector<LLGLSLShader*>& out);   // every program setHairUniforms sets
     EHairPass mHairPass = HAIR_OFF;
     // Hybrid order-independent transparency (FSRenderAlphaHybridOIT): solid cores of all blended alpha
-    // depth sorted, the soft rest accumulated by WBOIT. False when the stock or older paths apply.
+    // depth sorted, the soft rest accumulated by WBOIT. False when it doesn't run (then the plain passes draw).
     bool renderHybridOIT();
     bool mFSHybridOIT = false;          // inside renderHybridOIT
     // FSRenderAlphaHybridOITDistance: which groups renderAlpha takes while the hybrid OIT splits them by distance
@@ -111,5 +110,5 @@ private:
     bool fsOutsideDistanceSplit(const LLVector4a* ext);
     // renderAlpha, FSRenderAlphaVBOIT: the splat draws with the program's splat copy. True: the program has none
     bool fsNoSplatProgram(EWBOITPhase wboit_phase, LLGLSLShader*& target_shader);
-    // renderAlpha, two-pass rigged alpha: whether the draw is split (hair_split). True: the pass skips the draw
+    // renderAlpha, the hair split: whether the draw is split (hair_split). True: the pass skips the draw
     bool fsHairSplit(LLDrawInfo& params, bool& hair_split);

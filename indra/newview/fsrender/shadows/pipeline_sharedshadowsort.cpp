@@ -1,6 +1,6 @@
 /**
  * @file pipeline_sharedshadowsort.cpp
- * @brief Rendering pipeline: the shadow cascades' shared state sort. Split from pipeline.cpp (2026-12-03, render-architecture), code moved unchanged.
+ * @brief Rendering pipeline: the shadow cascades' shared state sort. Split from pipeline.cpp.
  *
  * $LicenseInfo:firstyear=2005&license=viewerlgpl$
  * Second Life Viewer Source Code
@@ -29,9 +29,6 @@
 
 #include "fsrender/core/pipeline_internal.h"
 #include "fsrender/shadows/pipeline_shadows_internal.h"
-
-// ---- pipeline.cpp lines 5337-5694 (from LLPipeline::fsShadowSharedSortBegin) ----
-// </FS:Trish>
 
 // <FS:Trish> FSPerfShadowSharedStateSort
 //
@@ -385,3 +382,4 @@ void LLPipeline::fsShadowSharedSortEnd()
         sFSSharedShadowStatCascadeInfos = 0;
     }
 }
+// </FS:Trish>

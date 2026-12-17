@@ -31,9 +31,8 @@
 class LLCamera;
 class LLCullResult;
 
-// Numbers for sizing three possible projects (instancing repeated meshes, GPU occlusion culling of the
-// multi-draws, texture streaming from GPU mip demand), logged under FSGPUWork every 10 seconds while
-// FSDiagnosticsGPUWork is on:
+// Numbers about repeated meshes, occlusion and where texture memory goes, logged under FSGPUWork every
+// 10 seconds while FSDiagnosticsGPUWork is on:
 // - Repeats: how many in-world volume objects share one LLVolume (the same mesh asset or prim shape at the
 //   same LOD), and the vertices and bytes their per-object copies take.
 // - Occlusion: of the groups in view, how many the occlusion queries hide and how much geometry they hold;

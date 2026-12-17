@@ -1,6 +1,6 @@
 /**
  * @file pipeline_impostors.cpp
- * @brief Rendering pipeline: avatar impostors. Split from pipeline.cpp (2026-12-03, render-architecture), code moved unchanged.
+ * @brief Rendering pipeline: avatar impostors. Split from pipeline.cpp.
  *
  * $LicenseInfo:firstyear=2005&license=viewerlgpl$
  * Second Life Viewer Source Code
@@ -28,9 +28,6 @@
 #include "llviewerprecompiledheaders.h"
 
 #include "fsrender/core/pipeline_internal.h"
-
-// ---- pipeline.cpp lines 23098-23602 (from LLPipeline::renderGroups) ----
-// </FS:Trish>
 
 void LLPipeline::renderGroups(LLRenderPass* pass, U32 type, bool texture)
 {

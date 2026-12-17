@@ -1,6 +1,6 @@
 /**
  * @file pipeline_rendertypes.cpp
- * @brief Rendering pipeline: render type, debug and beacon masks, hidden objects. Split from pipeline.cpp (2026-12-03, render-architecture), code moved unchanged.
+ * @brief Rendering pipeline: render type, debug and beacon masks, hidden objects. Split from pipeline.cpp.
  *
  * $LicenseInfo:firstyear=2005&license=viewerlgpl$
  * Second Life Viewer Source Code
@@ -28,8 +28,6 @@
 #include "llviewerprecompiledheaders.h"
 
 #include "fsrender/core/pipeline_internal.h"
-
-// ---- pipeline.cpp lines 9613-9873 (from LLPipeline::toggleRenderType) ----
 
 //static
 void LLPipeline::toggleRenderType(U32 type)
@@ -291,7 +289,6 @@ void LLPipeline::setRenderHighlightTextureChannel(LLRender::eTexIndex channel)
         sRenderHighlightTextureChannel = channel;
     }
 }
-// ---- pipeline.cpp lines 23603-24073 (from LLPipeline::hasRenderBatches) ----
 
 bool LLPipeline::hasRenderBatches(const U32 type) const
 {

@@ -291,7 +291,6 @@ void LLRenderTarget::fsResizeDepth(U32 internal_type, S32 pix_diff)
     const U32 depth_type = depth_format == GL_DEPTH_COMPONENT32F ? GL_FLOAT : GL_UNSIGNED_INT;
 
     // GCP: a depth mip chain for the screen-space reflections' Hi-Z pyramid
-    //LLImageGL::setManualImage(internal_type, 0, depth_format, mResX, mResY, GL_DEPTH_COMPONENT, depth_type, NULL, false);
     if (mGenerateMipMaps != LLTexUnit::TMG_NONE && mMipLevels > 1)
     {
         // Recalculate mip levels for new resolution
@@ -322,7 +321,6 @@ void LLRenderTarget::fsAllocateDepthStorage(U32 internal_type)
     // in distance), 24 bit fixed point otherwise and for the shadow maps
     mFSDepthFormat = (U32)FSReverseZ::depthFormat();
     const U32 depth_type = mFSDepthFormat == GL_DEPTH_COMPONENT32F ? GL_FLOAT : GL_UNSIGNED_INT;
-    //LLImageGL::setManualImage(internal_type, 0, mFSDepthFormat, mResX, mResY, GL_DEPTH_COMPONENT, depth_type, NULL, false);
     // GCP: a depth mip chain for the screen-space reflections' Hi-Z pyramid
     if (mGenerateMipMaps != LLTexUnit::TMG_NONE && mMipLevels > 1)
     {

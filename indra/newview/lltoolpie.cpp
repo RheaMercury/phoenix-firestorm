@@ -82,7 +82,7 @@
 // [/RLVa:KB]
 
 #include "llviewernetwork.h"    // <FS:CR> For prim equivilance hiding
-#include "fstoolhudmove.h"      // <FS:Trish> Ctrl+drag moves a HUD
+#include "fstoolhudmove.h"      // <FS:Trish/> Ctrl+drag moves a HUD
 #include "fsriggedpick.h" // <FS:Trish/> FSPerfFastRiggedPick
 
 extern bool gDebugClicks;
