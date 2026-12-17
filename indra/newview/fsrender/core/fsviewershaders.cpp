@@ -2324,7 +2324,9 @@ bool fs_no_discard_program_failed(LLGLSLShader* shader, bool no_discard)
 
 void fsAfterShaderLoad(bool loaded)
 {
-    if (loaded)
+    // Binding applies LLEnvironment's uniforms, and initWindow's load runs before LLEnvironment exists:
+    // that load leaves the inputs to each program's first draw
+    if (loaded && LLEnvironment::instanceExists())
     {
         fsGDDPrepareInputs();
     }
