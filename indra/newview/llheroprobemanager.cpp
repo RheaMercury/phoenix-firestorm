@@ -144,7 +144,7 @@ void LLHeroProbeManager::update()
         // Find our nearest hero candidate.
         float last_distance = 99999.f;
         float camera_center_distance = 99999.f;
-        // <FS:Trish> FSRenderMirrorPlanar: the mirror that fills the most of the view, not the first one
+        // <FS:Trish> Planar mirrors: the mirror that fills the most of the view, not the first one
         // nearer by both measures, with a bonus for the current one so two similar mirrors don't flip
         const bool fs_planar = FSMirrorPlanar::enabled();
         F32 fs_best_score = -1.f;
@@ -184,7 +184,7 @@ void LLHeroProbeManager::update()
                 }
                 // </FS:Beq>
 
-                // <FS:Trish> FSRenderMirrorPlanar
+                // <FS:Trish> Planar mirrors
                 if (fs_planar)
                 {
                     if (visible)
@@ -336,7 +336,7 @@ void LLHeroProbeManager::renderProbes()
             dynamic = dynamic || FSMirrorPlanar::forceDynamic();
             // </FS:Trish>
 
-            // <FS:Trish> FSRenderMirrorPlanar: a flat mirror as one view fitted to it instead of the cube faces
+            // <FS:Trish> Planar mirrors: a flat mirror as one view fitted to it instead of the cube faces
             bool fs_planar_done = false;
             if (FSMirrorPlanar::enabled())
             {
@@ -457,7 +457,7 @@ void LLHeroProbeManager::updateProbeFace(LLReflectionMap* probe, U32 face, bool 
         LLRenderTarget *depth_rt  = &gPipeline.mHeroProbeRT.deferredScreen;
 
         // perform a gaussian blur on the super sampled render before downsampling
-        // <FS:Trish> FSRenderMirrorPlanar: the cube is then only used for curved or thick mirrors and the
+        // <FS:Trish> Planar mirrors: the cube is then only used for curved or thick mirrors and the
         // views the planar fit can't cover; glossy surfaces read mip 0, which the blur only softened (the
         // render is not super sampled, the mirror target has the cube's size). Rough ones read the mips.
         //{

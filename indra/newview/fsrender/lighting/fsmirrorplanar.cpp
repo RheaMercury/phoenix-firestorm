@@ -1,6 +1,6 @@
 /**
  * @file fsmirrorplanar.cpp
- * @brief Planar reflections for flat mirrors (FSRenderMirrorPlanar)
+ * @brief Planar reflections for flat mirrors (Planar mirrors)
  *
  * $LicenseInfo:firstyear=2026&license=viewerlgpl$
  * Phoenix Firestorm Viewer Source Code
@@ -202,8 +202,7 @@ namespace FSMirrorPlanar
 {
     bool enabled()
     {
-        static LLCachedControl<bool> planar(gSavedSettings, "FSRenderMirrorPlanar", false);
-        return planar && LLPipeline::RenderMirrors;
+        return LLPipeline::RenderMirrors;
     }
 
     const View* currentView()
@@ -434,9 +433,8 @@ namespace FSMirrorPlanar
 
         // Update rate: a mirror small on screen every second or third frame, but at once when the
         // mirror changes or the camera moves enough for the old view to be visibly off
-        static LLCachedControl<bool> adaptive(gSavedSettings, "FSRenderMirrorPlanarAdaptiveRate", true);
         U32 interval = 1;
-        if (adaptive && !snapshot)
+        if (!snapshot)
         {
             const F32 frac = extent_px / view_h;
             interval = frac >= 0.25f ? 1 : (frac >= 0.1f ? 2 : 3);

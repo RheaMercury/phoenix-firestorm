@@ -424,7 +424,7 @@ void LLPipeline::renderSSRAlpha()
 
 void LLPipeline::renderSSRWater()
 {
-    FSWaterPPR::releaseIfOff(); // <FS:Trish/> FSRenderWaterPPR: before the early returns, which would keep its images
+    FSWaterPPR::releaseIfOff(); // <FS:Trish/> Water PPR: before the early returns, which would keep its images
     if (!RenderScreenSpaceReflections || gCubeSnapshot) return;
     if (!sReflectionProbesEnabled) return;
     if (!gSSRWaterProgram.isComplete()) return;
@@ -449,7 +449,7 @@ void LLPipeline::renderSSRWater()
 
     LL_PROFILE_GPU_ZONE("SSR water");
 
-    // <FS:Trish> FSRenderWaterPPR: the projected reflection table from the staged scene (last frame's depth, in
+    // <FS:Trish> Water PPR: the projected reflection table from the staged scene (last frame's depth, in
     // last frame's view, where the water's SSR shader works), before the SSR buffer is bound
     {
         const glm::mat4 last_view = get_last_modelview();
@@ -483,7 +483,7 @@ void LLPipeline::renderSSRWater()
     LLGLDisable blend(GL_BLEND);
 
     static_cast<LLDrawPoolWater*>(pool)->renderSSR();
-    FSWaterPPR::unbind(); // <FS:Trish/> FSRenderWaterPPR
+    FSWaterPPR::unbind(); // <FS:Trish/> Water PPR
 
     // <FS:Trish> no mip chain when filterSSRBuffer will write it (see fs_flush_ssr_buffer)
     //mSSRBuffer.flush();

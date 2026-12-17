@@ -1,6 +1,6 @@
 /**
  * @file fstagdepth.h
- * @brief FSNameTagIgnoreAlpha: the depth the UI over the world (name tags, floating text) tests against
+ * @brief Name tags through alpha: the depth the UI over the world (name tags, floating text) tests against
  *
  * $LicenseInfo:firstyear=2026&license=viewerlgpl$
  * Phoenix Firestorm Viewer Source Code
@@ -39,7 +39,7 @@ class LLRenderTarget;
 namespace FSTagDepth
 {
     // Binds the copy (taken from mFSTagDepth at the first call of a frame) for the core prepass to draw its rigged cores
-    // into again. False when the tag depth isn't in use this frame (FSNameTagIgnoreAlpha off, name tags off, not the
+    // into again. False when the tag depth isn't in use this frame (Name tags through alpha off, name tags off, not the
     // main view): nothing to draw then.
     bool beginCores(LLPipeline& pipe);
     void endCores();

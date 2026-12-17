@@ -49,7 +49,7 @@ F32 fs_avatar_ground(LLVOAvatar* avatar, const LLVector3& at_agent);
 // Collects the prints that avatars and moving objects press into the lying snow, per region, in
 // region-local metres (fsweather::PrintStore). Updated once a frame right after FSSnowMemory::update,
 // in display(): the avatars' poses are final there (the idle update, the parallel pose workers
-// included, has finished). Runs while weather, lying snow and FSWeatherSnowTrails are on and snow
+// included, has finished). Runs while weather, lying snow and snow trails (medium weather quality and up) are on and snow
 // lies or falls; prints are recorded only while it lies. A teleport clears them.
 //
 // Sources: the feet of standing and walking avatars (a press when a foot sets down, a drag fill while it slides), root
@@ -68,7 +68,7 @@ F32 fs_avatar_ground(LLVOAvatar* avatar, const LLVector3& at_agent);
 // state; released with the snow memory. Without a roof map or snow memory it is not drawn and there is no map
 // (target() null, fs_trail_rect.w 0).
 //
-// The far level (FSWeatherSnowTrailRange past the near map's 15 m): a second square of FAR_RES texels, centred on the
+// The far level (the trail range (by FSWeatherQuality) past the near map's 15 m): a second square of FAR_RES texels, centred on the
 // camera to within a few metres (its corner snaps every FAR_SNAP texels, so it is drawn again only now and then), as
 // wide as twice the range, so its texels grow with it (about 10 cm at 100 m). It holds every print within the range,
 // unfaded; the near map then holds its prints unfaded too and the readers hand over from near to far by distance
@@ -83,7 +83,7 @@ F32 fs_avatar_ground(LLVOAvatar* avatar, const LLVector3& at_agent);
 //                                    // fs_trail_ref (m, -60000 for none); bilinear, clamped
 //   uniform vec4 fs_trail_rect;      // the near level: xy the corner (agent space), z the side (m),
 //                                    // w the radius around the camera holding prints (15 m), 0 without a map
-//   uniform vec4 fs_trail_far;       // the far level, the same; w its radius (FSWeatherSnowTrailRange), 0 without it
+//   uniform vec4 fs_trail_far;       // the far level, the same; w its radius (the trail range (by FSWeatherQuality)), 0 without it
 //   uniform vec4 fs_trail_near_box;  // each level's part of the texture: xy its corner's uv, zw its uv size
 //   uniform vec4 fs_trail_far_box;
 //   uniform float fs_trail_ref;      // agent z the b channel is relative to
@@ -110,7 +110,7 @@ public:
     void bindUniforms(LLGLSLShader& shader, S32 unit);
     // The GL buffers (trails off, context loss, shader reload: FSSnowMemory::release); allocated when next drawn.
     void release();
-    // FSWeatherSnowTrailRange, clamped: how far from the camera the prints show (m); FSDeepSnow carves out to it
+    // the trail range (by FSWeatherQuality), clamped: how far from the camera the prints show (m); FSDeepSnow carves out to it
     static F32 range();
 
 private:

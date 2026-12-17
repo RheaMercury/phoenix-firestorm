@@ -148,7 +148,7 @@ float fs_trail_level(float surface_z, float sole_z, float extra_below)
 // take one sampler and one texture unit:
 //   level 0, near: 2 cm texels, the square fs_trail_rect (xy its corner in agent space, z its side in metres), its
 //     prints out to fs_trail_rect.w metres from the camera; w 0 without a map (nothing reads either level then)
-//   level 1, far (FSWeatherSnowTrailRange past the near radius): coarser texels, the square fs_trail_far, its prints
+//   level 1, far (the trail range (by FSWeatherQuality) past the near radius): coarser texels, the square fs_trail_far, its prints
 //     out to fs_trail_far.w metres; w 0 without it
 // fs_trail_near_box and fs_trail_far_box: each level's part of the texture, xy the uv of its corner, zw its uv size.
 // With the far level on, the near map's prints are not faded by distance: the readers hand over from near to far over
@@ -399,7 +399,7 @@ float fs_snow_mem_smooth(sampler2D mem, vec2 uv)
          + b.y * (a.x * textureLod(mem, vec2(p0.x, p1.y), 0.0).r + b.x * textureLod(mem, p1, 0.0).r);
 }
 
-// Weather: deep snow carving (FSWeatherDeepSnowCarve, FSDeepSnow): out to the trails' range the grid's fragments carve the prints
+// Weather: deep snow carving (deep snow carving, FSDeepSnow): out to the trails' range the grid's fragments carve the prints
 // per pixel (fsDeepSnowF.glsl FS_DEEP_CARVE) and the nodes leave them out (fsDeepSnowNodeF.glsl), fading to the nodes'
 // prints beyond. xy: the camera (agent space), z: where the fade starts, w: where it ends (m, level distance); w 0:
 // carving off, the nodes press as before.
@@ -650,7 +650,7 @@ bool fs_deep_snow_mark(float gbuffer_flag)
 
 // Weather: the far roof map (FSShelterMap's far map, fsshelter.h; bound by FSShelterMap::bindFarUniforms for the weather
 // pass and the deep snow, pointed at another 2D sampler's unit with a range of (0, 0) elsewhere). The near map's
-// layout, coarser (about 0.44 m a texel) and much wider (FSWeatherGroundReach, 200 m by default), read beyond the near
+// layout, coarser (about 0.44 m a texel) and much wider (the ground reach (by FSWeatherQuality), 200 m by default), read beyond the near
 // map, so the wet ground, the puddles, their rings, the lying cover and the deep snow go on past the near map's edge
 // with roofs still keeping them off, and fade out over the far map's own last FS_FAR_FADE metres. Here because every
 // program that takes the ground's weather (the weather pass, soften, the deep snow programs) links this file.

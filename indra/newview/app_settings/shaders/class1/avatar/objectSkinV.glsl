@@ -246,30 +246,16 @@ mat4 skinMatrix(mat3x4 skin)
 
 vec4 skinTransformH(mat3x4 skin, vec3 position, mat4 transform)
 {
-#ifdef RIGGED_LOCAL_ORIGIN
     // Keep origin cancellation separate from the small local vertex position.
     SKIN_PRECISE vec4 local_position = transform * vec4(skinPoint(skin, position), 0.0);
     SKIN_PRECISE vec4 origin = transform * vec4(skin_origin, 1.0);
     SKIN_PRECISE vec4 result = local_position + origin;
-#else
-    // Comparison path: blend agent-space translations and compose the matrices
-    // before transforming the vertex, as before the local-origin experiment.
-    SKIN_PRECISE mat4 matrix = transform * skinMatrix(skin);
-    SKIN_PRECISE vec4 result = matrix * vec4(position, 1.0);
-#endif
     return result;
 }
 
 vec3 skinNormal(mat3x4 skin, vec3 position, vec3 direction, mat4 transform)
 {
-#ifdef RIGGED_DIRECT_NORMALS
     SKIN_PRECISE vec3 result = mat3(transform) * skinDirection(skin, direction);
-#else
-    // Deliberately retain point subtraction for the normal-precision A/B test.
-    SKIN_PRECISE vec3 endpoint = position + direction;
-    SKIN_PRECISE vec3 result = skinTransformH(skin, endpoint, transform).xyz
-        - skinTransformH(skin, position, transform).xyz;
-#endif
     return result;
 }
 

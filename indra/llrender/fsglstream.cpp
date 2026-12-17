@@ -2654,7 +2654,7 @@ namespace
     FSGL_END
 
     // Recorded instead of synchronous: FSRenderAlphaVBOIT uploads its depth warp with glTexSubImage1D, and
-    // FSRenderWaterPPR and FSRenderScreenSpaceShadows clear their images with glClearTex(Sub)Image, every frame. Each
+    // Water PPR and FSRenderScreenSpaceShadows clear their images with glClearTex(Sub)Image, every frame. Each
     // made the main thread wait for the render thread to catch up, several times a frame.
     FSGL_BEGIN(glTexSubImage1D)
         static void APIENTRY call(GLenum target, GLint level, GLint x, GLsizei w, GLenum fmt, GLenum type, const void* px)

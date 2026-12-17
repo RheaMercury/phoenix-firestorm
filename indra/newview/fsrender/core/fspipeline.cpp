@@ -39,7 +39,7 @@
 #include "fsrender/environment/fspuddleripples.h" // Weather: puddle ripples
 #include "fsrender/lighting/fssnowpass.h" // Weather: lying snow
 #include "fsrender/budget/fsvrampaging.h" // FSVRAMSupersampleGuard
-#include "fsrender/gbuffer/fstagdepth.h" // FSNameTagIgnoreAlpha
+#include "fsrender/gbuffer/fstagdepth.h" // Name tags through alpha
 #include "fsrender/post/fsuicap.h" // FSRenderUICap: fs_release_ui_buffer
 
 // ---- pipeline.cpp: the fork's cached settings and static members ----
@@ -399,7 +399,7 @@ void fs_release_gl_modules()
 {
     FSVRS::releaseGL(); // Variable rate shading
     FSVBOIT::releaseGL(); // FSRenderAlphaVBOIT
-    FSWaterPPR::releaseGL(); // FSRenderWaterPPR
+    FSWaterPPR::releaseGL(); // Water PPR
     FSVolumetricFog::releaseGL(); // FSRenderVolumetricFog
     FSAerialPerspective::releaseGL(); // FSRenderAerialPerspectiveLUT
     FSSPD::releaseGL(); // FSPerfSinglePassDownsample
@@ -433,7 +433,7 @@ void LLPipeline::fsReleaseScreenBuffers()
     mFSIndirectHistoryFrame = 0;
     mRlvSphereDepth.release();
     mFSTagDepth.release();
-    FSTagDepth::release(); // FSNameTagIgnoreAlpha: the opaque cores of alpha
+    FSTagDepth::release(); // Name tags through alpha: the opaque cores of alpha
     FSLowResParticles::releaseTargets(); // FSRenderLowResParticles
 }
 

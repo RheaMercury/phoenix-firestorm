@@ -59,7 +59,7 @@ extern bool gCubeSnapshot; // llviewerdisplay.cpp
 
 namespace
 {
-    // Deep snow carving (FSWeatherDeepSnowCarve): full out to the trails' range (FSSnowTrails::range, where the trail map's
+    // Deep snow carving (high weather quality): full out to the trails' range (FSSnowTrails::range, where the trail map's
     // prints have faded out), so the nodes draw no print anywhere they show; a print looked blurred on the coarser rings
     // and sharpened in steps as it came near. CARVE_FADE_M past the range the nodes would take over, with nothing left.
     constexpr F32 CARVE_FADE_M = 1.f;
@@ -194,8 +194,7 @@ void FSDeepSnow::update()
 
     // Carving: the grid's fragments carve the near prints, so the nodes leave them out there (fs_deep_carve). Decided
     // here once a frame; render() draws with the carving program exactly when the nodes were drawn for it.
-    static LLCachedControl<bool> carve_setting(gSavedSettings, "FSWeatherDeepSnowCarve", true);
-    const bool carve = carve_setting && weather.quality() >= CARVE_MIN_QUALITY && gFSDeepSnowCarveProgram.isComplete()
+    const bool carve = weather.quality() >= CARVE_MIN_QUALITY && gFSDeepSnowCarveProgram.isComplete()
                     && FSSnowTrails::instance().target() != nullptr;
 
     // FSPerfDeepSnowNodeRate: the nodes are baked again at most this many times a second while nothing they are placed

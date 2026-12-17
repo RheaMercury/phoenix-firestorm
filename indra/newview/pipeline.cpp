@@ -1623,7 +1623,7 @@ void LLPipeline::releaseScreenBuffers()
 
     releaseFSPostTargets(); // <FS:Trish/>
     releaseWBOITTarget(); // <FS:Trish/>
-    // <FS:Trish/> FSRenderVolumetricFog, FSRenderAlphaVBOIT and FSRenderWaterPPR keep their grids across screen reallocations
+    // <FS:Trish/> FSRenderVolumetricFog, FSRenderAlphaVBOIT and Water PPR keep their grids across screen reallocations
 }
 
 void LLPipeline::releaseSunShadowTarget(U32 index)

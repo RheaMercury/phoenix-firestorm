@@ -1033,6 +1033,7 @@ void FSDecodedTextureCache::evictIfNeeded()
 #include "lluri.h"
 #include "llgl.h"
 #include "lluictrl.h"
+#include "fsexperimentaldebugview.h"
 #include "fsexperimentalindicators.h"
 
 #include <boost/algorithm/string.hpp>
@@ -1075,6 +1076,10 @@ public:
 
         findUnsupportedControls(this);
         applyUnsupported();
+
+        // Normal view hides the debug settings and closes the gaps; read the layout before the
+        // marks are added
+        mDebugView.build(this);
 
         // Cost and visual impact marks beside the settings
         mIndicators.build(this);
@@ -1125,6 +1130,7 @@ public:
         }
         refreshSunRaysQuality();
         applyUnsupported();
+        mDebugView.update();
         mIndicators.update();
         LLPanelPreference::draw();
     }
@@ -1238,6 +1244,7 @@ private:
     std::vector<LLHandle<LLUICtrl>> mUnsupported;
 
     FSExperimentalIndicators mIndicators;
+    FSExperimentalDebugView mDebugView;
 
     // Sets the listed settings (comma separated) back to their defaults. Settings that rebuild
     // shaders when changed do so through their own listeners, and Cancel still restores the values

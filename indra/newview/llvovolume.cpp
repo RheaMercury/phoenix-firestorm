@@ -955,12 +955,11 @@ void LLVOVolume::updateTextureVirtualSize(bool forced)
 
     if(!forced)
     {
-        // <FS:Trish> FSRenderKeepSelfLoaded: the faces of your own attachments keep their pixel area out of view,
-        // so their textures aren't reduced while you look away
+        // <FS:Trish> The faces of your own attachments keep their pixel area out of view, so their textures
+        // aren't reduced while you look away
         //if(!isVisible())
-        static LLCachedControl<bool> keep_self_loaded(gSavedSettings, "FSRenderKeepSelfLoaded", true);
         // FSRenderEffectiveDrawDistance: an object past its distance isn't drawn either
-        if((!isVisible() || mDrawable->mFSDistanceHidden) && !(keep_self_loaded && LLVOAvatar::fsIsSelfPart(this)))
+        if((!isVisible() || mDrawable->mFSDistanceHidden) && !LLVOAvatar::fsIsSelfPart(this))
         // </FS:Trish>
         { //don't load textures for non-visible faces
             const S32 num_faces = mDrawable->getNumFaces();
@@ -6127,8 +6126,8 @@ void LLVolumeGeometryManager::registerFace(LLSpatialGroup* group, LLFace* facep,
         draw_info->mTextureMatrix = std::move(tex_mat);
         // </FS:Beq>
         draw_info->mModelMatrix = model_mat;
-        draw_info->mFSOwner = facep->getViewerObject() ? facep->getViewerObject()->getID().getDigest64() : 0; // <FS:Trish/> FSRenderMotionVectorsObjects
-        draw_info->mFSFlexi = facep->getViewerObject() && facep->getViewerObject()->isFlexible(); // <FS:Trish/> FSRenderMotionVectorsObjects
+        draw_info->mFSOwner = facep->getViewerObject() ? facep->getViewerObject()->getID().getDigest64() : 0; // <FS:Trish/> Object motion vectors
+        draw_info->mFSFlexi = facep->getViewerObject() && facep->getViewerObject()->isFlexible(); // <FS:Trish/> Object motion vectors
 
         draw_info->mBump  = bump;
         draw_info->mShiny = shiny;

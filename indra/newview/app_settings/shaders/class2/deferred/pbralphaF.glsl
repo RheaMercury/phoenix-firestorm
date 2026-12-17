@@ -252,7 +252,7 @@ void fs_avatar_weather_derivs(vec3 pos, vec2 uv);
 #endif
 // </FS:Trish>
 float horizonOcclusion(vec3 r, vec3 geometricNormal);
-float fsHorizonOcclusion(vec3 r, vec3 n_m, vec3 n_v, float perceptual_roughness); // <FS:Trish/> FSRenderHorizonCone (deferredUtil.glsl)
+float fsHorizonOcclusion(vec3 r, vec3 n_m, vec3 n_v, float perceptual_roughness); // <FS:Trish/> Horizon cone (deferredUtil.glsl)
 
 vec3 pbrBaseLight(vec3 diffuseColor,
                   vec3 specularColor,
@@ -603,7 +603,7 @@ void main()
     // returns radiance arriving through the geometry. vary_normal is the untouched interpolated
     // vertex normal, so it is the geometric horizon to test against -- the deferred path has no
     // equivalent, because the GBuffer only ever stored the perturbed normal.
-    // <FS:Trish> FSRenderHorizonCone: the reflection's whole lobe, not only its axis
+    // <FS:Trish> Horizon cone: the reflection's whole lobe, not only its axis
     //radiance *= horizonOcclusion(reflect(normalize(pos.xyz), norm.xyz), vary_normal * facing);
     radiance *= fsHorizonOcclusion(reflect(normalize(pos.xyz), norm.xyz), norm.xyz, vary_normal * facing, perceptualRoughness);
     // </FS:Trish>

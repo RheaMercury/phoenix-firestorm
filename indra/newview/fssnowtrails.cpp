@@ -64,7 +64,7 @@ extern bool gCubeSnapshot;
 
 namespace
 {
-    constexpr F32 AVATAR_RANGE_M = 30.f; // at least; a longer FSWeatherSnowTrailRange reaches further
+    constexpr F32 AVATAR_RANGE_M = 30.f; // at least; a longer the trail range (by FSWeatherQuality) reaches further
     constexpr size_t MAX_AVATARS = 32;
     constexpr F32 BODY_STEP_M = 0.08f;
     constexpr F32 OBJECT_STEP_M = 0.15f;
@@ -260,9 +260,9 @@ F32 fs_avatar_ground(LLVOAvatar* avatar, const LLVector3& at_agent)
 
 F32 FSSnowTrails::range()
 {
-    static LLCachedControl<F32> setting(gSavedSettings, "FSWeatherSnowTrailRange", RANGE_MIN_M);
-    const F32 r = setting;
-    return std::isfinite(r) ? llclamp(r, RANGE_MIN_M, RANGE_MAX_M) : RANGE_MIN_M;
+    // by quality (FSWeatherQuality): 15 m at medium, 25 m at high
+    const F32 r = FSWeather::instance().quality() >= 2 ? 25.f : 15.f;
+    return llclamp(r, RANGE_MIN_M, RANGE_MAX_M);
 }
 
 F32 FSSnowTrails::fallen(U64 region) const
@@ -510,7 +510,7 @@ void FSSnowTrails::update(F32 dt)
     };
 
     const LLVector3 camera = LLViewerCamera::getInstance()->getOrigin();
-    // as far as the prints show (FSWeatherSnowTrailRange), at least AVATAR_RANGE_M; FSWeather's list reaches 130 m
+    // as far as the prints show (the trail range (by FSWeatherQuality)), at least AVATAR_RANGE_M; FSWeather's list reaches 130 m
     const F32 print_range = llmax(AVATAR_RANGE_M, range() + 2.f);
 
     // Avatars: the nearest MAX_AVATARS within print_range of the camera, from the frame's shared list
@@ -885,7 +885,7 @@ void FSSnowTrails::render()
         return;
     }
 
-    // The far level (FSWeatherSnowTrailRange past the near map's radius): the texture is allocated with room for it
+    // The far level (the trail range (by FSWeatherQuality) past the near map's radius): the texture is allocated with room for it
     // beside the near map, and allocated again when that changes
     const F32 far_range = range();
     const bool far_on = far_range > TRAIL_FADE_END + 1.f;

@@ -48,7 +48,7 @@
 #include "llviewermenufile.h" // can_upload_dropped_files, upload_dropped_files
 #include "llviewertexture.h"
 #include "pipeline.h"
-#include "fsrender/lighting/fsmirrorplanar.h" // FSRenderMirrorPlanar
+#include "fsrender/lighting/fsmirrorplanar.h" // Planar mirrors
 #include "fsrender/shadows/fsphotoshadows.h" // FSRenderPhotoShadows
 
 // ---- LLViewerWindow members ----
@@ -273,7 +273,7 @@ void FSViewerWindow::avatarsOnlyEnd(LLImageRaw* raw, LLPointer<LLImageRaw>& avat
 
 void FSViewerWindow::cubeLookDir(LLViewerCamera* camera, const FSMirrorPlanar::View* fs_planar_view, const LLVector3& look_dir, const LLVector3& look_upvec)
 {
-    // FSRenderMirrorPlanar
+    // Planar mirrors
     if (fs_planar_view)
     {
         camera->lookDir(fs_planar_view->mAt, fs_planar_view->mUp);

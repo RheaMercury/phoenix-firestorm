@@ -25,13 +25,13 @@
 
 uniform mat4 texture_matrix0;
 uniform mat4 modelview_projection_matrix;
-uniform mat4 modelview_matrix;          // <FS:Trish/> FSRenderImpostorDepth
+uniform mat4 modelview_matrix;          // <FS:Trish/> Impostor depth
 
 in vec3 position;
 in vec2 texcoord0;
 
 out vec2 vary_texcoord0;
-out float vary_fs_eye_z;                // <FS:Trish/> FSRenderImpostorDepth: the card's eye space z
+out float vary_fs_eye_z;                // <FS:Trish/> Impostor depth: the card's eye space z
 
 void main()
 {

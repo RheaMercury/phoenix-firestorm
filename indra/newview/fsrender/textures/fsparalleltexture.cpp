@@ -383,8 +383,7 @@ FSTextureFaceBias FSTextureFaceBias::current()
         const F32 side = (F32)llclamp((U32)avatar_small_parts_size, 16U, 512U);
         bias.mAvatarFloor = side * side;
     }
-    static LLCachedControl<bool> keep_self_loaded(gSavedSettings, "FSRenderKeepSelfLoaded", true);
-    bias.mKeepSelf = keep_self_loaded && isAgentAvatarValid();
+    bias.mKeepSelf = isAgentAvatarValid();
     return bias;
 }
 
@@ -594,7 +593,7 @@ void FSParallelTexture::reduceFaces(LLViewerFetchedTexture* imagep, const Params
                 vsize /= p.mFaceBias.scale(objp, te, te_offset, i, p.mScaleMin, p.mScaleMax);
 
                 // FSTextureBiasRamp, FSTextureBiasDistanceScale: as in updateImageDecodePriority
-                // FSRenderKeepSelfLoaded: as in updateImageDecodePriority
+                // Keep own avatar loaded: as in updateImageDecodePriority
                 const F32 importance = self ? 1.f : face->mImportanceToCamera;
                 vsize /= p.mFaceBias.faceDivisor(in_view, importance, bias, bias_level, p.mDiscardBias,
                                                  face->getFSCameraDistance(), max_discard);

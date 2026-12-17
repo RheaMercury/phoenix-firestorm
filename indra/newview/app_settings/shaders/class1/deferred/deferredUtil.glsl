@@ -696,7 +696,7 @@ float fsFastAcos(float x)
 }
 // </FS:Trish>
 
-// <FS:Trish> FSRenderHorizonCone: indirect specular horizon occlusion of Patry, "Real-Time Samurai Cinema"
+// <FS:Trish> Horizon cone: indirect specular horizon occlusion of Patry, "Real-Time Samurai Cinema"
 // (SIGGRAPH 2021 Advances, Ghost of Tsushima). The term above only acts once the reflection points below the
 // surface and ignores roughness; the back sides of normal map bumps keep reflecting light from inside the
 // surface they sit on. Here the reflected rays are a cone holding 95 % of the GGX lobe's energy,

@@ -935,11 +935,10 @@ void LLReflectionMapManager::applyProbeShaderUniforms()
     // Set on every bind, before the early return below: a program that never gets it reads 0, the full kernel.
     static LLCachedControl<F32> sh_dering(gSavedSettings, "FSRenderProbeSHDering", 1.f);
     // FSRenderProbeSHAdaptiveDering: the projection windows each probe as much as it needs, so no fixed window here.
-    // FSRenderProbeParallaxRoughness and FSRenderHorizonCone ride along: every program that samples the probes
+    // FSRenderProbeParallaxRoughness and the horizon cone ride along: every program that samples the probes
     // (deferred lighting, PBR alpha) binds them through here.
     static LLCachedControl<bool> sh_adaptive(gSavedSettings, "FSRenderProbeSHAdaptiveDering", false);
     static LLCachedControl<bool> parallax_rough(gSavedSettings, "FSRenderProbeParallaxRoughness", false);
-    static LLCachedControl<bool> horizon_cone(gSavedSettings, "FSRenderHorizonCone", false);
     static LLCachedControl<F32> horizon_cone_strength(gSavedSettings, "FSRenderHorizonConeStrength", 1.f);
     if (LLGLSLShader* shader = LLGLSLShader::sCurBoundShaderPtr)
     {
@@ -949,7 +948,7 @@ void LLReflectionMapManager::applyProbeShaderUniforms()
         //shader->uniform1f(sSHDering, llclamp((F32)sh_dering, 0.f, 1.f));
         shader->uniform1f(sSHDering, sh_adaptive ? 0.f : llclamp((F32)sh_dering, 0.f, 1.f));
         shader->uniform1f(sParallaxRough, parallax_rough ? 1.f : 0.f);
-        shader->uniform1f(sHorizonCone, horizon_cone ? llclamp((F32)horizon_cone_strength, 0.f, 1.f) : 0.f);
+        shader->uniform1f(sHorizonCone, llclamp((F32)horizon_cone_strength, 0.f, 1.f));
         // FSRenderProbeInteriorMask: the roof map and its uniforms (fsfoginterior.cpp)
         FSFogInterior::uploadProbeInteriorMask(*shader);
     }

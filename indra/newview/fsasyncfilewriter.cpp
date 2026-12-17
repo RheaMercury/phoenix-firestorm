@@ -47,8 +47,7 @@ bool sShutdown = false;
 // Under sMutex. Null when writing here is off or over.
 LL::ThreadPool* pool()
 {
-    static LLCachedControl<bool> enabled(gSavedSettings, "FSAsyncChatLogWrites", true);
-    if (sShutdown || !enabled)
+    if (sShutdown)
     {
         return nullptr;
     }

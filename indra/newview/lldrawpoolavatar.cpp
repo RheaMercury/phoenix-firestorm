@@ -920,7 +920,7 @@ void LLDrawPoolAvatar::renderAvatars(LLVOAvatar* single_avatar, S32 pass)
                     avatarp->mImpostor.bindTexture(1, specular_channel);
                 }
             }
-            // <FS:Trish> FSRenderImpostorDepth: the impostor's depth buffer, on a unit past the program's own
+            // <FS:Trish> Impostor depth: the impostor's depth buffer, on a unit past the program's own
             //avatarp->renderImpostor(avatarp->getMutedAVColor(), sDiffuseChannel);
             fsRenderImpostor(avatarp);
             // </FS:Trish>

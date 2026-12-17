@@ -43,7 +43,7 @@ public:
     friend class FSParallelAvatar; // FSPerfParallelAvatarUpdate
 
 private:
-    // Cloud recovery, see FSAvatarCloudFastRetry and FSAvatarRetryEmptyAppearance
+    // Cloud recovery, see the cloud avatar retries
     U32             mCloudRetryCount{ 0 };
     F64             mLastEmptyAppearanceRetry{ -1000.0 };
 
@@ -105,19 +105,19 @@ public:
     F32         mFSImpostorAgeCheckTime = 0.f;  // gFrameTimeSeconds of the next unchanged pose check
 
 public:
-    // FSRenderImpostorDepth: how the impostor's depth buffer maps back to eye space (the depth row of the
+    // Impostor depth: how the impostor's depth buffer maps back to eye space (the depth row of the
     // projection it was drawn with: z = -B / (ndc + A)) and the distance of its centre then; 0: no capture yet
     LLVector2   mFSImpostorDepthAB;
     F32         mFSImpostorDistance = 0.f;
     // The render position when the extents last moved: an impostor's extents follow it between its (throttled)
     // skeleton updates, as the pelvis they otherwise follow only moves on those
     LLVector3   mFSExtentRenderPos;
-    // FSRenderMotionVectorsObjects: the impostor card renderImpostor() draws this frame, in agent space: its centre and
+    // Object motion vectors: the impostor card renderImpostor() draws this frame, in agent space: its centre and
     // half its width and height along the camera-facing axes (texcoord (u, v) is at centre + left (1 - 2u) + up (2v - 1))
     void        fsImpostorCard(LLVector3& centre, LLVector3& left, LLVector3& up) const;
 
 public:
-    // FSRenderKeepSelfLoaded: objp is your own avatar, or a prim of one of its world (not HUD)
+    // Keep own avatar loaded: objp is your own avatar, or a prim of one of its world (not HUD)
     // attachments, animesh included
     static bool fsIsSelfPart(const LLViewerObject* objp);
 

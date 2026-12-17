@@ -38,7 +38,7 @@ class LLCamera;
 class LLGLSLShader;
 
 // Deep snow: real geometry, a square grid around the camera (fsweather::deepSnowGrid: N by FSWeatherQuality; the detail
-// range, where the cells are finest, by FSWeatherDeepSnowRange up to 35 m), on out to the far reach (the roof map's edge,
+// range, where the cells are finest, by the deep snow range (by FSWeatherQuality) up to 35 m), on out to the far reach (the roof map's edge,
 // about 40 m, or with the far roof map the range itself, up to 200 m) on coarser extension rings
 // (fsweather::deepSnowExtension), fading to the flat cover before it ends, so no edge shows near the user. Past the near
 // roof map the nodes take their surface from the far roof map (FSShelterMap's far map, fsDeepSnowUtilF.glsl
@@ -56,11 +56,11 @@ class LLGLSLShader;
 //   render(): the grid, at the end of LLPipeline::renderGeomDeferred, one glDrawArrays of N x N x 6 vertices with
 //     no vertex buffer (fsDeepSnowV.glsl, fsDeepSnowF.glsl). Main view only: never in shadows, the roof map, cube
 //     snapshots, reflections or impostors. N + 2 x the extension cells per side (at most about 320 at high quality).
-//     With carving (FSWeatherDeepSnowCarve, high weather quality only) the grid is drawn by gFSDeepSnowCarveProgram:
+//     With carving (high weather quality only) the grid is drawn by gFSDeepSnowCarveProgram:
 //     out to the trails' range (FSSnowTrails::range, both trail levels) its fragments carve the prints per pixel against
 //     the trail map and write their depth, and the node pass leaves the prints out there (fs_deep_carve). Ideas from
 //     i-doll's weather work (https://github.com/i-doll/phoenix-firestorm, feat/weather), done our own way.
-// Runs while weather, lying snow and FSWeatherDeepSnow are on, snow lies, the roof map and snow memory are valid,
+// Runs while weather, lying snow and deep snow (medium weather quality and up) are on, snow lies, the roof map and snow memory are valid,
 // the avatar is in the world and the G-buffer's normals are HDR (the deep snow mark needs their precision).
 // Otherwise nothing is drawn, and with a setting off nothing is allocated.
 //

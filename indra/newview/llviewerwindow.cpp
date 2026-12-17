@@ -7086,7 +7086,7 @@ bool LLViewerWindow::cubeSnapshot(const LLVector3& origin, LLCubeMapArray* cubea
     glm::mat4 saved_mod = get_current_modelview();
 
     // camera constants for the square, cube map capture image
-    // <FS:Trish> FSRenderMirrorPlanar: one view fitted to a flat mirror instead of a cube face
+    // <FS:Trish> Planar mirrors: one view fitted to a flat mirror instead of a cube face
     const FSMirrorPlanar::View* fs_planar_view = FSMirrorPlanar::currentView();
     if (fs_planar_view)
     {
@@ -7176,7 +7176,7 @@ bool LLViewerWindow::cubeSnapshot(const LLVector3& origin, LLCubeMapArray* cubea
     int i = face;
     {
         // set up camera to look in each direction
-        // <FS:Trish> FSRenderMirrorPlanar
+        // <FS:Trish> Planar mirrors
         //camera->lookDir(look_dirs[i], look_upvecs[i]);
         FSViewerWindow::cubeLookDir(camera, fs_planar_view, look_dirs[i], look_upvecs[i]);
         // </FS:Trish>

@@ -129,8 +129,7 @@ void FSLinkNumbers::collectPrims(LLViewerObject* root, std::vector<LLViewerObjec
 // static
 bool FSLinkNumbers::canAsk(LLViewerObject* root)
 {
-    static LLCachedControl<bool> verified_link_numbers(gSavedSettings, "FSBuildVerifiedLinkNumbers", true);
-    if (!verified_link_numbers || !root || root->isDead())
+    if (!root || root->isDead())
     {
         return false;
     }

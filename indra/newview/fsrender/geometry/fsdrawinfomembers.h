@@ -57,7 +57,7 @@ public:
     // the eye bones alone (fs_face_weather_avatar), set by registerFace, which keeps them apart; no snow settles there
     // (fsAvatarWeatherF.glsl). The system avatar's head mesh is flagged as it draws.
     bool mFSWeatherFace = false;
-    // FSRenderMotionVectorsObjects: the id of the object whose face started this batch (LLUUID::getDigest64),
+    // Object motion vectors: the id of the object whose face started this batch (LLUUID::getDigest64),
     // with mModelMatrix the key of its motion history (an address alone can be reused by another object)
     U64 mFSOwner = 0;
     bool mFSFlexi = false;  // a flexible prim's: its vertices are rebuilt on the CPU as it sways

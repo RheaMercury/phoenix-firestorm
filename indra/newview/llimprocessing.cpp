@@ -2617,7 +2617,6 @@ void LLIMProcessing::requestOfflineMessages()
         //}
         //requested = true;
     //}
-    static LLCachedControl<bool> fetch_while_online(gSavedSettings, "FSFetchOfflineIMsWhileOnline");
     static LLCachedControl<F32> fetch_interval_seconds(gSavedSettings, "FSOfflineIMFetchIntervalSeconds");
 
     if (gAgent.getID() != sOfflineIMRequestAgentId || gAgent.getSessionID() != sOfflineIMRequestSessionId)
@@ -2644,7 +2643,7 @@ void LLIMProcessing::requestOfflineMessages()
         return;
     }
 
-    const bool allow_periodic = fetch_while_online && (fetch_interval_seconds > 0.f);
+    const bool allow_periodic = fetch_interval_seconds > 0.f; // 0 turns the periodic fetch off
     const bool should_request = !sOfflineIMRequestEverSent
         || (allow_periodic && sOfflineIMRequestTimer.getElapsedTimeF32() >= fetch_interval_seconds);
 

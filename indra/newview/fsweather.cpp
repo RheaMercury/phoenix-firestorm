@@ -694,18 +694,16 @@ bool FSWeather::lyingSnow() const
     return v;
 }
 
-// Weather: snow trails
+// Weather: snow trails, from medium quality (FSWeatherQuality)
 bool FSWeather::snowTrails() const
 {
-    static LLCachedControl<bool> v(gSavedSettings, "FSWeatherSnowTrails", true);
-    return v;
+    return quality() >= 1;
 }
 
-// Weather: deep snow
+// Weather: deep snow, from medium quality (FSWeatherQuality)
 bool FSWeather::deepSnow() const
 {
-    static LLCachedControl<bool> v(gSavedSettings, "FSWeatherDeepSnow", true);
-    return v;
+    return quality() >= 1;
 }
 
 // Weather: on avatars
@@ -715,11 +713,10 @@ bool FSWeather::onAvatars() const
     return active() && v;
 }
 
-// Weather: deep snow range
+// Weather: deep snow range, by quality (FSWeatherQuality): 15 m at medium, 35 m at high
 F32 FSWeather::deepSnowRange() const
 {
-    static LLCachedControl<F32> v(gSavedSettings, "FSWeatherDeepSnowRange", 15.f);
-    return v >= 5.f ? llmin((F32)v, fsweather::DEEP_SNOW_REACH_MAX) : 5.f; // NaN takes the low end
+    return quality() >= 2 ? 35.f : 15.f;
 }
 
 // Weather: snowflake size and count, times the defaults, 0.5 to 3
@@ -729,10 +726,10 @@ F32 FSWeather::flakeSize() const
     return v > 0.5f ? llmin((F32)v, 3.f) : 0.5f; // NaN takes the low end
 }
 
+// How many flakes there are for the weather's amount; FSWeatherAmount alone sets how heavy it falls
 F32 FSWeather::snowDensity() const
 {
-    static LLCachedControl<F32> v(gSavedSettings, "FSWeatherSnowDensity", 1.f);
-    return v > 0.5f ? llmin((F32)v, 3.f) : 0.5f; // NaN takes the low end
+    return 1.f;
 }
 
 bool FSWeather::wetGround() const
@@ -754,10 +751,10 @@ bool FSWeather::puddleIce() const
     return v;
 }
 
+// Ripples where avatars step in puddles, from medium quality (FSWeatherQuality)
 bool FSWeather::puddleTrails() const
 {
-    static LLCachedControl<bool> v(gSavedSettings, "FSWeatherPuddleTrails", true);
-    return v;
+    return quality() >= 1;
 }
 
 bool FSWeather::splashes() const
@@ -766,10 +763,10 @@ bool FSWeather::splashes() const
     return v;
 }
 
+// Rings where rain hits water, from medium quality (FSWeatherQuality)
 bool FSWeather::rainRings() const
 {
-    static LLCachedControl<bool> v(gSavedSettings, "FSWeatherRainRings", true);
-    return v;
+    return quality() >= 1;
 }
 
 // Weather: the snapshot diagnostic (fsweather.h). Main thread only.

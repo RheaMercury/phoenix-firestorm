@@ -355,17 +355,6 @@
              top_pad="4"
              height="16"
              width="260" />
-            <check_box
-             name="puddle_trails_check"
-             label="Puddles ripple where you walk"
-             control_name="FSWeatherPuddleTrails"
-             tool_tip="Puddles ripple and are pushed aside where avatars step and things move through them. Needs Puddles."
-             layout="topleft"
-             follows="left|top"
-             left="50"
-             top_pad="4"
-             height="16"
-             width="240" />
             <!-- Ice on puddles: ideas from i-doll's weather work (https://github.com/i-doll/phoenix-firestorm, feat/weather) -->
             <check_box
              name="puddle_ice_check"
@@ -378,17 +367,6 @@
              top_pad="4"
              height="16"
              width="240" />
-            <check_box
-             name="rain_rings_check"
-             label="Rain rings on water"
-             control_name="FSWeatherRainRings"
-             tool_tip="Rain, drizzle and sleet make expanding rings on water. Turning it on or off while water ripples are off reloads the shaders once."
-             layout="topleft"
-             follows="left|top"
-             left="10"
-             top_pad="4"
-             height="16"
-             width="280" />
             <check_box
              name="splashes_check"
              label="Splashes"
@@ -442,76 +420,6 @@
              top_pad="4"
              height="16"
              width="280" />
-            <check_box
-             name="snow_trails_check"
-             label="Footprints"
-             control_name="FSWeatherSnowTrails"
-             tool_tip="Avatars leave footprints and trails in the lying snow or sand. Needs Lying snow."
-             layout="topleft"
-             follows="left|top"
-             left="30"
-             top_pad="4"
-             height="16"
-             width="260" />
-            <slider
-             name="snow_trail_range_slider"
-             control_name="FSWeatherSnowTrailRange"
-             enabled_control="FSWeatherSnowTrails"
-             label="Range"
-             label_width="80"
-             tool_tip="How far from the camera, in metres, footprints and tracks show. Within 15 m they keep their full detail; further out they are softer, so trails stay visible across a field. Set it to match the deep snow's range to see trails as far as the deep snow goes. 15 is the lightest. Needs Footprints."
-             min_val="15"
-             max_val="128"
-             increment="1"
-             decimal_digits="0"
-             show_text="true"
-             text_width="24"
-             layout="topleft"
-             follows="left|top|right"
-             left="50"
-             top_pad="6"
-             height="16"
-             width="260" />
-            <check_box
-             name="deep_snow_check"
-             label="Deep snow"
-             control_name="FSWeatherDeepSnow"
-             tool_tip="Snow has real depth around your avatar, so feet sink into it. Snow only: lying sand stays flat. Needs Lying snow and HDR rendering. Costs more on the graphics card than the flat cover."
-             layout="topleft"
-             follows="left|top"
-             left="30"
-             top_pad="4"
-             height="16"
-             width="260" />
-            <slider
-             name="deep_snow_range_slider"
-             control_name="FSWeatherDeepSnowRange"
-             label="Range"
-             label_width="80"
-             tool_tip="How far from the camera, in metres, the deep snow reaches. Up to 35 m it spreads its finest detail (shorter is finer close up); past that the detail near you stays and the snow goes on in coarser steps out to this distance. Past about 40 m it needs Weather reach on the ground (Preferences, Experimental) to be at least as far. Footprints reach as far as their own Range. Needs Deep snow."
-             min_val="5"
-             max_val="200"
-             increment="1"
-             decimal_digits="0"
-             show_text="true"
-             text_width="24"
-             layout="topleft"
-             follows="left|top|right"
-             left="50"
-             top_pad="6"
-             height="16"
-             width="260" />
-            <check_box
-             name="deep_snow_carve_check"
-             label="Carve footprints"
-             control_name="FSWeatherDeepSnowCarve"
-             tool_tip="Footprints and tracks within about 10 m of the camera are cut into the deep snow sharply, pixel by pixel, with clean walls and floors. Works at high weather quality only. Needs Deep snow and Footprints. Costs a little more on the graphics card near prints."
-             layout="topleft"
-             follows="left|top"
-             left="50"
-             top_pad="4"
-             height="16"
-             width="240" />
             <button
              name="fill_snow_btn"
              label="Fill snow"
@@ -876,34 +784,6 @@
              width="288" />
             <text
              name="flake_size_slider_times"
-             layout="topleft"
-             follows="top|right"
-             left_pad="0"
-             top_delta="0"
-             height="16"
-             width="12">
-                ×
-            </text>
-            <slider
-             name="snow_density_slider"
-             control_name="FSWeatherSnowDensity"
-             label="Snow density"
-             label_width="90"
-             tool_tip="How many snowflakes fall, times the default. More costs more on the graphics card. Snow only."
-             min_val="0.5"
-             max_val="3"
-             increment="0.1"
-             decimal_digits="1"
-             show_text="true"
-             text_width="24"
-             layout="topleft"
-             follows="left|top|right"
-             left="10"
-             top_pad="8"
-             height="16"
-             width="288" />
-            <text
-             name="snow_density_slider_times"
              layout="topleft"
              follows="top|right"
              left_pad="0"

@@ -209,11 +209,10 @@ namespace
     F64 sRainUntil = -1.0;      // rain only: when the maps may go
     U32 sRainSeed = 0;          // the drops' hash, a new one each step
 
-    // The weather's rain rings are on (shader build gate: FSWeather::loaded() and FSWeatherRainRings)
+    // The weather's rain rings are on (shader build gate: FSWeather::loaded() and rain rings (medium weather quality and up))
     bool rainCapable()
     {
-        static LLCachedControl<bool> rings(gSavedSettings, "FSWeatherRainRings", true);
-        return FSWeather::instance().loaded() && rings;
+        return FSWeather::instance().loaded() && FSWeather::instance().rainRings();
     }
 
     // It is raining, with rings, this frame (false while drawing a cube snapshot)
@@ -945,7 +944,7 @@ void FSWaterRipples::loadShaders(S32 shader_level)
     }
     // Weather: rain rings, with the roof map's helpers, built only while the weather is loaded with rain rings on
     // (rainCapable): with the weather off the program is as before. Without rain (fs_ripple_rain.x 0) it costs one
-    // uniform test a cell. Loading the weather and FSWeatherRainRings reload the shaders, so the build follows them.
+    // uniform test a cell. Loading the weather and rain rings (medium weather quality and up) reload the shaders, so the build follows them.
     // fsShelterF.glsl exists only in class3: lower water shader levels build the sim without rain.
     const bool with_rain = shader_level >= 3 && rainCapable();
     if (with_rain)

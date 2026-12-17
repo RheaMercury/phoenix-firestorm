@@ -529,7 +529,7 @@
     <key>Type</key>
     <string>Boolean</string>
     <key>Value</key>
-    <integer>0</integer>
+    <integer>1</integer>
   </map>
   <key>FSPaymentInfoInChat</key>
   <map>
@@ -3892,17 +3892,6 @@
       <key>Value</key>
       <integer>1</integer>
       <key>Backup</key>
-      <integer>0</integer>
-    </map>
-    <key>CopyColorDestination</key>
-    <map>
-      <key>Comment</key>
-      <string>Format the color picker's "Copy as..." menu copies the current color to the clipboard in, the last one picked: 0 none, 1 LSL vector, 2 hex, 3 RGB, 4 HSL, 5 CMYK</string>
-      <key>Persist</key>
-      <integer>1</integer>
-      <key>Type</key>
-      <string>S32</string>
-      <key>Value</key>
       <integer>0</integer>
     </map>
     <key>BrowserJavascriptEnabled</key>
@@ -11642,17 +11631,6 @@ Change of this parameter will affect the layout of buttons in notification toast
       <key>Value</key>
       <integer>1</integer>
     </map>
-  <key>RenderShadowCullBridgesPerCascade</key>
-    <map>
-      <key>Comment</key>
-      <string>No longer used: it never had an effect, the shared sun shadow cull (RenderShadowCullMode 1) only meets avatars, attachments and animesh as drawables, not as bridges. Kept so saved settings still load.</string>
-      <key>Persist</key>
-      <integer>1</integer>
-      <key>Type</key>
-      <string>Boolean</string>
-      <key>Value</key>
-      <integer>0</integer>
-    </map>
   <key>RenderShadowMinCasterTexels</key>
     <map>
       <key>Comment</key>
@@ -12154,6 +12132,17 @@ Change of this parameter will affect the layout of buttons in notification toast
     <string>F32</string>
     <key>Value</key>
     <real>4.6</real>
+  </map>
+  <key>FSExperimentalDebugView</key>
+  <map>
+    <key>Comment</key>
+    <string>Preferences &gt; Experimental: also show the settings for diagnosing problems and fine tuning (logging, driver workarounds, buffer sizes, tuning numbers). Off: only the features, quality settings and main performance switches show. It only changes what the tabs show; every setting keeps its value and presets still load them all.</string>
+    <key>Persist</key>
+    <integer>1</integer>
+    <key>Type</key>
+    <string>Boolean</string>
+    <key>Value</key>
+    <integer>0</integer>
   </map>
   <key>FSExperimentalAMDDSA</key>
   <map>
@@ -14697,32 +14686,6 @@ Change of this parameter will affect the layout of buttons in notification toast
       <string>Boolean</string>
       <key>Value</key>
       <integer>1</integer>
-    </map>
-    <key>RenderRiggedLocalOrigin</key>
-    <map>
-      <key>Comment</key>
-      <string>Test avatar-root-relative rigged mesh skinning. Restart required. Disable to compare agent-space palette blending.</string>
-      <key>Persist</key>
-      <integer>1</integer>
-      <key>Type</key>
-      <string>Boolean</string>
-      <key>Value</key>
-      <integer>1</integer>
-    </map>
-    <key>RenderRiggedDirectNormals</key>
-    <map>
-      <key>Comment</key>
-      <string>Transform rigged mesh normals and tangents as directions. Restart required. Disable to compare transformed-point subtraction.</string>
-      <key>Persist</key>
-      <integer>1</integer>
-      <key>Type</key>
-      <string>Boolean</string>
-      <key>Value</key>
-      <!-- <FS:Trish> On by default: the direction form is the exact one (M d, what the point subtraction gives
-           in real arithmetic without its cancellation), and two mat3 products against two composed mat4s -->
-      <!--<integer>0</integer>-->
-      <integer>1</integer>
-      <!-- </FS:Trish> -->
     </map>
     <key>RenderRiggedPreciseMath</key>
     <map>
@@ -20704,17 +20667,6 @@ Change of this parameter will affect the layout of buttons in notification toast
 			<key>Value</key>
 			<integer>4095</integer>
 		</map>
-		<key>FSBuildVerifiedLinkNumbers</key>
-		<map>
-			<key>Comment</key>
-			<string>Build floater: ask the region, through the LSL bridge, for the true link numbers of the linkset being edited (FIRE-4292), instead of guessing them from the order the prims arrived in. Without the bridge, or on OpenSim, the guess is used.</string>
-			<key>Persist</key>
-			<integer>1</integer>
-			<key>Type</key>
-			<string>Boolean</string>
-			<key>Value</key>
-			<integer>1</integer>
-		</map>
 		<key>FSCopyObjKeySeparator</key>
 		<map>
 			<key>Comment</key>
@@ -22864,17 +22816,6 @@ Change of this parameter will affect the layout of buttons in notification toast
     <string>F32</string>
     <key>Value</key>
     <real>0.5</real>
-  </map>
-  <key>FSNameTagIgnoreAlpha</key>
-  <map>
-    <key>Comment</key>
-    <string>Test name tags and floating text against the depth of the scene before alpha, so hair, layered clothing and other alpha in front of them doesn't cut them away.</string>
-    <key>Persist</key>
-    <integer>1</integer>
-    <key>Type</key>
-    <string>Boolean</string>
-    <key>Value</key>
-    <integer>1</integer>
   </map>
   <key>FSScriptDebugTimestamps</key>
   <map>
@@ -26496,7 +26437,7 @@ Change of this parameter will affect the layout of buttons in notification toast
     <key>FSWeatherQuality</key>
       <map>
       <key>Comment</key>
-      <string>EXPERIMENTAL. How many drops or flakes are drawn: 0 = low, 1 = medium, 2 = high. The drops pass costs about in proportion; high also allows deep snow carving.</string>
+      <string>EXPERIMENTAL. Weather quality: 0 = low, 1 = medium, 2 = high. Sets how many drops or flakes are drawn (the drops pass costs about in proportion) and the ground details. Low: no deep snow, snow trails, rain rings or puddle trails, and the wet ground and snow reach about 40 m. Medium: deep snow and snow trails out to 15 m, rain rings, puddle trails, ground effects out to 100 m. High: deep snow out to 35 m with footprints carved into it, snow trails out to 25 m, ground effects out to 200 m. Changing it rebuilds the weather shaders.</string>
       <key>Persist</key>
       <integer>1</integer>
       <key>Type</key>
@@ -26526,17 +26467,6 @@ Change of this parameter will affect the layout of buttons in notification toast
       <key>Value</key>
       <integer>1</integer>
       </map>
-    <key>FSWeatherPuddleTrails</key>
-      <map>
-      <key>Comment</key>
-      <string>EXPERIMENTAL. Puddles ripple and are pushed aside where avatars step and things move through them. Needs FSWeatherPuddles. A small ripple map drawn while there are puddles; rebuilds the puddle ripple program when changed. Off: puddles stay still apart from the rain's rings.</string>
-      <key>Persist</key>
-      <integer>1</integer>
-      <key>Type</key>
-      <string>Boolean</string>
-      <key>Value</key>
-      <integer>1</integer>
-      </map>
     <key>FSWeatherPuddleIce</key>
       <map>
       <key>Comment</key>
@@ -26559,17 +26489,6 @@ Change of this parameter will affect the layout of buttons in notification toast
       <key>Value</key>
       <integer>1</integer>
       </map>
-    <key>FSWeatherRainRings</key>
-      <map>
-      <key>Comment</key>
-      <string>EXPERIMENTAL. Raindrops make expanding rings on the surface of water. Runs the water ripple simulation while it rains, even with water ripples off; rebuilds the water shaders when changed. Off: the water is as before.</string>
-      <key>Persist</key>
-      <integer>1</integer>
-      <key>Type</key>
-      <string>Boolean</string>
-      <key>Value</key>
-      <integer>1</integer>
-      </map>
     <key>FSWeatherLyingSnow</key>
       <map>
       <key>Comment</key>
@@ -26581,54 +26500,10 @@ Change of this parameter will affect the layout of buttons in notification toast
       <key>Value</key>
       <integer>1</integer>
       </map>
-    <key>FSWeatherSnowTrails</key>
-      <map>
-      <key>Comment</key>
-      <string>EXPERIMENTAL. Footprints and tracks in the lying snow. A trail map around the camera, drawn while prints change. Needs FSWeatherLyingSnow. Off: the snow stays smooth.</string>
-      <key>Persist</key>
-      <integer>1</integer>
-      <key>Type</key>
-      <string>Boolean</string>
-      <key>Value</key>
-      <integer>1</integer>
-      </map>
-    <key>FSWeatherSnowTrailRange</key>
-      <map>
-      <key>Comment</key>
-      <string>EXPERIMENTAL. Footprints: how far from the camera footprints and tracks show, in metres (15 to 128). Within 15 m they keep their full 2 cm detail; past that a second, coarser map carries them out to this distance (about 10 cm detail at 100 m), so trails stay visible across a field instead of ending 15 m away. Avatars and vehicles leave prints out to this distance too. Cost: about 40 MB more video memory (both maps share one texture, part of which goes unused), an occasional redraw of the coarse map while it is past 15 m, and a little more work per snow pixel past 15 m. 15 is as before.</string>
-      <key>Persist</key>
-      <integer>1</integer>
-      <key>Type</key>
-      <string>F32</string>
-      <key>Value</key>
-      <real>15.0</real>
-      </map>
     <key>FSWeatherSnowLightMelt</key>
       <map>
       <key>Comment</key>
-      <string>EXPERIMENTAL. Footprints: a bright light close above the lying snow melts a shallow hollow in it, deepest right under the light and fading out within about a metre. A brighter light melts deeper and reaches higher (up to about 2 m above the snow); dim or high lights leave nothing. Lights worn by avatars and lights that move are left out. The hollow is drawn into the footprint map once per light, and again only when new snow has filled it partway, so it costs almost nothing. Needs FSWeatherSnowTrails. Off: lights leave the snow untouched, as before.</string>
-      <key>Persist</key>
-      <integer>1</integer>
-      <key>Type</key>
-      <string>Boolean</string>
-      <key>Value</key>
-      <integer>1</integer>
-      </map>
-    <key>FSWeatherDeepSnow</key>
-      <map>
-      <key>Comment</key>
-      <string>EXPERIMENTAL. Lying snow has real depth around your avatar: a grid of snow that rises over the ground and parts around footprints. A small node pass and a grid draw while snow lies. Off: the lying snow is a flat cover.</string>
-      <key>Persist</key>
-      <integer>1</integer>
-      <key>Type</key>
-      <string>Boolean</string>
-      <key>Value</key>
-      <integer>1</integer>
-      </map>
-    <key>FSWeatherDeepSnowCarve</key>
-      <map>
-      <key>Comment</key>
-      <string>EXPERIMENTAL. Deep snow: footprints and tracks within about 10 m of the camera are carved into the deep snow pixel by pixel, with sharp walls and floors, instead of only as fine as the deep snow's grid. Works at high weather quality only (FSWeatherQuality 2) and needs FSWeatherDeepSnow and FSWeatherSnowTrails. Cost: a short ray march on the deep snow pixels inside a print near the camera, one texture read on the other near deep snow pixels, and the deep snow writes its own depth, which costs some GPU early depth rejection on the deep snow pixels (less on OpenGL 4.2 and later, which keep most of it). Off: the prints are pressed into the deep snow's grid as before.</string>
+      <string>EXPERIMENTAL. Footprints: a bright light close above the lying snow melts a shallow hollow in it, deepest right under the light and fading out within about a metre. A brighter light melts deeper and reaches higher (up to about 2 m above the snow); dim or high lights leave nothing. Lights worn by avatars and lights that move are left out. The hollow is drawn into the footprint map once per light, and again only when new snow has filled it partway, so it costs almost nothing. Needs snow trails (medium weather quality and up). Off: lights leave the snow untouched, as before.</string>
       <key>Persist</key>
       <integer>1</integer>
       <key>Type</key>
@@ -26646,28 +26521,6 @@ Change of this parameter will affect the layout of buttons in notification toast
       <string>F32</string>
       <key>Value</key>
       <real>10</real>
-      </map>
-    <key>FSWeatherDeepSnowRange</key>
-      <map>
-      <key>Comment</key>
-      <string>EXPERIMENTAL. Deep snow: how far from the camera the deep snow reaches, in metres (5 to 200). Up to 35 m this also sets how widely its finest detail is spread (shorter is finer near the camera). Past 35 m the fine detail near the camera stays as at 35 and the deep snow goes on in coarser steps out to this distance, fading into the flat cover before it ends. Past about 40 m it also needs FSWeatherGroundReach to be at least this far, or it stops at the near roof map (about 40 m) as before. Cost: the deep snow grid adds coarse rings for the range, up to about 1.5 times the vertices at 200 m compared with 35 m. 15 is the default.</string>
-      <key>Persist</key>
-      <integer>1</integer>
-      <key>Type</key>
-      <string>F32</string>
-      <key>Value</key>
-      <real>15</real>
-      </map>
-    <key>FSWeatherGroundReach</key>
-      <map>
-      <key>Comment</key>
-      <string>EXPERIMENTAL. How far from the camera, in metres, the weather on the ground reaches: wet ground, puddles, rain rings, lying snow and deep snow (0 to 250). Only while the weather shows. Roofs still keep them off: past the near roof map (about 40 m) a second, coarser roof map (1024 texels, about 0.4 m each at 200 m) is drawn top down and the ground effects fade out softly over its last 40 m, so no edge shows. Cost: about 30 MB of video memory, and redrawing it costs about one sun shadow pass, done when you move 25 m, 5 s after many objects arrive or leave, and every 30 s; it is never drawn in the same frame as the near roof map. The ground pass reads a few more texels past 40 m. 0, or anything up to 40: the far map is off and the ground effects stop about 40 m out, as before.</string>
-      <key>Persist</key>
-      <integer>1</integer>
-      <key>Type</key>
-      <string>F32</string>
-      <key>Value</key>
-      <real>200</real>
       </map>
     <key>FSWeatherOnAvatars</key>
       <map>
@@ -26772,17 +26625,6 @@ Change of this parameter will affect the layout of buttons in notification toast
       <map>
       <key>Comment</key>
       <string>EXPERIMENTAL. Snowflake size, times the default, from 0.5 to 3. Larger flakes cover more pixels, so the drops pass costs a little more. 1: as before.</string>
-      <key>Persist</key>
-      <integer>1</integer>
-      <key>Type</key>
-      <string>F32</string>
-      <key>Value</key>
-      <real>1.0</real>
-      </map>
-    <key>FSWeatherSnowDensity</key>
-      <map>
-      <key>Comment</key>
-      <string>EXPERIMENTAL. How many snowflakes fall, times the default, from 0.5 to 3. The drops pass costs about in proportion. 1: as before.</string>
       <key>Persist</key>
       <integer>1</integer>
       <key>Type</key>
@@ -27932,17 +27774,6 @@ Change of this parameter will affect the layout of buttons in notification toast
       <key>Value</key>
       <integer>0</integer>
     </map>
-    <key>FSAvatarCloudFastRetry</key>
-    <map>
-      <key>Comment</key>
-      <string>EXPERIMENTAL. Re-request the appearance of an avatar missing its shape or body bakes after 15, 30 and 60 seconds, instead of only every 120 seconds</string>
-      <key>Persist</key>
-      <integer>1</integer>
-      <key>Type</key>
-      <string>Boolean</string>
-      <key>Value</key>
-      <integer>1</integer>
-    </map>
     <key>FSAvatarDropStaleAppearance</key>
     <map>
       <key>Comment</key>
@@ -27953,17 +27784,6 @@ Change of this parameter will affect the layout of buttons in notification toast
       <string>Boolean</string>
       <key>Value</key>
       <integer>0</integer>
-    </map>
-    <key>FSAvatarRetryEmptyAppearance</key>
-    <map>
-      <key>Comment</key>
-      <string>EXPERIMENTAL. Re-request the appearance of another avatar right away when the region sends one without a shape, at most every 10 seconds</string>
-      <key>Persist</key>
-      <integer>1</integer>
-      <key>Type</key>
-      <string>Boolean</string>
-      <key>Value</key>
-      <integer>1</integer>
     </map>
     <key>FSSnapshotWaitForTextures</key>
     <map>
@@ -28394,17 +28214,6 @@ Change of this parameter will affect the layout of buttons in notification toast
       <key>Value</key>
       <integer>1</integer>
     </map>
-    <key>FSRenderMirrorPlanar</key>
-    <map>
-      <key>Comment</key>
-      <string>Render a flat mirror as one view fitted to it, at a resolution that follows its size on screen, instead of the six sides of a reflection cube. Sharper, lines up exactly and costs far less. Curved or thick mirrors keep the cube. Rebuilds the shaders.</string>
-      <key>Persist</key>
-      <integer>1</integer>
-      <key>Type</key>
-      <string>Boolean</string>
-      <key>Value</key>
-      <integer>0</integer>
-    </map>
     <key>FSRenderMirrorPlanarScale</key>
     <map>
       <key>Comment</key>
@@ -28426,17 +28235,6 @@ Change of this parameter will affect the layout of buttons in notification toast
       <string>U32</string>
       <key>Value</key>
       <integer>1024</integer>
-    </map>
-    <key>FSRenderMirrorPlanarAdaptiveRate</key>
-    <map>
-      <key>Comment</key>
-      <string>Planar mirrors under a quarter of the view height update every second frame, under a tenth every third, but at once when the camera moves (FSRenderMirrorPlanar).</string>
-      <key>Persist</key>
-      <integer>1</integer>
-      <key>Type</key>
-      <string>Boolean</string>
-      <key>Value</key>
-      <integer>1</integer>
     </map>
     <key>FSRenderMirrorDrawDistance</key>
     <map>
@@ -28475,17 +28273,6 @@ Change of this parameter will affect the layout of buttons in notification toast
     <map>
       <key>Comment</key>
       <string>Re-check whether each sound source is muted or allowed by parcel rules 4 times a second, or right away when the mute list, parcel or your position changes, instead of every frame.</string>
-      <key>Persist</key>
-      <integer>1</integer>
-      <key>Type</key>
-      <string>Boolean</string>
-      <key>Value</key>
-      <integer>1</integer>
-    </map>
-    <key>FSPerfHoverPickThrottle</key>
-    <map>
-      <key>Comment</key>
-      <string>EXPERIMENTAL. While the mouse, its buttons and the camera stay still, reuse the last pick of what is under the mouse for up to a tenth of a second instead of casting a ray through the scene every frame. Something moving under a still mouse is noticed within that time.</string>
       <key>Persist</key>
       <integer>1</integer>
       <key>Type</key>
@@ -28833,17 +28620,6 @@ Change of this parameter will affect the layout of buttons in notification toast
       <string>F32</string>
       <key>Value</key>
       <real>0.15</real>
-    </map>
-    <key>FSRenderWaterPPR</key>
-    <map>
-      <key>Comment</key>
-      <string>Water screen-space reflections by pixel projection (Cichocki, "Optimized pixel-projected reflections for planar reflectors", SIGGRAPH 2017 Advances): every pixel of the scene is mirrored across the water plane once, instead of marching a ray from every water pixel. Contacts with the water and thin objects such as poles and railings reflect exactly, usually for less GPU time. Waves bend the reflection approximately. Where it finds nothing (off screen, the sky, a neighbouring region's water at another height) the usual march and the probes take over. Needs screen-space reflections and OpenGL 4.3. No shader rebuild.</string>
-      <key>Persist</key>
-      <integer>1</integer>
-      <key>Type</key>
-      <string>Boolean</string>
-      <key>Value</key>
-      <integer>1</integer>
     </map>
     <key>FSRenderShoreSwells</key>
     <map>
@@ -29835,17 +29611,6 @@ Change of this parameter will affect the layout of buttons in notification toast
       <key>Value</key>
       <integer>0</integer>
     </map>
-    <key>FSRenderKeepSelfLoaded</key>
-    <map>
-      <key>Comment</key>
-      <string>Keep your own avatar and its world attachments (not HUDs) ready while the camera looks away from it or something hides it, so it shows at once, sharp and in its current pose, when you see it again. While on: it is never hidden by the occlusion test (the stock one or FSRenderGPUOcclusionCulling) when in view; out of view its attachments keep following its joints, its mesh data is never released, its mesh detail keeps following the camera distance, and the textures of its attachments are prioritised as if in view and close to the camera instead of being reduced first. Out of view it is still not drawn, and real video memory shortage still reduces its textures like anything in view. Off: as before.</string>
-      <key>Persist</key>
-      <integer>1</integer>
-      <key>Type</key>
-      <string>Boolean</string>
-      <key>Value</key>
-      <integer>1</integer>
-    </map>
     <key>FSRenderSoftParticles</key>
     <map>
       <key>Comment</key>
@@ -30770,17 +30535,6 @@ Change of this parameter will affect the layout of buttons in notification toast
       <key>Value</key>
       <integer>0</integer>
     </map>
-    <key>FSRenderImpostorDepth</key>
-    <map>
-      <key>Comment</key>
-      <string>EXPERIMENTAL. Impostors put each pixel back at the depth the avatar's body had when the impostor was made (their own depth buffer), instead of a flat card through its centre, so they intersect the scene and each other as the avatar would and the screen-space effects follow the body.</string>
-      <key>Persist</key>
-      <integer>1</integer>
-      <key>Type</key>
-      <string>Boolean</string>
-      <key>Value</key>
-      <integer>0</integer>
-    </map>
     <key>FSRenderSceneImpostors</key>
     <map>
       <key>Comment</key>
@@ -31033,17 +30787,6 @@ Change of this parameter will affect the layout of buttons in notification toast
       <string>U32</string>
       <key>Value</key>
       <integer>24</integer>
-    </map>
-    <key>FSRenderMotionVectorsObjects</key>
-    <map>
-      <key>Comment</key>
-      <string>EXPERIMENTAL. With FSRenderMotionVectors on, draws the motion of moving objects, attachments and rigged meshes (avatars, animesh) over the camera's: only what moved since the last frame is drawn again. Off: everything moves with the camera only. The system avatar body and flexible prims are covered; trees and grass don't move. Not yet covered: the system skirt's wind, particles.</string>
-      <key>Persist</key>
-      <integer>1</integer>
-      <key>Type</key>
-      <string>Boolean</string>
-      <key>Value</key>
-      <integer>1</integer>
     </map>
     <key>FSRenderMotionVectorsDebug</key>
     <map>
@@ -31588,17 +31331,6 @@ Change of this parameter will affect the layout of buttons in notification toast
     <map>
       <key>Comment</key>
       <string>EXPERIMENTAL. Reflection probes: correct the blur of rough reflections in box and sphere probes for where you are rather than where the probe was captured (roughness parallax compensation, Patry 2021). Shiny objects near a wall reflect it as sharply as they should. Automatic probes are unaffected. No shader rebuild.</string>
-      <key>Persist</key>
-      <integer>1</integer>
-      <key>Type</key>
-      <string>Boolean</string>
-      <key>Value</key>
-      <integer>0</integer>
-    </map>
-    <key>FSRenderHorizonCone</key>
-    <map>
-      <key>Comment</key>
-      <string>EXPERIMENTAL. PBR materials: hide the part of a rough reflection that would come from inside the surface (indirect specular horizon occlusion, Patry 2021), so the back sides of normal-mapped bumps stop glowing with reflected light. No shader rebuild.</string>
       <key>Persist</key>
       <integer>1</integer>
       <key>Type</key>
@@ -33512,17 +33244,6 @@ Change of this parameter will affect the layout of buttons in notification toast
       <string>F32</string>
       <key>Value</key>
       <real>250.0</real>
-    </map>
-    <key>FSAsyncChatLogWrites</key>
-    <map>
-      <key>Comment</key>
-      <string>Write chat and IM transcripts and the conversation log on a background thread, so a slow disk can't freeze the viewer while messages arrive.</string>
-      <key>Persist</key>
-      <integer>1</integer>
-      <key>Type</key>
-      <string>Boolean</string>
-      <key>Value</key>
-      <integer>1</integer>
     </map>
     <key>FSFastSelfRez</key>
     <map>
@@ -36103,21 +35824,10 @@ Change of this parameter will affect the layout of buttons in notification toast
       <key>Value</key>
       <integer>1</integer>
     </map>
-    <key>FSFetchOfflineIMsWhileOnline</key>
-    <map>
-      <key>Comment</key>
-      <string>Periodically request offline IMs while online.</string>
-      <key>Persist</key>
-      <integer>1</integer>
-      <key>Type</key>
-      <string>Boolean</string>
-      <key>Value</key>
-      <integer>0</integer>
-    </map>
     <key>FSOfflineIMFetchIntervalSeconds</key>
     <map>
       <key>Comment</key>
-      <string>Interval in seconds between offline IM fetches while online. Set to 0 to disable periodic fetching.</string>
+      <string>How often, in seconds, offline messages are asked for again while you are online, so ones the region missed still arrive. 0: only once at login, as in stock Firestorm.</string>
       <key>Persist</key>
       <integer>1</integer>
       <key>Type</key>

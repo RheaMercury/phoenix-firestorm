@@ -40,7 +40,7 @@ in vec2 vary_texcoord0;
 // its avatar, now drawn in full (LLDrawPoolAvatar::renderAvatars); 0 shows it whole, as before
 uniform float fs_impostor_fade;
 // </FS:Trish>
-// <FS:Trish> FSRenderImpostorDepth: the impostor's own depth buffer puts each pixel back where the avatar's surface
+// <FS:Trish> Impostor depth: the impostor's own depth buffer puts each pixel back where the avatar's surface
 // was, in front of or behind the card (which stands at the avatar's centre), so impostors cut through railings,
 // furniture and each other where the avatars would, and SSAO, shadows and motion follow the body, not a flat card
 uniform sampler2D fs_impostor_depth;
@@ -99,7 +99,7 @@ void main()
     }
     // </FS:Trish>
 
-    // <FS:Trish> FSRenderImpostorDepth
+    // <FS:Trish> Impostor depth
     if (fs_imp_depth.w > 0.0)
     {
         float d = texture(fs_impostor_depth, vary_texcoord0.xy).r;

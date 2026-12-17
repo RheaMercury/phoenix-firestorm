@@ -68,14 +68,8 @@ bool FSFloaterWeather::postBuild()
     mStrikes = getChild<LLUICtrl>("strikes_slider");
     mThunderShake = getChild<LLUICtrl>("thunder_shake_check");
     mPuddles = getChild<LLUICtrl>("puddles_check");
-    mPuddleTrails = getChild<LLUICtrl>("puddle_trails_check");
     mPuddleIce = getChild<LLUICtrl>("puddle_ice_check");
-    mSnowTrails = getChild<LLUICtrl>("snow_trails_check");
-    mDeepSnow = getChild<LLUICtrl>("deep_snow_check");
-    mDeepSnowRange = getChild<LLUICtrl>("deep_snow_range_slider");
-    mDeepSnowCarve = getChild<LLUICtrl>("deep_snow_carve_check");
     mFlakeSize = getChild<LLUICtrl>("flake_size_slider");
-    mSnowDensity = getChild<LLUICtrl>("snow_density_slider");
     mNorthernLightsStrength = getChild<LLUICtrl>("northern_lights_strength_slider");
     mDebrisAmount = getChild<LLUICtrl>("debris_amount_slider");
 
@@ -113,24 +107,15 @@ void FSFloaterWeather::updateEnables()
     static LLCachedControl<bool> wet_ground(gSavedSettings, "FSWeatherWetGround", true);
     static LLCachedControl<bool> puddles(gSavedSettings, "FSWeatherPuddles", true);
     static LLCachedControl<bool> lying_snow(gSavedSettings, "FSWeatherLyingSnow", true);
-    static LLCachedControl<bool> deep_snow(gSavedSettings, "FSWeatherDeepSnow", true);
-    static LLCachedControl<bool> snow_trails(gSavedSettings, "FSWeatherSnowTrails", true);
     static LLCachedControl<U32> precipitation(gSavedSettings, "FSWeatherPrecipitation", 0);
 
     mWindFrom->setEnabled(!follow_region);
     mStrikes->setEnabled(thunder);
     mThunderShake->setEnabled(thunder);
     mPuddles->setEnabled(wet_ground);
-    mPuddleTrails->setEnabled(wet_ground && puddles);
     mPuddleIce->setEnabled(wet_ground && puddles);
-    mSnowTrails->setEnabled(lying_snow);
-    const bool deep = lying_snow && LLRender::sGBufferNormHDR; // the deep layer needs the HDR G-buffer
-    mDeepSnow->setEnabled(deep);
-    mDeepSnowRange->setEnabled(deep && deep_snow);
-    mDeepSnowCarve->setEnabled(deep && deep_snow && snow_trails); // carves the footprints into the deep snow
     const bool snow = precipitation == 1; // the user's own kind: the snowflake settings only act in snow
     mFlakeSize->setEnabled(snow);
-    mSnowDensity->setEnabled(snow);
     static LLCachedControl<U32> northern_lights(gSavedSettings, "FSWeatherNorthernLights", 0);
     static LLCachedControl<bool> debris(gSavedSettings, "FSWeatherDebris", false);
     mNorthernLightsStrength->setEnabled(northern_lights != 0);

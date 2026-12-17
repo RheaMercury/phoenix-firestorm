@@ -12,7 +12,7 @@
 // The snow pass gives it the snow's detail (fsSnowCoverF.glsl fs_snow_layer), the same look as the flat cover: the
 // footprint filtered detail, the fine grain up close, the pillows, the light through snow in hollows and prints and
 // the broken look of disturbed snow; the mean material written here stays the detail's mean.
-// Carving (FS_DEEP_CARVE, FSWeatherDeepSnowCarve): out to the trails' range the prints are carved per pixel instead of by the
+// Carving (FS_DEEP_CARVE, deep snow carving): out to the trails' range the prints are carved per pixel instead of by the
 // grid's nodes (which leave them out there, fsDeepSnowNodeF.glsl). From as high over the mesh's surface as the rim of
 // pushed-aside snow can stand, the view ray is marched down through the snow against the trail map's height (pressed
 // depth below the mesh, the rim above it), even steps about a trail texel apart then a few bisection steps (no jitter), and

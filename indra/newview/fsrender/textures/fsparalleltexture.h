@@ -76,12 +76,12 @@ struct FSTextureFaceBias
     F32 mDistanceScale = 0.f; // FSTextureBiasDistanceScale: per metre, 0 when off
     F32 mCameraBoostCap = 0.f; // FSTextureCameraBoostMaxLevels as a multiplier (4 for one level), 0 when off
     F32 mMapReduceDistance = -1.f; // FSTextureMaterialMapReduce: metres, below 0 when off
-    bool mKeepSelf = false; // FSRenderKeepSelfLoaded
+    bool mKeepSelf = false; // Keep own avatar loaded
 
     static FSTextureFaceBias current();
     // Compute visibility and occlusion together: both use the same self and hidden-group tests.
     void visibility(const LLFace* face, bool self, bool& in_view, bool& occluded) const;
-    // FSRenderKeepSelfLoaded: a face of your own avatar or of one of its world attachments. Its textures are
+    // Keep own avatar loaded: a face of your own avatar or of one of its world attachments. Its textures are
     // prioritised as if it were in view, unoccluded and of the highest importance to the camera,
     // wherever the camera looks, so they are at full size the moment you see yourself again. They still give way
     // to real video memory shortage like anything in view.

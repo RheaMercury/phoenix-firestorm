@@ -69,7 +69,7 @@ void LLPipeline::renderGeomPostDeferred(LLCamera& camera)
     bool done_water_exclusion = LLPipeline::sRenderingHUDs;
     // </FS:Trish>
     bool fs_foam_depth_done = false; // <FS:Trish/> shoreline foam depth
-    bool fs_tag_depth_done = false; // <FS:Trish/> FSNameTagIgnoreAlpha
+    bool fs_tag_depth_done = false; // <FS:Trish/> Name tags through alpha
     bool fs_ssr_staged = false; // <FS:Trish/> fsStageScreenSpaceReflections
     sFSTagDepthHazeFrame = U32_MAX; // <FS:Trish/> only a snapshot of this pass is shared with its water haze
 
@@ -182,7 +182,7 @@ void LLPipeline::renderGeomPostDeferred(LLCamera& camera)
         }
         // </FS:Trish>
 
-        // <FS:Trish> FSNameTagIgnoreAlpha: the depth before any alpha, after the fullbright pools
+        // <FS:Trish> Name tags through alpha: the depth before any alpha, after the fullbright pools
         if (cur_type >= LLDrawPool::POOL_ALPHA_PRE_WATER && !fs_tag_depth_done)
         {
             fs_take_tag_depth(*this);
@@ -677,6 +677,6 @@ void LLPipeline::releaseWBOITTarget()
     mFSGlassScene.release();
     mFSGlassLayout = false;
     mFSGlassActive = false;
-    // FSRenderAlphaVBOIT's grid and FSRenderWaterPPR's table no longer follow the screen: kept here, released when
+    // FSRenderAlphaVBOIT's grid and Water PPR's table no longer follow the screen: kept here, released when
     // off (canUseWBOIT, FSVBOIT::beginSplat, FSWaterPPR::build) and in releaseGL
 }

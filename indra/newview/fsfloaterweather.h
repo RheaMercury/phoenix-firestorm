@@ -53,14 +53,8 @@ private:
     LLUICtrl* mStrikes = nullptr;
     LLUICtrl* mThunderShake = nullptr;
     LLUICtrl* mPuddles = nullptr;
-    LLUICtrl* mPuddleTrails = nullptr;
     LLUICtrl* mPuddleIce = nullptr; // FSWeatherPuddleIce
-    LLUICtrl* mSnowTrails = nullptr;
-    LLUICtrl* mDeepSnow = nullptr;
-    LLUICtrl* mDeepSnowRange = nullptr;
-    LLUICtrl* mDeepSnowCarve = nullptr;
     LLUICtrl* mFlakeSize = nullptr;
-    LLUICtrl* mSnowDensity = nullptr;
     LLUICtrl* mNorthernLightsStrength = nullptr; // FSWeatherNorthernLightsStrength, greyed with the northern lights off
     LLUICtrl* mDebrisAmount = nullptr;           // FSWeatherDebrisAmount, greyed with the debris off
     LLButton* mFillSnow = nullptr;

@@ -34,12 +34,12 @@ class LLGLSLShader;
 class LLRenderTarget;
 class LLVertexBuffer;
 
-// Weather: ripples on the rain's puddles (FSWeatherPuddleTrails). A second copy of the water ripple
+// Weather: ripples on the rain's puddles (puddle trails (medium weather quality and up)). A second copy of the water ripple
 // simulation (fsWaterRippleSimF.glsl built with FS_WATER_RIPPLE_PUDDLE) on a fine grid around the
 // camera, where non-puddle cells and steps in the surface are walls.
 namespace FSPuddleRipples
 {
-    // The simulation program is built: FSWeather::loaded() and FSWeatherPuddleTrails
+    // The simulation program is built: FSWeather::loaded() and puddle trails (medium weather quality and up)
     // (FSWeatherPuddles is checked each frame, so the puddles coming and going never rebuild it)
     bool wanted();
 

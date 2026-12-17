@@ -46,7 +46,7 @@ float tapScreenSpaceReflection(int totalSamples, vec2 tc, vec3 viewPos, vec3 n, 
 
 uniform sampler2D sceneMap;
 
-// <FS:Trish> FSRenderWaterPPR (fswaterppr.cpp, fsWaterPPRC.glsl): pixel-projected reflections, after Cichocki,
+// <FS:Trish> Water PPR (fswaterppr.cpp, fsWaterPPRC.glsl): pixel-projected reflections, after Cichocki,
 // "Optimized pixel-projected reflections for planar reflectors" (SIGGRAPH 2017 Advances). A table built this
 // frame names, for every pixel of the staged scene, the staged pixel it sees mirrored in the water plane, so the
 // reflection is one lookup instead of a march. Everything here is in the staged scene's space (last frame's view,
@@ -283,7 +283,7 @@ void main()
     vec2 tc = (projPos.xy / projPos.w) * 0.5 + 0.5;
 
     vec4 ssrColor = vec4(0.0);
-    // <FS:Trish> FSRenderWaterPPR: the projected reflection, the march where it has none
+    // <FS:Trish> Water PPR: the projected reflection, the march where it has none
     //tapScreenSpaceReflection(1, tc, vary_position, wave_ibl, ssrColor, sceneMap, glossiness);
     if (!fsPPRReflection(vary_position, wave_ibl, ssrColor))
     {

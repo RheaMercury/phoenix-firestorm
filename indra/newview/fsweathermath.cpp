@@ -662,7 +662,7 @@ namespace fsweather
 
     DeepSnowGrid deepSnowGrid(U32 quality, F32 range)
     {
-        const F32 reach = std::min(std::max(range, 5.f), DEEP_SNOW_REACH_MAX); // the FSWeatherDeepSnowRange slider's span
+        const F32 reach = std::min(std::max(range, 5.f), DEEP_SNOW_REACH_MAX); // the the deep snow range (by FSWeatherQuality) slider's span
         if (quality == 0) return { 128, reach };
         if (quality == 1) return { 192, reach };
         return { 256, reach };

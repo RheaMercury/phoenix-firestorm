@@ -8,10 +8,6 @@
     <map>
       <key>FSAutoSizeResources</key>
       <boolean>1</boolean>
-      <key>FSAvatarCloudFastRetry</key>
-      <boolean>1</boolean>
-      <key>FSAvatarRetryEmptyAppearance</key>
-      <boolean>1</boolean>
       <key>FSBuildClientUndo</key>
       <boolean>1</boolean>
       <key>FSChatHistoryLinesShown</key>
@@ -57,8 +53,6 @@
       <key>FSDecodedTextureCache</key>
       <boolean>0</boolean>
       <key>FSFastSelfRez</key>
-      <boolean>1</boolean>
-      <key>FSFetchOfflineIMsWhileOnline</key>
       <boolean>1</boolean>
       <key>FSGDDArenaReleaseFreed</key>
       <boolean>1</boolean>
@@ -153,8 +147,6 @@
       <key>FSPerfGroupRebuildBudgetMs</key>
       <real>4.0</real>
       <key>FSPerfHeroProbeSkipHiddenFaces</key>
-      <boolean>1</boolean>
-      <key>FSPerfHoverPickThrottle</key>
       <boolean>1</boolean>
       <key>FSPerfImageBufferPoolMB</key>
       <integer>256</integer>
@@ -582,14 +574,8 @@
         <real>1</real>
         <real>1</real>
       </array>
-      <key>FSRenderHorizonCone</key>
-      <boolean>1</boolean>
       <key>FSRenderHorizonConeStrength</key>
       <real>1.0</real>
-      <key>FSRenderImpostorDepth</key>
-      <boolean>1</boolean>
-      <key>FSRenderKeepSelfLoaded</key>
-      <boolean>1</boolean>
       <key>FSRenderLensFlare</key>
       <real>0.3499999940395355</real>
       <key>FSRenderLensFlareBlades</key>
@@ -640,10 +626,6 @@
       <boolean>0</boolean>
       <key>FSRenderMirrorDrawDistance</key>
       <real>128.0</real>
-      <key>FSRenderMirrorPlanar</key>
-      <boolean>1</boolean>
-      <key>FSRenderMirrorPlanarAdaptiveRate</key>
-      <boolean>1</boolean>
       <key>FSRenderMirrorPlanarMaxResolution</key>
       <integer>1024</integer>
       <key>FSRenderMirrorPlanarScale</key>
@@ -656,8 +638,6 @@
       <boolean>0</boolean>
       <key>FSRenderMotionVectorsDebug</key>
       <boolean>0</boolean>
-      <key>FSRenderMotionVectorsObjects</key>
-      <boolean>1</boolean>
       <key>FSRenderMovingLODHold</key>
       <boolean>0</boolean>
       <key>FSRenderMovingProbeHold</key>
@@ -1061,8 +1041,6 @@
       <real>4.5</real>
       <key>FSRenderWaterFogVariation</key>
       <real>1.0</real>
-      <key>FSRenderWaterPPR</key>
-      <boolean>1</boolean>
       <key>FSRenderWaterRippleFoam</key>
       <boolean>0</boolean>
       <key>FSRenderWaterRippleFoamStrength</key>
@@ -1175,10 +1153,6 @@
       <boolean>1</boolean>
       <key>RenderResolutionMultiplier</key>
       <real>1.0</real>
-      <key>RenderRiggedDirectNormals</key>
-      <boolean>1</boolean>
-      <key>RenderRiggedLocalOrigin</key>
-      <boolean>1</boolean>
       <key>RenderRiggedPreciseMath</key>
       <boolean>1</boolean>
       <key>RenderScreenSpaceReflectionDepthBias</key>

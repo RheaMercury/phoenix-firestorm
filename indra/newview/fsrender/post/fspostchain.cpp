@@ -492,7 +492,7 @@ void FSPostChain::present()
 
     // Whatever is last in the above post processing chain should _always_ be rendered directly here.  If not, expect problems.
     present_shader.bindTexture(LLShaderMgr::DEFERRED_DIFFUSE, mSource);
-    // FSNameTagIgnoreAlpha: the depth before alpha, taken this frame, for the UI over the world
+    // Name tags through alpha: the depth before alpha, taken this frame, for the UI over the world
     // (with the opaque cores of alpha drawn in: fstagdepth.h)
     LLRenderTarget* fs_tag_depth = mAvatarsOnly ? nullptr : FSTagDepth::forUI(pipe);
     present_shader.bindTexture(LLShaderMgr::DEFERRED_DEPTH, fs_tag_depth ? fs_tag_depth : &pipe.mRT->deferredScreen, true);

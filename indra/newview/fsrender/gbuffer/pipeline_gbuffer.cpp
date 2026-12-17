@@ -437,7 +437,7 @@ void LLPipeline::renderGeomDeferred(LLCamera& camera, bool do_occlusion)
 
 // Render all of our geometry that's required after our deferred pass.
 // This is gonna be stuff like alpha, water, etc.
-// <FS:Trish> FSNameTagIgnoreAlpha: the window's depth, which the UI drawn over the world tests against,
+// <FS:Trish> Name tags through alpha: the window's depth, which the UI drawn over the world tests against,
 // was the scene's after alpha. Rigged alpha writes depth for every fragment it blends (hair, layered
 // clothing, even nearly invisible parts), as does alpha below the water and the depth of field pass,
 // so name tags and floating text behind them were cut away. The depth before alpha is kept here and
@@ -447,13 +447,12 @@ void LLPipeline::renderGeomDeferred(LLCamera& camera, bool do_occlusion)
 U32 sFSTagDepthHazeFrame = U32_MAX;  // frame whose snapshot the water haze may read
 
 // Soft particles (FSRenderSoftParticles, fssoftparticles.cpp) fade against the same copy, so it is also
-// taken for them; the tags and the water haze only use it when FSNameTagIgnoreAlpha is on.
+// taken for them.
 void fs_take_tag_depth(LLPipeline& pipe)
 {
-    static LLCachedControl<bool> tag_ignore_alpha(gSavedSettings, "FSNameTagIgnoreAlpha", true);
     const bool soft_particles = FSSoftParticles::enabled();
     const bool taa = FSTAA::wantsPreAlphaDepth(); // FSRenderTAA: the reactive mask finds what was drawn over it
-    if ((tag_ignore_alpha || soft_particles || taa) && pipe.mRT == &pipe.mMainRT && !gCubeSnapshot && !LLPipeline::sReflectionRender &&
+    if (pipe.mRT == &pipe.mMainRT && !gCubeSnapshot && !LLPipeline::sReflectionRender &&
         !LLPipeline::sRenderingHUDs && !LLPipeline::sImpostorRender && !pipe.isAvatarOnlyRender())
     {
         LLRenderTarget& src = pipe.mRT->deferredScreen;     // shares its depth with mRT->screen
@@ -476,10 +475,7 @@ void fs_take_tag_depth(LLPipeline& pipe)
             // the water haze and the shoreline foam read this copy instead of taking their own of the same depth
             // a moment later, whichever of the reasons above took it (they took two more copies unless the tags did)
             sFSTagDepthHazeFrame = LLFrameTimer::getFrameCount();
-            if (tag_ignore_alpha)
-            {
-                pipe.mFSTagDepthFrame = LLFrameTimer::getFrameCount();
-            }
+            pipe.mFSTagDepthFrame = LLFrameTimer::getFrameCount();
             if (soft_particles)
             {
                 FSSoftParticles::noteDepthTaken();
@@ -490,17 +486,9 @@ void fs_take_tag_depth(LLPipeline& pipe)
             }
         }
     }
-    else if (!tag_ignore_alpha && !soft_particles && !taa && pipe.mFSTagDepth.isComplete())
-    {
-        pipe.mFSTagDepth.release();
-    }
-    if (!tag_ignore_alpha)
-    {
-        FSTagDepth::release();
-    }
 }
 
-// FSNameTagIgnoreAlpha (fstagdepth.h): the alpha pools' core prepass (LLDrawPoolAlpha::renderCorePrepass) draws its
+// Name tags through alpha (fstagdepth.h): the alpha pools' core prepass (LLDrawPoolAlpha::renderCorePrepass) draws its
 // rigged cores once more into a copy of the tag depth. The snapshot kept every alpha out, so a name tag showed through
 // an avatar's head worn with a BOM alpha layer (its skin is then blended alpha), and through solid hair.
 namespace
@@ -513,11 +501,10 @@ namespace FSTagDepth
 {
     bool beginCores(LLPipeline& pipe)
     {
-        static LLCachedControl<bool> tag_ignore_alpha(gSavedSettings, "FSNameTagIgnoreAlpha", true);
         static LLCachedControl<S32> name_tag_mode(gSavedSettings, "AvatarNameTagMode", 1);
         const U32 frame = LLFrameTimer::getFrameCount();
         // with name tags off, floating text keeps the snapshot (the pass isn't worth it for that alone)
-        if (!tag_ignore_alpha || name_tag_mode == 0 || pipe.mFSTagDepthFrame != frame || !pipe.mFSTagDepth.isComplete() ||
+        if (name_tag_mode == 0 || pipe.mFSTagDepthFrame != frame || !pipe.mFSTagDepth.isComplete() ||
             pipe.mRT != &pipe.mMainRT || gCubeSnapshot || LLPipeline::sReflectionRender || LLPipeline::sRenderingHUDs ||
             LLPipeline::sImpostorRender || LLPipeline::sShadowRender || pipe.isAvatarOnlyRender())
         {

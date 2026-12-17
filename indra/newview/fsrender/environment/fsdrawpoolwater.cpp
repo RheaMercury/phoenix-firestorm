@@ -45,7 +45,7 @@
 #include "llviewercontrol.h"
 #include "llviewershadermgr.h"
 #include "pipeline.h"
-#include "fsrender/environment/fswaterppr.h" // FSRenderWaterPPR
+#include "fsrender/environment/fswaterppr.h" // Water PPR
 #include "fsrender/environment/fswaterripples.h" // FSRenderWaterRipples
 #include "fsrender/environment/fsshoreswells.h" // FSRenderShoreSwells
 
@@ -379,7 +379,7 @@ void LLDrawPoolWater::renderSSR()
     LLVector4 rotated_light_direction = LLEnvironment::instance().getClampedLightNorm();
     gSSRWaterProgram.uniform3fv(LLViewerShaderMgr::LIGHTNORM, 1, rotated_light_direction.mV);
     gSSRWaterProgram.uniform3fv(LLShaderMgr::WL_CAMPOSLOCAL, 1, LLViewerCamera::getInstance()->getOrigin().mV);
-    FSWaterPPR::bindForWater(gSSRWaterProgram); // FSRenderWaterPPR: its table, or off
+    FSWaterPPR::bindForWater(gSSRWaterProgram); // Water PPR: its table, or off
 
     LLGLDisable cullface(GL_CULL_FACE);
 

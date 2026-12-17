@@ -55,7 +55,7 @@
 #include "m4math.h"
 #include "llmatrix4a.h"
 #include "llperfstats.h"
-#include "fsrender/gbuffer/fsmotionvectors.h" // <FS:Trish/> FSRenderMotionVectorsObjects: the classic avatar body
+#include "fsrender/gbuffer/fsmotionvectors.h" // <FS:Trish/> Object motion vectors: the classic avatar body
 
 //-----------------------------------------------------------------------------
 //-----------------------------------------------------------------------------
@@ -182,7 +182,7 @@ void LLViewerJointMesh::uploadJointMatrices()
         // <FS:Trish>
         }
         // </FS:Trish>
-        FSMotionVectors::noteAvatarPalette(mat); // <FS:Trish/> FSRenderMotionVectorsObjects: the palette the next draws use
+        FSMotionVectors::noteAvatarPalette(mat); // <FS:Trish/> Object motion vectors: the palette the next draws use
         stop_glerror();
 }
 
@@ -204,7 +204,7 @@ int compare_int(const void *a, const void *b)
     else return 0;
 }
 
-// <FS:Trish> FSRenderMotionVectorsObjects: the id of the avatar this mesh belongs to, for its motion history
+// <FS:Trish> Object motion vectors: the id of the avatar this mesh belongs to, for its motion history
 U64 LLViewerJointMesh::fsMotionOwner() const
 {
     const LLViewerObject* object = mFace ? mFace->getViewerObject() : nullptr;
@@ -298,7 +298,7 @@ U32 LLViewerJointMesh::drawShape( F32 pixelArea, bool first_pass, bool is_dummy)
 
         buff->setBuffer();
         buff->drawRange(LLRender::TRIANGLES, start, end, count, offset);
-        // <FS:Trish> FSRenderMotionVectorsObjects: not for an avatar too small on screen to move by more than a pixel or two
+        // <FS:Trish> Object motion vectors: not for an avatar too small on screen to move by more than a pixel or two
         if (!FSMotionVectors::tooSmallForMotion(mFace ? mFace->getViewerObject() : nullptr, pixelArea))
         {
             FSMotionVectors::noteAvatarDraw(this, fsMotionOwner(), buff, start, end, count, offset, nullptr);
@@ -312,7 +312,7 @@ U32 LLViewerJointMesh::drawShape( F32 pixelArea, bool first_pass, bool is_dummy)
         gGL.multMatrix((GLfloat*)jointToWorld.mMatrix);
         buff->setBuffer();
         buff->drawRange(LLRender::TRIANGLES, start, end, count, offset);
-        // <FS:Trish> FSRenderMotionVectorsObjects, as above
+        // <FS:Trish> Object motion vectors, as above
         if (!FSMotionVectors::tooSmallForMotion(mFace ? mFace->getViewerObject() : nullptr, pixelArea))
         {
             FSMotionVectors::noteAvatarDraw(this, fsMotionOwner(), buff, start, end, count, offset, &gGL.getModelviewMatrix());

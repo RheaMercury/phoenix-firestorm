@@ -135,6 +135,7 @@ set(viewer_SOURCE_FILES
     fsdata.cpp
     fsdecodedtexturecache.cpp
     fsdroptarget.cpp
+    fsexperimentaldebugview.cpp
     fsexperimentalindicators.cpp
     fsexportperms.cpp
     fsfloateraddtocontactset.cpp
@@ -1198,6 +1199,7 @@ set(viewer_HEADER_FILES
     fsdata.h
     fsdecodedtexturecache.h
     fsdroptarget.h
+    fsexperimentaldebugview.h
     fsexperimentalindicators.h
     fsexportperms.h
     fsfloateraddtocontactset.h

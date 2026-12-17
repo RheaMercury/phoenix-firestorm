@@ -54,7 +54,7 @@ public:
     // Render time method to upload batches of joint matrices
     void uploadJointMatrices();
 
-    U64 fsMotionOwner() const; // <FS:Trish/> FSRenderMotionVectorsObjects: its avatar's id
+    U64 fsMotionOwner() const; // <FS:Trish/> Object motion vectors: its avatar's id
 
     // overloaded from base class
     U32 drawShape( F32 pixelArea, bool first_pass, bool is_dummy ) override;

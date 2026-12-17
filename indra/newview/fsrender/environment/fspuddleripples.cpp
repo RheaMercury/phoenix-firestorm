@@ -644,8 +644,7 @@ namespace
 
 bool FSPuddleRipples::wanted()
 {
-    static LLCachedControl<bool> trails(gSavedSettings, "FSWeatherPuddleTrails", true);
-    return FSWeather::instance().loaded() && trails;
+    return FSWeather::instance().loaded() && FSWeather::instance().puddleTrails();
 }
 
 void FSPuddleRipples::loadShaders(S32 shader_level)

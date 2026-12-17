@@ -191,8 +191,10 @@ void FSShelterMap::releaseFar()
 
 F32 FSShelterMap::farReach()
 {
-    static LLCachedControl<F32> reach(gSavedSettings, "FSWeatherGroundReach", 200.f);
-    return reach > 0.f ? llmin((F32)reach, 250.f) : 0.f; // NaN: off
+    // by quality (FSWeatherQuality): 40 m at low (the far map is off: the near roof map covers that), 100 m at
+    // medium, 200 m at high
+    const U32 quality = FSWeather::instance().quality();
+    return quality >= 2 ? 200.f : (quality == 1 ? 100.f : 0.f);
 }
 
 FSShelterMap::EWork FSShelterMap::updateLayer(Layer& layer, const LLVector3& origin, U64 region, S32 objects, F32 size,
