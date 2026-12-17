@@ -104,7 +104,7 @@ void main()
     }
     float smooth_w = 1.0 - rough / max_rough;
     // Schlick at the sun's angle: grazing sun off any smooth surface is a mirror
-    float f = pow(1.0 - nl, 5.0);
+    float f = pow(max(1.0 - nl, 0.0), 5.0); // nl can round a hair over 1: pow() of a negative base is undefined
     vec3 energy = (refl + (1.0 - refl) * f) * nl * shadow * smooth_w * smooth_w;
     if (max(energy.r, max(energy.g, energy.b)) < 0.01)
     {
