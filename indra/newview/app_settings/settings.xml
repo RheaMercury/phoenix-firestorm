@@ -12155,6 +12155,17 @@ Change of this parameter will affect the layout of buttons in notification toast
     <key>Value</key>
     <real>4.6</real>
   </map>
+  <key>FSExperimentalAMDDSA</key>
+  <map>
+    <key>Comment</key>
+    <string>EXPERIMENTAL. AMD graphics cards on Windows only: keep OpenGL direct state access on, which the viewer otherwise turns off there as a precaution. Textures and vertex buffers are then created and updated by name instead of bind, update and restore, so the main thread records far fewer GL calls a frame. Requires restart. If textures or objects go missing or corrupt, or the viewer crashes, turn it off again. Off: as before, direct state access stays off on AMD. No effect on other cards.</string>
+    <key>Persist</key>
+    <integer>1</integer>
+    <key>Type</key>
+    <string>Boolean</string>
+    <key>Value</key>
+    <integer>0</integer>
+  </map>
   <key>RenderMaxVRAMBudget</key>
   <map>
     <key>Comment</key>

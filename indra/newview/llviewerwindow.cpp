@@ -2189,6 +2189,7 @@ LLViewerWindow::LLViewerWindow(const Params& p)
 
     U32 max_core_count = gSavedSettings.getU32("EmulateCoreCount");
     F32 max_gl_version = gSavedSettings.getF32("RenderMaxOpenGLVersion");
+    gGLManager.mFSAllowAMDDSA = gSavedSettings.getBOOL("FSExperimentalAMDDSA"); // <FS:Trish/> read when the GL context starts
 
     mWindow = LLWindowManager::createWindow(this,
         p.title, p.name, p.x, p.y, p.width, p.height, 0,

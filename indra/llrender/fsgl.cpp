@@ -201,7 +201,13 @@ void LLGLManager::fsCheckDSAEntryPoints()
     }
 
 #if LL_WINDOWS
-    if (mHasDSA && mIsAMD)
+    if (mHasDSA && mIsAMD && mFSAllowAMDDSA)
+    {
+        // FSExperimentalAMDDSA: to find out whether today's AMD drivers still need DSA off
+        LL_WARNS("RenderInit") << "Keeping OpenGL DSA on AMD/Windows (FSExperimentalAMDDSA) ("
+                               << mGLRenderer << ", " << mDriverVersionVendorString << ")" << LL_ENDL;
+    }
+    else if (mHasDSA && mIsAMD)
     {
         LL_WARNS("RenderInit") << "Disabling OpenGL DSA on AMD/Windows; using legacy texture and VBO updates ("
                                << mGLRenderer << ", " << mDriverVersionVendorString << ")" << LL_ENDL;
