@@ -50,11 +50,19 @@ class LLVertexBuffer;
 //
 // Drawn with LLPipeline::renderShadow under LLPipeline::sShelterRender, after the sun shadow maps
 // and before the main stateSort. It doesn't depend on RenderShadowDetail.
-// Redrawn only on need (fsweather::shelterNeedsRedraw): the camera moved 4 m, the region, a want() (which sets the
-// params) or the allocation changed, a ridden linkset moves, or the scene under it may have changed: a second after
-// the object count changed (objects arrived or left), else a safety redraw every 10 s (a door that moved, a prim
-// that was resized). Between draws the map, its centre, top and matrix stay as last drawn, so a consumer must place
-// itself by those, never by the camera.
+// When it is drawn (FSPerfShelterScroll, after the sun shadow cache's scrolling): the map's square stays put while
+// the camera is within 4 m of its centre. Past that it moves to the camera, snapped to whole texels, and the map in
+// use is copied into the other pass target shifted by those texels; only the strips the shift uncovered are drawn,
+// each culled to its own box, so walking costs a thin strip now and then instead of the whole square. Its top stays
+// too, until the camera has risen or sunk a quarter of the space above it (a full draw then, as the stored depths
+// count from the top). A full draw only for no map yet, a region change, a want() (which sets the params), a new
+// allocation, a shift of half the square or more, or a ridden linkset that moves (its roof moves with the camera).
+// The scene under the map has no cheap change signal, so it is refreshed in 8 bands of rows: a second after the
+// object count changed by enough (objects arrived or left), one band a frame until all are done; otherwise one band
+// every 1.25 s, a full pass over the map every 10 s (a door that moved, a prim that was resized), at an eighth of a
+// full draw's cost each. With FSPerfShelterScroll off it is drawn whole on those occasions, as before. Between draws
+// the map, its centre, top and matrix stay as last drawn, so a consumer must place itself by those, never by the
+// camera.
 //
 // The lee map (bindLee): R32F, the map's own texels, each the height below which a drop arriving along the current
 // wind's slant is blocked (fs_lee_height, fsShelterF.glsl; FS_SHELTER_NONE for nothing). Baked by a small pass
@@ -85,11 +93,11 @@ class LLVertexBuffer;
 // The far map: the same map, coarser and much wider, so the ground's weather (wet ground, puddles, their rings, the
 // lying cover and deep snow) reaches far past the near map's edge without a visible edge or a guess about roofs. A
 // square of 2 x (FSWeatherGroundReach + FAR_MOVE_M) metres at FAR_RES texels (about 0.44 m a texel at the default 200 m
-// reach), drawn only while the near map is wanted and the reach is past the near map's half side. Redrawn far less
-// often than the near map: when the camera moved FAR_MOVE_M, a region change, FAR_CHANGED_REDRAW_S after the object
-// count changed by enough (scene_changed), else every FAR_SAFETY_REDRAW_S; never in the same frame as a near redraw
-// (unless riding), so the two draws never stack into one long frame. Each draw costs about what one sun shadow cascade
-// does. No lee map.
+// reach), drawn only while the near map is wanted and the reach is past the near map's half side. Its schedule is
+// the near map's, slower: it scrolls once the camera is half of FAR_MOVE_M from its centre, refreshes a band every
+// FAR_SAFETY_REDRAW_S / 8 and FAR_CHANGED_REDRAW_S after a scene change; its top moves after 25 m of height. At most
+// one of the two maps draws a full map or a scroll in a frame (unless riding), so they never stack into one long
+// frame. A full draw costs about what one sun shadow cascade does. No lee map.
 // Its shader side (fs_shelter_far_*) is in fsDeepSnowUtilF.glsl: the weather pass and the deep snow read it beyond the
 // near map, fading out over its last stretch.
 // <ID> Outside FSShelterMap: GCC can't use a nested struct's member initializers in a default argument of its enclosing class
@@ -120,9 +128,9 @@ public:
     LLRenderTarget* target();
     // Counts the map's draws: a consumer that bakes from it (the trail map) redraws when it changes
     U32 drawSerial() const { return mDrawSerial; }
-    const glm::mat4& worldToMap() const { return mWorldToMap; }
+    const glm::mat4& worldToMap() const { return mNear.mWorldToMap; }
     // Weather: lying snow. The square's centre (agent space, as of the last draw) and side in metres.
-    const LLVector2& centre() const { return mCentre; }
+    const LLVector2& centre() const { return mNear.mCentre; }
     F32 size() const { return llmax(mParams.size_m, 1.f); }
 
     // fs_shelter_map on the texture unit after the program's own (shader.mActiveTextureChannels), or on
@@ -164,12 +172,50 @@ public:
     static constexpr F32 FAR_SAFETY_REDRAW_S = 30.f;
 
 private:
-    // Draws the static scene straight down on the square of side size around eye (xy its centre, z the map's top),
-    // depth metres deep, into target, then the combine into out (through rows); world_to_map gets the map's matrix
-    void drawMap(LLRenderTarget& target, LLRenderTarget& out, LLRenderTarget& rows, const LLVector3& eye, F32 size,
-                 F32 depth_m, glm::mat4& world_to_map);
-    // The far map's own schedule (see above), from render()
-    void renderFar(const LLVector3& origin, U64 region, S32 objects);
+    // One map, near or far (FSPerfShelterScroll, see above): two pass targets (depth: the solid surfaces, colour: the
+    // foliage's top) used in turn, so a scroll copies the one in use into the other shifted by whole texels; the
+    // combined map the shaders sample (mOut, through mRows); its square, top and matrix as last drawn; its schedule.
+    struct Layer
+    {
+        LLRenderTarget mPass[2];
+        U32 mCur = 0;
+        LLRenderTarget mOut;
+        LLRenderTarget mRows;
+        LLVector2 mCentre;
+        F32 mTop = 0.f;
+        F32 mDepth = 0.f;
+        F32 mSize = 0.f;
+        U32 mRes = 0;
+        glm::mat4 mWorldToMap = glm::mat4(1.f);
+        bool mValid = false;
+        bool mForce = true;
+        U64 mDrawnRegion = 0;
+        S32 mDrawnObjects = -1;     // the object count the last refresh started from
+        LLFrameTimer mSinceFull;    // since the last full draw (FSPerfShelterScroll off: since the last draw)
+        LLFrameTimer mSinceBand;    // since the last band of the rolling refresh
+        LLFrameTimer mSinceScene;   // since a scene change last started a refresh
+        U32 mNextBand = 0;          // the rolling refresh's next band
+        U32 mFastBands = 0;         // bands left of a refresh after a scene change, one a frame
+        LLRenderTarget& pass() { return mPass[mCur]; }
+    };
+    // What a layer's schedule asks for this frame
+    enum EWork { WORK_NONE, WORK_FULL, WORK_SCROLL, WORK_BAND };
+
+    // Allocates the layer's targets at res (the same formats for both maps); false when it could not
+    bool ensureLayer(Layer& layer, U32 res);
+    void releaseLayer(Layer& layer);
+    // One step of a layer's schedule: draws what is due (a full draw, a scroll with its strips, or a band), at most
+    // one of them. size, above and below (m) give the square; follow_m how far the camera may stray from its centre
+    // before it scrolls; full_s and band_s the safety refresh (a full draw with FSPerfShelterScroll off, else one band
+    // every band_s); changed_s how soon after a scene change the map is refreshed. Returns what it did.
+    EWork updateLayer(Layer& layer, const LLVector3& origin, U64 region, S32 objects, F32 size, F32 above, F32 below,
+                      F32 follow_m, F32 full_s, F32 band_s, F32 changed_s, bool force_full);
+    // Draws the static scene straight down into the given rectangles of target (texels of the layer's square, whose
+    // centre, top and depth are set), each culled to its own box and drawn through a viewport and scissor of its own,
+    // after clearing them when clear; then the combine into the layer's mOut (through mRows).
+    void drawRects(Layer& layer, LLRenderTarget& target, const S32 (*rects)[4], U32 count, bool clear);
+    // The combined map from the pass target in use (fsShelterCombineF.glsl)
+    void combine(Layer& layer);
     void releaseFar();
 
     // Bakes the lee map when it is stale (see above); the map must be valid
@@ -177,54 +223,29 @@ private:
 
     U32 mUsers = 0;
     bool mDebugUser = false;
-    bool mValid = false;
     U32 mDrawSerial = 0; // see drawSerial()
     Params mParams;
-    LLRenderTarget mTarget; // the pass: depth (solid), colour (the foliage's top)
-    LLRenderTarget mOut;    // the combined map the shaders sample
-    LLRenderTarget mRows;   // the foliage tent along x, the combine's first pass
+    Layer mNear;
+    Layer mFar;
     LLRenderTarget mLee;    // the lee map (see above)
     std::unique_ptr<LLGLDepthTest> mPorousDepth;
     std::unique_ptr<LLGLEnable> mPorousBlend;
-    LLVector2 mCentre;
-    F32 mTop = 0.f;
-    F32 mDepth = 0.f;
-    glm::mat4 mWorldToMap = glm::mat4(1.f);
-    // the last draw: camera origin, region, object count, age; mForce: draw next frame whatever the camera did
-    LLVector3 mDrawnAt;
-    U64 mDrawnRegion = 0;
-    S32 mDrawnObjects = -1;
-    LLFrameTimer mSinceDraw;
-    bool mForce = true;
     // riding: where the ridden linkset's root was, and how it was turned, at the last draw
     LLVector3 mRiddenAt;
     LLQuaternion mRiddenRot;
+    LLFrameTimer mSinceRide;
     // the lee map's bake: valid for the map as drawn, and the wind it was baked for
     bool mLeeValid = false;
     bool mLeeSnow = false;
     LLVector2 mLeeDir;
     F32 mLeeSlope = 0.f;
     LLFrameTimer mSinceLee;
-
-    // the far map (see above): its targets, its square and matrix as last drawn, and its schedule
-    struct FarMap
-    {
-        LLRenderTarget mTarget;
-        LLRenderTarget mOut;
-        LLRenderTarget mRows;
-        LLVector2 mCentre;
-        F32 mTop = 0.f;
-        F32 mDepth = 0.f;
-        F32 mSize = 0.f;
-        glm::mat4 mWorldToMap = glm::mat4(1.f);
-        bool mValid = false;
-        LLVector3 mDrawnAt;
-        U64 mDrawnRegion = 0;
-        S32 mDrawnObjects = -1;
-        LLFrameTimer mSinceDraw;
-        bool mForce = true;
-    };
-    FarMap mFar;
+    // FSWeatherShelterDebug: what the schedules did since the last stats line
+    U32 mStatFull[2] = {};
+    U32 mStatScroll[2] = {};
+    U32 mStatBand[2] = {};
+    U64 mStatTexels[2] = {};
+    LLFrameTimer mSinceStats;
 };
 
 #endif // FS_SHELTER_H

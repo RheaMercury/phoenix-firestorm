@@ -127,7 +127,7 @@ namespace
 
 void FSShelterMap::want(bool on, const Params& p)
 {
-    mForce = true; // a user came or went (a feature switched on, the debug view): drawn at once
+    mNear.mForce = true; // a user came or went (a feature switched on, the debug view): drawn at once
     if (on)
     {
         ++mUsers;
@@ -141,34 +141,193 @@ void FSShelterMap::want(bool on, const Params& p)
 
 LLRenderTarget* FSShelterMap::target()
 {
-    return mValid && mOut.isComplete() ? &mOut : nullptr;
+    return mNear.mValid && mNear.mOut.isComplete() ? &mNear.mOut : nullptr;
+}
+
+void FSShelterMap::releaseLayer(Layer& layer)
+{
+    layer.mPass[0].release();
+    layer.mPass[1].release();
+    layer.mOut.release();
+    layer.mRows.release();
+    layer.mRes = 0;
+    layer.mValid = false;
+    layer.mForce = true;
+}
+
+bool FSShelterMap::ensureLayer(Layer& layer, U32 res)
+{
+    if (layer.mRes == res && layer.mPass[0].isComplete() && layer.mPass[1].isComplete() && layer.mOut.isComplete() &&
+        layer.mRows.isComplete())
+    {
+        return true;
+    }
+    releaseLayer(layer);
+    // the two pass targets alike (24 bit depth, the foliage's top in red and green), so one copies into the other
+    if (!layer.mPass[0].allocate(res, res, GL_RG32F, true) || !layer.mPass[1].allocate(res, res, GL_RG32F, true) ||
+        !layer.mOut.allocate(res, res, GL_RGBA32F) || !layer.mRows.allocate(res, res, GL_R16F))
+    {
+        releaseLayer(layer);
+        return false;
+    }
+    layer.mRes = res;
+    layer.mCur = 0;
+    return true;
 }
 
 void FSShelterMap::release()
 {
-    mTarget.release();
-    mOut.release();
-    mRows.release();
+    releaseLayer(mNear);
     mLee.release();
-    mValid = false;
     mLeeValid = false;
-    mForce = true;
     releaseFar();
 }
 
 void FSShelterMap::releaseFar()
 {
-    mFar.mTarget.release();
-    mFar.mOut.release();
-    mFar.mRows.release();
-    mFar.mValid = false;
-    mFar.mForce = true;
+    releaseLayer(mFar);
 }
 
 F32 FSShelterMap::farReach()
 {
     static LLCachedControl<F32> reach(gSavedSettings, "FSWeatherGroundReach", 200.f);
     return reach > 0.f ? llmin((F32)reach, 250.f) : 0.f; // NaN: off
+}
+
+FSShelterMap::EWork FSShelterMap::updateLayer(Layer& layer, const LLVector3& origin, U64 region, S32 objects, F32 size,
+                                              F32 above, F32 below, F32 follow_m, F32 full_s, F32 band_s, F32 changed_s,
+                                              bool force_full)
+{
+    static LLCachedControl<bool> scroll_on(gSavedSettings, "FSPerfShelterScroll", true);
+    const U32 res = layer.mRes;
+    const F32 texel = size / (F32)res;
+    const F32 depth = llmax(above + below, 1.f);
+    const S32 side = (S32)res;
+
+    // A scene change starts a refresh: band by band with scrolling, whole without
+    const bool scene = scene_changed(objects, layer.mDrawnObjects) && layer.mSinceScene.getElapsedTimeF32() >= changed_s;
+
+    bool full = force_full || layer.mForce || !layer.mValid || region != layer.mDrawnRegion || size != layer.mSize ||
+                depth != layer.mDepth || std::fabs(origin.mV[VZ] + above - layer.mTop) > 0.25f * above;
+    if (!scroll_on && !full)
+    {
+        // as before: drawn whole once the camera moved follow_m, after a scene change, or on the safety timer
+        const F32 dx = origin.mV[VX] - layer.mCentre.mV[VX];
+        const F32 dy = origin.mV[VY] - layer.mCentre.mV[VY];
+        full = scene || layer.mSinceFull.getElapsedTimeF32() >= full_s || std::fabs(dx) >= follow_m || std::fabs(dy) >= follow_m;
+        if (!full)
+        {
+            return WORK_NONE;
+        }
+    }
+
+    S32 shift_x = 0;
+    S32 shift_y = 0;
+    LLVector2 centre = layer.mCentre;
+    if (!full)
+    {
+        centre = fsweather::shelterCentre(layer.mCentre, LLVector2(origin.mV[VX], origin.mV[VY]), texel, follow_m);
+        shift_x = ll_round((centre.mV[VX] - layer.mCentre.mV[VX]) / texel);
+        shift_y = ll_round((centre.mV[VY] - layer.mCentre.mV[VY]) / texel);
+        if (std::abs(shift_x) >= side / 2 || std::abs(shift_y) >= side / 2)
+        {
+            full = true;
+        }
+        else
+        {
+            // exactly whole texels from the stored square, so the strips meet the copied part without a seam
+            centre = LLVector2(layer.mCentre.mV[VX] + (F32)shift_x * texel, layer.mCentre.mV[VY] + (F32)shift_y * texel);
+        }
+    }
+
+    if (full)
+    {
+        layer.mForce = false;
+        layer.mDrawnRegion = region;
+        layer.mDrawnObjects = objects;
+        layer.mSize = size;
+        layer.mDepth = depth;
+        layer.mCentre = LLVector2(std::floor(origin.mV[VX] / texel + 0.5f) * texel, std::floor(origin.mV[VY] / texel + 0.5f) * texel);
+        layer.mTop = origin.mV[VZ] + above;
+        layer.mSinceFull.reset();
+        layer.mSinceBand.reset();
+        layer.mSinceScene.reset();
+        layer.mFastBands = 0;
+        const S32 all[1][4] = { { 0, 0, side, side } };
+        drawRects(layer, layer.pass(), all, 1, true);
+        layer.mValid = true;
+        return WORK_FULL;
+    }
+
+    if (shift_x != 0 || shift_y != 0)
+    {
+        // the stored map shifted into the other pass target (new texel x holds stored texel x + shift), then the
+        // strips the shift uncovered: a full height column where x was uncovered, then the rest of the rows where y was
+        Layer& l = layer;
+        LLRenderTarget& src = l.mPass[l.mCur];
+        LLRenderTarget& dst = l.mPass[1 - l.mCur];
+        {
+            LLGLDisable no_scissor(GL_SCISSOR_TEST);
+            LLGLDepthTest clear_depth(GL_TRUE, GL_TRUE, GL_ALWAYS);
+            dst.bindTarget();
+            gGL.setColorMask(true, true);
+            glClearColor(1.f, 1.f, 1.f, 1.f);
+            dst.clear();
+            glClearColor(0.f, 0.f, 0.f, 0.f);
+            dst.flush();
+            const S32 x0 = llmax(shift_x, 0), x1 = side + llmin(shift_x, 0);
+            const S32 y0 = llmax(shift_y, 0), y1 = side + llmin(shift_y, 0);
+            dst.copyContents(src, x0, y0, x1, y1, x0 - shift_x, y0 - shift_y, x1 - shift_x, y1 - shift_y,
+                             GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT, GL_NEAREST);
+        }
+        S32 strips[2][4];
+        U32 count = 0;
+        if (shift_x != 0)
+        {
+            const S32 x = shift_x > 0 ? side - shift_x : 0;
+            strips[count][0] = x;
+            strips[count][1] = 0;
+            strips[count][2] = x + std::abs(shift_x);
+            strips[count][3] = side;
+            ++count;
+        }
+        if (shift_y != 0)
+        {
+            const S32 y = shift_y > 0 ? side - shift_y : 0;
+            strips[count][0] = shift_x > 0 ? 0 : -shift_x;
+            strips[count][1] = y;
+            strips[count][2] = shift_x > 0 ? side - shift_x : side;
+            strips[count][3] = y + std::abs(shift_y);
+            ++count;
+        }
+        l.mCur = 1 - l.mCur;
+        l.mCentre = centre;
+        drawRects(l, l.pass(), strips, count, false);
+        return WORK_SCROLL;
+    }
+
+    // The rolling refresh: a scene change starts a pass over all bands, one a frame; else one band every band_s
+    constexpr U32 BANDS = 8;
+    if (scene)
+    {
+        layer.mFastBands = BANDS;
+        layer.mDrawnObjects = objects;
+        layer.mSinceScene.reset();
+    }
+    if (layer.mFastBands == 0 && layer.mSinceBand.getElapsedTimeF32() < band_s)
+    {
+        return WORK_NONE;
+    }
+    if (layer.mFastBands > 0)
+    {
+        --layer.mFastBands;
+    }
+    layer.mSinceBand.reset();
+    const U32 band = layer.mNextBand % BANDS;
+    layer.mNextBand = band + 1;
+    const S32 rect[1][4] = { { 0, (S32)(band * res / BANDS), side, (S32)((band + 1) * res / BANDS) } };
+    drawRects(layer, layer.pass(), rect, 1, true);
+    return WORK_BAND;
 }
 
 void FSShelterMap::render()
@@ -195,112 +354,141 @@ void FSShelterMap::render()
     FSReverseZ::StandardScope standard_depth;
 
     const U32 res = llclamp(mParams.resolution, 16U, 4096U);
-    LLGLSLShader& combine = gFSShelterCombineProgram;
     LLVertexBuffer* screen_tri = gPipeline.mScreenTriangleVB;
-    if (!combine.isComplete() || !screen_tri)
+    if (!gFSShelterCombineProgram.isComplete() || !screen_tri)
     {
         fsweathersnap::note(fsweathersnap::ROOF_MAP, "combine program not complete", false);
         return;
     }
-    if (!mTarget.isComplete() || mTarget.getWidth() != res || !mOut.isComplete() || !mRows.isComplete() || !mLee.isComplete())
+    if (mLee.isComplete() && mLee.getWidth() != res)
     {
+        mLee.release();
+        mLeeValid = false;
+    }
+    // the lee map holds agent z heights and -1e9 for none: 32 bit, as 16 bit floats can't keep the 5 cm bias
+    if (!ensureLayer(mNear, res) || (!mLee.isComplete() && !mLee.allocate(res, res, GL_R32F)))
+    {
+        LL_WARNS_ONCE("FSWeather") << "Could not allocate the " << res << "x" << res << " shelter map" << LL_ENDL;
         release();
-        // the lee map holds agent z heights and -1e9 for none: 32 bit, as 16 bit floats can't keep the 5 cm bias
-        if (!mTarget.allocate(res, res, GL_RG32F, true) || !mOut.allocate(res, res, GL_RGBA32F) || !mRows.allocate(res, res, GL_R16F)
-            || !mLee.allocate(res, res, GL_R32F))
-        {
-            LL_WARNS_ONCE("FSWeather") << "Could not allocate the " << res << "x" << res << " shelter map" << LL_ENDL;
-            release();
-            fsweathersnap::note(fsweathersnap::ROOF_MAP, "allocation failed", false);
-            return;
-        }
+        fsweathersnap::note(fsweathersnap::ROOF_MAP, "allocation failed", false);
+        return;
     }
 
     LLViewerCamera& camera = *LLViewerCamera::getInstance();
     const LLVector3 origin = camera.getOrigin();
 
-    // Drawn on need only: otherwise the last map, centre, top and matrix stay. A teleport or region crossing
-    // changes the region (and moves the camera far past 4 m), so the old map is never used at the new place.
+    // A teleport or region crossing changes the region (and agent space with it): drawn whole at the new place.
     const U64 region = gAgent.getRegion() ? gAgent.getRegion()->getHandle() : 0;
-    // Riding a moving linkset (a bus, train, gondola): its roof moves with the camera, and a tall one stays in the
-    // map (lldrawable.cpp), so a held map would trail it by up to 4 m. Redrawn while it moves, once the root moved
-    // RIDING_MOVE_M or turned about a degree, at most RIDING_REDRAW_HZ times a second: a boat bobbing in place or an
-    // idling vehicle no longer costs a draw every frame.
-    // shortcut: only a seated agent counts; standing in a moving lift or train still waits for 4 m or 1 s,
-    // upgrade by taking the speed of the linkset under the agent's feet if rain is seen leaking in there.
-    bool riding = false;
-    bool ride_due = false;
-    LLVector3 root_at;
-    LLQuaternion root_rot;
-    if (isAgentAvatarValid() && gAgentAvatarp->isSitting())
-    {
-        const LLViewerObject* seat = dynamic_cast<const LLViewerObject*>(gAgentAvatarp->getParent());
-        const LLViewerObject* root = seat ? seat->getRootEdit() : nullptr;
-        riding = root && root->getVelocity().length() > fsweather::SHELTER_RIDDEN_MOVING_MPS;
-        if (riding)
-        {
-            root_at = root->getPositionAgent();
-            root_rot = root->getRotationRegion();
-            const F32 moved_m = dist_vec(root_at, mRiddenAt);
-            const bool moved = moved_m > RIDING_MOVE_M || std::fabs(dot(root_rot, mRiddenRot)) < RIDING_TURN_COS;
-            // a fast vehicle moves past RIDING_FAST_M between capped draws: drawn at once then, as every frame before
-            ride_due = moved && (moved_m > RIDING_FAST_M || mSinceDraw.getElapsedTimeF32() >= 1.f / RIDING_REDRAW_HZ);
-        }
-    }
-    const bool changed = mForce || ride_due || region != mDrawnRegion; // params change only in want(), which forces
-    // The scene under the map: there is no cheap signal for a prim that moved or changed, but objects arriving or
-    // leaving (loading after a teleport, a rez, a derez) change the object count, which is free to read. After such
-    // a change the map is a second old at most, as before; with none, a slow safety redraw catches the rest.
-    const S32 objects = gObjectList.getNumObjects();
-    const F32 max_age = scene_changed(objects, mDrawnObjects) ? SCENE_CHANGED_REDRAW_S : SAFETY_REDRAW_S;
     if (region != mFar.mDrawnRegion)
     {
         mFar.mValid = false; // agent space moved with the region: the far map is in the old one's until drawn again
     }
-    if (!fsweather::shelterNeedsRedraw(mValid, mDrawnAt, origin, mSinceDraw.getElapsedTimeF32(), changed, 4.f, max_age))
+    // Riding a moving linkset (a bus, train, gondola): its roof moves with the camera, and a tall one stays in the
+    // map (lldrawable.cpp), so the map is drawn whole while it moves, once the root moved RIDING_MOVE_M or turned
+    // about a degree, at most RIDING_REDRAW_HZ times a second: a boat bobbing in place or an idling vehicle costs
+    // nothing. Only a seated agent counts.
+    bool ride_due = false;
+    if (isAgentAvatarValid() && gAgentAvatarp->isSitting())
     {
-        fsweathersnap::note(fsweathersnap::ROOF_MAP, mValid ? "held as drawn before" : "held, never drawn", false);
-        updateLee(); // the wind may have turned
-        renderFar(origin, region, objects); // in a frame the near map is not drawn in
-        return;
+        const LLViewerObject* seat = dynamic_cast<const LLViewerObject*>(gAgentAvatarp->getParent());
+        const LLViewerObject* root = seat ? seat->getRootEdit() : nullptr;
+        if (root && root->getVelocity().length() > fsweather::SHELTER_RIDDEN_MOVING_MPS)
+        {
+            const LLVector3 root_at = root->getPositionAgent();
+            const LLQuaternion root_rot = root->getRotationRegion();
+            const F32 moved_m = dist_vec(root_at, mRiddenAt);
+            const bool moved = moved_m > RIDING_MOVE_M || std::fabs(dot(root_rot, mRiddenRot)) < RIDING_TURN_COS;
+            // a fast vehicle moves past RIDING_FAST_M between capped draws: drawn at once then
+            ride_due = moved && (moved_m > RIDING_FAST_M || mSinceRide.getElapsedTimeF32() >= 1.f / RIDING_REDRAW_HZ);
+            if (ride_due)
+            {
+                mRiddenAt = root_at;
+                mRiddenRot = root_rot;
+                mSinceRide.reset();
+            }
+        }
     }
-    mForce = false;
-    mDrawnAt = origin;
-    mDrawnRegion = region;
-    mDrawnObjects = objects;
-    mSinceDraw.reset();
-    mRiddenAt = root_at;
-    mRiddenRot = root_rot;
-    mLeeValid = false; // baked again for the new map below
 
+    // The scene under the map: there is no cheap signal for a prim that moved or changed, but objects arriving or
+    // leaving (loading after a teleport, a rez, a derez) change the object count, which is free to read.
+    const S32 objects = gObjectList.getNumObjects();
     const F32 size = llmax(mParams.size_m, 1.f);
-    mDepth = llmax(mParams.above_m + mParams.below_m, 1.f);
-    mCentre = fsweather::shelterCentre(mCentre, LLVector2(origin.mV[VX], origin.mV[VY]), size / (F32)res);
-    mTop = origin.mV[VZ] + mParams.above_m;
-    drawMap(mTarget, mOut, mRows, LLVector3(mCentre.mV[VX], mCentre.mV[VY], mTop), size, mDepth, mWorldToMap);
-
-    mValid = true;
-    ++mDrawSerial;
-    fsweathersnap::note(fsweathersnap::ROOF_MAP, "redrawn", true);
-    updateLee();
-    if (ride_due)
+    const EWork near_work = updateLayer(mNear, origin, region, objects, size, mParams.above_m, mParams.below_m, 4.f,
+                                        SAFETY_REDRAW_S, SAFETY_REDRAW_S / 8.f, SCENE_CHANGED_REDRAW_S, ride_due);
+    if (near_work != WORK_NONE)
     {
-        renderFar(origin, region, objects); // the near map may be redrawn every few frames while riding: the far one may not wait
+        ++mDrawSerial;
+        mLeeValid = false; // baked again for the changed map below
+        mStatFull[0] += near_work == WORK_FULL;
+        mStatScroll[0] += near_work == WORK_SCROLL;
+        mStatBand[0] += near_work == WORK_BAND;
+        fsweathersnap::note(fsweathersnap::ROOF_MAP, near_work == WORK_FULL ? "redrawn" : near_work == WORK_SCROLL ? "scrolled"
+                                                                                                              : "band refreshed", true);
+    }
+    else
+    {
+        fsweathersnap::note(fsweathersnap::ROOF_MAP, "held as drawn before", false);
+    }
+    updateLee(); // after a change, or the wind may have turned
+
+    // The far map, in a frame the near map drew nothing heavy in (a band is light), unless riding
+    const F32 reach = farReach();
+    if (reach <= 0.5f * size)
+    {
+        if (mFar.mOut.isComplete() || mFar.mValid)
+        {
+            releaseFar(); // off, or no farther than the near map reaches
+        }
+    }
+    else if (near_work == WORK_NONE || near_work == WORK_BAND || ride_due)
+    {
+        if (!ensureLayer(mFar, FAR_RES))
+        {
+            LL_WARNS_ONCE("FSWeather") << "Could not allocate the " << FAR_RES << "x" << FAR_RES
+                                       << " far shelter map: the ground's weather stops at the near map" << LL_ENDL;
+        }
+        else
+        {
+            // hills far off rise and fall more than the near map's 60 m: a surface past the depth is left out (open
+            // ground). It covers reach from the camera wherever the camera is within half of FAR_MOVE_M of its centre.
+            constexpr F32 FAR_ABOVE_M = 100.f;
+            constexpr F32 FAR_BELOW_M = 100.f;
+            LL_PROFILE_GPU_ZONE("far shelter map");
+            const EWork far_work = updateLayer(mFar, origin, region, objects, 2.f * (reach + FAR_MOVE_M), FAR_ABOVE_M, FAR_BELOW_M,
+                                               0.5f * FAR_MOVE_M, FAR_SAFETY_REDRAW_S, FAR_SAFETY_REDRAW_S / 8.f,
+                                               FAR_CHANGED_REDRAW_S, false);
+            mStatFull[1] += far_work == WORK_FULL;
+            mStatScroll[1] += far_work == WORK_SCROLL;
+            mStatBand[1] += far_work == WORK_BAND;
+        }
+    }
+
+    // FSWeatherShelterDebug: what the schedules did, every 10 s
+    if (mDebugUser && mSinceStats.getElapsedTimeF32() >= 10.f)
+    {
+        LL_INFOS("FSWeather") << "Shelter maps, last " << llformat("%.0f", mSinceStats.getElapsedTimeF32()) << " s: near "
+                              << mStatFull[0] << " full, " << mStatScroll[0] << " scrolls, " << mStatBand[0] << " bands, "
+                              << llformat("%.1f", mStatTexels[0] / 1.0e6) << " M texels drawn; far " << mStatFull[1]
+                              << " full, " << mStatScroll[1] << " scrolls, " << mStatBand[1] << " bands, "
+                              << llformat("%.1f", mStatTexels[1] / 1.0e6) << " M texels drawn" << LL_ENDL;
+        mStatFull[0] = mStatFull[1] = mStatScroll[0] = mStatScroll[1] = mStatBand[0] = mStatBand[1] = 0;
+        mStatTexels[0] = mStatTexels[1] = 0;
+        mSinceStats.reset();
     }
 }
 
-void FSShelterMap::drawMap(LLRenderTarget& target, LLRenderTarget& out, LLRenderTarget& rows, const LLVector3& eye_pos, F32 size,
-                           F32 depth_m, glm::mat4& world_to_map)
+void FSShelterMap::drawRects(Layer& layer, LLRenderTarget& target, const S32 (*rects)[4], U32 count, bool clear)
 {
     FS_RECORD_BLOCK_TIME(FTM_FS_SHELTER_MAP); // the near and far maps' draws, in the FSHitch and FSProfile lines
     LLViewerCamera& camera = *LLViewerCamera::getInstance();
-    LLGLSLShader& combine = gFSShelterCombineProgram;
-    LLVertexBuffer* screen_tri = gPipeline.mScreenTriangleVB;
+    const F32 size = layer.mSize;
+    const F32 depth_m = layer.mDepth;
+    const F32 texel = size / (F32)layer.mRes;
 
     // straight down, +x east and +y north on the map
-    const glm::vec3 eye(eye_pos.mV[VX], eye_pos.mV[VY], eye_pos.mV[VZ]);
+    const glm::vec3 eye(layer.mCentre.mV[VX], layer.mCentre.mV[VY], layer.mTop);
     const glm::mat4 view = glm::lookAt(eye, eye - glm::vec3(0.f, 0.f, 1.f), glm::vec3(0.f, 1.f, 0.f));
-    const glm::mat4 proj = glm::ortho(-0.5f * size, 0.5f * size, -0.5f * size, 0.5f * size, 0.f, depth_m);
+    layer.mWorldToMap = glm::ortho(-0.5f * size, 0.5f * size, -0.5f * size, 0.5f * size, 0.f, depth_m) * view;
 
     const glm::mat4 saved_view = get_current_modelview();
     const glm::mat4 saved_proj = get_current_projection();
@@ -354,72 +542,59 @@ void FSShelterMap::drawMap(LLRenderTarget& target, LLRenderTarget& out, LLRender
                                 LLPipeline::RENDER_TYPE_PASS_GLTF_PBR_ALPHA_MASK,
                                 LLPipeline::END_RENDER_TYPES);
 
-    // culled to the box under the map: updateCull walks every region
-    LLCamera shelter_cam = camera;
-    shelter_cam.setOriginAndLookAt(LLVector3(eye.x, eye.y, eye.z), LLVector3::y_axis, LLVector3(eye.x, eye.y, eye.z - 1.f));
-    set_current_modelview(view);
-    set_current_projection(proj);
-    LLViewerCamera::updateFrustumPlanes(shelter_cam, false, false, true);
-    world_to_map = proj * view;
-
     LLViewerCamera::sCurCameraID = LLViewerCamera::CAMERA_SHELTER;
     set_shelter_min_alpha(true);
     gGL.setColorMask(false, false);
-
     target.bindTarget();
-    target.getViewport(gGLViewport);
-    gGL.setColorMask(true, true);
-    glClearColor(1.f, 1.f, 1.f, 1.f); // the alpha tested casters' tops: none
-    target.clear();
-    glClearColor(0.f, 0.f, 0.f, 0.f);
-    gGL.setColorMask(false, false);
 
     static LLCullResult result;
-    LLPipeline::sShelterRender = true;
-    gPipeline.renderShadow(view, proj, shelter_cam, result, false, true);
-    LLPipeline::sShelterRender = false;
+    for (U32 r = 0; r < count; ++r)
+    {
+        const S32 x0 = rects[r][0], y0 = rects[r][1], x1 = rects[r][2], y1 = rects[r][3];
+        if (x1 <= x0 || y1 <= y0)
+        {
+            continue;
+        }
+        // the rectangle's own box: the same projection as the whole map's, cut to its texels, so its depths and
+        // sample positions are the whole map's and it meets the rest without a seam; culled to that box alone
+        const F32 left = -0.5f * size + (F32)x0 * texel;
+        const F32 right = -0.5f * size + (F32)x1 * texel;
+        const F32 bottom = -0.5f * size + (F32)y0 * texel;
+        const F32 top = -0.5f * size + (F32)y1 * texel;
+        const glm::mat4 proj = glm::ortho(left, right, bottom, top, 0.f, depth_m);
+        LLCamera shelter_cam = camera;
+        shelter_cam.setOriginAndLookAt(LLVector3(eye.x, eye.y, eye.z), LLVector3::y_axis, LLVector3(eye.x, eye.y, eye.z - 1.f));
+        set_current_modelview(view);
+        set_current_projection(proj);
+        LLViewerCamera::updateFrustumPlanes(shelter_cam, false, false, true);
 
-    porous(false); // in case a section left it on
+        gGLViewport[0] = x0;
+        gGLViewport[1] = y0;
+        gGLViewport[2] = x1 - x0;
+        gGLViewport[3] = y1 - y0;
+        glViewport(x0, y0, x1 - x0, y1 - y0);
+        LLGLEnable scissor(GL_SCISSOR_TEST);
+        glScissor(x0, y0, x1 - x0, y1 - y0);
+        if (clear)
+        {
+            LLGLDepthTest clear_depth(GL_TRUE, GL_TRUE, GL_ALWAYS);
+            gGL.setColorMask(true, true);
+            glClearColor(1.f, 1.f, 1.f, 1.f); // the alpha tested casters' tops: none
+            glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
+            glClearColor(0.f, 0.f, 0.f, 0.f);
+            gGL.setColorMask(false, false);
+        }
+        LLPipeline::sShelterRender = true;
+        gPipeline.renderShadow(view, proj, shelter_cam, result, false, true);
+        LLPipeline::sShelterRender = false;
+        porous(false); // in case a section left it on
+        mStatTexels[&layer == &mFar ? 1 : 0] += (U64)(x1 - x0) * (U64)(y1 - y0);
+    }
+
     target.flush();
     memcpy(gGLViewport, saved_viewport, sizeof(saved_viewport)); // before the flushes below fall back to it
 
-    // the combined map (fsShelterCombineF.glsl): the foliage tent along x into rows, then along y with the rest
-    {
-        static LLStaticHashedString s_depth("fs_shelter_depth");
-        static LLStaticHashedString s_foliage("fs_shelter_foliage_top");
-        static LLStaticHashedString s_rows("fs_shelter_rows");
-        static LLStaticHashedString s_pass("fs_shelter_pass");
-        static LLStaticHashedString s_depth_m("fs_shelter_depth_m");
-        LLGLDepthTest depth(GL_FALSE, GL_FALSE);
-        LLGLDisable blend(GL_BLEND);
-        gGL.setColorMask(true, true);
-        combine.bind();
-        target.bindTexture(0, 0, LLTexUnit::TFO_POINT);
-        combine.uniform1i(s_foliage, 0);
-        gGL.getTexUnit(1)->bind(&target, true);
-        gGL.getTexUnit(1)->setTextureFilteringOption(LLTexUnit::TFO_POINT);
-        combine.uniform1i(s_depth, 1);
-        combine.uniform1i(s_rows, 2);
-        combine.uniform1f(s_depth_m, depth_m); // metres per unit of depth
-        screen_tri->setBuffer();
-        for (S32 pass = 0; pass < 2; ++pass)
-        {
-            LLRenderTarget& dst = pass == 0 ? rows : out;
-            if (pass == 1)
-            {
-                rows.bindTexture(0, 2, LLTexUnit::TFO_POINT);
-            }
-            combine.uniform1i(s_pass, pass);
-            dst.bindTarget();
-            screen_tri->drawArrays(LLRender::TRIANGLES, 0, 3);
-            dst.flush();
-        }
-        gGL.getTexUnit(2)->unbind(LLTexUnit::TT_TEXTURE);
-        gGL.getTexUnit(1)->unbind(LLTexUnit::TT_TEXTURE);
-        gGL.getTexUnit(0)->unbind(LLTexUnit::TT_TEXTURE);
-        combine.unbind();
-        gGL.getTexUnit(0)->activate();
-    }
+    combine(layer);
 
     set_shelter_min_alpha(false);
     gGL.setColorMask(true, true);
@@ -437,57 +612,48 @@ void FSShelterMap::drawMap(LLRenderTarget& target, LLRenderTarget& out, LLRender
     }
 }
 
-void FSShelterMap::renderFar(const LLVector3& origin, U64 region, S32 objects)
+void FSShelterMap::combine(Layer& layer)
 {
-    const F32 reach = farReach();
-    // off, or no farther than the near map reaches: nothing drawn or held
-    if (reach <= 0.5f * llmax(mParams.size_m, 1.f))
+    // the combined map (fsShelterCombineF.glsl): the foliage tent along x into rows, then along y with the rest; the
+    // whole map each time, as the tent reaches across a strip's edge (two full screen passes, cheap)
+    LLGLSLShader& program = gFSShelterCombineProgram;
+    LLVertexBuffer* screen_tri = gPipeline.mScreenTriangleVB;
+    LLRenderTarget& target = layer.pass();
+    static LLStaticHashedString s_depth("fs_shelter_depth");
+    static LLStaticHashedString s_foliage("fs_shelter_foliage_top");
+    static LLStaticHashedString s_rows("fs_shelter_rows");
+    static LLStaticHashedString s_pass("fs_shelter_pass");
+    static LLStaticHashedString s_depth_m("fs_shelter_depth_m");
+    LLGLDepthTest depth(GL_FALSE, GL_FALSE);
+    LLGLDisable blend(GL_BLEND);
+    LLGLDisable scissor(GL_SCISSOR_TEST);
+    gGL.setColorMask(true, true);
+    program.bind();
+    target.bindTexture(0, 0, LLTexUnit::TFO_POINT);
+    program.uniform1i(s_foliage, 0);
+    gGL.getTexUnit(1)->bind(&target, true);
+    gGL.getTexUnit(1)->setTextureFilteringOption(LLTexUnit::TFO_POINT);
+    program.uniform1i(s_depth, 1);
+    program.uniform1i(s_rows, 2);
+    program.uniform1f(s_depth_m, layer.mDepth); // metres per unit of depth
+    screen_tri->setBuffer();
+    for (S32 pass = 0; pass < 2; ++pass)
     {
-        if (mFar.mOut.isComplete() || mFar.mValid)
+        LLRenderTarget& dst = pass == 0 ? layer.mRows : layer.mOut;
+        if (pass == 1)
         {
-            releaseFar();
+            layer.mRows.bindTexture(0, 2, LLTexUnit::TFO_POINT);
         }
-        return;
+        program.uniform1i(s_pass, pass);
+        dst.bindTarget();
+        screen_tri->drawArrays(LLRender::TRIANGLES, 0, 3);
+        dst.flush();
     }
-    const U32 res = FAR_RES;
-    if (!mFar.mTarget.isComplete() || mFar.mTarget.getWidth() != res || !mFar.mOut.isComplete() || !mFar.mRows.isComplete())
-    {
-        releaseFar();
-        if (!mFar.mTarget.allocate(res, res, GL_RG32F, true) || !mFar.mOut.allocate(res, res, GL_RGBA32F)
-            || !mFar.mRows.allocate(res, res, GL_R16F))
-        {
-            LL_WARNS_ONCE("FSWeather") << "Could not allocate the " << res << "x" << res
-                                       << " far shelter map: the ground's weather stops at the near map" << LL_ENDL;
-            releaseFar();
-            return;
-        }
-    }
-    // covers reach from the camera wherever it moved since the draw (it is redrawn after FAR_MOVE_M)
-    const F32 size = 2.f * (reach + FAR_MOVE_M);
-    const bool changed = mFar.mForce || region != mFar.mDrawnRegion || size != mFar.mSize;
-    const F32 max_age = scene_changed(objects, mFar.mDrawnObjects) ? FAR_CHANGED_REDRAW_S : FAR_SAFETY_REDRAW_S;
-    if (!fsweather::shelterNeedsRedraw(mFar.mValid, mFar.mDrawnAt, origin, mFar.mSinceDraw.getElapsedTimeF32(), changed,
-                                       FAR_MOVE_M, max_age))
-    {
-        return;
-    }
-    LL_PROFILE_GPU_ZONE("far shelter map");
-    mFar.mForce = false;
-    mFar.mDrawnAt = origin;
-    mFar.mDrawnRegion = region;
-    mFar.mDrawnObjects = objects;
-    mFar.mSinceDraw.reset();
-    mFar.mSize = size;
-    // hills far off rise and fall more than the near map's 60 m: a surface past the depth is left out (open ground)
-    constexpr F32 FAR_ABOVE_M = 100.f;
-    constexpr F32 FAR_BELOW_M = 100.f;
-    mFar.mDepth = FAR_ABOVE_M + FAR_BELOW_M;
-    const F32 texel = size / (F32)res;
-    mFar.mCentre = LLVector2(std::floor(origin.mV[VX] / texel + 0.5f) * texel, std::floor(origin.mV[VY] / texel + 0.5f) * texel);
-    mFar.mTop = origin.mV[VZ] + FAR_ABOVE_M;
-    drawMap(mFar.mTarget, mFar.mOut, mFar.mRows, LLVector3(mFar.mCentre.mV[VX], mFar.mCentre.mV[VY], mFar.mTop), size,
-            mFar.mDepth, mFar.mWorldToMap);
-    mFar.mValid = true;
+    gGL.getTexUnit(2)->unbind(LLTexUnit::TT_TEXTURE);
+    gGL.getTexUnit(1)->unbind(LLTexUnit::TT_TEXTURE);
+    gGL.getTexUnit(0)->unbind(LLTexUnit::TT_TEXTURE);
+    program.unbind();
+    gGL.getTexUnit(0)->activate();
 }
 
 bool FSShelterMap::bindFarUniforms(LLGLSLShader& shader, S32 unit, S32 fallback_unit)
@@ -524,7 +690,7 @@ void FSShelterMap::updateLee()
 {
     LLGLSLShader& program = gFSShelterLeeProgram;
     LLVertexBuffer* screen_tri = gPipeline.mScreenTriangleVB;
-    if (!mValid || !mOut.isComplete() || !mLee.isComplete() || !program.isComplete() || !screen_tri)
+    if (!mNear.mValid || !mNear.mOut.isComplete() || !mLee.isComplete() || !program.isComplete() || !screen_tri)
     {
         mLeeValid = false; // the consumers march the map themselves
         return;
@@ -592,7 +758,7 @@ bool FSShelterMap::bindLee(LLGLSLShader& shader, S32 unit, bool snow)
         return false;
     }
     shader.uniform1i(s_lee, unit); // always its own unit, so the sampler never shares one with another sampler
-    const bool ok = mValid && mLeeValid && mLee.isComplete() && mOut.isComplete() && mLeeSnow == snow;
+    const bool ok = mNear.mValid && mLeeValid && mLee.isComplete() && mNear.mOut.isComplete() && mLeeSnow == snow;
     shader.uniform1i(s_has, ok ? 1 : 0);
     if (ok)
     {
@@ -636,8 +802,8 @@ bool FSShelterMap::bindUniforms(LLGLSLShader& shader, S32 unit)
     tex_unit->setTextureAddressMode(LLTexUnit::TAM_CLAMP);
     gGL.getTexUnit(0)->activate();
 
-    shader.uniformMatrix4fv(s_mat, 1, GL_FALSE, glm::value_ptr(mWorldToMap));
-    shader.uniform2f(s_range, mTop, mDepth);
+    shader.uniformMatrix4fv(s_mat, 1, GL_FALSE, glm::value_ptr(mNear.mWorldToMap));
+    shader.uniform2f(s_range, mNear.mTop, mNear.mDepth);
     return true;
 }
 
