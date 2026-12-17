@@ -29,7 +29,6 @@
 
 #include "fsrender/budget/fsframebudget.h"
 
-#include "llgl.h"
 #include "llviewercontrol.h"
 
 #include <cmath>
@@ -66,7 +65,6 @@ namespace
         { "mirror updates", "FSRenderFrameBudgetMirrors" },
         { "SSR glossy samples", "FSRenderFrameBudgetSSRSamples" },
         { "SSR iterations", "FSRenderFrameBudgetSSRIterations" },
-        { "VRS quality", "FSRenderFrameBudgetVRS" },
     };
 
     U32 sSteps = 0;                 // steps taken down, 0 .. max_steps()
@@ -89,11 +87,6 @@ namespace
         {
         case FSBudgetKnob::SSRGlossySamples:
             return false;   // the SSR shader traces one ray whatever the count (screenSpaceReflUtil.glsl, numSamples)
-        case FSBudgetKnob::VRSQuality:
-        {
-            static LLCachedControl<bool> vrs(gSavedSettings, "FSRenderVRS", false);
-            return vrs && gGLManager.mHasNVShadingRateImage && gGLManager.mHasDSA;  // as FSVRS draws it
-        }
         case FSBudgetKnob::SpotVolumetricSteps:
         {
             // the march never goes below 4 steps, and the temporal march takes half the setting (pipeline_effects.cpp)
@@ -207,16 +200,6 @@ namespace FSFrameBudget
         const S32 base = llmax(user_value, 1);
         const S32 longer = (S32)std::ceil((F32)base / LEVEL_SCALE[level] - 0.001f);
         return llmax(user_value, llmin(maximum, longer));
-    }
-
-    F32 applyQuality(FSBudgetKnob knob, F32 user_value, F32 minimum)
-    {
-        const U32 level = level_of(knob);
-        if (level == 0)
-        {
-            return user_value;
-        }
-        return llmin(user_value, llmax(minimum, user_value * LEVEL_SCALE[level]));
     }
 
     bool exhausted()

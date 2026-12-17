@@ -513,8 +513,7 @@ bool LLPipeline::fsRenderShadowOpaqueBatches(const U32* types, U32 type_count)
             LLDrawInfo* params = *i;
             LLCullResult::increment_iterator(i, end);
             if (params && params->mCount && params->mVertexBuffer.notNull() &&
-                (filter == FS_SHADOW_ALL || fsIsStaticShadowBatch(params) == (filter == FS_SHADOW_STATIC)) &&
-                (filter != FS_SHADOW_STATIC || fsShadowBatchInStrip(params))) // <FS:Trish/> FSPerfShadowCacheScroll
+                (filter == FS_SHADOW_ALL || fsIsStaticShadowBatch(params) == (filter == FS_SHADOW_STATIC)))
             {
                 batches.push_back(params);
             }
@@ -558,8 +557,7 @@ bool LLPipeline::fsRenderShadowGLTFOpaque()
         LLDrawInfo* params = *i;
         LLCullResult::increment_iterator(i, end);
         if (params && params->mCount && params->mVertexBuffer.notNull() &&
-            (filter == FS_SHADOW_ALL || fsIsStaticShadowBatch(params) == (filter == FS_SHADOW_STATIC)) &&
-            (filter != FS_SHADOW_STATIC || fsShadowBatchInStrip(params)))
+            (filter == FS_SHADOW_ALL || fsIsStaticShadowBatch(params) == (filter == FS_SHADOW_STATIC)))
         {
             const bool two_sided = params->mGLTFMaterial.notNull() && params->mGLTFMaterial->mDoubleSided;
             (two_sided ? double_sided : single_sided).push_back(params);
@@ -779,8 +777,8 @@ void LLPipeline::fsCountShadowDraws(U32 batches, U32 draws)
 // FSPerfShadowCacheScroll (after Acton, "CSM Scrolling", Insomniac, SIGGRAPH 2012 Advances): when only the map
 // window moved since the target was stored (same sun direction, depth range and texel size, so the new
 // projection is the stored one shifted by whole texels), the cached depth is copied in shifted by those texels
-// and the static casters are drawn only into the strips the shift uncovered, each with a scissor and with only
-// the batches whose box reaches it; then the target is stored again. The depth in the strips is what a full
+// and the static casters are drawn only into the strips the shift uncovered, each with a scissor; then the
+// target is stored again. The depth in the strips is what a full
 // render would give (the same projection), so there is no seam. With FSPerfShadowStaticCacheStable a window
 // that no longer fits moves just far enough, plus a sixteenth of the map, instead of being centred again, so
 // the strips stay thin while walking or flying. A shift of half the map or more is drawn in full.
@@ -788,7 +786,7 @@ void LLPipeline::fsCountShadowDraws(U32 batches, U32 draws)
 // FSPerfShadowCachePartial: a static change inside a cached far cascade (an object added, removed or rebuilt,
 // a detail level switch) no longer throws the whole map away. Its extents (before and after, as noted) go into
 // a dirty rectangle in the stored map's texels; at the next update that rectangle alone is cleared and its
-// static casters drawn again with the same scissor and batch test as the strips, and the target is stored
+// static casters drawn again with the same scissor as the strips, and the target is stored
 // again. Several changes merge into one rectangle; one covering more than a quarter of the map, or a change of
 // everything, still re-renders the map in full.
 
@@ -926,7 +924,6 @@ void LLPipeline::fsReleaseShadowCache()
         cache.mChanges = 0;
         cache.mInvalidReason = FS_SC_MISS_NEW;
     }
-    mFSShadowStripActive = false;
     sFSDirtySet[0] = sFSDirtySet[1] = false;    // FSPerfShadowCachePartial
     mFSShadowDirty.clear();
     mFSShadowDirtyChurn.clear();
@@ -1333,28 +1330,6 @@ bool LLPipeline::fsIsStaticShadowBatch(const LLDrawInfo* params) const
     return false;
 }
 
-// FSPerfShadowCacheScroll: whether a static batch's box reaches the strip being drawn. A batch without a box
-// (GPU occlusion culling off, or not measured yet) is drawn; the scissor keeps it to the strip either way.
-bool LLPipeline::fsShadowBatchInStrip(const LLDrawInfo* params) const
-{
-    if (!mFSShadowStripActive || !params->mFSHasBounds || !params->mModelMatrix)
-    {
-        return true;
-    }
-    const glm::mat4 clip = mFSShadowStripClip * glm::make_mat4((const F32*)params->mModelMatrix->mMatrix);
-    const LLVector4a& lo = params->mFSBounds[0];
-    const LLVector4a& hi = params->mFSBounds[1];
-    glm::vec2 mn(FLT_MAX, FLT_MAX);
-    glm::vec2 mx(-FLT_MAX, -FLT_MAX);
-    for (U32 c = 0; c < 8; ++c)
-    {
-        const glm::vec4 p = clip * glm::vec4((c & 1) ? hi[0] : lo[0], (c & 2) ? hi[1] : lo[1], (c & 4) ? hi[2] : lo[2], 1.f);
-        mn = glm::min(mn, glm::vec2(p.x, p.y));     // orthographic: w is 1
-        mx = glm::max(mx, glm::vec2(p.x, p.y));
-    }
-    return mx.x >= mFSShadowStripNDC.x && mn.x <= mFSShadowStripNDC.z && mx.y >= mFSShadowStripNDC.y && mn.y <= mFSShadowStripNDC.w;
-}
-
 bool LLPipeline::fsShadowPoolAllowed(U32 pool_type) const
 {
     switch (mFSShadowCasterFilter)
@@ -1524,18 +1499,13 @@ void LLPipeline::fsShadowCacheRenderStatic(LLCamera& shadow_cam, const U32* type
     const bool dirty_set = sFSDirtySet[cache_idx];
 
     // FSPerfShadowCacheScroll / FSPerfShadowCachePartial: the static casters drawn into one rectangle of the cascade
-    // (texels x0, y0, x1, y1), with a scissor and only the batches whose box reaches it; clear: its depth cleared first
-    // (where the copied cache had something)
+    // (texels x0, y0, x1, y1), with a scissor; clear: its depth cleared first (where the copied cache had something)
     auto draw_static_rect = [&](const S32* r, bool clear) -> U64
     {
         if (r[2] <= r[0] || r[3] <= r[1])
         {
             return 0;
         }
-        // a texel of slack around the rectangle for the batch test; the scissor is exact
-        mFSShadowStripNDC = glm::vec4((F32)(r[0] - 1) * 2.f / width - 1.f, (F32)(r[1] - 1) * 2.f / height - 1.f,
-                                      (F32)(r[2] + 1) * 2.f / width - 1.f, (F32)(r[3] + 1) * 2.f / height - 1.f);
-        mFSShadowStripActive = true;
         gGL.flush();
         LLGLEnable scissor(GL_SCISSOR_TEST);
         glScissor(r[0], r[1], r[2] - r[0], r[3] - r[1]);
@@ -1557,13 +1527,11 @@ void LLPipeline::fsShadowCacheRenderStatic(LLCamera& shadow_cam, const U32* type
         gGL.getTexUnit(0)->enable(LLTexUnit::TT_TEXTURE);
         renderGeomShadow(shadow_cam); // terrain only under FS_SHADOW_STATIC
         gGL.flush();
-        mFSShadowStripActive = false;
         return (U64)(r[2] - r[0]) * (U64)(r[3] - r[1]);
     };
     auto begin_static_rects = [&]()
     {
         mFSShadowCasterFilter = FS_SHADOW_STATIC;
-        mFSShadowStripClip = cache.mPendingClip;
         gDeferredShadowProgram.bind(false);
         gGL.diffuseColor4f(1, 1, 1, 1);
         gGL.setColorMask(false, false);
@@ -1643,7 +1611,6 @@ void LLPipeline::fsShadowCacheRenderStatic(LLCamera& shadow_cam, const U32* type
             sFSDirtySet[cache_idx] = false;
             ++partials;
         }
-        mFSShadowStripActive = false;
 
         cache.mTarget.copyContents(shadow, 0, 0, width, height, 0, 0, width, height, GL_DEPTH_BUFFER_BIT, GL_NEAREST);
         cache.mClip = cache.mPendingClip;

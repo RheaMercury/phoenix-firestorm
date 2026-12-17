@@ -37,7 +37,6 @@
 #include "fsrender/geometry/fsparallelgeometry.h" // parallel geometry fill
 #include "fsobjectupdatedecoder.h" // FSPerfThreadedObjectUpdates
 #include "fsrender/geometry/fsvolumeprebuild.h" // FSPerfThreadedGeometry
-#include "fsrender/geometry/fsgpuocclusion.h" // FSRenderGPUOcclusionCulling
 #include "fsrender/budget/fslighterwhilemoving.h" // FSRenderLighterWhileMoving
 #include "fsriggedpick.h" // FSPerfFastRiggedPick
 #include "fsrender/shadows/fspointlightshadows.h" // FSRenderLocalLightShadows: detail of the casters

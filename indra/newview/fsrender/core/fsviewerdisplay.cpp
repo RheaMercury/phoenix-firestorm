@@ -48,8 +48,6 @@
 #include "fsrender/budget/fsdynamicresolution.h" // Dynamic resolution
 #include "fsrender/core/fsframedata.h" // render-architecture
 #include "fsrender/core/fsframehooks.h" // render-architecture
-#include "fsrender/gbuffer/fsvrs.h" // Variable rate shading
-#include "fsrender/geometry/fsgpuocclusion.h" // FSRenderGPUOcclusionCulling
 #include "fsrender/geometry/fssceneimpostors.h" // FSRenderSceneImpostors
 #include "fsrender/post/fstaa.h" // FSRenderTAA
 #include "fsrender/shadows/fsphotoshadows.h" // FSRenderPhotoShadows
@@ -243,7 +241,7 @@ void FSViewerDisplay::renderWeatherMaps()
         }
         FSSnowTrails::instance().render(); // the trail map, before soften reads it
         FSPuddleRipples::update(gPipeline.mScreenTriangleVB.get()); // puddle ripples, after the poses and the roof map, before soften
-        FSDeepSnow::instance().update(); // deep snow's nodes, from the three maps; outside the G-buffer's shading rate image
+        FSDeepSnow::instance().update(); // deep snow's nodes, from the three maps
     }
 }
 
@@ -257,15 +255,11 @@ void FSViewerDisplay::updateImpostors()
 
 void FSViewerDisplay::beginGBuffer(bool for_snapshot)
 {
-    FSVRS::beginGBuffer(for_snapshot); // Variable rate shading: main camera G-buffer only
-    FSGPUOcclusion::beginFrame(for_snapshot); // FSRenderGPUOcclusionCulling: main camera G-buffer only
     FSPrecipitation::captureSceneCamera(); // Weather: the camera the passes reading this G-buffer's depth use
 }
 
 void FSViewerDisplay::endGBuffer()
 {
-    FSGPUOcclusion::endFrame(); // FSRenderGPUOcclusionCulling
-    FSVRS::endGBuffer(); // Variable rate shading
     FSFrameHooks::run(FSFramePoint::AfterGBuffer, gPipeline, FSFrameData::get().mActive); // render-architecture
 }
 

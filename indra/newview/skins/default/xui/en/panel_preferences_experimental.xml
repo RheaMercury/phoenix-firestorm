@@ -28,7 +28,7 @@
     <!-- Settings on the preset tabs that presets leave alone: driver workarounds and skinning tests that need a restart, video memory and cache settings that depend on the graphics card, and what a snapshot or paper cutout contains -->
     <string name="preset_excluded_settings">FSDecodedTextureCacheMode,FSDecodedTextureCacheRegions,FSDecodedTextureCacheSizeMB,FSDecodedTextureCacheMinSize,FSDecodedTextureCacheUncompressed,FSLowPriorityTextureThreads,FSTextureUseLiveVRAM,FSTextureBiasSoftZone,FSTextureVRAMTargetFraction,RenderTextureMemoryUsageBias,TextureFetchPipelineDiagnostics,FSTextureFetchSelfHeal,FSExperimentalRepairAnimations,FSExperimentalSyncAnimationClock,FSAvatarDropStaleAppearance,FSSnapshotAvatarsOnlyAnimesh,FSSnapshotAvatarsOnlySitObjects,FSSnapshotAvatarsOnlyParticles,FSSnapshotAvatarsOnlySelectedObjects,FSCutoutThickness,FSCutoutMarginPercent,FSCutoutSimplifyPx,FSCutoutCutHoles,FSCutoutMinHolePercent,FSCutoutPaperColor,FSCutoutEdgeTileM,FSCutoutEdgeMaterial,FSCutoutPaperNormal,FSCutoutPaperORM,FSDecodedTextureCacheSkipAvatars,FSTextureUseDXGIVRAM,FSTextureVRAMReserveMB,FSTextureVRAMPagingFloorMB,FSWeatherEnabled,FSWeatherPrecipitation,FSWeatherAmount,FSWeatherFog,FSWeatherThunder,FSWeatherThunderStrikes,FSWeatherThunderShake,FSWeatherWindMin,FSWeatherWindMax,FSWeatherWindFollowRegion,FSWeatherWindFrom,FSWeatherSound,FSWeatherQuality,FSWeatherFlakeSize,FSWeatherKeepReady,FSWeatherWetGround,FSWeatherPuddles,FSWeatherPuddleIce,FSWeatherSplashes,FSWeatherLyingSnow,FSWeatherSnowLightMelt,FSWeatherOnAvatars,FSWeatherBreath,FSWeatherRainbow,FSWeatherMistAfterRain,FSWeatherStormWind,FSWeatherLensDrops,FSWeatherTint,FSWeatherTintStrength,FSWeatherFallSpeed,FSWeatherFlutter,FSWeatherNorthernLights,FSWeatherNorthernLightsStrength,FSWeatherDebris,FSWeatherDebrisAmount,FSWeatherBlackHole,FSWeatherBlackHoleSound</string>
     <!-- Settings that only show with the Debug view checkbox on: diagnostics, logging, driver workarounds, buffer sizes and fine tuning. Rows holding only these are hidden in the normal view and the rows below move up (fsexperimentaldebugview.cpp) -->
-    <string name="debug_view_settings">FSAvatarPositionRefreshIntervalSeconds,FSBuildUndoDepth,FSCutoutEdgeMaterial,FSCutoutEdgeTileM,FSCutoutMinHolePercent,FSCutoutPaperNormal,FSCutoutPaperORM,FSCutoutSimplifyPx,FSDebugDcThreshold,FSDebugDuplicateSeedCaps,FSDebugReflectionProbeCulls,FSDecodedTextureCache,FSDecodedTextureCacheMinSize,FSDecodedTextureCacheMode,FSDecodedTextureCacheRegions,FSDecodedTextureCacheSizeMB,FSDecodedTextureCacheSkipAvatars,FSDecodedTextureCacheUncompressed,FSDiagnosticsGPUWork,FSExperimentalReleaseNonAdjacentRegions,FSGameControlSlowUsesStop,FSGroupChatCloseGracePeriod,FSHitchLogThresholdMs,FSHitchStackMs,FSImpostorMinInterval,FSImpostorUpdateBudget,FSLogNewObjectJumps,FSMassObjectEditInventoryWorkers,FSMediaBrowserExtraSwitches,FSMediaHalfSizeLowPriority,FSMediaLowPriorityFrameRate,FSMediaLowPriorityUpdateRate,FSMediaLowPriorityUpdatesPerFrame,FSMediaUnloadHiddenDelay,FSMenuFPSLimit,FSMeshLODRebuildCacheMB,FSMeshLODRebuildDebug,FSMeshLODRebuildMinRatio,FSNameTagDistanceMinScale,FSNameTagPictureOnlyDistance,FSOfflineIMFetchIntervalSeconds,FSPasteNoCopyAsLink,FSPerfAnimationLODMaxPeriod,FSPerfAnimationLODMinPoseRate,FSPerfAnimationLODScreenSize,FSPerfDiskThread,FSPerfGPUDrivenAlphaStats,FSPerfGPUDrivenDrawsVerify,FSPerfGPUDrivenLegacyStats,FSPerfGPUDrivenLegacyVerify,FSPerfGPUDrivenMaterialsStats,FSPerfGPUDrivenMaterialsVerify,FSPerfGPUDrivenPBRStats,FSPerfGPUDrivenPBRVerify,FSPerfGeometryStoreVerify,FSPerfGroupRebuildBudgetMs,FSPerfImageBufferPoolMB,FSPerfOpenJPEGBufferCacheMB,FSPerfParallelAvatarUpdateVerify,FSPerfParallelGDDBuildMinBatches,FSPerfParallelGeometryMinVerts,FSPerfParallelGeometryVerify,FSPerfParallelMainCullVerify,FSPerfParallelPostSortMinGroups,FSPerfParallelPostSortVerify,FSPerfParallelShadowCullVerify,FSPerfParallelTexturePriorityVerify,FSPerfPooledAllocatorMB,FSPerfProbeIrradianceMaxAge,FSPerfProbeMaxStaleSeconds,FSPerfProbeRelightMinHitRate,FSPerfProbeRelightReach,FSPerfProbeSkyUnchangedPeriod,FSPerfProbeSunAngleThreshold,FSPerfProfileLogInterval,FSPerfRegionTeardownBudgetMs,FSPerfShadowBatchStats,FSPerfShadowStaticCacheSunAngle,FSPerfSkinOnceStats,FSPerfTextureSweepSeconds,FSPerfTextureThreadUploadRate,FSPerfTextureUpdateSlicePasses,FSPerfTextureUploadFullRoomMB,FSPerfTextureUploadRingMB,FSRegionUpdateBudgetMs,FSRenderAlphaCorePrepass,FSRenderAlphaGlassDiffusion,FSRenderAlphaGlassRefraction,FSRenderAlphaHash,FSRenderAlphaHybridOITDistance,FSRenderAutoMaskRiggedAlpha,FSRenderAvatarShadowCascades,FSRenderAvatarShadowDistance,FSRenderBloomLensDirtStrength,FSRenderBloomLevels,FSRenderBloomThreshold,FSRenderCloudShadowSoftness,FSRenderCloudShadowStrength,FSRenderCloudSilverLining,FSRenderClusteredLightsDebug,FSRenderColoredShadowAbsorption,FSRenderColoredShadowsProjectors,FSRenderCreaseAORadius,FSRenderCreaseAOStrength,FSRenderDustMotesBrightness,FSRenderDustMotesDensity,FSRenderDustMotesRange,FSRenderDustMotesSize,FSRenderDustMotesTurbulence,FSRenderDynamicResolutionMinScale,FSRenderEffectiveDrawDistanceScale,FSRenderExposureCenterWeight,FSRenderExposureLogMetering,FSRenderExposureRangeLimit,FSRenderExposureSpeedToBright,FSRenderExposureSpeedToDark,FSRenderFSRAccumulationPerFrame,FSRenderFSRDebug,FSRenderFSRFrameGenNativeFraction,FSRenderFSRReactiveScale,FSRenderFSRShadingChangeScale,FSRenderFSRVelocityFactor,FSRenderFilmGrain,FSRenderFilmGrainSize,FSRenderFoliageStrength,FSRenderGPUTimings,FSRenderGPUTimingsInterval,FSRenderHeightFogAnisotropy,FSRenderHeightFogBaseAbsolute,FSRenderHeightFogBaseHeight,FSRenderHeightFogDensity,FSRenderHeightFogFalloff,FSRenderHeightFogMaxOpacity,FSRenderHeightFogTint,FSRenderHorizonConeStrength,FSRenderJitterDebug,FSRenderLensFlareBlades,FSRenderLensFlareLights,FSRenderLensFlareMoon,FSRenderLensFlareStarburst,FSRenderLightCausticsDistance,FSRenderLightCausticsRoughness,FSRenderLightCausticsSteps,FSRenderLightCausticsStrength,FSRenderLocalLightShadowAvatarDistance,FSRenderLocalLightShadowDebug,FSRenderLocalLightShadowDistance,FSRenderLocalLightShadowFacesPerFrame,FSRenderLocalLightShadowNearClip,FSRenderLocalLightShadowResolution,FSRenderLocalLightShadowRiggedLOD,FSRenderLocalLightShadowStrength,FSRenderLowResParticlesDivisor,FSRenderMaxFramesQueued,FSRenderMicroShadowsStrength,FSRenderMirrorDrawDistance,FSRenderMirrorPlanarMaxResolution,FSRenderMirrorPlanarScale,FSRenderMoonCorona,FSRenderMoonGlade,FSRenderMotionStats,FSRenderMotionVectorsDebug,FSRenderMotionVectorsDebugScale,FSRenderMotionVectorsMinPixels,FSRenderMultiscatterDiffuseStrength,FSRenderNeighborAdjacentOnly,FSRenderNormalMapAOStrength,FSRenderPhotoShadowsFrames,FSRenderPhotoShadowsSnapshotFrames,FSRenderPhotoShadowsSoftness,FSRenderPointLightScatterAnisotropy,FSRenderPointLightScatterCoreSoftness,FSRenderPointLightScatterDensity,FSRenderPointLightScatterMaxLights,FSRenderPointLightScatterStrength,FSRenderPointLightScatterVariation,FSRenderProbeFilterQuality,FSRenderProbeInteriorMaskStrength,FSRenderProbeNewFacesPerFrame,FSRenderProbeOcclusionKeepDistance,FSRenderProbeRefreshBlendTime,FSRenderProbeSHBoostStrength,FSRenderProjectorShadowAvatarDistance,FSRenderProjectorShadowAvatarInterval,FSRenderProjectorShadowAvatarNearCamera,FSRenderSSGIDisocclusionSlices,FSRenderSSGIRadius,FSRenderSSGIStrength,FSRenderSSRThicknessFraction,FSRenderSceneImpostorAngle,FSRenderSceneImpostorDistance,FSRenderSceneImpostorUpdates,FSRenderScreenSpaceShadowsBias,FSRenderScreenSpaceShadowsLength,FSRenderScreenSpaceShadowsStrength,FSRenderScreenSpaceShadowsThickness,FSRenderShadowAlphaCascades,FSRenderShadowBiasMetres,FSRenderShadowBiasTexels,FSRenderShadowCascadeBand,FSRenderShadowFadeLength,FSRenderShadowFarCascadeMinCasterScale,FSRenderShadowFarCascadeResolution,FSRenderShadowSlopeBiasConstant,FSRenderShadowSplitsFullRange,FSRenderShoreSwellsReach,FSRenderShoreSwellsSpeed,FSRenderShoreSwellsStrength,FSRenderShoreSwellsTranslucency,FSRenderShoreSwellsWavelength,FSRenderSkinAlbedoSplitAmount,FSRenderSkinDebug,FSRenderSkinHairFilter,FSRenderSkinSSSRadius,FSRenderSkinSSSStrength,FSRenderSkinSSSTint,FSRenderSkinSSSToneMatch,FSRenderSkinSSSTranslucency,FSRenderSkinSheenStrength,FSRenderSkinSpecularMix,FSRenderSkinToneRange,FSRenderSkinWarmShadowStrength,FSRenderSmoothTerminatorLength,FSRenderSmoothTerminatorStrength,FSRenderSnellsWindow,FSRenderSoftParticlesDistance,FSRenderSpecularAAStrength,FSRenderSpecularAAThreshold,FSRenderSpecularOcclusionStrength,FSRenderSpotShadowUpdateInterval,FSRenderSpotVolumetricAnisotropy,FSRenderSpotVolumetricDensity,FSRenderSpotVolumetricNearRange,FSRenderSpotVolumetricStrength,FSRenderSunGlintsDensity,FSRenderSunGlintsIntensity,FSRenderSunRaysAnisotropy,FSRenderSunRaysDensity,FSRenderSunRaysDistance,FSRenderSunRaysHeightFalloff,FSRenderSunRaysStrength,FSRenderSunRaysTint,FSRenderTAATextureBias,FSRenderTemporalFilter,FSRenderTemporalFilterCaustics,FSRenderTemporalFilterContactShadows,FSRenderTemporalFilterSSR,FSRenderTextureCompressMinSize,FSRenderTextureCompressPerFrame,FSRenderThread,FSRenderThreadCallStats,FSRenderThreadCheck,FSRenderTwilightBands,FSRenderUICapStats,FSRenderUIIdleRate,FSRenderUnderwaterRaysClarity,FSRenderUnderwaterRaysDensity,FSRenderUnderwaterRaysDistance,FSRenderUnderwaterRaysShafts,FSRenderUnderwaterRaysSteps,FSRenderUnderwaterRaysStrength,FSRenderVisibilityBitmaskThickness,FSRenderVolumetricFogLocalLightStrength,FSRenderVolumetricFogRange,FSRenderVolumetricFogResolution,FSRenderVolumetricFogSkyAmbient,FSRenderVolumetricFogSlices,FSRenderWaterCausticsScale,FSRenderWaterCausticsSpeed,FSRenderWaterCausticsStrength,FSRenderWaterFoamStrength,FSRenderWaterFoamWidth,FSRenderWaterFogPatchSize,FSRenderWaterFogVariation,FSRenderWaterRippleStats,FSRenderWaterRippleWaterlineStrength,FSRenderWaterRipplesDamping,FSRenderWaterRipplesGridSize,FSRenderWaterRipplesMaxSources,FSRenderWaterRipplesResolution,FSRenderWaterRipplesSpeed,FSRenderWaterRipplesSplash,FSRenderWaterRipplesStrength,FSRenderWaterWindStrength,FSRenderWetShoreHeight,FSRenderWetShoreStrength,FSRenderWetShoreSwell,FSRenderWindEffectsStats,FSRenderWindEffectsStrength,FSReportCameraAtAvatar,FSSnapshotTextureWaitTimeout,FSTextureAvatarSmallPartsSize,FSTextureBiasDistanceScale,FSTextureBiasHoldSeconds,FSTextureCameraBoostMaxLevels,FSTextureDownscalesPerFrame,FSTextureMaterialMapDistance,FSTextureMaxDiscardBias,FSTexturePriorityHiddenGrace,FSTextureReleaseFacelessDelay,FSTextureVRAMPagingFloorMB,FSTextureVRAMReserveMB,FSTextureVRAMTargetFraction,FSTextureVisibleFirstMax,FSVBOPoolTightKeepSeconds,RenderAvatarShadowDetail,RenderHiddenAvatarUpdatePeriod,RenderReflectionProbeMinRefresh,RenderScreenSpaceReflectionMaxDepth,RenderScreenSpaceReflectionMaxStretch,RenderScreenSpaceReflectionMaxThickness,RenderScreenSpaceReflectionsFilterScale,RenderSpotShadowMaxResolution,RenderTextureMemoryUsageBias,TextureFetchPipelineDiagnostics</string>
+    <string name="debug_view_settings">FSAvatarPositionRefreshIntervalSeconds,FSBuildUndoDepth,FSCutoutEdgeMaterial,FSCutoutEdgeTileM,FSCutoutMinHolePercent,FSCutoutPaperNormal,FSCutoutPaperORM,FSCutoutSimplifyPx,FSDebugDcThreshold,FSDebugDuplicateSeedCaps,FSDebugReflectionProbeCulls,FSDecodedTextureCache,FSDecodedTextureCacheMinSize,FSDecodedTextureCacheMode,FSDecodedTextureCacheRegions,FSDecodedTextureCacheSizeMB,FSDecodedTextureCacheSkipAvatars,FSDecodedTextureCacheUncompressed,FSDiagnosticsGPUWork,FSExperimentalReleaseNonAdjacentRegions,FSGameControlSlowUsesStop,FSGroupChatCloseGracePeriod,FSHitchLogThresholdMs,FSHitchStackMs,FSImpostorMinInterval,FSImpostorUpdateBudget,FSLogNewObjectJumps,FSMassObjectEditInventoryWorkers,FSMediaBrowserExtraSwitches,FSMediaHalfSizeLowPriority,FSMediaLowPriorityFrameRate,FSMediaLowPriorityUpdateRate,FSMediaLowPriorityUpdatesPerFrame,FSMediaUnloadHiddenDelay,FSMenuFPSLimit,FSMeshLODRebuildCacheMB,FSMeshLODRebuildDebug,FSMeshLODRebuildMinRatio,FSNameTagDistanceMinScale,FSNameTagPictureOnlyDistance,FSOfflineIMFetchIntervalSeconds,FSPasteNoCopyAsLink,FSPerfAnimationLODMaxPeriod,FSPerfAnimationLODMinPoseRate,FSPerfAnimationLODScreenSize,FSPerfDiskThread,FSPerfGPUDrivenAlphaStats,FSPerfGPUDrivenDrawsVerify,FSPerfGPUDrivenLegacyStats,FSPerfGPUDrivenLegacyVerify,FSPerfGPUDrivenMaterialsStats,FSPerfGPUDrivenMaterialsVerify,FSPerfGPUDrivenPBRStats,FSPerfGPUDrivenPBRVerify,FSPerfGeometryStoreVerify,FSPerfGroupRebuildBudgetMs,FSPerfImageBufferPoolMB,FSPerfOpenJPEGBufferCacheMB,FSPerfParallelAvatarUpdateVerify,FSPerfParallelGDDBuildMinBatches,FSPerfParallelGeometryMinVerts,FSPerfParallelGeometryVerify,FSPerfParallelMainCullVerify,FSPerfParallelPostSortMinGroups,FSPerfParallelPostSortVerify,FSPerfParallelShadowCullVerify,FSPerfParallelTexturePriorityVerify,FSPerfPooledAllocatorMB,FSPerfProbeIrradianceMaxAge,FSPerfProbeMaxStaleSeconds,FSPerfProbeRelightMinHitRate,FSPerfProbeRelightReach,FSPerfProbeSkyUnchangedPeriod,FSPerfProbeSunAngleThreshold,FSPerfProfileLogInterval,FSPerfRegionTeardownBudgetMs,FSPerfShadowBatchStats,FSPerfShadowStaticCacheSunAngle,FSPerfTextureSweepSeconds,FSPerfTextureThreadUploadRate,FSPerfTextureUpdateSlicePasses,FSPerfTextureUploadFullRoomMB,FSPerfTextureUploadRingMB,FSRegionUpdateBudgetMs,FSRenderAlphaCorePrepass,FSRenderAlphaGlassDiffusion,FSRenderAlphaGlassRefraction,FSRenderAlphaHash,FSRenderAlphaHybridOITDistance,FSRenderAutoMaskRiggedAlpha,FSRenderAvatarShadowCascades,FSRenderAvatarShadowDistance,FSRenderBloomLensDirtStrength,FSRenderBloomLevels,FSRenderBloomThreshold,FSRenderCloudShadowSoftness,FSRenderCloudShadowStrength,FSRenderCloudSilverLining,FSRenderClusteredLightsDebug,FSRenderColoredShadowAbsorption,FSRenderColoredShadowsProjectors,FSRenderCreaseAORadius,FSRenderCreaseAOStrength,FSRenderDustMotesBrightness,FSRenderDustMotesDensity,FSRenderDustMotesRange,FSRenderDustMotesSize,FSRenderDustMotesTurbulence,FSRenderDynamicResolutionMinScale,FSRenderEffectiveDrawDistanceScale,FSRenderExposureCenterWeight,FSRenderExposureLogMetering,FSRenderExposureRangeLimit,FSRenderExposureSpeedToBright,FSRenderExposureSpeedToDark,FSRenderFSRAccumulationPerFrame,FSRenderFSRDebug,FSRenderFSRFrameGenNativeFraction,FSRenderFSRReactiveScale,FSRenderFSRShadingChangeScale,FSRenderFSRVelocityFactor,FSRenderFilmGrain,FSRenderFilmGrainSize,FSRenderFoliageStrength,FSRenderGPUTimings,FSRenderGPUTimingsInterval,FSRenderHeightFogAnisotropy,FSRenderHeightFogBaseAbsolute,FSRenderHeightFogBaseHeight,FSRenderHeightFogDensity,FSRenderHeightFogFalloff,FSRenderHeightFogMaxOpacity,FSRenderHeightFogTint,FSRenderHorizonConeStrength,FSRenderJitterDebug,FSRenderLensFlareBlades,FSRenderLensFlareLights,FSRenderLensFlareMoon,FSRenderLensFlareStarburst,FSRenderLightCausticsDistance,FSRenderLightCausticsRoughness,FSRenderLightCausticsSteps,FSRenderLightCausticsStrength,FSRenderLocalLightShadowAvatarDistance,FSRenderLocalLightShadowDebug,FSRenderLocalLightShadowDistance,FSRenderLocalLightShadowFacesPerFrame,FSRenderLocalLightShadowNearClip,FSRenderLocalLightShadowResolution,FSRenderLocalLightShadowRiggedLOD,FSRenderLocalLightShadowStrength,FSRenderLowResParticlesDivisor,FSRenderMaxFramesQueued,FSRenderMicroShadowsStrength,FSRenderMirrorDrawDistance,FSRenderMirrorPlanarMaxResolution,FSRenderMirrorPlanarScale,FSRenderMoonCorona,FSRenderMoonGlade,FSRenderMotionStats,FSRenderMotionVectorsDebug,FSRenderMotionVectorsDebugScale,FSRenderMotionVectorsMinPixels,FSRenderMultiscatterDiffuseStrength,FSRenderNeighborAdjacentOnly,FSRenderNormalMapAOStrength,FSRenderPhotoShadowsFrames,FSRenderPhotoShadowsSnapshotFrames,FSRenderPhotoShadowsSoftness,FSRenderPointLightScatterAnisotropy,FSRenderPointLightScatterCoreSoftness,FSRenderPointLightScatterDensity,FSRenderPointLightScatterMaxLights,FSRenderPointLightScatterStrength,FSRenderPointLightScatterVariation,FSRenderProbeFilterQuality,FSRenderProbeInteriorMaskStrength,FSRenderProbeNewFacesPerFrame,FSRenderProbeOcclusionKeepDistance,FSRenderProbeRefreshBlendTime,FSRenderProbeSHBoostStrength,FSRenderProjectorShadowAvatarDistance,FSRenderProjectorShadowAvatarInterval,FSRenderProjectorShadowAvatarNearCamera,FSRenderSSGIDisocclusionSlices,FSRenderSSGIRadius,FSRenderSSGIStrength,FSRenderSSRThicknessFraction,FSRenderSceneImpostorAngle,FSRenderSceneImpostorDistance,FSRenderSceneImpostorUpdates,FSRenderScreenSpaceShadowsBias,FSRenderScreenSpaceShadowsLength,FSRenderScreenSpaceShadowsStrength,FSRenderScreenSpaceShadowsThickness,FSRenderShadowAlphaCascades,FSRenderShadowBiasMetres,FSRenderShadowBiasTexels,FSRenderShadowCascadeBand,FSRenderShadowFadeLength,FSRenderShadowFarCascadeMinCasterScale,FSRenderShadowFarCascadeResolution,FSRenderShadowSlopeBiasConstant,FSRenderShadowSplitsFullRange,FSRenderShoreSwellsReach,FSRenderShoreSwellsSpeed,FSRenderShoreSwellsStrength,FSRenderShoreSwellsTranslucency,FSRenderShoreSwellsWavelength,FSRenderSkinAlbedoSplitAmount,FSRenderSkinDebug,FSRenderSkinHairFilter,FSRenderSkinSSSRadius,FSRenderSkinSSSStrength,FSRenderSkinSSSTint,FSRenderSkinSSSToneMatch,FSRenderSkinSSSTranslucency,FSRenderSkinSheenStrength,FSRenderSkinSpecularMix,FSRenderSkinToneRange,FSRenderSkinWarmShadowStrength,FSRenderSmoothTerminatorLength,FSRenderSmoothTerminatorStrength,FSRenderSnellsWindow,FSRenderSoftParticlesDistance,FSRenderSpecularAAStrength,FSRenderSpecularAAThreshold,FSRenderSpecularOcclusionStrength,FSRenderSpotShadowUpdateInterval,FSRenderSpotVolumetricAnisotropy,FSRenderSpotVolumetricDensity,FSRenderSpotVolumetricNearRange,FSRenderSpotVolumetricStrength,FSRenderSunGlintsDensity,FSRenderSunGlintsIntensity,FSRenderSunRaysAnisotropy,FSRenderSunRaysDensity,FSRenderSunRaysDistance,FSRenderSunRaysHeightFalloff,FSRenderSunRaysStrength,FSRenderSunRaysTint,FSRenderTAATextureBias,FSRenderTemporalFilter,FSRenderTemporalFilterCaustics,FSRenderTemporalFilterContactShadows,FSRenderTemporalFilterSSR,FSRenderTextureCompressMinSize,FSRenderTextureCompressPerFrame,FSRenderThread,FSRenderThreadCallStats,FSRenderThreadCheck,FSRenderTwilightBands,FSRenderUICapStats,FSRenderUIIdleRate,FSRenderUnderwaterRaysClarity,FSRenderUnderwaterRaysDensity,FSRenderUnderwaterRaysDistance,FSRenderUnderwaterRaysShafts,FSRenderUnderwaterRaysSteps,FSRenderUnderwaterRaysStrength,FSRenderVisibilityBitmaskThickness,FSRenderVolumetricFogLocalLightStrength,FSRenderVolumetricFogRange,FSRenderVolumetricFogResolution,FSRenderVolumetricFogSkyAmbient,FSRenderVolumetricFogSlices,FSRenderWaterCausticsScale,FSRenderWaterCausticsSpeed,FSRenderWaterCausticsStrength,FSRenderWaterFoamStrength,FSRenderWaterFoamWidth,FSRenderWaterFogPatchSize,FSRenderWaterFogVariation,FSRenderWaterRippleStats,FSRenderWaterRippleWaterlineStrength,FSRenderWaterRipplesDamping,FSRenderWaterRipplesGridSize,FSRenderWaterRipplesMaxSources,FSRenderWaterRipplesResolution,FSRenderWaterRipplesSpeed,FSRenderWaterRipplesSplash,FSRenderWaterRipplesStrength,FSRenderWaterWindStrength,FSRenderWetShoreHeight,FSRenderWetShoreStrength,FSRenderWetShoreSwell,FSRenderWindEffectsStats,FSRenderWindEffectsStrength,FSReportCameraAtAvatar,FSSnapshotTextureWaitTimeout,FSTextureAvatarSmallPartsSize,FSTextureBiasDistanceScale,FSTextureBiasHoldSeconds,FSTextureCameraBoostMaxLevels,FSTextureDownscalesPerFrame,FSTextureMaterialMapDistance,FSTextureMaxDiscardBias,FSTexturePriorityHiddenGrace,FSTextureReleaseFacelessDelay,FSTextureVRAMPagingFloorMB,FSTextureVRAMReserveMB,FSTextureVRAMTargetFraction,FSTextureVisibleFirstMax,FSVBOPoolTightKeepSeconds,RenderAvatarShadowDetail,RenderHiddenAvatarUpdatePeriod,RenderReflectionProbeMinRefresh,RenderScreenSpaceReflectionMaxDepth,RenderScreenSpaceReflectionMaxStretch,RenderScreenSpaceReflectionMaxThickness,RenderScreenSpaceReflectionsFilterScale,RenderSpotShadowMaxResolution,RenderTextureMemoryUsageBias,TextureFetchPipelineDiagnostics</string>
     <string name="preset_extra_settings">FSBuildClientUndo,FSChatHistoryLinesShown,RenderShadowDetail,RenderDeferredSSAO</string>
     <text
      follows="left|top|right"
@@ -5440,7 +5440,7 @@
                      bottom="-1">
                         <panel
                          follows="left|top"
-                         height="1542"
+                         height="1373"
                          layout="topleft"
                          left="0"
                          name="experimental_rendering_aa_settings"
@@ -5902,7 +5902,7 @@
                              width="120">
                                 <button.commit_callback
                                  function="FSExperimental.ResetSection"
-                                 parameter="FSRenderFrameBudget,FSRenderFrameBudgetProbeRefresh,FSRenderFrameBudgetFarCascades,FSRenderFrameBudgetProjectorShadows,FSRenderFrameBudgetPointShadows,FSRenderFrameBudgetSpotVolumetrics,FSRenderFrameBudgetUnderwaterRays,FSRenderFrameBudgetSunRays,FSRenderFrameBudgetGlow,FSRenderFrameBudgetMirrors,FSRenderFrameBudgetSSRIterations,FSRenderFrameBudgetVRS" />
+                                 parameter="FSRenderFrameBudget,FSRenderFrameBudgetProbeRefresh,FSRenderFrameBudgetFarCascades,FSRenderFrameBudgetProjectorShadows,FSRenderFrameBudgetPointShadows,FSRenderFrameBudgetSpotVolumetrics,FSRenderFrameBudgetUnderwaterRays,FSRenderFrameBudgetSunRays,FSRenderFrameBudgetGlow,FSRenderFrameBudgetMirrors,FSRenderFrameBudgetSSRIterations" />
                             </button>
                             <check_box
                              control_name="FSRenderFrameBudget"
@@ -6045,129 +6045,6 @@
                              tool_tip="EXPERIMENTAL. With Frame budget on: Fewer screen-space reflection trace steps. Off: the frame budget leaves it alone."
                              top="720"
                              width="220" />
-                            <check_box
-                             control_name="FSRenderFrameBudgetVRS"
-                             enabled_control="FSRenderFrameBudget"
-                             follows="left|top"
-                             height="20"
-                             label="Variable rate shading"
-                             layout="topleft"
-                             left="260"
-                             name="fs_fsrenderframebudgetvrs"
-                             tool_tip="EXPERIMENTAL. With Frame budget on: Variable rate shading shades more tiles coarsely (only with Variable rate shading on). Off: the frame budget leaves it alone."
-                             top="744"
-                             width="220" />
-                            <text
-                             follows="left|top"
-                             font="SansSerifBold"
-                             height="18"
-                             layout="topleft"
-                             left="15"
-                             name="fs_heading_variable_rate_shading"
-                             top="828"
-                             width="340">
-                                Variable rate shading
-                            </text>
-                            <button
-                             follows="left|top"
-                             height="19"
-                             label="Reset to default"
-                             layout="topleft"
-                             left="370"
-                             name="reset_fs_heading_variable_rate_shading"
-                             tool_tip="Set every option in &quot;Variable rate shading&quot; back to its default value."
-                             top="827"
-                             width="120">
-                                <button.commit_callback
-                                 function="FSExperimental.ResetSection"
-                                 parameter="FSRenderVRS,FSRenderVRSQuality,FSRenderVRSPeriphery,FSRenderVRSLighting,FSRenderVRSRiggedAlpha" />
-                            </button>
-                            <check_box
-                             control_name="FSRenderVRS"
-                             follows="left|top"
-                             height="20"
-                             label="Variable rate shading"
-                             layout="topleft"
-                             left="15"
-                             name="fs_fsrendervrs"
-                             tool_tip="EXPERIMENTAL. NVIDIA RTX / GTX 16xx (Turing) or newer only; does nothing on other graphics cards. Shades low-detail parts of the scene (flat or low-contrast surfaces, the sky, areas blurred by depth of field) at a coarser rate to save GPU time in the opaque geometry pass. Edges and fine detail stay at full rate. Snapshots are always rendered at full rate."
-                             top="854"
-                             width="475" />
-                            <text
-                             follows="left|top"
-                             height="18"
-                             layout="topleft"
-                             left="35"
-                             name="fs_fsrendervrsquality_label"
-                             tool_tip="EXPERIMENTAL. NVIDIA RTX / Turing or newer only. Higher keeps more of the scene at full shading rate (better quality, smaller saving); lower saves more but can soften textures on low-contrast surfaces."
-                             top="882"
-                             width="285">
-                                Quality
-                            </text>
-                            <spinner
-                             control_name="FSRenderVRSQuality"
-                             decimal_digits="2"
-                             enabled_control="FSRenderVRS"
-                             follows="left|top"
-                             height="20"
-                             increment="0.05"
-                             layout="topleft"
-                             left="330"
-                             max_val="1.0"
-                             min_val="0.0"
-                             name="fs_fsrendervrsquality"
-                             tool_tip="EXPERIMENTAL. NVIDIA RTX / Turing or newer only. Higher keeps more of the scene at full shading rate (better quality, smaller saving); lower saves more but can soften textures on low-contrast surfaces."
-                             top="880"
-                             width="100" />
-                            <text
-                             follows="left|top"
-                             height="18"
-                             layout="topleft"
-                             left="35"
-                             name="fs_fsrendervrsperiphery_label"
-                             tool_tip="EXPERIMENTAL. NVIDIA RTX / Turing or newer only. 0 treats the whole screen alike; higher values shade the edges and corners of the screen more coarsely than the centre. Strong edges always stay sharp."
-                             top="910"
-                             width="285">
-                                Coarser at screen edges
-                            </text>
-                            <spinner
-                             control_name="FSRenderVRSPeriphery"
-                             decimal_digits="2"
-                             enabled_control="FSRenderVRS"
-                             follows="left|top"
-                             height="20"
-                             increment="0.05"
-                             layout="topleft"
-                             left="330"
-                             max_val="1.0"
-                             min_val="0.0"
-                             name="fs_fsrendervrsperiphery"
-                             tool_tip="EXPERIMENTAL. NVIDIA RTX / Turing or newer only. 0 treats the whole screen alike; higher values shade the edges and corners of the screen more coarsely than the centre. Strong edges always stay sharp."
-                             top="908"
-                             width="100" />
-                            <check_box
-                             control_name="FSRenderVRSLighting"
-                             enabled_control="FSRenderVRS"
-                             follows="left|top"
-                             height="20"
-                             label="Shade the lighting passes with the same tiles"
-                             layout="topleft"
-                             left="35"
-                             name="fs_fsrendervrslighting"
-                             tool_tip="With variable rate shading on, the full screen lighting passes (sun shadow and ambient occlusion, sun and sky light, haze, batched spotlights) use the same coarse tiles as the opaque pass. Tiles spanning two surfaces or a crease are shaded at full rate. A shadow edge moving into a flat area can look blocky by up to 2 pixels for a frame. NVIDIA only."
-                             top="936"
-                             width="455" />
-                            <check_box
-                             control_name="FSRenderVRSRiggedAlpha"
-                             follows="left|top"
-                             height="20"
-                             label="Coarse shading for blended avatar parts"
-                             layout="topleft"
-                             left="15"
-                             name="fs_fsrendervrsriggedalpha"
-                             tool_tip="EXPERIMENTAL. NVIDIA RTX and GTX 16xx only. The rigged alpha pass of the main view (hair, sheer clothing and tinted mesh bodies drawn blended, the costliest pass in a crowd) shades once per 2x2 pixels: a quarter of the lighting work. Depth and triangle edges stay per pixel. Blended avatar parts are a little blockier, most visible on fine hair up close. Independent of variable rate shading above."
-                             top="962"
-                             width="475" />
                             <text
                              follows="left|top"
                              font="SansSerifBold"
@@ -6175,7 +6052,7 @@
                              layout="topleft"
                              left="15"
                              name="fs_heading_motionvectors"
-                             top="998"
+                             top="829"
                              width="340">
                                 Motion vectors
                             </text>
@@ -6187,7 +6064,7 @@
                              left="370"
                              name="reset_fs_heading_motionvectors"
                              tool_tip="Set every option in &quot;Motion vectors&quot; back to its default value."
-                             top="997"
+                             top="828"
                              width="120">
                                 <button.commit_callback
                                  function="FSExperimental.ResetSection"
@@ -6202,7 +6079,7 @@
                              left="15"
                              name="fs_fsrendermotionvectors"
                              tool_tip="EXPERIMENTAL. Works out how far every pixel moved since the last frame, for temporal anti-aliasing: walking avatars and moving objects keep their smoothing without leaving trails. This allows them; they are only worked out while temporal anti-aliasing is on (FSR always works them out itself). Changes nothing on screen by itself. About a tenth of a millisecond at 1440p for the camera, more in a crowd of moving avatars."
-                             top="1024"
+                             top="855"
                              width="475" />
                             <text
                              follows="left|top"
@@ -6211,7 +6088,7 @@
                              left="55"
                              name="fs_fsrendermotionvectorsminpixels_label"
                              tool_tip="Avatars and their rigged meshes smaller on screen than about this many pixels across keep the camera's motion instead of being drawn again for their own. In a crowd most avatars are small. 0 draws every avatar."
-                             top="1052"
+                             top="883"
                              width="265">
                                 Smallest avatar given its own motion (px)
                             </text>
@@ -6227,7 +6104,7 @@
                              min_val="0"
                              name="fs_fsrendermotionvectorsminpixels"
                              tool_tip="Avatars and their rigged meshes smaller on screen than about this many pixels across keep the camera's motion instead of being drawn again for their own. In a crowd most avatars are small. 0 draws every avatar."
-                             top="1050"
+                             top="881"
                              width="100" />
                             <check_box
                              control_name="FSRenderMotionVectorsDebug"
@@ -6239,7 +6116,7 @@
                              left="35"
                              name="fs_fsrendermotionvectorsdebug"
                              tool_tip="EXPERIMENTAL. Shows the motion vectors as colours instead of the image: grey where nothing moves, red and green with the sideways and up-down motion, bluer as it grows. For checking only."
-                             top="1078"
+                             top="909"
                              width="455" />
                             <text
                              follows="left|top"
@@ -6248,7 +6125,7 @@
                              left="55"
                              name="fs_fsrendermotionvectorsdebugscale_label"
                              tool_tip="How strong the colours of the motion vector view are: a motion of 1 / this screen widths per frame is full colour."
-                             top="1106"
+                             top="937"
                              width="265">
                                 Motion debug colour strength
                             </text>
@@ -6265,7 +6142,7 @@
                              min_val="1"
                              name="fs_fsrendermotionvectorsdebugscale"
                              tool_tip="How strong the colours of the motion vector view are: a motion of 1 / this screen widths per frame is full colour."
-                             top="1104"
+                             top="935"
                              width="100" />
                             <text
                              follows="left|top"
@@ -6274,7 +6151,7 @@
                              layout="topleft"
                              left="15"
                              name="fs_heading_fsr"
-                             top="1144"
+                             top="975"
                              width="340">
                                 FSR 3.1 upscaling
                             </text>
@@ -6286,7 +6163,7 @@
                              left="370"
                              name="reset_fs_heading_fsr"
                              tool_tip="Set every option in &quot;FSR 3.1 upscaling&quot; back to its default value."
-                             top="1143"
+                             top="974"
                              width="120">
                                 <button.commit_callback
                                  function="FSExperimental.ResetSection"
@@ -6301,7 +6178,7 @@
                              left="15"
                              name="fs_fsrenderfsr"
                              tool_tip="EXPERIMENTAL. Renders the scene below the window size and builds the full resolution image with AMD FidelityFX Super Resolution 3.1, from this frame and the ones before it. Anti-aliases too, so TAA, FXAA, SMAA and CAS are not used while it runs, and motion vectors are turned on with it. Snapshots render at full resolution. Windows with OpenGL 4.5. Switching it rebuilds the shaders."
-                             top="1170"
+                             top="1001"
                              width="475" />
                             <text
                              follows="left|top"
@@ -6310,7 +6187,7 @@
                              left="35"
                              name="fs_fsrenderfsrratio_label"
                              tool_tip="EXPERIMENTAL. How many times smaller than the window the scene renders on each axis. 1.2x is barely softer than native; 1.5x renders 44% of the pixels, 2x a quarter, 3x a ninth. Native AA renders at full size and only anti-aliases."
-                             top="1198"
+                             top="1029"
                              width="285">
                                 Render scale
                             </text>
@@ -6323,7 +6200,7 @@
                              left="330"
                              name="fs_fsrenderfsrratio"
                              tool_tip="EXPERIMENTAL. How many times smaller than the window the scene renders on each axis. 1.2x is barely softer than native; 1.5x renders 44% of the pixels, 2x a quarter, 3x a ninth. Native AA renders at full size and only anti-aliases."
-                             top="1196"
+                             top="1027"
                              width="160">
                                 <combo_box.item
                                  label="Native AA (1x)"
@@ -6361,7 +6238,7 @@
                              left="35"
                              name="fs_fsrenderfsrsharpness_label"
                              tool_tip="EXPERIMENTAL. FSR's own sharpening (RCAS) after the upscale. 0 turns it off."
-                             top="1226"
+                             top="1057"
                              width="285">
                                 Sharpening
                             </text>
@@ -6378,7 +6255,7 @@
                              min_val="0.0"
                              name="fs_fsrenderfsrsharpness"
                              tool_tip="EXPERIMENTAL. FSR's own sharpening (RCAS) after the upscale. 0 turns it off."
-                             top="1224"
+                             top="1055"
                              width="100" />
                             <check_box
                              control_name="FSRenderFSRDebug"
@@ -6390,7 +6267,7 @@
                              left="35"
                              name="fs_fsrenderfsrdebug"
                              tool_tip="EXPERIMENTAL. FSR's own debug view in place of the image: its inputs and internal buffers. For checking only."
-                             top="1252"
+                             top="1083"
                              width="455" />
                             <check_box
                              control_name="FSRenderFSRFrameGen"
@@ -6402,7 +6279,7 @@
                              left="35"
                              name="fs_fsrenderfsrframegen"
                              tool_tip="EXPERIMENTAL. Shows a frame made by FSR 3.1 between every two rendered frames, so the window shows twice as many. Adds about half a frame of delay. Best when the viewer renders 40 to 60 frames a second; with vsync on, rendering at half your refresh rate fills it. Needs the render thread (Performance tab). Menus, chat and name tags stay sharp."
-                             top="1278"
+                             top="1109"
                              width="455" />
                             <check_box
                              control_name="FSRenderFSRFrameGenAdaptive"
@@ -6414,7 +6291,7 @@
                              left="55"
                              name="fs_fsrenderfsrframegenadaptive"
                              tool_tip="EXPERIMENTAL. Generate frames only while the viewer can't render a frame within one refresh of the display. When it can, frames are shown as rendered: with vsync, generating frames would halve the rendered rate and add delay for nothing. Measured while the frame budget or dynamic resolution is on; without either, every frame gets one."
-                             top="1304"
+                             top="1135"
                              width="435" />
                             <check_box
                              control_name="FSRenderFSRFrameGenHalveLimit"
@@ -6426,7 +6303,7 @@
                              left="55"
                              name="fs_fsrenderfsrframegenhalvelimit"
                              tool_tip="EXPERIMENTAL. While frame generation shows frames, the cap counts the frames shown: rendered frames are held to half of it and each gets a generated frame in between (45 rendered frames show as 60 under a 60 cap, evenly spaced). Off: frame generation doubles the rendered frames."
-                             top="1330"
+                             top="1161"
                              width="435" />
                             <text
                              follows="left|top"
@@ -6435,7 +6312,7 @@
                              left="55"
                              name="fs_fsrenderfsrframegennativefraction_label"
                              tool_tip="With adaptive frame generation generating, the frame budget and dynamic resolution aim for this fraction of the target in rendered frames (0.75: 45 rendered and about 90 shown at a 60 target). Lower keeps more quality; 1 aims for the full target in rendered frames."
-                             top="1358"
+                             top="1189"
                              width="265">
                                 Rendered share of the target
                             </text>
@@ -6452,7 +6329,7 @@
                              min_val="0.5"
                              name="fs_fsrenderfsrframegennativefraction"
                              tool_tip="With adaptive frame generation generating, the frame budget and dynamic resolution aim for this fraction of the target in rendered frames (0.75: 45 rendered and about 90 shown at a 60 target). Lower keeps more quality; 1 aims for the full target in rendered frames."
-                             top="1356"
+                             top="1187"
                              width="100" />
                             <check_box
                              control_name="FSRenderFSRReactive"
@@ -6464,7 +6341,7 @@
                              left="35"
                              name="fs_fsrenderfsrreactive"
                              tool_tip="EXPERIMENTAL. Tells FSR where blended surfaces (particles, water, glass, blended hair) changed the image this frame, so it relies on the current frame there instead of blending in older frames. Costs a copy of the scene and a small pass."
-                             top="1384"
+                             top="1215"
                              width="455" />
                             <text
                              follows="left|top"
@@ -6473,7 +6350,7 @@
                              left="55"
                              name="fs_fsrenderfsrreactivescale_label"
                              tool_tip="How strongly a change made by blended alpha counts in the reactive mask: higher, less ghosting of particles and glass and more of their aliasing."
-                             top="1412"
+                             top="1243"
                              width="265">
                                 Reactive mask strength
                             </text>
@@ -6490,7 +6367,7 @@
                              min_val="0"
                              name="fs_fsrenderfsrreactivescale"
                              tool_tip="How strongly a change made by blended alpha counts in the reactive mask: higher, less ghosting of particles and glass and more of their aliasing."
-                             top="1410"
+                             top="1241"
                              width="100" />
                             <text
                              follows="left|top"
@@ -6499,7 +6376,7 @@
                              left="35"
                              name="fs_fsrenderfsrshadingchangescale_label"
                              tool_tip="EXPERIMENTAL. How strongly a pixel looking different from last frame makes FSR drop its history there (FSR's own default is 1). Detail finer than a pixel, like thin bars or grilles, looks different at every jitter position and reads as a change, so it danced; lower keeps it steady. 0.25 by default."
-                             top="1440"
+                             top="1271"
                              width="285">
                                 Keep history through shading changes
                             </text>
@@ -6516,7 +6393,7 @@
                              min_val="0.0"
                              name="fs_fsrenderfsrshadingchangescale"
                              tool_tip="EXPERIMENTAL. How strongly a pixel looking different from last frame makes FSR drop its history there (FSR's own default is 1). Detail finer than a pixel, like thin bars or grilles, looks different at every jitter position and reads as a change, so it danced; lower keeps it steady. 0.25 by default."
-                             top="1438"
+                             top="1269"
                              width="100" />
                             <text
                              follows="left|top"
@@ -6525,7 +6402,7 @@
                              left="35"
                              name="fs_fsrenderfsraccumulationperframe_label"
                              tool_tip="EXPERIMENTAL. How much of each new frame goes into FSR's result (FSR's own default is 0.333). Lower averages more frames: steadier fine detail, a little slower to follow lighting changes and moving things. 0.15 by default."
-                             top="1468"
+                             top="1299"
                              width="285">
                                 New frame weight
                             </text>
@@ -6542,7 +6419,7 @@
                              min_val="0.01"
                              name="fs_fsrenderfsraccumulationperframe"
                              tool_tip="EXPERIMENTAL. How much of each new frame goes into FSR's result (FSR's own default is 0.333). Lower averages more frames: steadier fine detail, a little slower to follow lighting changes and moving things. 0.15 by default."
-                             top="1466"
+                             top="1297"
                              width="100" />
                             <text
                              follows="left|top"
@@ -6551,7 +6428,7 @@
                              left="35"
                              name="fs_fsrenderfsrvelocityfactor_label"
                              tool_tip="EXPERIMENTAL. How much motion lowers the weight of FSR's history (FSR's own default is 1). Lower is steadier while moving but trails more."
-                             top="1496"
+                             top="1327"
                              width="285">
                                 Motion lowers history
                             </text>
@@ -6568,7 +6445,7 @@
                              min_val="0.0"
                              name="fs_fsrenderfsrvelocityfactor"
                              tool_tip="EXPERIMENTAL. How much motion lowers the weight of FSR's history (FSR's own default is 1). Lower is steadier while moving but trails more."
-                             top="1494"
+                             top="1325"
                              width="100" />
                         </panel>
                     </scroll_container>
@@ -14822,7 +14699,7 @@
              bottom="-1">
                 <panel
                  follows="left|top"
-                 height="1652"
+                 height="1544"
                  layout="topleft"
                  left="0"
                  name="experimental_avatar_settings"
@@ -15036,7 +14913,7 @@
                      width="120">
                         <button.commit_callback
                          function="FSExperimental.ResetSection"
-                         parameter="FSPerfAvatarRankHysteresis,FSPerfRiggedPaletteCache,FSPerfAttachmentExtentsCache,FSPerfParallelSkinPalettes,FSRenderSkinOnce,FSRenderSkinOnceGPUDriven,FSRenderSkinOnceMinPasses,FSRenderSkinOnceBudgetMB,RenderHiddenAvatarUpdatePeriod,FSImpostorUpdateBudget,FSImpostorMinInterval,FSRenderAvatarTriangleBudget,FSRenderRiggedLODFactor" />
+                         parameter="FSPerfAvatarRankHysteresis,FSPerfRiggedPaletteCache,FSPerfAttachmentExtentsCache,FSPerfParallelSkinPalettes,RenderHiddenAvatarUpdatePeriod,FSImpostorUpdateBudget,FSImpostorMinInterval,FSRenderAvatarTriangleBudget,FSRenderRiggedLODFactor" />
                     </button>
                     <check_box
                      control_name="FSPerfAvatarRankHysteresis"
@@ -15083,81 +14960,6 @@
                      tool_tip="EXPERIMENTAL. With 'Update other avatars on worker threads' on, build the skinning matrices of each avatar's rigged attachments on its worker too, right after its pose, instead of on the main thread while drawing. The main thread then only checks that no joint moved since, and builds them itself if one did. Saves main thread time with many avatars around."
                      top="410"
                      width="475" />
-                    <check_box
-                     control_name="FSRenderSkinOnce"
-                     follows="left|top"
-                     height="20"
-                     label="Skin rigged meshes once per frame"
-                     layout="topleft"
-                     left="15"
-                     name="fs_fsrenderskinonce"
-                     tool_tip="EXPERIMENTAL. Skin each rigged mesh that the last frame drew several times over (sun shadow cascades, projector shadows, rigged alpha, probes, impostors) once at the start of the frame in one compute pass, and let every later pass draw those skinned vertices instead of blending the joints again in its own vertex shader. Meshes that just came into view or changed are skinned as before; the GPU driven rigged draws reuse the skinned vertices too when the option below is on. Needs OpenGL 4.3. Nothing should look different; compare the frame rate in a crowd with it on and off. Rebuilds shaders."
-                     top="436"
-                     width="475" />
-                    <check_box
-                     control_name="FSRenderSkinOnceGPUDriven"
-                     enabled_control="FSRenderSkinOnce"
-                     follows="left|top"
-                     height="20"
-                     label="GPU-driven rigged draws reuse them too"
-                     layout="topleft"
-                     left="35"
-                     name="fs_fsrenderskinoncegpudriven"
-                     tool_tip="EXPERIMENTAL. With GPU-driven rigged draws on, the G-buffer and rigged alpha multi-draws read the vertices skinned ahead this frame instead of skinning them again, and count towards the times a mesh was drawn, so a mesh drawn in the G-buffer and one shadow cascade is skinned ahead too. Takes effect at once."
-                     top="462"
-                     width="455" />
-                    <text
-                     follows="left|top"
-                     height="18"
-                     layout="topleft"
-                     left="35"
-                     name="fs_fsrenderskinonceminpasses_label"
-                     tool_tip="EXPERIMENTAL. A rigged mesh is skinned ahead only if last frame it was drawn at least this many times over. Lower values also skin meshes drawn only once or twice, where the extra pass may cost more than it saves."
-                     top="490"
-                     width="285">
-                        Skin ahead if drawn at least (times)
-                    </text>
-                    <spinner
-                     control_name="FSRenderSkinOnceMinPasses"
-                     decimal_digits="1"
-                     enabled_control="FSRenderSkinOnce"
-                     follows="left|top"
-                     height="20"
-                     increment="0.5"
-                     layout="topleft"
-                     left="330"
-                     max_val="64"
-                     min_val="1"
-                     name="fs_fsrenderskinonceminpasses"
-                     tool_tip="EXPERIMENTAL. A rigged mesh is skinned ahead only if last frame it was drawn at least this many times over. Lower values also skin meshes drawn only once or twice, where the extra pass may cost more than it saves."
-                     top="488"
-                     width="100" />
-                    <text
-                     follows="left|top"
-                     height="18"
-                     layout="topleft"
-                     left="35"
-                     name="fs_fsrenderskinoncebudgetmb_label"
-                     tool_tip="EXPERIMENTAL. Most video memory one frame of skinned vertices may use, 16 to 4096 MB (48 bytes a vertex; two such buffers take turns). Meshes that don't fit are skinned in each pass as before."
-                     top="518"
-                     width="285">
-                        Skinned vertex memory (MB)
-                    </text>
-                    <spinner
-                     control_name="FSRenderSkinOnceBudgetMB"
-                     decimal_digits="0"
-                     enabled_control="FSRenderSkinOnce"
-                     follows="left|top"
-                     height="20"
-                     increment="16"
-                     layout="topleft"
-                     left="330"
-                     max_val="4096"
-                     min_val="16"
-                     name="fs_fsrenderskinoncebudgetmb"
-                     tool_tip="EXPERIMENTAL. Most video memory one frame of skinned vertices may use, 16 to 4096 MB (48 bytes a vertex; two such buffers take turns). Meshes that don't fit are skinned in each pass as before."
-                     top="516"
-                     width="100" />
                     <text
                      follows="left|top"
                      height="18"
@@ -15165,7 +14967,7 @@
                      left="35"
                      name="fs_renderhiddenavatarupdateperiod_label"
                      tool_tip="Avatars outside the camera view are fully updated every this many frames (at most 2 with sun shadows on). 1 is standard, every frame."
-                     top="546"
+                     top="438"
                      width="285">
                         Frames between off-screen avatar updates
                     </text>
@@ -15181,7 +14983,7 @@
                      min_val="1"
                      name="fs_renderhiddenavatarupdateperiod"
                      tool_tip="Avatars outside the camera view are fully updated every this many frames (at most 2 with sun shadows on). 1 is standard, every frame."
-                     top="544"
+                     top="436"
                      width="100" />
                     <text
                      follows="left|top"
@@ -15190,7 +14992,7 @@
                      left="35"
                      name="impostor_update_budget_label"
                      tool_tip="EXPERIMENTAL. How many avatar impostors may be redrawn per frame because the avatar moved or animated. A missing impostor or an appearance change is still redrawn at once. 0: no limit, as before."
-                     top="574"
+                     top="466"
                      width="285">
                         Avatar impostor redraws per frame
                     </text>
@@ -15206,7 +15008,7 @@
                      min_val="0"
                      name="impostor_update_budget"
                      tool_tip="EXPERIMENTAL. How many avatar impostors may be redrawn per frame because the avatar moved or animated. A missing impostor or an appearance change is still redrawn at once. 0: no limit, as before."
-                     top="572"
+                     top="464"
                      width="100" />
                     <text
                      follows="left|top"
@@ -15215,7 +15017,7 @@
                      left="35"
                      name="impostor_min_interval_label"
                      tool_tip="EXPERIMENTAL. Shortest time between redraws of the same avatar impostor for movement or animation, in seconds. Until then it keeps showing its current impostor."
-                     top="602"
+                     top="494"
                      width="285">
                         Avatar impostor redraw interval (s)
                     </text>
@@ -15231,7 +15033,7 @@
                      min_val="0"
                      name="impostor_min_interval"
                      tool_tip="EXPERIMENTAL. Shortest time between redraws of the same avatar impostor for movement or animation, in seconds. Until then it keeps showing its current impostor."
-                     top="600"
+                     top="492"
                      width="100" />
                     <text
                      follows="left|top"
@@ -15240,7 +15042,7 @@
                      left="35"
                      name="fs_fsrenderavatartrianglebudget_label"
                      tool_tip="EXPERIMENTAL. 0 is off. Otherwise about this many triangles per other avatar: while an avatar's rigged meshes add up to more, the mesh with the most triangles is stepped down one detail level, as if it were farther away. The heaviest bodies, hair and clothing then show less detail. A heavy avatar runs 300k to 1M triangles; try 300000."
-                     top="630"
+                     top="522"
                      width="285">
                         Triangle budget per avatar (0 off)
                     </text>
@@ -15256,7 +15058,7 @@
                      min_val="0"
                      name="fs_fsrenderavatartrianglebudget"
                      tool_tip="EXPERIMENTAL. 0 is off. Otherwise about this many triangles per other avatar: while an avatar's rigged meshes add up to more, the mesh with the most triangles is stepped down one detail level, as if it were farther away. The heaviest bodies, hair and clothing then show less detail. A heavy avatar runs 300k to 1M triangles; try 300000."
-                     top="628"
+                     top="520"
                      width="100" />
                     <text
                      follows="left|top"
@@ -15265,7 +15067,7 @@
                      left="35"
                      name="fs_fsrenderriggedlodfactor_label"
                      tool_tip="EXPERIMENTAL. 0 is off: rigged meshes worn by avatars (bodies, heads, hair, clothing) change detail with Mesh detail (RenderVolumeLODFactor), as in other viewers. Otherwise the most detail factor they use when Mesh detail is set higher: at Ultra's 3, a limit of 2 makes a standing avatar's meshes drop from their highest detail at about 20 m instead of 34 m, for fewer triangles. Objects and animesh keep Mesh detail."
-                     top="660"
+                     top="552"
                      width="285">
                         Worn mesh detail limit (0 off)
                     </text>
@@ -15281,7 +15083,7 @@
                      min_val="0"
                      name="fs_fsrenderriggedlodfactor"
                      tool_tip="EXPERIMENTAL. 0 is off: rigged meshes worn by avatars (bodies, heads, hair, clothing) change detail with Mesh detail (RenderVolumeLODFactor), as in other viewers. Otherwise the most detail factor they use when Mesh detail is set higher: at Ultra's 3, a limit of 2 makes a standing avatar's meshes drop from their highest detail at about 20 m instead of 34 m, for fewer triangles. Objects and animesh keep Mesh detail."
-                     top="658"
+                     top="550"
                      width="100" />
                     <text
                      follows="left|top"
@@ -15290,7 +15092,7 @@
                      layout="topleft"
                      left="15"
                      name="fs_heading_avatar_transparency"
-                     top="700"
+                     top="592"
                      width="340">
                         Avatar transparency
                     </text>
@@ -15302,7 +15104,7 @@
                      left="370"
                      name="reset_fs_heading_avatar_transparency"
                      tool_tip="Set every option in &quot;Avatar transparency&quot; back to its default value."
-                     top="699"
+                     top="591"
                      width="120">
                         <button.commit_callback
                          function="FSExperimental.ResetSection"
@@ -15317,7 +15119,7 @@
                      left="15"
                      name="fs_fsrendercheapavataralpha"
                      tool_tip="EXPERIMENTAL. The transparent parts of other avatars farther away than the distance below (hair, lace, sheer clothing, PBR blend) are lit like cheap particles: the light of the sky probe instead of the nearby reflection probes, one sun shadow sample instead of a filtered set, and the four local lights nearest the camera instead of seven. Fog stays the same. Your own avatar, nearby avatars and HUDs keep the full lighting. Costs less on the graphics card in crowded places; distant hair can look slightly different near local lights and inside buildings with their own reflection probes."
-                     top="726"
+                     top="618"
                      width="475" />
                     <text
                      follows="left|top"
@@ -15326,7 +15128,7 @@
                      left="35"
                      name="fs_fsrendercheapavataralphadistance_label"
                      tool_tip="EXPERIMENTAL. Avatars farther from the camera than this many metres have their transparent parts lit cheaply; nearer ones keep the full lighting."
-                     top="754"
+                     top="646"
                      width="285">
                         Distance for cheap avatar lighting (m)
                     </text>
@@ -15343,7 +15145,7 @@
                      min_val="2"
                      name="fs_fsrendercheapavataralphadistance"
                      tool_tip="EXPERIMENTAL. Avatars farther from the camera than this many metres have their transparent parts lit cheaply; nearer ones keep the full lighting."
-                     top="752"
+                     top="644"
                      width="100" />
                     <text
                      enabled_control="FSRenderCheapAvatarAlpha"
@@ -15353,7 +15155,7 @@
                      left="35"
                      name="fs_fsrendercheapavataralphacrowd_label"
                      tool_tip="EXPERIMENTAL. 0 is off. Otherwise, when at least this many other avatars are drawn in full, the transparent parts of every other avatar are lit cheaply whatever their distance. Nearby hair and sheer clothing then take the sky probe's light, one shadow sample and four local lights."
-                     top="782"
+                     top="674"
                      width="285">
                         Or in a crowd of at least (avatars)
                     </text>
@@ -15370,7 +15172,7 @@
                      min_val="0"
                      name="fs_fsrendercheapavataralphacrowd"
                      tool_tip="EXPERIMENTAL. 0 is off. Otherwise, when at least this many other avatars are drawn in full, the transparent parts of every other avatar are lit cheaply whatever their distance. Nearby hair and sheer clothing then take the sky probe's light, one shadow sample and four local lights."
-                     top="780"
+                     top="672"
                      width="100" />
                     <check_box
                      control_name="FSRenderAlphaFroxelLighting"
@@ -15381,7 +15183,7 @@
                      left="35"
                      name="fs_fsrenderalphafroxellighting"
                      tool_tip="EXPERIMENTAL. With the volumetric fog on: the transparent parts lit cheaply (distant avatars above, and particles with cheap particle lighting) take the sun's shadow and the local lights from the fog's low resolution grid instead of a shadow sample and four lights per pixel. Within the fog's range only; elsewhere, or with the fog off, they are lit cheaply as before. Your own avatar, nearby avatars and HUDs keep the full lighting. Shadows on distant hair and particles become softer and local lights lose their direction on them. Uses about 30 MB of graphics memory."
-                     top="808"
+                     top="700"
                      width="455" />
                     <check_box
                      control_name="FSRenderAutoMaskRiggedAlpha"
@@ -15392,7 +15194,7 @@
                      left="15"
                      name="fs_fsrenderautomaskriggedalpha"
                      tool_tip="EXPERIMENTAL. Rigged faces whose alpha texture is nearly all on or off (no blend material, face alpha 1, no glow) are drawn as a cutout in the deferred pass instead of blended, as is already done for other objects. Their edges lose their soft fringe. Changing it rebuilds every object."
-                     top="836"
+                     top="728"
                      width="475" />
                     <check_box
                      control_name="FSRenderAlphaRiggedNoDiscard"
@@ -15403,7 +15205,7 @@
                      left="15"
                      name="fs_fsrenderalphariggednodiscard"
                      tool_tip="EXPERIMENTAL. Rigged alpha blended faces with no alpha in their texture (the usual tinted mesh body and clothing faces) are drawn without the alpha test they could never fail, so the graphics card can write depth before shading. The picture is the same. Changing it rebuilds the shaders."
-                     top="862"
+                     top="754"
                      width="475" />
                     <text
                      follows="left|top"
@@ -15412,7 +15214,7 @@
                      layout="topleft"
                      left="15"
                      name="fs_heading_hair_and_transparency"
-                     top="904"
+                     top="796"
                      width="340">
                         Hair
                     </text>
@@ -15424,7 +15226,7 @@
                      left="370"
                      name="reset_fs_heading_hair_and_transparency"
                      tool_tip="Set every option in &quot;Hair&quot; back to its default value."
-                     top="903"
+                     top="795"
                      width="120">
                         <button.commit_callback
                          function="FSExperimental.ResetSection"
@@ -15437,7 +15239,7 @@
                      left="35"
                      name="fs_fsrenderhairalphathreshold_label"
                      tool_tip="EXPERIMENTAL. Alpha at or above which hair counts as solid and is depth sorted. Lower sorts more of each strand but hardens soft edges; higher keeps edges soft but sorts less."
-                     top="932"
+                     top="824"
                      width="285">
                         Hair solid alpha threshold
                     </text>
@@ -15453,7 +15255,7 @@
                      min_val="0.5"
                      name="fs_fsrenderhairalphathreshold"
                      tool_tip="EXPERIMENTAL. Alpha at or above which hair counts as solid and is depth sorted. Lower sorts more of each strand but hardens soft edges; higher keeps edges soft but sorts less."
-                     top="930"
+                     top="822"
                      width="100" />
                     <check_box
                      control_name="FSRenderAlphaCorePrepass"
@@ -15464,7 +15266,7 @@
                      left="35"
                      name="fs_fsrenderalphacoreprepass"
                      tool_tip="EXPERIMENTAL. With two-pass hair or hybrid transparency: the fully opaque parts of rigged alpha (hair, clothing layers) are drawn as depth first, so the layers they hide are skipped instead of lit and then covered. The picture is the same; one cheap extra pass over rigged alpha. Not with variable rate shading of rigged alpha."
-                     top="956"
+                     top="848"
                      width="455" />
                     <check_box
                      control_name="FSPerfAlphaCorePrepassAtCut"
@@ -15476,7 +15278,7 @@
                      left="55"
                      name="fs_fsperfalphacoreprepassatcut"
                      tool_tip="With hybrid transparency: hair that counts as solid (at or above the solid threshold above), not only fully opaque hair, hides the hair layers behind it before they are lit. Saves time where hair layers stack. The layer behind nearly solid hair no longer shows through its last few percent, which is hard to see."
-                     top="984"
+                     top="876"
                      width="435" />
                     <text
                      follows="left|top"
@@ -15485,7 +15287,7 @@
                      layout="topleft"
                      left="15"
                      name="fs_heading_skin"
-                     top="1026"
+                     top="918"
                      width="340">
                         Skin
                     </text>
@@ -15497,7 +15299,7 @@
                      left="370"
                      name="reset_fs_heading_skin"
                      tool_tip="Set every option in &quot;Skin&quot; back to its default value."
-                     top="1025"
+                     top="917"
                      width="120">
                         <button.commit_callback
                          function="FSExperimental.ResetSection"
@@ -15512,7 +15314,7 @@
                      left="15"
                      name="fs_fsrenderskinsss"
                      tool_tip="EXPERIMENTAL. Softer, more lifelike skin under strong light: light bleeds slightly through and around the skin, with a reddish falloff at shadow edges and around ears and fingers. Applies to avatar surfaces weighted by how skin-like their colour is. Needs HDR. Turning it on or off rebuilds shaders."
-                     top="1052"
+                     top="944"
                      width="475" />
                     <text
                      follows="left|top"
@@ -15521,7 +15323,7 @@
                      left="35"
                      name="fs_fsrenderskinsssstrength_label"
                      tool_tip="EXPERIMENTAL. How much of the diffused light replaces the lit skin. Only the light is diffused: skin texture and highlights stay sharp, so 1 (the physical look) does not blur the face. 0 turns the scattering off."
-                     top="1080"
+                     top="972"
                      width="285">
                         Scattering strength
                     </text>
@@ -15538,7 +15340,7 @@
                      min_val="0"
                      name="fs_fsrenderskinsssstrength"
                      tool_tip="EXPERIMENTAL. How much of the diffused light replaces the lit skin. Only the light is diffused: skin texture and highlights stay sharp, so 1 (the physical look) does not blur the face. 0 turns the scattering off."
-                     top="1078"
+                     top="970"
                      width="100" />
                     <text
                      follows="left|top"
@@ -15547,7 +15349,7 @@
                      left="35"
                      name="fs_fsrenderskinsssradius_label"
                      tool_tip="EXPERIMENTAL. Scale of the skin diffusion profile. 1 is measured human skin (red light spreads about 6 mm, green and blue stay sharp); 1.5 reads well at portrait distance; larger looks softer and waxier."
-                     top="1108"
+                     top="1000"
                      width="285">
                         Scattering radius (x human skin)
                     </text>
@@ -15564,7 +15366,7 @@
                      min_val="0.25"
                      name="fs_fsrenderskinsssradius"
                      tool_tip="EXPERIMENTAL. Scale of the skin diffusion profile. 1 is measured human skin (red light spreads about 6 mm, green and blue stay sharp); 1.5 reads well at portrait distance; larger looks softer and waxier."
-                     top="1106"
+                     top="998"
                      width="100" />
                     <text
                      follows="left|top"
@@ -15573,7 +15375,7 @@
                      left="35"
                      name="fs_fsrenderskinssstint_label"
                      tool_tip="EXPERIMENTAL. How much further red light scatters than green and blue. 1 gives the reddish glow of human skin at shadow edges, 0 a neutral soft blur."
-                     top="1136"
+                     top="1028"
                      width="285">
                         Red falloff
                     </text>
@@ -15590,7 +15392,7 @@
                      min_val="0"
                      name="fs_fsrenderskinssstint"
                      tool_tip="EXPERIMENTAL. How much further red light scatters than green and blue. 1 gives the reddish glow of human skin at shadow edges, 0 a neutral soft blur."
-                     top="1134"
+                     top="1026"
                      width="100" />
                     <text
                      follows="left|top"
@@ -15599,7 +15401,7 @@
                      left="35"
                      name="fs_fsrenderskinssstonematch_label"
                      tool_tip="EXPERIMENTAL. 0 applies scattering to every avatar surface (rigged mesh and the system body), 1 only to surfaces whose colour looks like skin, which keeps it off most clothing. Lower it for non-human or unusually coloured skins."
-                     top="1164"
+                     top="1056"
                      width="285">
                         Skin colour matching
                     </text>
@@ -15616,7 +15418,7 @@
                      min_val="0"
                      name="fs_fsrenderskinssstonematch"
                      tool_tip="EXPERIMENTAL. 0 applies scattering to every avatar surface (rigged mesh and the system body), 1 only to surfaces whose colour looks like skin, which keeps it off most clothing. Lower it for non-human or unusually coloured skins."
-                     top="1162"
+                     top="1054"
                      width="100" />
                     <text
                      follows="left|top"
@@ -15625,7 +15427,7 @@
                      left="35"
                      name="fs_fsrenderskinssstranslucency_label"
                      tool_tip="EXPERIMENTAL. Sunlight shining through thin skin lit from behind: ears, fingers and nostrils glow red when the sun is behind the avatar. 1 is the physical amount, 0 is off. Needs sun shadows (thickness is measured in the sun shadow map); the radius above also scales how thick skin can be and still glow."
-                     top="1192"
+                     top="1084"
                      width="285">
                         Backlit translucency
                     </text>
@@ -15642,7 +15444,7 @@
                      min_val="0"
                      name="fs_fsrenderskinssstranslucency"
                      tool_tip="EXPERIMENTAL. Sunlight shining through thin skin lit from behind: ears, fingers and nostrils glow red when the sun is behind the avatar. 1 is the physical amount, 0 is off. Needs sun shadows (thickness is measured in the sun shadow map); the radius above also scales how thick skin can be and still glow."
-                     top="1190"
+                     top="1082"
                      width="100" />
                     <check_box
                      control_name="FSRenderSkinTranslucencyLocal"
@@ -15654,7 +15456,7 @@
                      left="35"
                      name="fs_fsrenderskintranslucencylocal"
                      tool_tip="EXPERIMENTAL. Local lights (club lights, lamps, projectors) behind thin skin shine through it: ear rims and fingers glow red when a light is behind them. Point lights have no shadows, so how thin the skin is gets estimated from how strongly it curves; cheeks and the back of the head stay dark. Uses the backlit translucency strength above. Rebuilds shaders when changed."
-                     top="1218"
+                     top="1110"
                      width="455" />
                     <check_box
                      control_name="FSRenderSkinBakesOnly"
@@ -15666,7 +15468,7 @@
                      left="35"
                      name="fs_fsrenderskinbakesonly"
                      tool_tip="EXPERIMENTAL. Only rigged mesh faces that show your avatar's bakes (Bakes on Mesh) count as skin. Mesh clothing, hair, jewellery and animesh attachments (ears, tails) are never treated as skin, whatever their colour; the system avatar still is. Applier skins (textures put on the body directly, not Bakes on Mesh) need this off, and are then judged by colour as before."
-                     top="1244"
+                     top="1136"
                      width="455" />
                     <check_box
                      control_name="FSRenderSkinDetectMaterial"
@@ -15678,7 +15480,7 @@
                      left="35"
                      name="fs_fsrenderskindetectmaterial"
                      tool_tip="EXPERIMENTAL. Judge what is skin by its material as well as its colour: skin is non-metallic with medium roughness, while most cloth is rougher and jewellery metallic or very glossy. Keeps scattering off beige clothing and lets the colour test take in pale, very dark and fantasy skins. The system avatar's bakes have no material, so there colour still decides. Rebuilds shaders when changed."
-                     top="1270"
+                     top="1162"
                      width="455" />
                     <text
                      follows="left|top"
@@ -15687,7 +15489,7 @@
                      left="55"
                      name="fs_fsrenderskintonerange_label"
                      tool_tip="EXPERIMENTAL. With material detection on: how far the skin colour test opens up. 0 is the human tone range, 1 takes any hue and very pale or very dark skin; the material test keeps clothing out instead."
-                     top="1298"
+                     top="1190"
                      width="265">
                         Skin colour range
                     </text>
@@ -15704,7 +15506,7 @@
                      min_val="0"
                      name="fs_fsrenderskintonerange"
                      tool_tip="EXPERIMENTAL. With material detection on: how far the skin colour test opens up. 0 is the human tone range, 1 takes any hue and very pale or very dark skin; the material test keeps clothing out instead."
-                     top="1296"
+                     top="1188"
                      width="100" />
                     <text
                      follows="left|top"
@@ -15713,7 +15515,7 @@
                      left="35"
                      name="fs_fsrenderskinhairfilter_label"
                      tool_tip="EXPERIMENTAL. How far painted hair is kept out of the skin lighting. A Bakes on Mesh hair base, brows and lashes are painted into the head's bake, so they are the same surface as the skin; at 1 they get no skin sheen, highlight, scattering or backlit glow, so a hair base no longer looks glossy. Painted hair is recognised by its strands and by being darker than any skin. 0 treats it as skin, as before."
-                     top="1326"
+                     top="1218"
                      width="285">
                         Keep painted hair out of skin
                     </text>
@@ -15730,7 +15532,7 @@
                      min_val="0"
                      name="fs_fsrenderskinhairfilter"
                      tool_tip="EXPERIMENTAL. How far painted hair is kept out of the skin lighting. A Bakes on Mesh hair base, brows and lashes are painted into the head's bake, so they are the same surface as the skin; at 1 they get no skin sheen, highlight, scattering or backlit glow, so a hair base no longer looks glossy. Painted hair is recognised by its strands and by being darker than any skin. 0 treats it as skin, as before."
-                     top="1324"
+                     top="1216"
                      width="100" />
                     <check_box
                      control_name="FSRenderSkinDualSpecular"
@@ -15742,7 +15544,7 @@
                      left="35"
                      name="fs_fsrenderskindualspecular"
                      tool_tip="EXPERIMENTAL. Skin shines with two highlights in one: a sharp one from its oily surface and a broad, soft one from fine wrinkles and pores, as film and game character shading does. Applies to the sun and local lights, at skin's own reflectance and with the same total brightness as one highlight. Legacy skins without a specular map get a skin highlight too. Rebuilds shaders when changed."
-                     top="1352"
+                     top="1244"
                      width="455" />
                     <text
                      follows="left|top"
@@ -15751,7 +15553,7 @@
                      left="55"
                      name="fs_fsrenderskinspecularmix_label"
                      tool_tip="EXPERIMENTAL. How much of the skin's highlight is the sharp lobe; the broad, soft lobe gets the rest. 0.85 is the usual split; lower looks softer and more matte."
-                     top="1380"
+                     top="1272"
                      width="265">
                         Sharp highlight share
                     </text>
@@ -15768,7 +15570,7 @@
                      min_val="0"
                      name="fs_fsrenderskinspecularmix"
                      tool_tip="EXPERIMENTAL. How much of the skin's highlight is the sharp lobe; the broad, soft lobe gets the rest. 0.85 is the usual split; lower looks softer and more matte."
-                     top="1378"
+                     top="1270"
                      width="100" />
                     <check_box
                      control_name="FSRenderSkinWarmShadows"
@@ -15780,7 +15582,7 @@
                      left="35"
                      name="fs_fsrenderskinwarmshadows"
                      tool_tip="EXPERIMENTAL. Creases, eye sockets and the soft edges of shadows on skin go warm red instead of grey, as light scattered under the skin fills them red first. Works on ambient occlusion and the sun's shadow. Rebuilds shaders when changed."
-                     top="1406"
+                     top="1298"
                      width="455" />
                     <text
                      follows="left|top"
@@ -15789,7 +15591,7 @@
                      left="55"
                      name="fs_fsrenderskinwarmshadowstrength_label"
                      tool_tip="EXPERIMENTAL. How warm skin creases and shadow edges get. 0 leaves them grey, 1 is strongly red; 0.5 is subtle."
-                     top="1434"
+                     top="1326"
                      width="265">
                         Warmth
                     </text>
@@ -15806,7 +15608,7 @@
                      min_val="0"
                      name="fs_fsrenderskinwarmshadowstrength"
                      tool_tip="EXPERIMENTAL. How warm skin creases and shadow edges get. 0 leaves them grey, 1 is strongly red; 0.5 is subtle."
-                     top="1432"
+                     top="1324"
                      width="100" />
                     <check_box
                      control_name="FSRenderSkinSheen"
@@ -15818,7 +15620,7 @@
                      left="35"
                      name="fs_fsrenderskinsheen"
                      tool_tip="EXPERIMENTAL. A faint soft glow along the edges of skin seen at a grazing angle, as the fine hair on skin (peach fuzz) catches the sun and the sky light. Rebuilds shaders when changed."
-                     top="1460"
+                     top="1352"
                      width="455" />
                     <text
                      follows="left|top"
@@ -15827,7 +15629,7 @@
                      left="55"
                      name="fs_fsrenderskinsheenstrength_label"
                      tool_tip="EXPERIMENTAL. How strong the rim sheen on skin is. Low values read as soft skin, high ones as velvet."
-                     top="1488"
+                     top="1380"
                      width="265">
                         Sheen strength
                     </text>
@@ -15844,7 +15646,7 @@
                      min_val="0"
                      name="fs_fsrenderskinsheenstrength"
                      tool_tip="EXPERIMENTAL. How strong the rim sheen on skin is. Low values read as soft skin, high ones as velvet."
-                     top="1486"
+                     top="1378"
                      width="100" />
                     <check_box
                      control_name="FSRenderSkinAlbedoSplit"
@@ -15856,7 +15658,7 @@
                      left="35"
                      name="fs_fsrenderskinalbedosplit"
                      tool_tip="EXPERIMENTAL. Part of the skin colour goes into the scattering blur instead of all of it after: the colour of freckles, lips and makeup bleeds a little into the skin around them, as under real skin. Rebuilds shaders when changed."
-                     top="1514"
+                     top="1406"
                      width="455" />
                     <text
                      follows="left|top"
@@ -15865,7 +15667,7 @@
                      left="55"
                      name="fs_fsrenderskinalbedosplitamount_label"
                      tool_tip="EXPERIMENTAL. How much of the skin colour goes in before the blur: 0 none (as without the option), 1 half of it (the square root, as GPU Gems 3 recommends)."
-                     top="1542"
+                     top="1434"
                      width="265">
                         Colour bleed amount
                     </text>
@@ -15882,7 +15684,7 @@
                      min_val="0"
                      name="fs_fsrenderskinalbedosplitamount"
                      tool_tip="EXPERIMENTAL. How much of the skin colour goes in before the blur: 0 none (as without the option), 1 half of it (the square root, as GPU Gems 3 recommends)."
-                     top="1540"
+                     top="1432"
                      width="100" />
                     <check_box
                      control_name="FSRenderSkinEnergy"
@@ -15894,7 +15696,7 @@
                      left="35"
                      name="fs_fsrenderskinenergy"
                      tool_tip="EXPERIMENTAL. Light the skin's oily surface reflects as highlight does not also enter the skin: scattered light and backlit translucency are dimmed toward the edges of the face, where the surface reflects most, so rims do not glow brighter than the light allows. Rebuilds shaders when changed."
-                     top="1568"
+                     top="1460"
                      width="455" />
                     <check_box
                      control_name="FSRenderSkinTapLOD"
@@ -15906,7 +15708,7 @@
                      left="35"
                      name="fs_fsrenderskintaplod"
                      tool_tip="EXPERIMENTAL. Faces more than a metre or two away use a shorter blur (3 samples a side instead of 7) with the same overall spread. Saves about half of the skin scattering cost in crowds with no visible difference at that size. Rebuilds shaders when changed."
-                     top="1594"
+                     top="1486"
                      width="455" />
                     <check_box
                      control_name="FSRenderSkinDebug"
@@ -15918,7 +15720,7 @@
                      left="35"
                      name="fs_fsrenderskindebug"
                      tool_tip="EXPERIMENTAL. Debug view: avatar surfaces are tinted green as far as they count as skin, red where the colour test turns them down, blue where the material test does and yellow where the painted hair test does. Replaces the scattering while on."
-                     top="1620"
+                     top="1512"
                      width="455" />
                 </panel>
             </scroll_container>
@@ -16986,7 +16788,7 @@
                      bottom="-1">
                         <panel
                          follows="left|top"
-                         height="770"
+                         height="744"
                          layout="topleft"
                          left="0"
                          name="experimental_performance_gpu_settings"
@@ -17015,7 +16817,7 @@
                              width="120">
                                 <button.commit_callback
                                  function="FSExperimental.ResetSection"
-                                 parameter="FSPerfGPUDrivenDraws,FSPerfGPUDrivenDrawsVerify,FSPerfGPUDrivenDrawsArenaMB,FSPerfGPUDrivenShadowAlpha,FSPerfGPUDrivenShadowAlphaArenaMB,FSPerfGPUDrivenPBR,FSPerfGPUDrivenPBRBindless,FSPerfGPUDrivenPBRArenaMB,FSRenderGPUOcclusionCulling,FSPerfGPUDrivenLegacy,FSPerfGPUDrivenLegacyArenaMB,FSPerfGPUDrivenPBRGroupRuns,FSPerfGPUDrivenMaterials,FSPerfGPUDrivenMaterialsArenaMB,FSPerfRiggedPaletteBuffer,FSPerfGPUDrivenRigged,FSPerfGPUDrivenAlpha,FSPerfGPUDrivenUploadRing,FSPerfGPUDrivenSharedMatrices,FSPerfGPUDrivenBuildCache" />
+                                 parameter="FSPerfGPUDrivenDraws,FSPerfGPUDrivenDrawsVerify,FSPerfGPUDrivenDrawsArenaMB,FSPerfGPUDrivenShadowAlpha,FSPerfGPUDrivenShadowAlphaArenaMB,FSPerfGPUDrivenPBR,FSPerfGPUDrivenPBRBindless,FSPerfGPUDrivenPBRArenaMB,FSPerfGPUDrivenLegacy,FSPerfGPUDrivenLegacyArenaMB,FSPerfGPUDrivenPBRGroupRuns,FSPerfGPUDrivenMaterials,FSPerfGPUDrivenMaterialsArenaMB,FSPerfRiggedPaletteBuffer,FSPerfGPUDrivenRigged,FSPerfGPUDrivenAlpha,FSPerfGPUDrivenUploadRing,FSPerfGPUDrivenSharedMatrices,FSPerfGPUDrivenBuildCache" />
                             </button>
                             <check_box
                              control_name="FSPerfGPUDrivenDraws"
@@ -17155,18 +16957,6 @@
                              top="222"
                              width="100" />
                             <check_box
-                             control_name="FSRenderGPUOcclusionCulling"
-                             enabled_control="FSPerfGPUDrivenPBR"
-                             follows="left|top"
-                             height="20"
-                             label="GPU occlusion culling for GPU-driven objects"
-                             layout="topleft"
-                             left="35"
-                             name="fs_fsrendergpuocclusionculling"
-                             tool_tip="EXPERIMENTAL. Needs GPU driven draws for PBR objects; also culls what the GPU-driven legacy and material passes draw. In the main view, the graphics card leaves out static objects that are hidden behind what is already drawn: it first draws what was visible last frame, then tests every other object's box against that depth and draws the ones that turned out visible, so nothing pops in late. Saves graphics card time in dense scenes with walls and buildings in front of other objects; little in open views. Rigged meshes are tested with their avatar's bounds, generously padded (never your own avatar's). Alpha, shadows, reflection probes and mirrors are drawn as before. Turning it on rebuilds the scene's geometry once. The FSGPUOcclusion log line shows how much it culls."
-                             top="250"
-                             width="455" />
-                            <check_box
                              control_name="FSPerfGPUDrivenLegacy"
                              follows="left|top"
                              height="20"
@@ -17175,7 +16965,7 @@
                              left="15"
                              name="fs_fsperfgpudrivenlegacy"
                              tool_tip="EXPERIMENTAL. Draws static opaque non-PBR surfaces (simple, alpha masked and fullbright) with a few large multi-draw calls out of a shared vertex arena, with bindless textures, instead of one draw call and several texture binds each. Looks the same; saves CPU time in busy scenes. Needs OpenGL 4.3 and bindless textures (NVIDIA GPUs only). Uses up to the arena size below of video memory. Rebuilds shaders."
-                             top="276"
+                             top="250"
                              width="475" />
                             <text
                              follows="left|top"
@@ -17184,7 +16974,7 @@
                              left="35"
                              name="fs_fsperfgpudrivenlegacyarenamb_label"
                              tool_tip="EXPERIMENTAL. Most video memory the GPU-driven legacy surfaces may use for their copy of the vertex data, 16 to 2048 MB. Surfaces that don't fit are drawn the old way."
-                             top="304"
+                             top="278"
                              width="285">
                                 Legacy vertex arena (MB)
                             </text>
@@ -17201,7 +16991,7 @@
                              min_val="16"
                              name="fs_fsperfgpudrivenlegacyarenamb"
                              tool_tip="EXPERIMENTAL. Most video memory the GPU-driven legacy surfaces may use for their copy of the vertex data, 16 to 2048 MB. Surfaces that don't fit are drawn the old way."
-                             top="302"
+                             top="276"
                              width="100" />
                             <check_box
                              control_name="FSPerfGPUDrivenPBRGroupRuns"
@@ -17212,7 +17002,7 @@
                              left="35"
                              name="fs_fsperfgpudrivenpbrgroupruns"
                              tool_tip="EXPERIMENTAL. Applies to GPU-driven PBR surfaces and GPU-driven legacy material surfaces: draws them grouped instead of in the stock order. PBR: every surface with bindless textures in one multi-draw, the others one run per material. Legacy materials: every GPU-driven surface in one multi-draw. The surfaces drawn the old way follow. Far fewer draw calls and texture binds in busy scenes. Only where two surfaces lie at exactly the same depth can the other one show."
-                             top="330"
+                             top="304"
                              width="455" />
                             <check_box
                              control_name="FSPerfGPUDrivenMaterials"
@@ -17223,7 +17013,7 @@
                              left="15"
                              name="fs_fsperfgpudrivenmaterials"
                              tool_tip="EXPERIMENTAL. Draws static opaque surfaces with legacy normal or specular maps (or shine on a material) with a few large multi-draw calls out of a shared vertex arena, with bindless textures, instead of one draw call, several texture binds and material settings each. Looks the same; saves CPU time in busy scenes. Needs OpenGL 4.3 and bindless textures (NVIDIA GPUs only). Uses up to the arena size below of video memory. Rebuilds shaders."
-                             top="356"
+                             top="330"
                              width="475" />
                             <text
                              follows="left|top"
@@ -17232,7 +17022,7 @@
                              left="35"
                              name="fs_fsperfgpudrivenmaterialsarenamb_label"
                              tool_tip="EXPERIMENTAL. Most video memory the GPU-driven legacy material surfaces may use for their copy of the vertex data, 16 to 2048 MB. Surfaces that don't fit are drawn the old way."
-                             top="384"
+                             top="358"
                              width="285">
                                 Material vertex arena (MB)
                             </text>
@@ -17249,7 +17039,7 @@
                              min_val="16"
                              name="fs_fsperfgpudrivenmaterialsarenamb"
                              tool_tip="EXPERIMENTAL. Most video memory the GPU-driven legacy material surfaces may use for their copy of the vertex data, 16 to 2048 MB. Surfaces that don't fit are drawn the old way."
-                             top="382"
+                             top="356"
                              width="100" />
                             <check_box
                              control_name="FSPerfRiggedPaletteBuffer"
@@ -17260,7 +17050,7 @@
                              left="15"
                              name="fs_fsperfriggedpalettebuffer"
                              tool_tip="EXPERIMENTAL. Write each rigged mesh's joint matrices once a frame into one buffer that every program, pass and shadow cascade reads, instead of uploading them to each program that draws the mesh. Saves main and render thread time with many avatars around; nothing looks different. Rebuilds shaders."
-                             top="410"
+                             top="384"
                              width="475" />
                             <check_box
                              control_name="FSPerfGPUDrivenRigged"
@@ -17272,7 +17062,7 @@
                              left="35"
                              name="fs_fsperfgpudrivenrigged"
                              tool_tip="EXPERIMENTAL. Draw the opaque rigged meshes of the G-buffer pass (bodies, clothes, attachments) as a few multi-draw calls, like the GPU driven paths above do for static objects, instead of one draw call each with its own state changes. Needs the joint matrix buffer. Saves main and render thread time with many avatars around; nothing looks different. Rebuilds shaders."
-                             top="436"
+                             top="410"
                              width="455" />
                             <check_box
                              control_name="FSPerfGPUDrivenAlpha"
@@ -17283,7 +17073,7 @@
                              left="15"
                              name="fs_fsperfgpudrivenalpha"
                              tool_tip="EXPERIMENTAL. NVIDIA only. In the alpha pass, draw runs of consecutive plain alpha, fullbright alpha and legacy material alpha draws that share their shader and blend mode as one multi-draw call each, in the same order, so blending stays exactly as before. Rigged ones too with the joint matrix buffer and GPU driven rigged draws on. Saves main and render thread time with many avatars around; nothing looks different. Rebuilds shaders."
-                             top="462"
+                             top="436"
                              width="475" />
                             <check_box
                              control_name="FSPerfGPUDrivenUploadRing"
@@ -17294,7 +17084,7 @@
                              left="15"
                              name="fs_fsperfgpudrivenuploadring"
                              tool_tip="EXPERIMENTAL. Applies to every GPU-driven option above. Their per draw data goes into a few large buffers that take turns over three frames, instead of each pass asking the driver for 4 to 5 new buffers every time it draws. With the render thread off and OpenGL 4.4 the buffers are written directly. Less driver work; nothing looks different. The FSGPUDrivenUpload log line shows what it does."
-                             top="488"
+                             top="462"
                              width="475" />
                             <check_box
                              control_name="FSPerfGPUDrivenSharedMatrices"
@@ -17305,7 +17095,7 @@
                              left="15"
                              name="fs_fsperfgpudrivensharedmatrices"
                              tool_tip="EXPERIMENTAL. Applies to every GPU-driven option above. The passes of a frame that draw with the same camera (opaque, rigged and alpha; the passes of one shadow map) share their table of object matrices, so each object's matrices are worked out and sent to the graphics card once instead of once per pass. Saves main thread time in busy scenes; the same math, so nothing looks different. The FSGPUDrivenUpload log line shows what it does."
-                             top="514"
+                             top="488"
                              width="475" />
                             <check_box
                              control_name="FSPerfGPUDrivenBuildCache"
@@ -17316,7 +17106,7 @@
                              left="15"
                              name="fs_fsperfgpudrivenbuildcache"
                              tool_tip="EXPERIMENTAL. Applies to the GPU-driven shadow caster, legacy and legacy material draws (not rigged). A pass that is given the same objects as in the last frame draws the commands it built then again instead of building them anew; only its texture handles and copies are checked and its matrices looked up again. Saves main thread time while you and the scene hold still, most of all in busy scenes; a pass whose objects changed is built as before, so nothing looks different. The FSGPUDrivenBuild log line (with the GPU-driven statistics on) shows how often it helps."
-                             top="540"
+                             top="514"
                              width="475" />
                             <text
                              follows="left|top"
@@ -17325,7 +17115,7 @@
                              layout="topleft"
                              left="15"
                              name="fs_heading_gdd_memory"
-                             top="582"
+                             top="556"
                              width="340">
                                 GPU-driven memory
                             </text>
@@ -17337,7 +17127,7 @@
                              left="370"
                              name="reset_fs_heading_gdd_memory"
                              tool_tip="Set every option in &quot;GPU-driven memory&quot; back to its default value."
-                             top="581"
+                             top="555"
                              width="120">
                                 <button.commit_callback
                                  function="FSExperimental.ResetSection"
@@ -17353,7 +17143,7 @@
                              left="15"
                              name="fs_fsperfgddarenasmoothgrowth"
                              tool_tip="EXPERIMENTAL. With &quot;Size internal memory to the graphics card and the scene&quot; on: the memory GPU-driven drawing copies meshes into grows before it is full, at the start of a frame, one part at a time and in video memory only. Growing it all at once in a busy scene stalled the viewer for most of a second."
-                             top="608"
+                             top="582"
                              width="475" />
                             <check_box
                              control_name="FSGDDArenaReleaseFreed"
@@ -17364,7 +17154,7 @@
                              left="15"
                              name="fs_fsgddarenareleasefreed"
                              tool_tip="EXPERIMENTAL. Geometry that is destroyed (an object rebuilt, an avatar changing detail, something leaving the scene) has its copies in the GPU-driven arenas released at the next frame, instead of keeping their room until they have gone about 20 seconds undrawn."
-                             top="634"
+                             top="608"
                              width="475" />
                             <check_box
                              control_name="FSGDDArenaTrimAtCap"
@@ -17375,7 +17165,7 @@
                              left="15"
                              name="fs_fsgddarenatrimatcap"
                              tool_tip="EXPERIMENTAL. While the texture bias is at its cap, the GPU-driven arenas drop copies not drawn for about a second before growing, and an arena using under a quarter of its size is given back and refilled. What does not fit is drawn the stock way."
-                             top="660"
+                             top="634"
                              width="475" />
                             <check_box
                              control_name="FSPerfGeometryStore"
@@ -17386,7 +17176,7 @@
                              left="15"
                              name="fs_fsperfgeometrystore"
                              tool_tip="EXPERIMENTAL. Static meshes are kept in one shared geometry store, a few large buffers per vertex format, instead of each owning its own buffers. The GPU-driven draws then draw them from there instead of copying them into their own memory, so each mesh is held in video memory once instead of up to four times, and the copies and 'arena full' fallbacks go away for them. Meshes rebuilt on the fly, very large ones and ones with 32 bit indices stay as before. Changing it rebuilds the scene's geometry once. The FSGeometryStore log line (every 30 seconds) shows what it holds."
-                             top="686"
+                             top="660"
                              width="475" />
                             <check_box
                              control_name="FSPerfGeometryStoreVerify"
@@ -17398,7 +17188,7 @@
                              left="35"
                              name="fs_fsperfgeometrystoreverify"
                              tool_tip="Debug. Checks that every draw from the geometry store stays within its own part of it and logs the first violations, and fills freed parts with a pattern so anything still drawing them shows as long spikes or missing triangles. Slows rendering down; for testing only."
-                             top="712"
+                             top="686"
                              width="455" />
                             <text
                              follows="left|top"
@@ -17407,7 +17197,7 @@
                              left="35"
                              name="fs_fsperfgeometrystorechunkmb_label"
                              tool_tip="Largest size of a part the geometry store grows by, 16 to 1024 MB. Each kind of geometry starts with an 8 MB part and its parts double up to this, so little memory is held unused. Bigger parts mean fewer draw calls for the GPU-driven draws where there is the most geometry. Applies to new parts."
-                             top="740"
+                             top="714"
                              width="285">
                                 Geometry store part size (MB)
                             </text>
@@ -17424,7 +17214,7 @@
                              min_val="16"
                              name="fs_fsperfgeometrystorechunkmb"
                              tool_tip="Largest size of a part the geometry store grows by, 16 to 1024 MB. Each kind of geometry starts with an 8 MB part and its parts double up to this, so little memory is held unused. Bigger parts mean fewer draw calls for the GPU-driven draws where there is the most geometry. Applies to new parts."
-                             top="738"
+                             top="712"
                              width="100" />
                         </panel>
                     </scroll_container>
@@ -17834,7 +17624,7 @@
              bottom="-1">
                 <panel
                  follows="left|top"
-                 height="1018"
+                 height="949"
                  layout="topleft"
                  left="0"
                  name="experimental_logging_settings"
@@ -18023,7 +17813,7 @@
                      width="120">
                         <button.commit_callback
                          function="FSExperimental.ResetSection"
-                         parameter="FSPerfGPUDrivenPBRStats,FSPerfGPUDrivenPBRVerify,FSPerfGPUDrivenLegacyStats,FSPerfGPUDrivenLegacyVerify,FSPerfGPUDrivenMaterialsStats,FSPerfGPUDrivenMaterialsVerify,FSPerfGPUDrivenAlphaStats,FSPerfShadowBatchStats,FSPerfSkinOnceStats" />
+                         parameter="FSPerfGPUDrivenPBRStats,FSPerfGPUDrivenPBRVerify,FSPerfGPUDrivenLegacyStats,FSPerfGPUDrivenLegacyVerify,FSPerfGPUDrivenMaterialsStats,FSPerfGPUDrivenMaterialsVerify,FSPerfGPUDrivenAlphaStats,FSPerfShadowBatchStats" />
                     </button>
                     <check_box
                      control_name="FSPerfGPUDrivenPBRStats"
@@ -18120,18 +17910,6 @@
                      tool_tip="Every 10 seconds, logs how many opaque shadow batches were drawn in how many draw calls, and how often the far sun cascade cache was reused or drawn again. Works with the shadow options on or off, to compare."
                      top="450"
                      width="475" />
-                    <check_box
-                     control_name="FSPerfSkinOnceStats"
-                     enabled_control="FSRenderSkinOnce"
-                     follows="left|top"
-                     height="20"
-                     label="Log skin-once statistics"
-                     layout="topleft"
-                     left="15"
-                     name="fs_fsperfskinoncestats"
-                     tool_tip="Every 10 seconds, logs (FSSkinOnce) what 'Skin rigged meshes once per frame' did per frame: meshes and vertices skinned once, how many draws and vertices reused them (passes per vertex skinned once), how many draws skinned in their shader and why, and the memory used. No stalls."
-                     top="476"
-                     width="475" />
                     <text
                      follows="left|top"
                      font="SansSerifBold"
@@ -18139,7 +17917,7 @@
                      layout="topleft"
                      left="15"
                      name="fs_heading_render_logging"
-                     top="518"
+                     top="477"
                      width="340">
                         Rendering
                     </text>
@@ -18151,37 +17929,12 @@
                      left="370"
                      name="reset_fs_heading_render_logging"
                      tool_tip="Set every option in &quot;Rendering&quot; back to its default value."
-                     top="517"
+                     top="476"
                      width="120">
                         <button.commit_callback
                          function="FSExperimental.ResetSection"
-                         parameter="FSRenderVRSLogInterval,FSDebugReflectionProbeCulls,FSDiagnosticsGPUWork,FSRenderUICapStats,FSRenderMotionStats,FSRenderWaterRippleStats,FSLogNewObjectJumps,FSRenderWindEffectsStats" />
+                         parameter="FSDebugReflectionProbeCulls,FSDiagnosticsGPUWork,FSRenderUICapStats,FSRenderMotionStats,FSRenderWaterRippleStats,FSLogNewObjectJumps,FSRenderWindEffectsStats" />
                     </button>
-                    <text
-                     follows="left|top"
-                     height="18"
-                     layout="topleft"
-                     left="35"
-                     name="fs_fsrendervrsloginterval_label"
-                     tool_tip="Variable rate shading: seconds between log lines giving the share of tiles at each shading rate and the G-buffer pass GPU time with and without it. 0 turns the log off."
-                     top="546"
-                     width="285">
-                        Variable rate shading log interval (seconds)
-                    </text>
-                    <spinner
-                     control_name="FSRenderVRSLogInterval"
-                     decimal_digits="0"
-                     follows="left|top"
-                     height="20"
-                     increment="10"
-                     layout="topleft"
-                     left="330"
-                     max_val="600"
-                     min_val="0"
-                     name="fs_fsrendervrsloginterval"
-                     tool_tip="Variable rate shading: seconds between log lines giving the share of tiles at each shading rate and the G-buffer pass GPU time with and without it. 0 turns the log off."
-                     top="544"
-                     width="100" />
                     <check_box
                      control_name="FSDebugReflectionProbeCulls"
                      follows="left|top"
@@ -18191,7 +17944,7 @@
                      left="15"
                      name="fs_fsdebugreflectionprobeculls"
                      tool_tip="Logs every time a reflection probe stops being rendered."
-                     top="572"
+                     top="503"
                      width="475" />
                     <check_box
                      control_name="FSDiagnosticsGPUWork"
@@ -18202,7 +17955,7 @@
                      left="15"
                      name="fs_fsdiagnosticsgpuwork"
                      tool_tip="Diagnostics. Every 10 seconds, logs (FSGPUWork) how many objects share one mesh or prim shape and the geometry their copies take, how much of what is in view the occlusion queries hide and how much of what is drawn is behind the finished depth anyway (one box test per object on one frame), and texture memory by whether its faces are visible, hidden or off screen. Each log costs a few milliseconds once."
-                     top="598"
+                     top="529"
                      width="475" />
                     <check_box
                      control_name="FSRenderUICapStats"
@@ -18214,7 +17967,7 @@
                      left="15"
                      name="fs_fsrenderuicapstats"
                      tool_tip="Every 10 seconds, logs (FSUICap) how often the cached UI was composited and redrawn and why, how many redraws had views change while drawn, how many frames drew the UI directly and why, and how many times its buffer was allocated. A few counters per frame."
-                     top="624"
+                     top="555"
                      width="475" />
                     <check_box
                      control_name="FSRenderMotionStats"
@@ -18225,7 +17978,7 @@
                      left="15"
                      name="fs_fsrendermotionstats"
                      tool_tip="Every 10 seconds, logs (FSMotion) the time spent still, walking and moving fast, the rebuild budget while moving, level of detail changes held and caught up, texture bias holds, far shadow maps held or rendered and why, static shadow cache filtering, reflection probe refreshes put off, and occlusion results read without and with waiting. A few counters per frame."
-                     top="650"
+                     top="581"
                      width="475" />
                     <check_box
                      control_name="FSRenderWaterRippleStats"
@@ -18236,7 +17989,7 @@
                      left="15"
                      name="fs_fsrenderwaterripplestats"
                      tool_tip="Diagnostics. Logs (FSWaterRipples) each time the ripple obstacle mask is drawn: why, the faces gathered and left out, the cells marked solid and the time, and every 10 seconds whether the obstacles are active. Counting the cells reads the mask back from the GPU, which stalls the frame, and the mask is redrawn as the camera moves: leave it off unless you are looking into water ripples."
-                     top="676"
+                     top="607"
                      width="475" />
                     <check_box
                      control_name="FSLogNewObjectJumps"
@@ -18247,7 +18000,7 @@
                      left="15"
                      name="fs_fslognewobjectjumps"
                      tool_tip="Diagnostics. Logs (FSObjectJump) each object, not an avatar, that an update moves more than 8 m within 5 seconds of it being made, and whether it was made from the object cache. When objects that pop into view show up in the wrong place for a moment, a line at that moment means the object was made at a stale position and the region corrected it; no line means it was drawn in the wrong place."
-                     top="702"
+                     top="633"
                      width="475" />
                     <check_box
                      control_name="FSRenderWindEffectsStats"
@@ -18258,7 +18011,7 @@
                      left="15"
                      name="fs_fsrenderwindeffectsstats"
                      tool_tip="Debug: while fog and dust follow the region wind, log the smoothed wind at the camera (speed and the bearing it blows toward), the raw wind, the gust value and the fog density factor every 10 seconds."
-                     top="728"
+                     top="659"
                      width="475" />
                     <text
                      follows="left|top"
@@ -18267,7 +18020,7 @@
                      layout="topleft"
                      left="15"
                      name="fs_heading_debug_views"
-                     top="770"
+                     top="701"
                      width="340">
                         Debug views
                     </text>
@@ -18279,7 +18032,7 @@
                      left="370"
                      name="reset_fs_heading_debug_views"
                      tool_tip="Set every option in &quot;Debug views&quot; back to its default value."
-                     top="769"
+                     top="700"
                      width="120">
                         <button.commit_callback
                          function="FSExperimental.ResetSection"
@@ -18292,7 +18045,7 @@
                      left="35"
                      name="fs_fsrendertaadebug_label"
                      tool_tip="Temporal anti-aliasing debug view, in false colours in place of the picture. History weight: white all history, black all this frame. Dropped history: red by depth, green colour clip, blue transparency or water, yellow moved by itself, magenta off screen, cyan reset. Motion: black still to red moving 16 pixels a frame. Jitter: this frame's sample position. Difference: this frame against the history, times 8."
-                     top="798"
+                     top="729"
                      width="285">
                         Temporal anti-aliasing debug view
                     </text>
@@ -18304,7 +18057,7 @@
                      left="330"
                      name="fs_fsrendertaadebug"
                      tool_tip="Temporal anti-aliasing debug view, in false colours in place of the picture. History weight: white all history, black all this frame. Dropped history: red by depth, green colour clip, blue transparency or water, yellow moved by itself, magenta off screen, cyan reset. Motion: black still to red moving 16 pixels a frame. Jitter: this frame's sample position. Difference: this frame against the history, times 8."
-                     top="796"
+                     top="727"
                      width="160">
                         <combo_box.item
                          label="Off"
@@ -18340,7 +18093,7 @@
                      left="15"
                      name="fs_fsrenderjitterdebug"
                      tool_tip="Debug aid: FSR and TAA run with no sub-pixel jitter at all (their output is then aliased), for telling what the jitter causes from what it doesn't. Takes effect at once."
-                     top="824"
+                     top="755"
                      width="475" />
                     <text
                      follows="left|top"
@@ -18349,7 +18102,7 @@
                      left="35"
                      name="fs_fsrenderlocallightshadowdebug_label"
                      tool_tip="Debug aid for local light shadows. Tint: each light with a shadow map is tinted by its map slot, and the log lists which lights got maps. Atlas: also draws the shadow map atlas in the lower left corner. Redraw: every face drawn every frame (costly). Frozen: maps once drawn are kept. Bands: half metre bands along the region axes, which must stay fixed as the camera moves. Origin: green where a light is lit from its map centre, red elsewhere."
-                     top="852"
+                     top="783"
                      width="285">
                         Local light shadow debug view
                     </text>
@@ -18361,7 +18114,7 @@
                      left="330"
                      name="fs_fsrenderlocallightshadowdebug"
                      tool_tip="Debug aid for local light shadows. Tint: each light with a shadow map is tinted by its map slot, and the log lists which lights got maps. Atlas: also draws the shadow map atlas in the lower left corner. Redraw: every face drawn every frame (costly). Frozen: maps once drawn are kept. Bands: half metre bands along the region axes, which must stay fixed as the camera moves. Origin: green where a light is lit from its map centre, red elsewhere."
-                     top="850"
+                     top="781"
                      width="160">
                         <combo_box.item
                          label="Off"
@@ -18399,7 +18152,7 @@
                      layout="topleft"
                      left="15"
                      name="fs_heading_texture_logging"
-                     top="892"
+                     top="823"
                      width="340">
                         Textures
                     </text>
@@ -18411,7 +18164,7 @@
                      left="370"
                      name="reset_fs_heading_texture_logging"
                      tool_tip="Set every option in &quot;Textures&quot; back to its default value."
-                     top="891"
+                     top="822"
                      width="120">
                         <button.commit_callback
                          function="FSExperimental.ResetSection"
@@ -18426,7 +18179,7 @@
                      left="15"
                      name="texture_fetch_pipeline_diagnostics"
                      tool_tip="Periodically log a texture HTTP pipeline snapshot for diagnosing stalled texture fetches"
-                     top="918"
+                     top="849"
                      width="475" />
                     <text
                      follows="left|top"
@@ -18435,7 +18188,7 @@
                      layout="topleft"
                      left="15"
                      name="fs_heading_network_logging"
-                     top="960"
+                     top="891"
                      width="340">
                         Network
                     </text>
@@ -18447,7 +18200,7 @@
                      left="370"
                      name="reset_fs_heading_network_logging"
                      tool_tip="Set every option in &quot;Network&quot; back to its default value."
-                     top="959"
+                     top="890"
                      width="120">
                         <button.commit_callback
                          function="FSExperimental.ResetSection"
@@ -18462,7 +18215,7 @@
                      left="15"
                      name="fs_fsdebugduplicateseedcaps"
                      tool_tip="Debugging only. When a region sends the seed capability already known (a teleport or crossing into a known region), ask the seed a second time and log differences between the two capability grants. Costs an extra request."
-                     top="986"
+                     top="917"
                      width="475" />
                 </panel>
             </scroll_container>

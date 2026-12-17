@@ -59,7 +59,6 @@
 // <FS:Beq> improved normals debug
 #include "llformat.h"
 #include "llselectmgr.h"
-#include "fsrender/geometry/fsgpuocclusion.h" // <FS:Trish/> FSRenderGPUOcclusionCulling
 #include "fsrender/geometry/fsspatialpartition.h" // <FS:Trish/> the fork's shadow cache notes and alpha sort check
 #include "fsrender/shadows/fsshadowcasterculling.h" // <FS:Trish/> FSPerfShadowCasterCulling
 // </FS:Beq>
@@ -4182,7 +4181,6 @@ LLDrawInfo::~LLDrawInfo()
     {
         gPipeline.checkReferences(this);
     }
-    FSGPUOcclusion::releaseSlot(mFSOcclusionSlot); // <FS:Trish/> FSRenderGPUOcclusionCulling
 }
 
 LLColor4U LLDrawInfo::getDebugColor() const

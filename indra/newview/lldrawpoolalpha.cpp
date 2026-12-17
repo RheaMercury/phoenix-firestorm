@@ -58,7 +58,6 @@
 #include "fsrender/gpudriven/fsgpudrivenalpha.h" // <FS:Trish/> FSPerfGPUDrivenAlpha
 #include "fsrender/transparency/fsparticlerender.h" // <FS:Trish/> particle draws: cheap lighting, early-out, GPU timings
 #include "fsrender/transparency/fsavataralpha.h" // <FS:Trish/> FSRenderCheapAvatarAlpha
-#include "fsrender/gbuffer/fsvrs.h" // <FS:Trish/> FSRenderVRSRiggedAlpha
 #include "fsrender/transparency/fssoftparticles.h" // <FS:Trish/> FSRenderSoftParticles
 #include "fsrender/transparency/fslowresparticles.h" // <FS:Trish/> FSRenderLowResParticles
 #include <optional> // <FS:Trish/>
@@ -830,11 +829,6 @@ void LLDrawPoolAlpha::renderAlpha(U32 mask, bool depth_only, bool rigged, EWBOIT
     {
         fs_rigged_zone.emplace("alpha avatars");
     }
-    // </FS:Trish>
-
-    // <FS:Trish> FSRenderVRSRiggedAlpha (fsvrs.cpp): a rigged colour pass of the main view shaded at 2x2, full
-    // rate again when this scope ends
-    FSVRSRiggedScope fs_vrs_rigged{ rigged && !depth_only && wboit_phase != WBOIT_SPLAT && FSVRS::beginRiggedAlpha() }; // not the VBOIT splat: one atomic per coarse block would under-count
     // </FS:Trish>
 
     // <FS:Trish> Soft particles: whether this pass can fade them (main view, no rigged or depth only pass)

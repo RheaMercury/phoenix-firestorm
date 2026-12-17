@@ -81,15 +81,6 @@
 // FSPerfGPUDrivenBuildCache (fsgddcommon.cpp): a non rigged pass given the same batches as in an earlier frame uses
 // the commands, records and materials built then, from their own buffers, once the texture handles and arena
 // copies they name are found to be the same; only its matrices are looked up again.
-//
-// FSRenderGPUOcclusionCulling (fsgpuocclusion.h), the opaque, alpha mask and emissive passes of the main camera's
-// G-buffer: as in the PBR pass (fsgpudrivenpbr.cpp), the pass's commands go through the phase 1 cull first and
-// the multi-draws read the culled copy (sIndirectOverride), which keeps only the batches visible last frame. The
-// pass's runs are kept, and once every opaque pool has drawn, replay_phase_two draws them again with the phase 2
-// commands (the batches found visible only then) from copies of the pass's records, matrices and materials
-// (sReplayPass). Batches drawn the stock way are drawn in phase 1 only, as before. The rigged passes too
-// (FSPerfGPUDrivenRigged; their boxes come from their avatars): should the palette buffer be replaced before
-// phase 2, their palettes are put in it again and the records' offsets rewritten (FSGPUOcclusion::refreshPalettes).
 
 #include "llviewerprecompiledheaders.h"
 
@@ -100,8 +91,6 @@
 #include "fsrender/gpudriven/fsgddcommon.h"
 #include "fsrender/gpudriven/fsgpudrivenlegacy.h"
 #include "fsrender/gpudriven/fsgpudrivenpbr.h"
-#include "fsrender/geometry/fsgpuocclusion.h"
-#include "fsrender/geometry/fsskinonce.h"
 #include "fsrender/geometry/fsskinpalettebuffer.h"
 
 #include "lldrawpool.h"
@@ -250,40 +239,6 @@ namespace
     FSGDDArena* sVerifyArena = &sArena;         // the arena of the pass verify_against_stock checks
     bool sRiggedPass = false;                   // the pass being drawn is a rigged one
 
-    // FSRenderGPUOcclusionCulling: the indirect buffer the multi-draws read instead of sIndirectBuffer (at offset
-    // 0; 0 for none), the occlusion pass whose input copies setup_inputs binds (phase 2; -1 for none), the cull
-    // entries, and per frame the program and runs of each culled pass for its phase 2
-    GLuint sIndirectOverride = 0;
-    S32 sReplayPass = -1;
-    std::vector<FSGPUOcclusion::CullEntry> sCullEntries;
-    S32 sCullPass = -1;     // phase 1: the occlusion index of the pass being drawn (-1 for none)
-    std::vector<FSGPUOcclusion::Range> sRanges;    // its multi-draw ops' commands, in order
-    struct Replay
-    {
-        U32 mIndex = 0;         // gDeferredMaterialProgram index
-        std::vector<Op> mOps;   // the runs (no stock ops)
-        bool mRigged = false;
-        // rigged: the palette offsets' generation, the batches (one per command) and a copy of the records
-        U32 mGeneration = 0;
-        std::vector<LLDrawInfo*> mParams;
-        std::vector<U32> mRecords;
-    };
-    std::vector<Replay> sReplays;
-    // FSRenderGPUOcclusionCulling: the multi-draw ops (by range) of the pass being drawn that phase 1 drew the stock
-    // way after all (the palette buffer replaced, a program failed to bind): its phase 2 leaves them out, or it
-    // drew their batches a second time
-    std::vector<U8> sStockRanges;
-
-    void mark_stock(U32 range)
-    {
-        if (sStockRanges.size() <= range)
-        {
-            sStockRanges.resize(range + 1, 0);
-        }
-        sStockRanges[range] = 1;
-    }
-    U32 sReplayFrame = 0;
-    U32 sReplayUsed = 0;        // sReplays of this frame
     // consecutive batches mostly share their matrices: the last answers skip the map lookups
 
     // The stock loop's state for the batches drawn the stock way: its uniform locations and texture units, and
@@ -398,7 +353,6 @@ namespace
         if (rigged)
         {
             glShaderStorageBlockBinding(shader.mProgramObject, palettes, FS_GDD_MAT_SKIN_BINDING);
-            FSSkinOnce::gddBindBlocks(shader.mProgramObject);   // FSRenderSkinOnceGPUDriven
         }
         return true;
     }
@@ -921,32 +875,14 @@ namespace
     // until all are in the same storage; false if that doesn't happen.
     bool assign_palettes()
     {
-        // FSRenderSkinOnceGPUDriven: which commands read their batch's skinned copy (asked once each: it counts them)
-        static std::vector<FSSkinOnce::GDDCopy> copies;
-        static std::vector<U8> copied;
-        const size_t commands = sCommandPalettes.size();
-        copied.assign(commands, 0);
-        if (FSSkinOnce::gddBuilt() && sCommandParams.size() == commands && sCommands.size() == commands)
-        {
-            copies.resize(commands);
-            for (size_t c = 0; c < commands; ++c)
-            {
-                copied[c] = FSSkinOnce::gddCopy(*sCommandParams[c], sCommandPalettes[c]->mFSBuildSerial,
-                                                sCommands[c].mBaseVertex, copies[c]);
-            }
-        }
         for (U32 attempt = 0; attempt < 4; ++attempt)
         {
             const U32 generation = FSSkinPaletteBuffer::generation();
             for (size_t c = 0; c < sCommandPalettes.size(); ++c)
             {
                 const LLVOAvatar::MatrixPaletteCache& mpc = *sCommandPalettes[c];
-                // FSRenderSkinOnceGPUDriven: a command reading its copy, the copy's header
-                //const U32 offset = FSSkinPaletteBuffer::offsetOf(mpc.mFSBuildSerial, mpc.mGLMp.data(),
-                //                                                 (U32)mpc.mMatrixPalette.size(), mpc.mSkinOrigin);
-                const U32 offset = copied[c] ? FSSkinPaletteBuffer::copyOffsetOf(copies[c], mpc.mFSBuildSerial, mpc.mSkinOrigin)
-                                             : FSSkinPaletteBuffer::offsetOf(mpc.mFSBuildSerial, mpc.mGLMp.data(),
-                                                                             (U32)mpc.mMatrixPalette.size(), mpc.mSkinOrigin);
+                const U32 offset = FSSkinPaletteBuffer::offsetOf(mpc.mFSBuildSerial, mpc.mGLMp.data(),
+                                                                 (U32)mpc.mMatrixPalette.size(), mpc.mSkinOrigin);
                 llassert(offset == U32_MAX || offset / 16 <= FS_GDD_PALETTE_OFFSET_MASK);
                 if (offset == U32_MAX || offset / 16 > FS_GDD_PALETTE_OFFSET_MASK)
                 {
@@ -981,40 +917,17 @@ namespace
             // multi-draw doesn't: left unset it is all zeros and every rigged vertex collapses to one point.
             gGL.syncMatrices();
         }
-        if (sReplayPass >= 0)
-        {   // FSRenderGPUOcclusionCulling phase 2: the copies of this pass's inputs
-            glBindBufferBase(GL_SHADER_STORAGE_BUFFER, FS_GDD_MAT_MATRIX_BINDING, FSGPUOcclusion::replayMatrices(sReplayPass));
-            glBindBufferBase(GL_SHADER_STORAGE_BUFFER, FS_GDD_MAT_MATERIAL_BINDING, FSGPUOcclusion::replayMaterials(sReplayPass));
-        }
-        else
-        {
-            sMatrices.bindBase(FS_GDD_MAT_MATRIX_BINDING);
-            sCurMaterials->bindBase(GL_SHADER_STORAGE_BUFFER, FS_GDD_MAT_MATERIAL_BINDING);
-        }
+        sMatrices.bindBase(FS_GDD_MAT_MATRIX_BINDING);
+        sCurMaterials->bindBase(GL_SHADER_STORAGE_BUFFER, FS_GDD_MAT_MATERIAL_BINDING);
         if (sRiggedPass)
         {   // the palette buffer whole; the records hold the offsets
             glBindBufferBase(GL_SHADER_STORAGE_BUFFER, FS_GDD_MAT_SKIN_BINDING, FSSkinPaletteBuffer::glName());
-            FSSkinOnce::gddBindOutputs();   // FSRenderSkinOnceGPUDriven: the copies some of them name
         }
-        if (sIndirectOverride)
-        {
-            glBindBuffer(GL_DRAW_INDIRECT_BUFFER, sIndirectOverride);
-        }
-        else
-        {
-            sCurIndirect->bind(GL_DRAW_INDIRECT_BUFFER);
-        }
+        sCurIndirect->bind(GL_DRAW_INDIRECT_BUFFER);
         const GLuint record = (GLuint)sRecordAttrib[index];
-        if (sReplayPass >= 0)
-        {
-            glBindBuffer(GL_ARRAY_BUFFER, FSGPUOcclusion::replayRecords(sReplayPass));
-        }
-        else
-        {
-            sCurRecords->bind(GL_ARRAY_BUFFER);
-        }
+        sCurRecords->bind(GL_ARRAY_BUFFER);
         glEnableVertexAttribArray(record);
-        glVertexAttribIPointer(record, 4, GL_UNSIGNED_INT, sizeof(Record), sReplayPass >= 0 ? (const void*)0 : sCurRecords->at(0));
+        glVertexAttribIPointer(record, 4, GL_UNSIGNED_INT, sizeof(Record), sCurRecords->at(0));
         glVertexAttribDivisor(record, 1);
         // every attribute the program reads (bind_inputs checked the arena holds them, build that the batches have them)
         arena_for(index).bindForDraw(sPrograms[index].mAttributeMask);
@@ -1031,7 +944,6 @@ namespace
         if (sRiggedPass)
         {
             glBindBufferBase(GL_SHADER_STORAGE_BUFFER, FS_GDD_MAT_SKIN_BINDING, 0);
-            FSSkinOnce::gddUnbindOutputs();
         }
         glBindBufferBase(GL_SHADER_STORAGE_BUFFER, FS_GDD_MAT_MATERIAL_BINDING, 0);  // also unbinds the generic binding
         glBindBuffer(GL_DRAW_INDIRECT_BUFFER, 0);
@@ -1041,62 +953,14 @@ namespace
     // Where the multi-draws find the command `offset` bytes in
     const void* indirect_at(size_t offset)
     {
-        return sIndirectOverride ? (const void*)offset : sCurIndirect->at(offset);
+        return sCurIndirect->at(offset);
     }
 
-    // FSRenderGPUOcclusionCulling: phase 1 for the pass just uploaded; the multi-draws then read its culled
-    // commands. The pass's occlusion index, or -1 when it isn't culled.
-    S32 cull_phase_one()
-    {
-        sCullEntries.resize(sCommandParams.size());
-        for (size_t c = 0; c < sCommandParams.size(); ++c)
-        {
-            FSGPUOcclusion::makeEntry(*sCommandParams[c], sCullEntries[c]);
-        }
-        sRanges.clear();
-        for (const Op& op : sOps)
-        {
-            if (!op.mStock && op.mCount)
-            {
-                sRanges.push_back({ op.mFirst, op.mCount });
-            }
-        }
-        FSGPUOcclusion::PassInputs inputs;
-        inputs.mRanges = sRanges.data();
-        inputs.mRangeCount = (U32)sRanges.size();
-        inputs.mKind = sRiggedPass ? FSGPUOcclusion::KIND_RIGGED : FSGPUOcclusion::KIND_MATERIALS;
-        inputs.mCommands = sCurIndirect->name();
-        inputs.mCommandsOffset = sCurIndirect->offset();
-        inputs.mCommandCount = (U32)sCommands.size();
-        inputs.mRecords = sCurRecords->name();
-        inputs.mRecordsOffset = sCurRecords->offset();
-        inputs.mRecordBytes = sRecords.size() * sizeof(Record);
-        inputs.mRecordStride = sizeof(Record) / sizeof(U32);
-        inputs.mMatrixField = 0;    // Record::mMatrix: the modelview, the modelview projection after it
-        inputs.mMVPOffset = 1;
-        inputs.mMatrices = sMatrices.buffer().name();
-        inputs.mMatricesOffset = sMatrices.buffer().offset();
-        inputs.mMatrixBytes = sMatrices.size() * sizeof(glm::mat4);
-        inputs.mMaterials = sCurMaterials->name();
-        inputs.mMaterialsOffset = sCurMaterials->offset();
-        inputs.mMaterialBytes = sMaterials.size() * sizeof(Material);
-        const S32 pass = FSGPUOcclusion::cullPhaseOne(inputs, sCullEntries);
-        sIndirectOverride = pass >= 0 ? FSGPUOcclusion::phaseOneCommands(pass) : 0;
-        sCullPass = sIndirectOverride ? pass : -1;
-        return pass;
-    }
-
-    // One multi-draw op, the range-th of the pass's: FSRenderGPUOcclusionCulling packs a culled pass's ranges
-    void multi_draw(const Op& op, U32 range)
+    // One multi-draw op
+    void multi_draw(const Op& op)
     {
         if (!sDrawArena || !sDrawArena->useSource(op.mSource))
         {   // FSPerfGeometryStore: its vertices can't be bound (not expected)
-            return;
-        }
-        const S32 occ = sReplayPass >= 0 ? sReplayPass : sCullPass;
-        if (sIndirectOverride && occ >= 0 && op.mCount)
-        {
-            FSGPUOcclusion::drawRange(occ, sReplayPass >= 0, range, op.mFirst, op.mCount);
             return;
         }
         glMultiDrawElementsIndirect(GL_TRIANGLES, GL_UNSIGNED_SHORT, indirect_at((size_t)op.mFirst * sizeof(FSGDDDrawCommand)),
@@ -1225,9 +1089,8 @@ namespace
     }
 
     // Draws the ops. The stock program is bound on entry and on return. False if the GPU-driven program
-    // couldn't be bound before anything was drawn (then nothing was). cull: FSRenderGPUOcclusionCulling phase 1
-    // for this pass (occ: its occlusion index, or -1 when it wasn't culled).
-    bool execute(U32 index, LLGLSLShader& stock, U32& calls, U32& switches, bool cull, S32& occ)
+    // couldn't be bound before anything was drawn (then nothing was).
+    bool execute(U32 index, LLGLSLShader& stock, U32& calls, U32& switches)
     {
         LL_PROFILE_ZONE_NAMED_CATEGORY_DRAWPOOL("gdd materials execute");
         LL_PROFILE_GPU_ZONE("gdd materials");
@@ -1257,24 +1120,11 @@ namespace
         glBindBuffer(GL_ARRAY_BUFFER, 0);
         LLVertexBuffer::sGLRenderBuffer = 0;    // or the next setBuffer of the buffer it named skips binding it
 
-        sStockRanges.clear();
-        occ = cull ? cull_phase_one() : -1;
-        struct ResetOverride    // the next pass reads its own commands again, however this one ends
-        {
-            ~ResetOverride()
-            {
-                sIndirectOverride = 0;
-                sCullPass = -1;
-            }
-        } reset_override;
-
         bool gdd = false;   // the GPU-driven program is bound
         bool drew = false;
-        U32 next_range = 0;     // the pass's multi-draw ops so far (multi_draw)
 
         for (const Op& op : sOps)
         {
-            const U32 range = !op.mStock && op.mCount ? next_range++ : 0;
             if (op.mStock)
             {
                 if (gdd)
@@ -1293,10 +1143,6 @@ namespace
             {   // the palette buffer was replaced after the offsets were taken (not expected: assign_palettes put
                 // every palette of the pass in it); the run the stock way, which binds each palette again
                 LL_WARNS_ONCE("Rendering") << "FSPerfGPUDrivenRigged: the palette buffer was replaced mid pass" << LL_ENDL;
-                if (op.mCount)
-                {
-                    mark_stock(range);
-                }
                 if (gdd)
                 {
                     finish_inputs(index);
@@ -1324,7 +1170,6 @@ namespace
                     // not expected (fsGDDDrawMaterials bound the program once already); the rest of the pass goes
                     // the stock way, in order
                     LL_WARNS_ONCE("Rendering") << "FSPerfGPUDrivenMaterials: a program failed to bind mid pass" << LL_ENDL;
-                    U32 rest_range = op.mCount ? range : next_range;   // this op's range, or the next one
                     for (size_t i = &op - sOps.data(); i < sOps.size(); ++i)
                     {
                         const Op& rest = sOps[i];
@@ -1334,10 +1179,6 @@ namespace
                         }
                         else
                         {
-                            if (rest.mCount)
-                            {
-                                mark_stock(rest_range++);
-                            }
                             for (U32 c = rest.mFirst; c < rest.mFirst + rest.mCount; ++c)
                             {
                                 push_stock(stock, *sCommandParams[c]);
@@ -1350,7 +1191,7 @@ namespace
                 gdd = true;
                 setup_inputs(index);
             }
-            multi_draw(op, range);
+            multi_draw(op);
             ++calls;
             drew = true;
         }
@@ -1361,109 +1202,6 @@ namespace
         }
         STOP_GLERROR;
         return true;
-    }
-
-    // FSRenderGPUOcclusionCulling phase 2 of a pass (FSGPUOcclusion::flushPhaseTwo): its runs again, reading the
-    // phase 2 commands and the copies of its inputs. Batches drawn the stock way were drawn in phase 1.
-    void replay_phase_two(S32 occ, U32 user)
-    {
-        if (user >= sReplayUsed || sReplayFrame != LLFrameTimer::getFrameCount())
-        {
-            return;
-        }
-        Replay& replay = sReplays[user];
-        const U32 index = replay.mIndex;
-        LL_PROFILE_ZONE_NAMED_CATEGORY_DRAWPOOL("gdd materials phase 2");
-        LL_PROFILE_GPU_ZONE("gdd materials phase 2");
-        if (replay.mRigged && FSSkinPaletteBuffer::generation() != replay.mGeneration &&
-            !FSGPUOcclusion::refreshPalettes(occ, replay.mParams, replay.mRecords, sizeof(Record) / sizeof(U32), 3,
-                                             replay.mGeneration))
-        {   // not expected: place() found no buffer, or it never held still
-            LL_WARNS_ONCE("Rendering") << "FSRenderGPUOcclusionCulling: the joint palettes of a rigged material pass could not be "
-                                       << "put in the palette buffer again for its phase 2" << LL_ENDL;
-            return;
-        }
-        sRiggedPass = is_rigged(index);
-        std::optional<LLFSGPUZone::Scope> rigged_zone;
-        if (sRiggedPass)
-        {
-            rigged_zone.emplace("gbuffer rigged");
-        }
-        sReplayPass = occ;
-        sIndirectOverride = FSGPUOcclusion::replayCommands(occ);
-        LLVertexBuffer::unbind();
-        LLGLDepthTest depth(GL_TRUE, GL_TRUE);
-        LLGLDisable blend(GL_BLEND);
-
-        sPrograms[index].mUniformsDirty = true;
-        if (!bind_program(index))
-        {   // not expected: it drew in phase 1 this frame
-            LL_WARNS_ONCE("Rendering") << "FSRenderGPUOcclusionCulling: a material program failed to bind in phase 2" << LL_ENDL;
-        }
-        else
-        {
-            setup_inputs(index);
-            U32 calls = 0;
-            U32 range = 0;
-            for (const Op& op : replay.mOps)
-            {
-                const U32 op_range = range++;
-                if (!op.mCount)
-                {   // drawn the stock way in phase 1 (keep_for_phase_two)
-                    continue;
-                }
-                multi_draw(op, op_range);
-                ++calls;
-            }
-            finish_inputs(index);
-            sStatCalls += calls;
-        }
-        sReplayPass = -1;
-        sIndirectOverride = 0;
-        STOP_GLERROR;
-    }
-
-    // Keeps the runs of a pass phase 1 culled, for its phase 2
-    void keep_for_phase_two(S32 occ, U32 index)
-    {
-        const U32 frame = LLFrameTimer::getFrameCount();
-        if (sReplayFrame != frame)
-        {
-            sReplayFrame = frame;
-            sReplayUsed = 0;
-        }
-        if (sReplayUsed >= sReplays.size())
-        {
-            sReplays.resize(sReplayUsed + 1);
-        }
-        Replay& replay = sReplays[sReplayUsed];
-        replay.mIndex = index;
-        replay.mOps.clear();
-        U32 range = 0;
-        for (const Op& op : sOps)
-        {
-            if (!op.mStock && op.mCount)
-            {   // one drawn the stock way stays, with no commands, so the ranges keep their numbers
-                replay.mOps.push_back(op);
-                if (range < sStockRanges.size() && sStockRanges[range])
-                {
-                    replay.mOps.back().mCount = 0;
-                }
-                ++range;
-            }
-        }
-        replay.mRigged = sRiggedPass;
-        replay.mParams.clear();
-        replay.mRecords.clear();
-        if (sRiggedPass)
-        {   // to put the palettes in the buffer again, should it be replaced before phase 2
-            replay.mGeneration = sPaletteGeneration;
-            replay.mParams = sCommandParams;
-            replay.mRecords.resize(sRecords.size() * (sizeof(Record) / sizeof(U32)));
-            memcpy(replay.mRecords.data(), sRecords.data(), sRecords.size() * sizeof(Record));
-        }
-        FSGPUOcclusion::addReplay(occ, &replay_phase_two, sReplayUsed);
-        ++sReplayUsed;
     }
 
     // FSPerfGPUDrivenMaterialsVerify: the batches drawn from the arena again, the stock way, colour and depth
@@ -1621,17 +1359,9 @@ bool fsGDDDrawMaterials(U32 type, LLGLSLShader& stock)
     sStock.mReady = false;  // the stock loop's state, set up at the first batch drawn the stock way
     U32 calls = 0;
     U32 switches = 0;
-    // FSRenderGPUOcclusionCulling: the main camera's G-buffer passes; not while verifying, which compares
-    // against everything the stock path draws
-    const bool cull = !verify && FSGPUOcclusion::passActive();
-    S32 occ = -1;
-    if (!execute(index, stock, calls, switches, cull, occ))
+    if (!execute(index, stock, calls, switches))
     {
         return false;
-    }
-    if (occ >= 0)
-    {
-        keep_for_phase_two(occ, index);
     }
 
     if (verify)

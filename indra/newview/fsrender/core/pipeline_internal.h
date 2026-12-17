@@ -58,7 +58,6 @@
 #include "llrender.h"
 #include "fsgputimers.h" // <FS:Trish/> FSRenderGPUTimings
 #include "fsrender/debug/fsgpuworkdiag.h" // <FS:Trish/> FSDiagnosticsGPUWork
-#include "fsrender/geometry/fsgpuocclusion.h" // <FS:Trish/> FSRenderGPUOcclusionCulling
 #include "fsrender/lighting/fsmirrorplanar.h" // <FS:Trish/> Planar mirrors
 #include "fsrender/shadows/fsshadowcacheoffenders.h" // <FS:Trish/> FSPerfShadowStaticCacheFilter, FSPerfShadowStaticCacheDemote
 #include "llstartup.h"
@@ -170,7 +169,6 @@
 #include "SMAASearchTex.h"
 #include "llerror.h"
 #include "fsrender/budget/fsdynamicresolution.h" // <FS:Trish/> Dynamic resolution
-#include "fsrender/gbuffer/fsvrs.h" // <FS:Trish/> Variable rate shading
 #include "fsrepresentativefragment.h" // <FS:Trish/> Representative fragment test for occlusion queries
 #include "fstoolmeasure.h" // <FS:Trish/> Measuring tool
 #include "fsrender/environment/fsfoginterior.h" // <FS:Trish/> height fog kept out of interiors

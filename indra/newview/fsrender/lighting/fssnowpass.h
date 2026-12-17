@@ -60,8 +60,8 @@ public:
     // the trace reads the layer too and puddles reflect the scene along their own normal and roughness. The lighting
     // pass's render() this frame then keeps this layer instead of drawing it again.
     void renderBeforeSSR(LLVertexBuffer* screen_tri);
-    // The same, unless it was drawn already this frame for this G-buffer: before FSVRS::prepareLighting, whose tile check
-    // (FSRenderVRSLighting) splits coarse blocks where the layer changes. render() later this pass keeps it.
+    // The same, unless it was drawn already this frame for this G-buffer: before the deferred lighting binds any program.
+    // render() later this pass keeps it.
     void renderEarly(LLVertexBuffer* screen_tri);
     // The sun pass: the layer on unit and unit + 1 (fs_wx_layer_c, fs_wx_layer_m) and fs_wx_on 1; false when the pass
     // did not draw this lighting pass (then nothing is bound: see unbindLayer)

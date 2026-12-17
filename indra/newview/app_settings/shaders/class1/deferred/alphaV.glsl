@@ -97,7 +97,6 @@ in vec2 texcoord0;
 mat3x4 getSkinBlend();
 vec3 skinNormal(mat3x4 b, vec3 pos, vec3 dir, mat4 m);
 vec4 skinTransformH(mat3x4 b, vec3 pos, mat4 m);
-vec3 fsSkinOnceInput(vec3 value, uint region); // <FS:Trish/> objectSkinV.glsl
 #else
 #ifdef IS_AVATAR_SKIN
 mat4 getSkinnedTransform();
@@ -153,13 +152,8 @@ void main()
     //transform vertex
 #ifdef HAS_SKIN
     mat3x4 skin = getSkinBlend();
-    // <FS:Trish> FSRenderSkinOnceGPUDriven: a preskinned command's inputs from its copy (objectSkinV.glsl)
-    //pos = skinTransformH(skin, position.xyz, modelview_matrix);
-    //norm = normalize(skinNormal(skin, position.xyz, normal.xyz, modelview_matrix));
-    vec3 fs_skin_pos = fsSkinOnceInput(position.xyz, 0u);
-    pos = skinTransformH(skin, fs_skin_pos, modelview_matrix);
-    norm = normalize(skinNormal(skin, fs_skin_pos, fsSkinOnceInput(normal.xyz, 1u), modelview_matrix));
-    // </FS:Trish>
+    pos = skinTransformH(skin, position.xyz, modelview_matrix);
+    norm = normalize(skinNormal(skin, position.xyz, normal.xyz, modelview_matrix));
     vec4 frag_pos = projection_matrix * pos;
     gl_Position = frag_pos;
 #else

@@ -257,8 +257,7 @@ private:
     FSGDDRangeAllocator mIndices;   // in indices
     std::unordered_map<const LLVertexBuffer*, FSGDDArenaEntry> mEntries;
     // Ranges of entries dropped in the frame they were drawn (their buffer changed): vertex, vertices, index,
-    // indices. Given back at the next frame: commands of this frame (FSRenderGPUOcclusionCulling's phase 2
-    // replays) still read them.
+    // indices. Given back at the next frame: commands of this frame still read them.
     std::vector<U32> mHeld;
     std::vector<LLVertexBuffer::FSDeadBuffer> mDead; // FSGDDArenaReleaseFreed: scratch for releaseFreed
     U32 mFrame = 0;

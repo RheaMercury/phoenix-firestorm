@@ -31,7 +31,6 @@
 #include "fsrender/core/fsframedata.h" // <FS:Trish/> FSRenderTAA, FSRenderFSR: the SSR jitter offset
 #include "fsrender/post/fsfsr.h"
 #include "fstaajitter.h"
-#include "fsrender/gbuffer/fsvrs.h" // <FS:Trish/> FSRenderVRSLighting
 
 // ---- pipeline.cpp lines 15202-15897 (from LLPipeline::doAtmospherics) ----
 
@@ -67,11 +66,6 @@ void LLPipeline::doAtmospherics()
             mRT->screen.bindTarget();
         }
 
-        // <FS:Trish> FSRenderVRSLighting: the lighting rates again, from the depth the forward pools have added to
-        // since the deferred lighting (their silhouettes would otherwise get no edge check)
-        FSVRS::prepareLighting();
-        // </FS:Trish>
-
         LLGLEnable blend(GL_BLEND);
         gGL.blendFunc(LLRender::BF_ONE, LLRender::BF_SOURCE_ALPHA, LLRender::BF_ZERO, LLRender::BF_SOURCE_ALPHA);
         gGL.setColorMask(true, true);
@@ -96,13 +90,7 @@ void LLPipeline::doAtmospherics()
 
         // full screen blit
         mScreenTriangleVB->setBuffer();
-        // <FS:Trish> FSRenderVRSLighting: the haze is smooth in depth, the edge check keeps silhouettes per pixel
-        //mScreenTriangleVB->drawArrays(LLRender::TRIANGLES, 0, 3);
-        {
-            FSVRSLightingScope fs_vrs(mRT->screen);
-            mScreenTriangleVB->drawArrays(LLRender::TRIANGLES, 0, 3);
-        }
-        // </FS:Trish>
+        mScreenTriangleVB->drawArrays(LLRender::TRIANGLES, 0, 3);
 
         unbindDeferredShader(haze_shader);
 

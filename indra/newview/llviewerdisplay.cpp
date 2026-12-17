@@ -102,7 +102,6 @@
 #include "fsrender/budget/fsdynamicresolution.h" // <FS:Trish/> Dynamic resolution
 #include "fsrender/post/fsfsr.h" // <FS:Trish/> FSRenderFSR
 #include "fsblocktimer.h" // <FS:Trish/> FSPerfProfileLogInterval render breakdown
-#include "fsrender/geometry/fsskinonce.h" // <FS:Trish/>
 #include "fsrender/core/fsviewerdisplay.h" // <FS:Trish/> render phase timers, fork steps of the frame
 #include "fsrender/post/fsuicap.h" // <FS:Trish/> FSRenderUICap
 
@@ -987,7 +986,6 @@ void display(bool rebuild, F32 zoom_factor, int subfield, bool for_snapshot)
         //gPipeline.updateCull(*LLViewerCamera::getInstance(), result);
         FSViewerDisplay::updateCull(result);
         // </FS:Trish>
-        FSSkinOnce::beginFrame(); // <FS:Trish/> FSRenderSkinOnce: rigged meshes skinned once, before the first pass
         stop_glerror();
 
         LLGLState::checkStates();
@@ -1242,9 +1240,9 @@ void display(bool rebuild, F32 zoom_factor, int subfield, bool for_snapshot)
             }
 
             gGL.setColorMask(true, true);
-            FSViewerDisplay::beginGBuffer(for_snapshot); // <FS:Trish/> Variable rate shading, FSRenderGPUOcclusionCulling: main camera G-buffer only
+            FSViewerDisplay::beginGBuffer(for_snapshot); // <FS:Trish/> Weather: the camera of the main G-buffer
             gPipeline.renderGeomDeferred(*LLViewerCamera::getInstance(), true);
-            FSViewerDisplay::endGBuffer(); // <FS:Trish/> FSRenderGPUOcclusionCulling, Variable rate shading, render-architecture
+            FSViewerDisplay::endGBuffer(); // <FS:Trish/> render-architecture
         }
 
         {
@@ -1449,7 +1447,6 @@ void display_cube_face()
     LLViewerCamera::sCurCameraID = LLViewerCamera::CAMERA_WORLD;
     LLPipeline::sUnderWaterRender = LLViewerCamera::getInstance()->cameraUnderWater();
     gPipeline.updateCull(*LLViewerCamera::getInstance(), result);
-    FSSkinOnce::beginFrame(); // <FS:Trish/> FSRenderSkinOnce: once a frame, whichever view draws first
 
     gGL.setColorMask(true, true);
 

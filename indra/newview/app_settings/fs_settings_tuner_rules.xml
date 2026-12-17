@@ -863,19 +863,6 @@
     <key>description</key><string>The 2D UI is drawn into its own buffer and redrawn only when needed (every frame while you use it), instead of every frame.</string>
   </map>
   <map>
-    <key>id</key><string>gpu_occlusion_off</string>
-    <key>bound</key><string>gpu</string>
-    <key>zones</key><array><string>gpu:occlusion phase 2</string></array>
-    <key>min_ms</key><real>0.4</real>
-    <key>fraction</key><real>0.7</real>
-    <key>when</key><array><string>FSRenderGPUOcclusionCulling eq 1</string></array>
-    <key>set</key><array>
-      <map><key>setting</key><string>FSRenderGPUOcclusionCulling</string><key>value</key><string>0</string></map>
-    </array>
-    <key>looks</key><string>None; hidden objects are culled the classic way</string>
-    <key>description</key><string>Turns GPU occlusion culling off. Its second phase was costly here (seen on AMD cards), more than it saves.</string>
-  </map>
-  <map>
     <key>id</key><string>ssgi_off</string>
     <key>bound</key><string>gpu</string>
     <key>zones</key><array><string>gpu:indirect half</string></array>
@@ -1050,7 +1037,7 @@
     <key>zones</key><array><string>gpu:alpha oit core</string></array>
     <key>min_ms</key><real>0.5</real>
     <key>fraction</key><real>0.25</real>
-    <key>when</key><array><string>FSRenderAlphaHybridOIT eq 1</string><string>FSRenderAlphaCorePrepass eq 1</string><string>FSRenderVRSRiggedAlpha eq 0</string><string>FSPerfAlphaCorePrepassAtCut eq 0</string></array>
+    <key>when</key><array><string>FSRenderAlphaHybridOIT eq 1</string><string>FSRenderAlphaCorePrepass eq 1</string><string>FSPerfAlphaCorePrepassAtCut eq 0</string></array>
     <key>set</key><array>
       <map><key>setting</key><string>FSPerfAlphaCorePrepassAtCut</string><key>value</key><string>1</string></map>
     </array>
@@ -1147,19 +1134,6 @@
     </array>
     <key>looks</key><string>Medium-rough reflections may show faint copies of bright objects</string>
     <key>description</key><string>Reflection probes are prefiltered with the stock number of samples.</string>
-  </map>
-  <map>
-    <key>id</key><string>vrs_opaque</string>
-    <key>bound</key><string>gpu</string>
-    <key>zones</key><array><string>gpu:renderGeomDeferred</string></array>
-    <key>min_ms</key><real>3.0</real>
-    <key>fraction</key><real>0.1</real>
-    <key>when</key><array><string>$nvidia eq 1</string><string>FSRenderVRS eq 0</string></array>
-    <key>set</key><array>
-      <map><key>setting</key><string>FSRenderVRS</string><key>value</key><string>1</string></map>
-    </array>
-    <key>looks</key><string>Flat, low contrast areas very slightly softer</string>
-    <key>description</key><string>NVIDIA RTX and GTX 16xx only: tiles of the opaque pass that were low in contrast, the sky and blurred areas shade once per few pixels. Edges stay at full rate.</string>
   </map>
   <map>
     <key>id</key><string>fsr_render_scale</string>

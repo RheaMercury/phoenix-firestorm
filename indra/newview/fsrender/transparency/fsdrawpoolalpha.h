@@ -91,14 +91,6 @@ void fs_double_sided_cull(LLDrawInfo* draw, std::optional<LLGLDisable>& double_s
 // The end of renderAlpha's loop over the groups (FSPerfGPUDrivenAlpha, FSRenderCheapAvatarAlpha)
 void fs_end_alpha_pass(bool fs_gdd);
 
-// FSRenderVRSRiggedAlpha (fsvrs.cpp): a rigged colour pass of the main view shaded at 2x2, full
-// rate again when this scope ends
-struct FSVRSRiggedScope
-{
-    bool mOn;
-    ~FSVRSRiggedScope();
-};
-
 // renderAlpha, FSPerfAlphaGlowSkip: whether a draw needs its glow pass (in place of a lambda)
 struct FSAlphaNeedsGlow
 {

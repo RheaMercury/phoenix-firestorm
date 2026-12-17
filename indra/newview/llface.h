@@ -290,15 +290,6 @@ public:
     // value of gFrameCount the last time the face was touched by LLViewerTextureList::updateImageDecodePriority
     U32 mLastTextureUpdate = 0;
 
-    // <FS:Trish> FSRenderGPUOcclusionCulling (fsgpuocclusion.cpp): this rigged face's vertices' bounds per joint they
-    // are weighted to, in that joint's space (null: none reliable), made from the volume face weights, skin and vertex
-    // count named after it
-    std::shared_ptr<const std::vector<F32>> mFSRigBoxes;
-    const void* mFSRigBoxesWeights = nullptr;
-    const void* mFSRigBoxesSkin = nullptr;
-    S32 mFSRigBoxesVerts = -1;
-    // </FS:Trish>
-
 private:
     friend class FSParallelGeometry; // <FS:Trish/> reads mVertexBufferGLTF to decide whether a fill may run on a worker
     LLPointer<LLVertexBuffer> mVertexBuffer;

@@ -2715,8 +2715,8 @@ namespace
         }
     FSGL_END
 
-    // FSRenderSkinOnce clears its output buffers when it (re)allocates them: generic, the call waited for the
-    // render thread to replay everything queued (300 to 400 ms with the GPU behind)
+    // Buffers cleared as they are (re)allocated: generic, the call waited for the render thread to replay
+    // everything queued (300 to 400 ms with the GPU behind)
     FSGL_BEGIN(glClearBufferData)
         static void APIENTRY call(GLenum target, GLenum ifmt, GLenum fmt, GLenum type, const void* data)
         {
@@ -3063,15 +3063,6 @@ namespace
         {
         }
     }
-
-    // The palette is a small client array: copied into the stream
-    FSGL_BEGIN(fs_glShadingRateImagePaletteNV)
-        static void APIENTRY call(GLuint viewport, GLuint first, GLsizei count, const GLenum* rates)
-        {
-            if (!tRecording) { P::passthrough(viewport, first, count, rates); return; }
-            FSGL_BLOB(fs_glShadingRateImagePaletteNV, 3)::record(size_t(count > 0 ? count : 0) * sizeof(GLenum), viewport, first, count, rates);
-        }
-    FSGL_END
 
     template <typename F>
     void recordDeleted(GLsizei n, const GLuint* ids, F&& each)
@@ -3714,12 +3705,6 @@ namespace
     //------------------------------------------------------------------------
     // State queries
 
-#ifndef GL_SHADING_RATE_IMAGE_TEXEL_WIDTH_NV
-#define GL_SHADING_RATE_IMAGE_TEXEL_WIDTH_NV 0x955B
-#define GL_SHADING_RATE_IMAGE_TEXEL_HEIGHT_NV 0x955C
-#define GL_SHADING_RATE_IMAGE_PALETTE_SIZE_NV 0x955D
-#define GL_MAX_COARSE_FRAGMENT_SAMPLES_NV 0x955F
-#endif
 #ifndef GL_MAX_TEXTURE_MAX_ANISOTROPY
 #define GL_MAX_TEXTURE_MAX_ANISOTROPY 0x84FF
 #endif
@@ -3750,8 +3735,6 @@ namespace
         case GL_MAX_FRAGMENT_UNIFORM_BLOCKS: case GL_MAX_COMBINED_UNIFORM_BLOCKS:
         case GL_MAJOR_VERSION: case GL_MINOR_VERSION: case GL_CONTEXT_PROFILE_MASK: case GL_CONTEXT_FLAGS:
         case GL_MAX_TEXTURE_LOD_BIAS: case GL_MAX_TEXTURE_MAX_ANISOTROPY:
-        case GL_SHADING_RATE_IMAGE_TEXEL_WIDTH_NV: case GL_SHADING_RATE_IMAGE_TEXEL_HEIGHT_NV:
-        case GL_SHADING_RATE_IMAGE_PALETTE_SIZE_NV: case GL_MAX_COARSE_FRAGMENT_SAMPLES_NV:
             return 1;
         default:
             return 0;

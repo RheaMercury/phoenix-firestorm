@@ -1543,7 +1543,7 @@ void LLPipeline::releaseGLBuffers()
     }
 
     releaseLUTBuffers();
-    fs_release_gl_modules(); // <FS:Trish/> VRS, VBOIT, water PPR, volumetric fog, aerial perspective, SPD, tiled soften, interior fog
+    fs_release_gl_modules(); // <FS:Trish/> VBOIT, water PPR, volumetric fog, aerial perspective, SPD, tiled soften, interior fog
 
     mWaterDis.release();
 

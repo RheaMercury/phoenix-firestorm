@@ -389,11 +389,6 @@ void LLPipeline::renderGeomDeferred(LLCamera& camera, bool do_occlusion)
             stop_glerror();
         }
 
-        // <FS:Trish> FSRenderGPUOcclusionCulling: every opaque pool has drawn; the batches the GPU-driven passes
-        // left out in phase 1 are tested against this depth and the visible ones drawn
-        FSGPUOcclusion::flushPhaseTwo();
-        // </FS:Trish>
-
         // <FS:Trish> Weather: deep snow, after every opaque pool so its depth hides the feet below the snow's top, and
         // before the late occlusion so the queries see it. Leaves the GL state as the pool loop had it.
         FSDeepSnow::instance().render(camera);

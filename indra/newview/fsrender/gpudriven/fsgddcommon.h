@@ -134,7 +134,7 @@ public:
     void bindBase(GLenum target, GLuint index) const;
     // A byte offset into the data as the bound buffer sees it: indirect command and attribute offsets
     const void* at(size_t offset) const { return (const void*)(mOffset + offset); }
-    // Where the data is now (FSRenderGPUOcclusionCulling copies it from there)
+    // Where the data is now
     GLuint name() const                 { return mName; }
     size_t offset() const               { return mOffset; }
 

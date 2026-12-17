@@ -885,7 +885,6 @@ void LLViewerShaderMgr::unloadShaders()
 {
     fsGDDReleaseGL(); // <FS:Trish/> FSPerfGPUDrivenDraws arenas
     FSSkinPaletteBuffer::release(); // <FS:Trish/> FSPerfRiggedPaletteBuffer
-    FSSkinOnce::release(); // <FS:Trish/> FSRenderSkinOnce
     while (!LLGLSLShader::sInstances.empty())
     {
         LLGLSLShader* shader = *(LLGLSLShader::sInstances.begin());

@@ -28,7 +28,7 @@
 // fsmotionobjects.cpp draws, after the G-buffer, every draw that moved since the last frame: a draw with a
 // model matrix that changed (moving objects, attachments, vehicles) and every rigged draw whose palette
 // changed. FS_MVO_RIGGED: the vertex is skinned twice, with this frame's palette and last frame's (the
-// blend of avatar/objectSkinV.glsl, without its skin-once and palette buffer paths: the palettes are this
+// blend of avatar/objectSkinV.glsl, without its palette buffer path: the palettes are this
 // program's own uniforms). FS_MVO_AVATAR: the classic avatar body (avatar/avatarSkinV.glsl's blend of two of
 // 15 joints), whose palettes hold the view already: this frame's gives this frame's eye space, last frame's
 // last frame's, so last frame's unjittered projection finishes it (the skirt's wind is left out).

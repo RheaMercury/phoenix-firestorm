@@ -1169,12 +1169,6 @@ private:
                        "indirect and shader storage buffers.";
             }
         }
-        if ((setting == "FSRenderVRS" || setting == "FSRenderVRSPeriphery" || setting == "FSRenderVRSQuality" ||
-             setting == "FSRenderVRSRiggedAlpha") &&
-            !gGLManager.mHasNVShadingRateImage)
-        {
-            return "Not available on this graphics card or driver: needs GL_NV_shading_rate_image (NVIDIA GPUs).";
-        }
         if (setting == "FSPerfRepresentativeFragmentTest" && !gGLManager.mHasNVRepresentativeFragmentTest)
         {
             return "Not available on this graphics card or driver: needs GL_NV_representative_fragment_test "

@@ -42,8 +42,7 @@ class LLRenderTarget;
 //   toneMap             CAS before or after anti-aliasing, the vignette in the tone mapper, tone mapping
 //                       (gamma correction only without HDR)
 //   glowAndDepthOfField
-//   antiAlias           next frame's variable rate shading image, FXAA or SMAA (TAA did it already),
-//                       sharpening after anti-aliasing
+//   antiAlias           FXAA or SMAA (TAA did it already), sharpening after anti-aliasing
 //   finishingEffects    lens effects, RLVa's sphere, vignette, the snapshot frame
 //   visualize           RenderBufferVisualization and the point light shadow atlas debug
 //   present             to the window: dynamic resolution's upscale, debanding, the depth the UI tests against

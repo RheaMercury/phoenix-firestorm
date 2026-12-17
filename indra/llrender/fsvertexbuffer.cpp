@@ -2,9 +2,8 @@
  * @file fsvertexbuffer.cpp
  * @brief Firestorm additions to LLVertexBuffer: the worker-thread frees of the VBO pool, the vertex memory
  * accounting, the arena death notices (FSGDDArenaReleaseFreed), the buffers' own vertex array objects
- * (FSPerfVertexArrayObjects), the geometry store (FSPerfGeometryStore), the parallel geometry map recording,
- * and the pre-skinned attribute pointers (FSRenderSkinOnce). Split from llvertexbuffer.cpp (2026-12-11), code
- * moved unchanged. The members are declared in llvertexbuffer.h.
+ * (FSPerfVertexArrayObjects), the geometry store (FSPerfGeometryStore) and the parallel geometry map recording.
+ * Split from llvertexbuffer.cpp (2026-12-11), code moved unchanged. The members are declared in llvertexbuffer.h.
  *
  * $LicenseInfo:firstyear=2026&license=viewerlgpl$
  * Phoenix Firestorm Viewer Source Code
@@ -289,13 +288,6 @@ void LLVertexBuffer::fsDeleteDeadVAOs()
 // (FSPerfThreadedGeometry, FSPerfParallelGeometry), and a plain ++ there could hand two buffers one serial.
 std::atomic<U32> sFSNextContentSerial{ 0 };
 U32 LLVertexBuffer::sFSInstanceCount = 0; // FSPerfShadowSinglePass
-// FSRenderSkinOnce
-LLVertexBuffer::fs_skin_once_hook_t LLVertexBuffer::sFSSkinOnceHook = nullptr;
-LLVertexBuffer::fs_skin_once_serves_t LLVertexBuffer::sFSSkinOnceServes = nullptr;
-U64 LLVertexBuffer::sFSPreskinLayout = 0;
-U32 LLVertexBuffer::sFSPreskinBuffer = 0;
-U32 LLVertexBuffer::sFSPreskinFirst = 0;
-U32 LLVertexBuffer::sFSPreskinCapacity = 0;
 
 // FSPerfGeometryStore (fsgeometrystore.h)
 //
@@ -748,7 +740,7 @@ void LLVertexBuffer::fsBindForUpload(GLenum target)
 // FSPerfGeometryStore: setupVertexBuffer for a buffer in the store. The same formats, but each attribute
 // reads its chunk buffer from the slice's first vertex on, so the draws' vertex numbers stay the buffer's own. Done
 // with glVertexAttribPointer and a bind per buffer, not ARB_vertex_attrib_binding: everything else that points
-// attributes (setupVertexBuffer, the skin-once hook, the arenas, the buffers' own vertex array objects capturing
+// attributes (setupVertexBuffer, the arenas, the buffers' own vertex array objects capturing
 // this) uses glVertexAttribPointer, which resets an attribute's binding, so a format set once per mask would need
 // putting back after each of them; a redundant bind costs nothing (the render thread's recorder drops it).
 // Leaves the chunk's position buffer bound, which is mGLBuffer, as the draws' checks expect.
@@ -842,89 +834,6 @@ void LLVertexBuffer::fsSetupStoreAttributes(U32 data_mask)
     fsConfiguredAttributeLayoutID() = mAttributeLayoutID;
     fsConfiguredAttributeBuffer() = mGLBuffer;
     fsConfiguredAttributeMask() = data_mask;
-    sFSPreskinLayout = 0; // FSRenderSkinOnce: every pointer is this buffer's own again
-    STOP_GLERROR;
-}
-
-// FSRenderSkinOnce (see the header). Main thread, with a skinning program bound and this buffer set.
-bool LLVertexBuffer::fsBindPreskinned(U32 gl_buffer, U32 first, U32 capacity) const
-{
-    LLGLSLShader* shader = LLGLSLShader::sCurBoundShaderPtr;
-    if (!shader || !gl_buffer || !mGLBuffer)
-    {
-        return false;
-    }
-    const U32 data_mask = shader->mAttributeMask;
-    if (sFSPreskinLayout == mAttributeLayoutID && sFSPreskinBuffer == gl_buffer && sFSPreskinFirst == first &&
-        sFSPreskinCapacity == capacity && sFSBoundVAO == sFSDefaultVAO && fsConfiguredAttributeMask() == data_mask &&
-        sGLRenderBuffer == mGLBuffer && sGLRenderIndices == mGLIndices)
-    {   // already so
-        return false;
-    }
-    // The global object with this program's arrays enabled: a buffer's own object must keep its own pointers.
-    // Every attribute from this buffer first, as setBuffer() would, then the three skinned ones moved over. When
-    // the global object is bound and its pointers are this buffer's for this program already (setBuffer() just
-    // set them up, or they read an earlier copy of it), only the three are moved.
-    const bool own_pointers = sFSBoundVAO == sFSDefaultVAO && fsConfiguredAttributeLayoutID() == mAttributeLayoutID &&
-                              fsConfiguredAttributeBuffer() == mGLBuffer && fsConfiguredAttributeMask() == data_mask;
-    setupClientArrays(data_mask);
-    if (sGLRenderBuffer != mGLBuffer)
-    {
-        glBindBuffer(GL_ARRAY_BUFFER, mGLBuffer);
-        sGLRenderBuffer = mGLBuffer;
-    }
-    if (!own_pointers)
-    {
-        const_cast<LLVertexBuffer*>(this)->setupVertexBuffer();
-    }
-    if (mGLIndices != sGLRenderIndices)
-    {
-        glBindBuffer(GL_ELEMENT_ARRAY_BUFFER, mGLIndices);
-        sGLRenderIndices = mGLIndices;
-    }
-
-    const size_t stride = sizeof(LLVector4);
-    const size_t base = (size_t)first * stride;
-    const size_t region = (size_t)capacity * stride;
-    glBindBuffer(GL_ARRAY_BUFFER, gl_buffer);
-    if (data_mask & MAP_VERTEX)
-    {
-        glVertexAttribPointer(TYPE_VERTEX, 3, GL_FLOAT, GL_FALSE, (GLsizei)stride, (void*)base);
-    }
-    if (data_mask & MAP_NORMAL)
-    {
-        glVertexAttribPointer(TYPE_NORMAL, 3, GL_FLOAT, GL_FALSE, (GLsizei)stride, (void*)(region + base));
-    }
-    if (data_mask & MAP_TANGENT)
-    {
-        glVertexAttribPointer(TYPE_TANGENT, 4, GL_FLOAT, GL_FALSE, (GLsizei)stride, (void*)(2 * region + base));
-    }
-    glBindBuffer(GL_ARRAY_BUFFER, mGLBuffer);   // the texture index and the rest stay this buffer's
-
-    sFSPreskinLayout = mAttributeLayoutID;
-    sFSPreskinBuffer = gl_buffer;
-    sFSPreskinFirst = first;
-    sFSPreskinCapacity = capacity;
-    STOP_GLERROR;
-    return true;
-}
-
-void LLVertexBuffer::fsEndPreskinned() const
-{
-    if (sFSPreskinLayout == 0 || sFSPreskinLayout != mAttributeLayoutID || !mGLBuffer)
-    {
-        return;
-    }
-    if (sFSBoundVAO != sFSDefaultVAO)
-    {   // the pointers that read pre-skinned vertices are in the global object, not the one bound
-        return;
-    }
-    if (sGLRenderBuffer != mGLBuffer)
-    {
-        glBindBuffer(GL_ARRAY_BUFFER, mGLBuffer);
-        sGLRenderBuffer = mGLBuffer;
-    }
-    const_cast<LLVertexBuffer*>(this)->setupVertexBuffer();
     STOP_GLERROR;
 }
 
@@ -934,13 +843,7 @@ bool LLVertexBuffer::fsSetBufferVAO(U32 data_mask)
 {
     // FSPerfVertexArrayObjects: the buffer's own object for this attribute mask
     fsDeleteDeadVAOs();
-    // FSRenderSkinOnce: while the global object's pointers read this buffer's pre-skinned vertices, stay in it
-    // (the checks below find its layout set up), so the draws of a run don't each rebuild it; the skinning hook
-    // puts the buffer's own pointers back where a draw doesn't want them
-    // ...and a buffer whose draws are about to read its skinned copy is set up there in the first place: its own
-    // object would be left at the draw, after building or binding it for nothing
-    const bool fs_preskinned = sFSPreskinLayout != 0 && sFSPreskinLayout == mAttributeLayoutID && sFSBoundVAO == sFSDefaultVAO;
-    if (sFSVAOEnabled && mGLBuffer && !fs_preskinned && !(sFSSkinOnceServes && sFSSkinOnceServes(this)))
+    if (sFSVAOEnabled && mGLBuffer)
     {
         if (mFSVAOGeneration != sFSVAOGenerationNow)
         {   // made in an earlier context: the names are gone with it
@@ -1088,12 +991,6 @@ bool LLVertexBuffer::fsFlushVBO(GLenum target, U32 start, U32 end, void* data, U
 // LLVertexBuffer::drawRange(): true when the draw is made here (FSPerfShadowSinglePass).
 bool LLVertexBuffer::fsDrawRange(U32 mode, U32 start, U32 end, U32 count, U32 indices_offset) const
 {
-    // FSRenderSkinOnce: vertices skinned once this frame, or the shader skins them as before
-    if (sFSSkinOnceHook && LLGLSLShader::sCurBoundShaderPtr && LLGLSLShader::sCurBoundShaderPtr->mFeatures.hasObjectSkinning)
-    {
-        sFSSkinOnceHook(this, start, end);
-        STOP_GLERROR;
-    }
     // FSPerfShadowSinglePass: one instance per sun cascade
     if (sFSInstanceCount)
     {

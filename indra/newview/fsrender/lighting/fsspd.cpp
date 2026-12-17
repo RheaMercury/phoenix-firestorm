@@ -30,7 +30,7 @@
 // Raw GL, outside what LLRender tracks: the source is read on texture unit 42 during the dispatches only, and the
 // SSR Hi-Z levels are bound on unit 44 for the trace programs (screenSpaceReflUtil.glsl layout binding). Other
 // raw-unit features use 40, 41, 43, 45, 46 and 47. The group counter is shader storage binding 7 during the
-// dispatches only (the occlusion culling uses 0 to 6).
+// dispatches only.
 
 #include "llviewerprecompiledheaders.h"
 

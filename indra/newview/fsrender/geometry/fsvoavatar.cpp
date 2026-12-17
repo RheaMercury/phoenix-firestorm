@@ -595,8 +595,8 @@ void LLVOAvatar::fsPrebuildMatrixPalettes()
             continue;
         }
         // No joint of this palette moved since it was built (an animation LOD skipped frame, a still pose): keep it
-        // and its build serial, so it isn't uploaded again and skin-once still has it. Its first use this frame
-        // checks the serials once more, as for a fresh build.
+        // and its build serial, so it isn't uploaded again. Its first use this frame checks the serials once more, as
+        // for a fresh build.
         if (entry.mUsesLocalOrigin == use_local_origin && entry.mSkinOrigin == skin_origin &&
             entry.mJointSerials.size() == count && entry.mMatrixPalette.size() == count && entry.mGLMp.size() == count * 12)
         {

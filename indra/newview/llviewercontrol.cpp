@@ -105,7 +105,6 @@
 #include "fsfloaterposestand.h"
 #include "fsfloaterteleporthistory.h"
 #include "fslslbridge.h"
-#include "fsrender/geometry/fsgpuocclusion.h" // <FS:Trish/> FSRenderGPUOcclusionCulling
 #include "fsrender/gpudriven/fsgddarena.h" // <FS:Trish/> FSPerfGeometryStore
 #include "fsrender/shadows/fspointlightshadows.h" // <FS:Trish/> FSRenderLocalLightShadows
 #include "llfocusmgr.h" // <FS:Trish/> coalesced shader reloads: a held slider
@@ -699,16 +698,9 @@ static bool handleUploadBakedTexOldChanged(const LLSD& newvalue)
     return true;
 }
 
-// <FS:Trish> FSRenderGPUOcclusionCulling: turned on, the scene's batches are rebuilt to get their boxes
-static bool handleGPUOcclusionCullingChanged(const LLSD& newvalue)
-{
-    FSGPUOcclusion::onSettingChanged(newvalue.asBoolean());
-    return true;
-}
-
-// FSPerfGeometryStore (llrender/fsgeometrystore.h): no buffer moves between the vertex buffer pool and the store while
+// <FS:Trish> FSPerfGeometryStore (llrender/fsgeometrystore.h): no buffer moves between the vertex buffer pool and the store while
 // it lives, so the setting only decides where new buffers go (from the next frame, LLVertexBuffer::fsStoreFrame).
-// Every spatial group with a volume is rebuilt once (as FSRenderGPUOcclusionCulling does), which makes its buffers
+// Every spatial group with a volume is rebuilt once, which makes its buffers
 // again where they now belong; the old ones go when freed, and the store's chunks once empty. The GPU-driven arenas
 // drop everything they hold, views of store slices and copies alike, and fill again from the new buffers. What isn't
 // rebuilt (an avatar's own body, the sky, water, trees) moves over as it is rebuilt for its own reasons.
@@ -1827,7 +1819,6 @@ void settings_setup_listeners()
     setting_setup_signal_listener(gSavedSettings, "RenderScreenSpaceReflectionsResolutionMultiplier", handleWindowResized); // <FS:Trish/> GCP
     setting_setup_signal_listener(gSavedSettings, "FSPerfRiggedPaletteBuffer", handleSetShaderChanged); // <FS:Trish/>
     setting_setup_signal_listener(gSavedSettings, "FSPerfGPUDrivenRigged", handleSetShaderChanged); // <FS:Trish/> builds the multi-draw rigged programs
-    setting_setup_signal_listener(gSavedSettings, "FSRenderSkinOnce", handleSetShaderChanged); // <FS:Trish/> FS_SKIN_ONCE in the skinning code
     setting_setup_signal_listener(gSavedSettings, "FSPerfGPUDrivenAlpha", handleSetShaderChanged); // <FS:Trish/> builds the multi-draw alpha programs
     setting_setup_signal_listener(gSavedSettings, "RenderMirrors", handleReflectionProbeDetailChanged);
     setting_setup_signal_listener(gSavedSettings, "RenderHeroProbeResolution", handleHeroProbeResolutionChanged);
@@ -1876,7 +1867,6 @@ void settings_setup_listeners()
     setting_setup_signal_listener(gSavedSettings, "FSPerfGPUDrivenLegacy", handleSetShaderChanged); // <FS:Trish/> builds the multi-draw legacy programs
     setting_setup_signal_listener(gSavedSettings, "FSPerfGPUDrivenMaterials", handleSetShaderChanged); // <FS:Trish/> builds the multi-draw material programs
     setting_setup_signal_listener(gSavedSettings, "FSPerfGPUDrivenShadowAlpha", handleSetShaderChanged); // <FS:Trish/> builds the multi-draw alpha shadow programs
-    setting_setup_signal_listener(gSavedSettings, "FSRenderGPUOcclusionCulling", handleGPUOcclusionCullingChanged); // <FS:Trish/>
     setting_setup_signal_listener(gSavedSettings, "FSPerfGeometryStore", handleGeometryStoreChanged); // <FS:Trish/>
     setting_setup_signal_listener(gSavedSettings, "RenderPerformanceTest", handleRenderPerfTestChanged);
     setting_setup_signal_listener(gSavedSettings, "RenderAvatarCloth", handleSetShaderChanged);

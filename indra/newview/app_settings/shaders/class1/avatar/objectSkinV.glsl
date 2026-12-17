@@ -53,32 +53,6 @@ mat3x4 fsGDDSkinJoint(int i)
 #define FS_SKIN_JOINT(i) fsGDDSkinJoint(i)
 #define matrixPaletteSize int(fs_gdd_skin[FS_GDD_SKIN_BASE].w)
 #define skin_origin (fs_gdd_skin[FS_GDD_SKIN_BASE].xyz)
-
-#ifdef FS_SKIN_ONCE_GDD
-// FSRenderSkinOnceGPUDriven (fsskinonce.cpp, FSSkinPaletteBuffer::place): a command whose batch was skinned this
-// frame names, in place of its palette, a header with a negative joint count (skin_origin as a palette's), then
-// as uints where its copy is: x the delta from gl_VertexID to the vertex in the copy, y the vertices per region
-// (positions, normals, tangents), z which output. The copy holds what fsSkinOnceC.glsl writes, the stock skin-once
-// draws' attributes, so the identity blend below gives the vertex the blend would have.
-layout(std430) readonly buffer FSSkinOnceOut0
-{
-    vec4 fs_skin_once_out0[];
-};
-layout(std430) readonly buffer FSSkinOnceOut1
-{
-    vec4 fs_skin_once_out1[];
-};
-bool fsGDDPreskinned()
-{
-    return fs_gdd_skin[FS_GDD_SKIN_BASE].w < 0.0;
-}
-vec3 fsGDDSkinnedInput(uint region)
-{
-    uvec4 at = floatBitsToUint(fs_gdd_skin[FS_GDD_SKIN_BASE + 1u]);
-    uint i = uint(gl_VertexID + int(at.x)) + region * at.y;
-    return (at.z == 0u ? fs_skin_once_out0[i] : fs_skin_once_out1[i]).xyz;
-}
-#endif
 // </FS:Trish>
 #elif defined(FS_SKIN_PALETTE_BUFFER)
 // <FS:Trish> FSPerfRiggedPaletteBuffer: the palette is a range of one buffer written once a frame
@@ -105,59 +79,16 @@ uniform vec3 skin_origin;
 #endif
 // </FS:Trish>
 
-// <FS:Trish> FSRenderSkinOnce (fsskinonce.cpp): 1 while the draw's position, normal and tangent attributes hold
-// vertices skinned earlier this frame (the blend below applied by fsSkinOnceC.glsl, skin_origin not added). The
-// blend is then the identity, so every caller below and in the programs adds skin_origin and transforms exactly
-// as it does a vertex it skinned itself. The multi-drawn rigged programs (FS_GDD_RIGGED) always skin.
-#if defined(FS_SKIN_ONCE) && !defined(FS_GDD_RIGGED)
-uniform int fs_skin_once;
-#endif
-
 // <FS:Trish> Weather: a vertex's rest pose normal for the snow on avatars (fsAvatarWeatherF.glsl fs_av_facing_slot),
-// the normal attribute before skinning; 0 when the attribute already holds a normal skinned earlier this frame
-// (FSRenderSkinOnce), so the snow there is placed by the normal as drawn
+// the normal attribute before skinning
 vec3 fsAvatarRestNormal(vec3 n)
 {
-#if defined(FS_SKIN_ONCE) && !defined(FS_GDD_RIGGED)
-    if (fs_skin_once != 0)
-    {
-        return vec3(0.0);
-    }
-#endif
     return n;
-}
-// </FS:Trish>
-
-// The vertex input a skinned program's caller blends (region 0 its position, 1 its normal, 2 its tangent's
-// direction): with FS_SKIN_ONCE_GDD, a preskinned command's copy of it; otherwise the attribute itself.
-vec3 fsSkinOnceInput(vec3 value, uint region)
-{
-#if defined(FS_GDD_RIGGED) && defined(FS_SKIN_ONCE_GDD)
-    if (fsGDDPreskinned())
-    {
-        return fsGDDSkinnedInput(region);
-    }
-#endif
-    return value;
 }
 // </FS:Trish>
 
 mat3x4 getSkinBlend()
 {
-// <FS:Trish> FSRenderSkinOnce
-#if defined(FS_SKIN_ONCE) && !defined(FS_GDD_RIGGED)
-    if (fs_skin_once != 0)
-    {
-        return mat3x4(vec4(1.0, 0.0, 0.0, 0.0), vec4(0.0, 1.0, 0.0, 0.0), vec4(0.0, 0.0, 1.0, 0.0));
-    }
-#endif
-#if defined(FS_GDD_RIGGED) && defined(FS_SKIN_ONCE_GDD)
-    if (fsGDDPreskinned())
-    {   // FSRenderSkinOnceGPUDriven: the caller reads the copy (fsSkinOnceInput)
-        return mat3x4(vec4(1.0, 0.0, 0.0, 0.0), vec4(0.0, 1.0, 0.0, 0.0), vec4(0.0, 0.0, 1.0, 0.0));
-    }
-#endif
-// </FS:Trish>
     SKIN_PRECISE vec4 w = fract(weight4);
     vec4 index = floor(weight4);
 

@@ -36,8 +36,7 @@
 // Unlike the reference, the levels here keep the edge rules of the chains they replace exactly, for any size:
 // a level's size is its source's halved and rounded down (at least 1), a texel reduces the 2x2 below it (indices
 // clamped to the source), and where the source has an odd width (or height) one more column (row) is taken in:
-//  rule 1 (the screen-space reflections' Hi-Z, hiZReduceF.glsl): by every texel, the column after its 2x2;
-//  rule 2 (the occlusion culling pyramid, fsOcclusionHiZC.glsl): by the last texel only, the source's last column.
+//  rule 1 (the screen-space reflections' Hi-Z, hiZReduceF.glsl): by every texel, the column after its 2x2.
 // Those columns belong to the next tile at the tile edges, so each group also works out the texels just past its
 // tile that its own texels need, level by level from the top down (at most 63 per axis at the first level, none
 // when no level in the chain is odd). Rule 0 is the plain 2x2 (power of two sizes, for the mean).
@@ -52,7 +51,7 @@ uniform int fs_spd_src_lod;         // its level
 uniform ivec2 fs_spd_src_size;      // its size there
 uniform int fs_spd_levels;          // levels made by this dispatch, 1 to FS_SPD_IMAGES (more than 6: the last group)
 uniform int fs_spd_op;              // 0 the smallest, 1 the largest, 2 the mean
-uniform int fs_spd_rule;            // 0, 1 or 2 (above)
+uniform int fs_spd_rule;            // 0 or 1 (above)
 uniform uint fs_spd_groups;         // groups in the dispatch
 
 // Level k of the chain (1 to fs_spd_levels) on image unit k - 1. The sixth is read back by the last group.
@@ -180,11 +179,6 @@ float fsReduce(int level, int base, ivec2 g, ivec2 src_origin)
     {
         extra_x = (src_size.x & 1) == 1;
         extra_y = (src_size.y & 1) == 1;
-        if (fs_spd_rule == 2)
-        {
-            extra_x = extra_x && g.x == fsLevelSize(level).x - 1;
-            extra_y = extra_y && g.y == fsLevelSize(level).y - 1;
-        }
     }
     int nx = extra_x ? 3 : 2;
     int ny = extra_y ? 3 : 2;

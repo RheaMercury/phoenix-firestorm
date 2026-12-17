@@ -37,7 +37,6 @@
 #include "fsrender/environment/fsvolumetricfog.h" // gFSVolumetricFogInjectProgram, likewise
 #include "fsrender/environment/fspuddleripples.h"
 #include "fsrender/environment/fswaterripples.h"
-#include "fsrender/geometry/fsskinonce.h"
 #include "fsrender/geometry/fsskinpalettebuffer.h"
 #include "fsrender/gpudriven/fsgpudrivendraws.h"
 #include "fsrender/transparency/fsvboit.h"

@@ -43,7 +43,6 @@ class LLRenderTarget;
 //  - the screen-space reflections' Hi-Z pyramid (LLPipeline::buildHiZBuffer): the nearest depth of the staged
 //    scene, same values as hiZReduceF.glsl makes. A depth texture can't be written by a compute shader, so the
 //    levels after the first go into an R32F texture of their own, which the trace reads (screenSpaceReflUtil.glsl);
-//  - the occlusion culling pyramid (fsgpuocclusion.cpp), the farthest depth, same values as fsOcclusionHiZC.glsl;
 //  - the luminance map's mips for the auto exposure (LLPipeline::generateLuminance), the mean, in place of
 //    glGenerateMipmap.
 // Every caller keeps its own chain for when this is off or can't run.
@@ -61,7 +60,6 @@ namespace FSSPD
     {
         RULE_PLAIN = 0,         // nothing (power of two sizes)
         RULE_ODD_OVERLAP = 1,   // every texel the next column or row as well (hiZReduceF.glsl)
-        RULE_ODD_LAST = 2,      // the last texel the source's last column or row (fsOcclusionHiZC.glsl)
     };
 
     // The setting is on and the driver can (OpenGL 4.3 compute)

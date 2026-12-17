@@ -56,7 +56,6 @@
 #include "fsrender/transparency/fslowresparticles.h" // FSRenderLowResParticles
 #include "fsreversez.h" // FSRenderAlphaCorePrepass: its depth offset
 #include "fsrender/post/fstaa.h" // FSRenderTAA: "Highlight Transparent" after the resolve
-#include "fsrender/gbuffer/fsvrs.h" // FSRenderVRSRiggedAlpha
 #include "fsrender/transparency/fsavataralpha.h" // FSRenderCheapAvatarAlpha
 #include "fsrender/transparency/fsparticlerender.h" // particle draws
 
@@ -536,21 +535,17 @@ void LLDrawPoolAlpha::renderGLTFAlpha()
 // (fs_hair_pass 4). The core pass then rejects the layers behind it before shading them, and draws the opaque fragment
 // itself (same program, same inputs, the same depth, which the depth test passes). What it draws is what it drew
 // before: a layer it rejects now would have been covered by a fully opaque one. Rigged draws only (hair and clothing
-// layers, where the overdraw is); the core's own draws, the same split. Not with FSRenderVRSRiggedAlpha, whose coarse
-// shading could reject a fragment in the core that this full rate pass found opaque, leaving depth without colour.
+// layers, where the overdraw is); the core's own draws, the same split.
 // The depth goes down a little behind the surface (a polygon offset away from the camera): should a draw's vertices
-// come out a rounding step apart between the two passes (skin-once serving one and not the other), the core still
-// passes over its own prepass depth; it then writes its exact depth.
+// come out a rounding step apart between the two passes, the core still passes over its own prepass depth; it then
+// writes its exact depth.
 // FSRenderAlphaVBOIT on its own (vboit_only): whatever the setting, and the non-rigged alpha too. Without the hybrid's
 // cores, a nearly opaque layer (animesh ears, a solid hair cap) and the layers just behind it in the same voxel slice
 // blended evenly, and it looked half see-through; its fully opaque fragments as depth first reject those behind them.
 void LLDrawPoolAlpha::renderCorePrepass(bool vboit_only)
 {
     static LLCachedControl<bool> prepass(gSavedSettings, "FSRenderAlphaCorePrepass", true);
-    static LLCachedControl<bool> vrs_rigged(gSavedSettings, "FSRenderVRSRiggedAlpha", false);
-    const bool no_rigged = gPipeline.beginRiggedAlphaGroups() == gPipeline.endRiggedAlphaGroups();
-    // FSRenderVRSRiggedAlpha only drops the rigged half: voxel OIT on its own still needs the non-rigged prepass
-    const bool rigged = !no_rigged && !vrs_rigged;
+    const bool rigged = gPipeline.beginRiggedAlphaGroups() != gPipeline.endRiggedAlphaGroups();
     if ((!prepass && !vboit_only) || LLPipeline::sImpostorRender || gCubeSnapshot || LLPipeline::sRenderingHUDs ||
         (!rigged && !vboit_only))
     {
@@ -606,13 +601,11 @@ void LLDrawPoolAlpha::renderCorePrepass(bool vboit_only)
 void LLDrawPoolAlpha::renderPlainCorePrepass()
 {
     static LLCachedControl<bool> plain(gSavedSettings, "FSRenderAlphaPlainCorePrepass", false);
-    static LLCachedControl<bool> vrs_rigged(gSavedSettings, "FSRenderVRSRiggedAlpha", false);
     if (!plain || LLPipeline::sImpostorRender || gCubeSnapshot || LLPipeline::sRenderingHUDs || LLPipeline::sShadowRender)
     {
         return;
     }
-    // FSRenderVRSRiggedAlpha: its coarse shading could reject a fragment this full rate pass found opaque
-    const bool rigged = !vrs_rigged && gPipeline.beginRiggedAlphaGroups() != gPipeline.endRiggedAlphaGroups();
+    const bool rigged = gPipeline.beginRiggedAlphaGroups() != gPipeline.endRiggedAlphaGroups();
 
     LL_PROFILE_GPU_ZONE("alpha plain core prepass");
     setHairUniforms(0.f, false); // the prepass's own cut, 0.998: the shaders take the larger of it and fs_hair_cut
@@ -1059,15 +1052,6 @@ EFSGDDAlphaPass LLDrawPoolAlpha::fsGDDAlphaPassKind(bool depth_only, EWBOITPhase
         }
     }
     return fs_gdd_kind;
-}
-
-// FSRenderVRSRiggedAlpha (fsvrs.cpp): full rate again when renderAlpha's scope ends
-FSVRSRiggedScope::~FSVRSRiggedScope()
-{
-            if (mOn)
-            {
-                FSVRS::endRiggedAlpha();
-            }
 }
 
 // renderAlpha, each draw's blend function

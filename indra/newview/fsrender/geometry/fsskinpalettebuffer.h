@@ -34,11 +34,6 @@
 
 class LLDrawInfo;
 class LLVector3;
-struct FSGDDDrawCommand;
-namespace FSSkinOnce
-{
-    struct GDDCopy;
-}
 
 // Stock rigged drawing uploads each draw's joint palette (up to 110 3x4 matrices) into the bound
 // program's matrixPalette uniform, again for every program, pass and shadow cascade that draws the
@@ -94,9 +89,6 @@ namespace FSSkinPaletteBuffer
     // As bind, without binding: the byte offset of the palette (a multiple of 16) in the buffer's current
     // storage, written there first unless it has it. U32_MAX without a buffer.
     U32 offsetOf(U32 serial, const F32* matrices, U32 count, const LLVector3& skin_origin);
-    // FSRenderSkinOnceGPUDriven: as offsetOf, for the header naming a skinned copy (see place) in place of the
-    // palette with this build serial and skin origin. A multiple of 16, U32_MAX without a buffer.
-    U32 copyOffsetOf(const FSSkinOnce::GDDCopy& copy, U32 serial, const LLVector3& skin_origin);
     // Moves on whenever the storage is replaced (every offset taken before is void)
     U32 generation();
     // The GL buffer (0 before the first palette)
@@ -111,11 +103,8 @@ namespace FSSkinPaletteBuffer
     // again if it was replaced meanwhile (the first palette of a frame, or the buffer full). offsets gets each
     // drawn batch's palette offset in vec4s, generation the generation they hold for. False if the buffer
     // never held still, or there is none; then the pass must be drawn the stock way.
-    // commands (one per drawn batch, FSRenderSkinOnceGPUDriven): a batch whose skinned copy this frame serves
-    // (FSSkinOnce::gddCopy) gets the offset of a header naming the copy instead (skin_origin with joint count -1,
-    // then the copy's delta, region size and output as uints), which objectSkinV.glsl reads in place of a palette.
     bool place(const std::vector<LLDrawInfo*>& drawn, const std::vector<LLDrawInfo*>& stock, std::vector<U32>& offsets,
-               U32& generation, const std::vector<FSGDDDrawCommand>* commands = nullptr);
+               U32& generation);
 
     void release();
 }

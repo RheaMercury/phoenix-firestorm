@@ -502,10 +502,6 @@
       <boolean>1</boolean>
       <key>FSRenderFrameBudgetUnderwaterRays</key>
       <boolean>1</boolean>
-      <key>FSRenderFrameBudgetVRS</key>
-      <boolean>1</boolean>
-      <key>FSRenderGPUOcclusionCulling</key>
-      <boolean>0</boolean>
       <key>FSRenderGTAO</key>
       <boolean>1</boolean>
       <key>FSRenderGTAOHalfRes</key>
@@ -798,12 +794,6 @@
       <boolean>1</boolean>
       <key>FSRenderSkinHairFilter</key>
       <real>0.5</real>
-      <key>FSRenderSkinOnce</key>
-      <boolean>0</boolean>
-      <key>FSRenderSkinOnceBudgetMB</key>
-      <integer>192</integer>
-      <key>FSRenderSkinOnceMinPasses</key>
-      <real>2.0</real>
       <key>FSRenderSkinSSS</key>
       <boolean>1</boolean>
       <key>FSRenderSkinSSSRadius</key>
@@ -969,14 +959,6 @@
       <real>0.4000000059604645</real>
       <key>FSRenderUpscaler</key>
       <integer>1</integer>
-      <key>FSRenderVRS</key>
-      <boolean>0</boolean>
-      <key>FSRenderVRSPeriphery</key>
-      <real>0.0</real>
-      <key>FSRenderVRSQuality</key>
-      <real>0.8999999761581421</real>
-      <key>FSRenderVRSRiggedAlpha</key>
-      <boolean>0</boolean>
       <key>FSRenderVignetteInTonemap</key>
       <boolean>1</boolean>
       <key>FSRenderVisibilityBitmask</key>

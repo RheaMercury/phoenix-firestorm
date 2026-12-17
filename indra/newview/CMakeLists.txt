@@ -1046,16 +1046,13 @@ set(viewer_FSRENDER_SOURCE_FILES
     fsrender/environment/fswindfield.cpp
     fsrender/gbuffer/fsmotionobjects.cpp
     fsrender/gbuffer/fsmotionvectors.cpp
-    fsrender/gbuffer/fsvrs.cpp
     fsrender/gbuffer/pipeline_drawobjects.cpp
     fsrender/gbuffer/pipeline_gbuffer.cpp
     fsrender/geometry/fsdrawpool.cpp
-    fsrender/geometry/fsgpuocclusion.cpp
     fsrender/geometry/fsmeshlodrebuild.cpp
     fsrender/geometry/fsparallelcull.cpp
     fsrender/geometry/fsparallelgeometry.cpp
     fsrender/geometry/fssceneimpostors.cpp
-    fsrender/geometry/fsskinonce.cpp
     fsrender/geometry/fsspatialpartition.cpp
     fsrender/geometry/fsskinpalettebuffer.cpp
     fsrender/geometry/fsvoavatar.cpp
@@ -2113,15 +2110,12 @@ set(viewer_FSRENDER_HEADER_FILES
     fsrender/environment/fswindfield.h
     fsrender/gbuffer/fsmotionvectors.h
     fsrender/gbuffer/fstagdepth.h
-    fsrender/gbuffer/fsvrs.h
     fsrender/geometry/fsdrawpool.h
     fsrender/geometry/fsdrawinfomembers.h
-    fsrender/geometry/fsgpuocclusion.h
     fsrender/geometry/fsmeshlodrebuild.h
     fsrender/geometry/fsparallelcull.h
     fsrender/geometry/fsparallelgeometry.h
     fsrender/geometry/fssceneimpostors.h
-    fsrender/geometry/fsskinonce.h
     fsrender/geometry/fsspatialpartition.h
     fsrender/geometry/fsskinpalettebuffer.h
     fsrender/geometry/fsvoavatar.h

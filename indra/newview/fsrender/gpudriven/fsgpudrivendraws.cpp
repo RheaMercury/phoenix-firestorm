@@ -69,7 +69,6 @@
 #include "fsrender/gpudriven/fsgpudrivenalpha.h"
 #include "fsrender/gpudriven/fsgpudrivenpbr.h"
 #include "fsrender/gpudriven/fsgpudrivenshadowalpha.h"
-#include "fsrender/geometry/fsgpuocclusion.h"
 
 #include "fsrender/shadows/fsshadowsinglepass.h"
 #include "lldrawpool.h"
@@ -155,7 +154,6 @@ void fsGDDReleaseGL()
     fsGDDPBRReleaseGL();
     fsGDDShadowAlphaReleaseGL();
     release_shadow_gl();
-    FSGPUOcclusion::releaseGL();    // FSRenderGPUOcclusionCulling: its buffers, pyramid and programs
     fsGDDCommonReleaseGL();     // after the passes: the upload ring and the shared matrix tables
 }
 
@@ -167,7 +165,6 @@ void fsGDDUnloadShaders()
     fsGDDAlphaUnloadShaders();      // and the alpha pass's
     fsGDDPBRUnloadShaders();    // releases the PBR GL objects too
     fsGDDShadowAlphaUnloadShaders();
-    FSGPUOcclusion::releaseGL();    // its compute programs are built again when next wanted
     fsGDDCommonReleaseGL();     // the upload ring and the shared matrix tables
 }
 

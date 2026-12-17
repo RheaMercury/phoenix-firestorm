@@ -930,8 +930,8 @@ void fs_snow_layer(vec3 pos, vec3 geo_n, float lie_z, bool foliage, bool deep, o
 // <FS:Trish> Weather: lying snow. The surface's tangents per pixel, for fs_snow_surface's geometric normal and
 // fs_snow_layer's texture gradients, from the depth of the neighbouring pixels: on each axis toward the neighbour
 // nearer in depth, so a silhouette's far side never tilts it. Not from screen derivatives, which are faceted over a
-// 2x2 quad and span a whole block under coarse shading (FSRenderVRS), so nothing here needs uniform control flow; the
-// callers still take it before their branches. pos: eye space (unused: the pixel's own depth is read, as below).
+// 2x2 quad, so nothing here needs uniform control flow; the callers still take it before their branches. pos: eye
+// space (unused: the pixel's own depth is read, as below).
 // One axis of the tangent at pixel p (eye space position pos): toward the in-screen neighbour, the nearer in depth of two
 vec3 fs_snow_side(ivec2 p, ivec2 dir, vec3 pos, ivec2 size)
 {
@@ -959,10 +959,9 @@ vec3 fs_snow_side(ivec2 p, ivec2 dir, vec3 pos, ivec2 size)
 }
 void fs_snow_derivs(vec3 pos)
 {
-    // The position of the one pixel the depth is read at: under coarse shading (FSRenderVRSLighting) an invocation's
-    // screen position sits between the pixels of its block while its depth is one pixel's
+    // The position of the pixel the depth is read at
     ivec2 fs_size = textureSize(depthMap, 0);
-    ivec2 fs_px = min(ivec2(gl_FragCoord.xy), fs_size - 1); // a coarse block past an odd edge
+    ivec2 fs_px = min(ivec2(gl_FragCoord.xy), fs_size - 1); // kept inside the depth target
     vec3 fs_pos_px = fs_deep_pos_at(fs_px, fs_size);
     //fs_snow_dpdx = dFdx(fs_pos_px);
     //fs_snow_dpdy = dFdy(fs_pos_px);

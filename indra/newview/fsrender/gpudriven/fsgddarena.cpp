@@ -992,17 +992,15 @@ void fsVertexMemoryTick()
     U64 store_allocated = 0;
     U64 store_used = 0;
     const std::string store = FSGeometryStore::summary(store_allocated, store_used);
-    const U64 outside = arena_allocated + store_allocated;
-    const U64 other = external > outside ? external - outside : 0; // FSRenderSkinOnce's output
     LL_INFOS("FSVertexMemory") << llformat("Vertex memory %u MB: stock vertex buffers %u MB in use (%u asked for, %u of rounding "
                                            "to the pool's sizes) and %u MB freed and kept for reuse; GPU-driven arenas %u MB "
                                            "allocated, %u MB of it in use (allocated/in use: %s), growths waiting %u MB; "
-                                           "FSRenderSkinOnce output %u MB; last 30 s: %u arena copies of freed buffers let go "
+                                           "last 30 s: %u arena copies of freed buffers let go "
                                            "(%u MB, FSGDDArenaReleaseFreed), %u kept pool buffers freed under memory pressure "
                                            "(%u MB, FSVBOPoolTightKeepSeconds); texture bias %.2f%s",
                                            mb(LLVertexBuffer::getBytesAllocated()), mb(held), mb(asked), mb(held > asked ? held - asked : 0),
                                            mb(cached), mb(arena_allocated), mb(arena_used), arenas.c_str(), mb(arena_growing),
-                                           mb(other), freed_copies, mb(freed_bytes), trimmed, mb(trimmed_bytes),
+                                           freed_copies, mb(freed_bytes), trimmed, mb(trimmed_bytes),
                                            LLViewerTexture::sDesiredDiscardBias, LLViewerTexture::sFSBiasAtCap ? " (at its cap)" : "")
                                << LL_ENDL;
     trimmed = 0;
@@ -1360,7 +1358,7 @@ FSGDDArenaEntry* FSGDDArena::find(LLVertexBuffer* vb, U32 frame, U32* reason)
         // (a store view, FSPerfGeometryStore, of a buffer that left the store holds nothing of the arena's)
         if (!entry.mSource && entry.mLastFrame == frame)
         {   // drawn this frame: a copy put in its place now would change what this frame's commands still
-            // to be drawn read (the occlusion culling's phase 2 replays them after every opaque pool)
+            // to be drawn read
             mHeld.insert(mHeld.end(), { entry.mVertex, entry.mNumVerts, entry.mIndex, entry.mNumIndices });
         }
         else if (!entry.mSource)

@@ -397,7 +397,6 @@ void fs_release_gl_resources()
 
 void fs_release_gl_modules()
 {
-    FSVRS::releaseGL(); // Variable rate shading
     FSVBOIT::releaseGL(); // FSRenderAlphaVBOIT
     FSWaterPPR::releaseGL(); // Water PPR
     FSVolumetricFog::releaseGL(); // FSRenderVolumetricFog

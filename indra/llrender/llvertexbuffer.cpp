@@ -1198,7 +1198,7 @@ void LLVertexBuffer::drawRange(U32 mode, U32 start, U32 end, U32 count, U32 indi
     // </FS:Trish>
     gGL.syncMatrices();
     STOP_GLERROR;
-    if (fsDrawRange(mode, start, end, count, indices_offset)) { return; } // <FS:Trish/> FSRenderSkinOnce, FSPerfShadowSinglePass (fsvertexbuffer.cpp)
+    if (fsDrawRange(mode, start, end, count, indices_offset)) { return; } // <FS:Trish/> FSPerfShadowSinglePass (fsvertexbuffer.cpp)
     // <FS:Trish> FSPerfGeometryStore: the slice's first index (0 for a stock buffer)
     //glDrawRangeElements(sGLMode[mode], start, end, count, mIndicesType,
     //    (GLvoid*) (indices_offset * (size_t) mIndicesStride));
@@ -1297,7 +1297,6 @@ void LLVertexBuffer::invalidateAttributeSetup()
     sConfiguredAttributeLayoutID = 0;
     sConfiguredAttributeBuffer = 0;
     sConfiguredAttributeMask = 0;
-    sFSPreskinLayout = 0; // <FS:Trish/> FSRenderSkinOnce: the next setBuffer() sets every pointer up again
 }
 // </FS:Beq>
 
@@ -2284,7 +2283,6 @@ void LLVertexBuffer::setupVertexBuffer()
     sConfiguredAttributeBuffer = mGLBuffer;
     sConfiguredAttributeMask = data_mask;
     // </FS:Beq>
-    sFSPreskinLayout = 0; // <FS:Trish/> FSRenderSkinOnce: every pointer is this buffer's own again
     STOP_GLERROR;
 }
 

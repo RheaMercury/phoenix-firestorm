@@ -105,7 +105,6 @@ public:
     bool mHasDSA = false; // <FS:Trish/> OpenGL DSA
     bool mFSAllowAMDDSA = false; // <FS:Trish/> FSExperimentalAMDDSA: keep OpenGL DSA on AMD/Windows, set before the window is made
     bool mHasParallelShaderCompile = false; // <FS:Trish/> GL_KHR/ARB_parallel_shader_compile
-    bool mHasNVShadingRateImage = false; // <FS:Trish/> GL_NV_shading_rate_image (FSRenderVRS)
     bool mHasNVRepresentativeFragmentTest = false; // <FS:Trish/> GL_NV_representative_fragment_test (FSPerfRepresentativeFragmentTest)
     S32 mFSVertexViewportIndex = 0; // <FS:Trish/> gl_ViewportIndex from the vertex shader (FSPerfShadowSinglePass): 0 none, 1 ARB, 2 NV, 3 AMD
     bool mFSHasGPUDrivenDraws = false; // <FS:Trish/> multi-draw indirect, vertex shader storage blocks (FSPerfGPUDrivenDraws)
@@ -442,14 +441,5 @@ extern bool gClothRipple;
 extern bool gHeadlessClient;
 extern bool gNonInteractive;
 extern bool gGLActive;
-
-// <FS:Trish> GL_NV_shading_rate_image entry points (FSRenderVRS), loaded by initExtensions().
-// Only valid while gGLManager.mHasNVShadingRateImage is true.
-#if LL_GL_FUNC_POINTER
-extern PFNGLBINDSHADINGRATEIMAGENVPROC fs_glBindShadingRateImageNV;
-extern PFNGLSHADINGRATEIMAGEPALETTENVPROC fs_glShadingRateImagePaletteNV;
-extern PFNGLSHADINGRATEIMAGEBARRIERNVPROC fs_glShadingRateImageBarrierNV;
-#endif
-// </FS:Trish>
 
 #endif // LL_LLGL_H

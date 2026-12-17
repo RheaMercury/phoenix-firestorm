@@ -60,13 +60,3 @@ public:
     U32 mFSShadowSPStamp = 0;
     U32 mFSShadowSPIndex = 0;
     const void* mFSShadowSPList = nullptr;
-    // FSRenderGPUOcclusionCulling (fsgpuocclusion.h): the batch's box in the space its vertices are
-    // in (what mModelMatrix maps from), valid while mFSHasBounds; the content serial its vertex buffer had when
-    // the box was first used; its visibility slot (0: none yet)
-    LLVector4a mFSBounds[2];
-    U32 mFSBoundsSerial = 0;
-    U32 mFSOcclusionSlot = 0;
-    bool mFSHasBounds = false;
-    // a rigged batch's bounds per joint its faces are weighted to, in that joint's space (null: none reliable);
-    // its box is made from them and the joints' world matrices each frame
-    std::shared_ptr<const std::vector<F32>> mFSRigBoxes;

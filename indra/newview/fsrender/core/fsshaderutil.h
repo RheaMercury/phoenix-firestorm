@@ -1,8 +1,7 @@
 /**
  * @file fsshaderutil.h
  * @brief Raw GL compute programs: reading their source and building them. Shared by the features that
- * build their own compute programs outside LLShaderMgr (GPU occlusion, SPD, screen-space shadows, skin once,
- * VBOIT, water PPR...).
+ * build their own compute programs outside LLShaderMgr (SPD, screen-space shadows, VBOIT, water PPR...).
  *
  * $LicenseInfo:firstyear=2026&license=viewerlgpl$
  * Phoenix Firestorm Viewer Source Code

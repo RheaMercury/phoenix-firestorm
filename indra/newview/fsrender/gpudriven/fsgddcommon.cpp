@@ -843,8 +843,7 @@ namespace
 
 namespace
 {
-    // An own buffer's uses: uploaded from the CPU, read as target is, and copied from (FSRenderGPUOcclusionCulling
-    // copies a pass's inputs)
+    // An own buffer's uses: uploaded from the CPU, read as target is, and copied from
     U32 own_usage(GLenum target)
     {
         U32 usage = FSGPU::BUFFER_UPLOAD | FSGPU::BUFFER_COPY_DST | FSGPU::BUFFER_COPY_SRC;
@@ -1101,8 +1100,7 @@ void fsGDDCommonReleaseGL()
 //  - The commands, records and materials live in the kept pass's own buffers (FSGDDBuffer::setOwnStorage), not in
 //    the upload ring, whose slices are written over three frames later. They are written only when the pass is
 //    built, with new storage each time, so draws of earlier frames still in flight keep reading what they had;
-//    a kept pass that is used again uploads nothing, its buffers are only bound again. The GPU occlusion culling
-//    (fsgpuocclusion.cpp) copies its inputs from wherever they are, so it reads the kept ones the same way.
+//    a kept pass that is used again uploads nothing, its buffers are only bound again.
 //  - Not kept: rigged passes (their palettes move every frame), rigged in a static
 //    pass, or turned down by the arena (no room, copy budget: it may fit next frame), and anything while a verify
 //    setting is on.

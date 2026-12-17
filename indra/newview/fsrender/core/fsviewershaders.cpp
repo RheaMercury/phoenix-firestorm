@@ -36,6 +36,7 @@
 #include "llenvironment.h"
 #include "llviewercamera.h"
 #include "pipeline.h"
+#include "llvertexbuffer.h"
 #include "llfile.h"
 #include "lldiriterator.h"
 #include "hbxxh.h"
@@ -623,8 +624,8 @@ void fsAddSkinningDefines(std::map<std::string, std::string>& attribs)
         }
         FSSkinPaletteBuffer::setShadersBuilt(palette_buffer);
     }
-    // FSRenderSkinOnce: the skinning code takes pre-skinned vertices where a draw has them (fsskinonce.cpp)
-    FSSkinOnce::configureShaders(attribs);
+    // the programs are built again: the next setBuffer() sets every attribute up again
+    LLVertexBuffer::invalidateAttributeSetup();
 
     // Keep this choice in the global defines so shader binaries and all
     // separately compiled skinning dependencies use the same permutation.

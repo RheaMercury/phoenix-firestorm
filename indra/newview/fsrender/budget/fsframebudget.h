@@ -49,7 +49,6 @@ enum class FSBudgetKnob : U8
     MirrorUpdateRate,           // RenderHeroProbeUpdateRate: mirrors update less often
     SSRGlossySamples,           // RenderScreenSpaceReflectionGlossySamples
     SSRIterations,              // RenderScreenSpaceReflectionIterations
-    VRSQuality,                 // FSRenderVRSQuality: more tiles shaded coarsely (with FSRenderVRS on)
     COUNT
 };
 
@@ -73,8 +72,6 @@ namespace FSFrameBudget
     S32 apply(FSBudgetKnob knob, S32 user_value, S32 minimum);
     // An interval in frames: the user's, lengthened by the knob's level, never above maximum
     S32 applyInterval(FSBudgetKnob knob, S32 user_value, S32 maximum);
-    // A quality value where lower is cheaper: the user's, reduced by the knob's level, never below minimum
-    F32 applyQuality(FSBudgetKnob knob, F32 user_value, F32 minimum);
 
     // Every knob that is on is at its lowest: dynamic resolution may lower the resolution
     bool exhausted();

@@ -28,7 +28,6 @@
 #include "llviewerprecompiledheaders.h"
 
 #include "fsrender/lighting/fsspotlightbatch.h"
-#include "fsrender/gbuffer/fsvrs.h" // FSRenderVRSLighting
 
 #include "llcamera.h"
 #include "lldrawable.h"
@@ -426,10 +425,6 @@ void FSSpotLightBatch::flush(LLCamera* camera)
             {
                 ++first_inside;
             }
-
-            // FSRenderVRSLighting: these draws only, into the main view's screen target (the light volumes
-            // add, so coarse blocks only need the edge check every lighting pass gets)
-            FSVRSLightingScope fs_vrs(gPipeline.mRT->screen);
 
             if (first_inside > 0)
             {

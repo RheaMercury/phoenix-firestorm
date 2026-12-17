@@ -47,7 +47,6 @@
 #include "llvoavatar.h"
 #include "pipeline.h"
 #include "fsrender/geometry/fsskinpalettebuffer.h"
-#include "fsrender/geometry/fsskinonce.h"
 #include "fsrender/gbuffer/fsmotionvectors.h" // Object motion vectors: impostor cards
 #include "fsavatarweather.h" // Weather
 
@@ -193,7 +192,6 @@ static inline bool fs_palette_uploaded(U32 serial)
 void fs_upload_palette(const LLVOAvatar::MatrixPaletteCache& mpc, U32 count, const LLVOAvatar* avatar,
                        const LLMeshSkinInfo* skin)
 {
-    FSSkinOnce::noteSkin(avatar, skin, mpc.mFSBuildSerial); // FSRenderSkinOnce: the palette the next draws use
     if (FSSkinPaletteBuffer::active())
     {
         FSSkinPaletteBuffer::bind(mpc.mFSBuildSerial, mpc.mGLMp.data(), count, mpc.mSkinOrigin);

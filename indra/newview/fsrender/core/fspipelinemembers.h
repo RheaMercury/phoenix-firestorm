@@ -180,12 +180,6 @@ public:
     bool                    mFSShadowCacheInUse = false;
     S32                     mFSShadowCacheCascade = -1; // sun cascade being rendered with the cache, or -1
     U32                     mFSShadowCasterFilter = FS_SHADOW_ALL;
-    // FSPerfShadowCacheScroll: while the static casters of a scrolled cache are drawn into one strip, only
-    // batches whose box reaches it (in the cascade's clip space, x0 y0 x1 y1 of the strip in NDC)
-    bool                    mFSShadowStripActive = false;
-    glm::mat4               mFSShadowStripClip = glm::mat4(1.f);
-    glm::vec4               mFSShadowStripNDC = glm::vec4(0.f);
-    bool fsShadowBatchInStrip(const LLDrawInfo* params) const;
     void fsShadowCacheBeginFrame(bool texel_snap);
     LLVector3 fsShadowCacheLightDir(S32 cascade, const LLVector3& light_dir);
     void fsShadowCacheSnapDepth(S32 cascade, F32 grid_z, F32& znear, F32& zfar);

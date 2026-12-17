@@ -34,7 +34,7 @@
 // Last frame's state is kept here per model matrix (the drawable's, by address) and per avatar and skin, for
 // the draws seen in the last frame; a draw seen for the first time keeps the camera motion for a frame.
 // The draws come from the cull result's render maps, so it doesn't matter whether the G-buffer drew them the
-// stock way, with skin-once, the palette buffer or the GPU-driven multi-draws: this program doesn't ask for
+// stock way, with the palette buffer or the GPU-driven multi-draws: this program doesn't ask for
 // object skinning (LLGLSLShader::mFeatures), so none of those paths touch its draws.
 //  - the classic avatar body (LLViewerJointMesh::drawShape): its draws and palettes are recorded while the
 //    main view's G-buffer draws them (noteAvatarPalette, noteAvatarDraw) and drawn again with last frame's

@@ -82,8 +82,8 @@ namespace FSViewerDisplay
     void renderWeatherMaps();
     // display(): avatar and scene impostors, under their FSPerfProfileLogInterval timer
     void updateImpostors();
-    // display(), around the main camera's renderGeomDeferred: variable rate shading, GPU occlusion culling,
-    // then the AfterGBuffer frame point
+    // display(), around the main camera's renderGeomDeferred: the weather's scene camera, then the AfterGBuffer
+    // frame point
     void beginGBuffer(bool for_snapshot);
     void endGBuffer();
     // display(): render_ui() and swap(), each under its FSPerfProfileLogInterval timer

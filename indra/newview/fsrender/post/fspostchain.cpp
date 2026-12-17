@@ -330,8 +330,6 @@ void FSPostChain::glowAndDepthOfField()
 void FSPostChain::antiAlias()
 {
     LLPipeline& pipe = mPipe;
-    FSVRS::buildRateImage(mSource, &pipe.mRT->deferredScreen); // Variable rate shading: next frame's rates
-
     // Avatars only snapshot: anti-aliasing would blend the edges with the black background
     // if (RenderFSAAType == 1)
     if (mAvatarsOnly || mTAADone || FSFSR::frameActive()) // FSRenderTAA: anti-aliased already; FSRenderFSR: anti-aliases itself

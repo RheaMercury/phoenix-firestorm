@@ -29,7 +29,6 @@
 
 #include "fsdeepsnow.h"
 
-#include "fsrender/gbuffer/fsvrs.h"
 #include "fsreversez.h"
 #include "fsshelter.h"
 #include "fssnowmemory.h"
@@ -469,14 +468,7 @@ void FSDeepSnow::render(LLCamera& camera)
     // The global object goes back afterwards, known by name: asking GL for the binding stalls on the GL stream.
     LLVertexBuffer::fsUseDefaultVAO(); // the trackers then agree with what is bound after the draw
     glBindVertexArray(mVAO);
-    // full rate: a coarse block (FSRenderVRS) takes its discards at the block's centre, outside the triangle at its
-    // edges, and left dashed holes along them
-    const bool vrs_paused = FSVRS::pauseGBuffer();
     glDrawArrays(GL_TRIANGLES, 0, (GLsizei)(cells * cells * 6));
-    if (vrs_paused)
-    {
-        FSVRS::resumeGBuffer();
-    }
     glBindVertexArray(LLVertexBuffer::fsDefaultVAO());
 
     edge_unit->unbind(LLTexUnit::TT_TEXTURE);
