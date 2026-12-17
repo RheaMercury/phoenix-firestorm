@@ -59,7 +59,7 @@ namespace
     bool sResolveTried = false;
 
     LLRenderTarget sTarget;                 // RGBA16F, half size: the filtered irradiance
-    FSGPUTexture sImages[3];                // R32UI, the same size: the splats, one per channel
+    FSGPUTexture sImages[3];                // R32UI, the target's height, its level and five coarser side by side: the splats, one per channel
     U32 sWidth = 0;
     U32 sHeight = 0;
 
@@ -149,9 +149,17 @@ namespace
             sTarget.release();
             return false;
         }
-        // cleared each frame, added into by the splat's image atomics, sampled by the resolve
+        // cleared each frame, added into by the splat's image atomics, sampled by the resolve. Each holds the target's
+        // own level and LEVELS coarser ones side by side, each half the size of the one before, where the splat puts
+        // light that lands spread out (FS_LC_LEVELS in fsLightCausticsSplatF.glsl and fsLightCausticsResolveF.glsl)
+        constexpr U32 LEVELS = 5;
+        U32 atlas_width = 0;
+        for (U32 level = 0; level <= LEVELS; ++level)
+        {
+            atlas_width += (width + (1u << level) - 1) >> level;
+        }
         FSGPUTextureDesc desc;
-        desc.mWidth = width;
+        desc.mWidth = atlas_width;
         desc.mHeight = height;
         desc.mFormat = GL_R32UI;
         desc.mUsage = FSGPU::TEXTURE_STORAGE | FSGPU::TEXTURE_SAMPLED | FSGPU::TEXTURE_COPY_DST;
