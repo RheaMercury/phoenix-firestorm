@@ -1109,11 +1109,6 @@ void fsGDDCommonReleaseGL()
 // Passes not used for a while are let go of (they hold draw infos, and through them vertex buffers and textures),
 // all of them at fsGDDReleaseGL.
 
-namespace
-{
-    constexpr U32 KEPT_PASS_IDLE_FRAMES = 8;    // a kept pass not used for this many frames is let go of
-}
-
 void FSGDDMatrixTable::finishUses(std::vector<FSGDDMatrixUse>& uses)
 {
     std::sort(uses.begin(), uses.end(), [](const FSGDDMatrixUse& a, const FSGDDMatrixUse& b) { return a.mIndex < b.mIndex; });
@@ -1196,8 +1191,8 @@ void FSGDDKeptPass::clear()
     mBatches = 0;
 }
 
-FSGDDBuildCache::FSGDDBuildCache(EFSGDDBuilder builder, U32 size)
-    : mBuilder(builder)
+FSGDDBuildCache::FSGDDBuildCache(EFSGDDBuilder builder, U32 size, U32 idle_frames)
+    : mBuilder(builder), mIdleFrames(idle_frames)
 {
     for (U32 i = 0; i < size; ++i)
     {
@@ -1227,7 +1222,7 @@ void FSGDDBuildCache::sweep(U32 frame)
     mSweptFrame = frame;
     for (FSGDDKeptPass* pass : mPasses)
     {
-        if (pass->mValid && frame - pass->mLastFrame > KEPT_PASS_IDLE_FRAMES)
+        if (pass->mValid && frame - pass->mLastFrame > mIdleFrames)
         {
             pass->clear();
         }

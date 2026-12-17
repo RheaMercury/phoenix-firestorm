@@ -699,7 +699,8 @@ struct FSGDDKeptPass
 class FSGDDBuildCache
 {
 public:
-    FSGDDBuildCache(EFSGDDBuilder builder, U32 size);
+    // idle_frames: a kept pass not used for longer is let go of
+    FSGDDBuildCache(EFSGDDBuilder builder, U32 size, U32 idle_frames = 8);
 
     // A hash of an input list
     static U64 hash(const uintptr_t* words, size_t count);
@@ -724,6 +725,7 @@ public:
 
 private:
     EFSGDDBuilder mBuilder;
+    U32 mIdleFrames;
     std::vector<FSGDDKeptPass*> mPasses;    // never deleted, only cleared: no static destructor holds draw infos
     U32 mSweptFrame = U32_MAX;
     U64 mHits = 0;

@@ -301,8 +301,32 @@ namespace
 
     // The build cache: the kept passes (static passes only), and by their slot what the build made besides
     // the buffers
-    constexpr U32 FS_GDD_PBR_KEPT = 32;
-    FSGDDBuildCache sCache(FS_GDD_BUILDER_PBR, FS_GDD_PBR_KEPT);
+    // Room for the main view's passes and each reflection probe face's (cube_face_key): a probe's irradiance pass
+    // draws its six faces, its radiance pass the same six again from the sixth frame on, so a face's kept pass is
+    // held for 16 frames unused, and the realtime and mirror probes' faces come round every frame or two.
+    constexpr U32 FS_GDD_PBR_KEPT = 48;
+    FSGDDBuildCache sCache(FS_GDD_BUILDER_PBR, FS_GDD_PBR_KEPT, 16);
+
+    // A reflection probe face's view: its rotation one of the six cube face directions (entries 0 or 1 either way).
+    // Its bits then key the face's kept pass (above the type's flags), so each face keeps its own. Any other view in
+    // a cube snapshot (the planar mirror's, which follows the camera) isn't kept: a new key every frame would only
+    // push the faces' kept passes out. 0: not a face's view.
+    U64 cube_face_key(const glm::mat4& view)
+    {
+        for (int c = 0; c < 3; ++c)
+        {
+            for (int r = 0; r < 3; ++r)
+            {
+                const F32 a = fabsf(view[c][r]);
+                if (a > 1e-4f && fabsf(a - 1.f) > 1e-4f)
+                {
+                    return 0;
+                }
+            }
+        }
+        const U64 hash = FSGDDBuildCache::hash((const uintptr_t*)&view[0][0], sizeof(glm::mat4) / sizeof(uintptr_t));
+        return ((hash & 0xFFFFFFull) << 8) | 0x80; // never 0
+    }
     struct Kept
     {
         PassLists mLists;
@@ -2428,10 +2452,12 @@ bool draw_pbr(U32 type, bool rigged)
     {
         LL_PROFILE_ZONE_NAMED_CATEGORY_DRAWPOOL("gdd pbr build");
         // The build cache: not while verifying, which checks what a build makes. The key keeps the main view's pass
-        // apart from the reflection probe faces' (gCubeSnapshot): the probes render first in a frame, and would
-        // otherwise take its kept pass's place every frame they update.
-        const bool cache = !verify;
-        const U64 key = ((U64)type << 32) | (gCubeSnapshot ? 4 : 0) | (bindless ? 2 : 0);
+        // apart from the reflection probe faces' (gCubeSnapshot), and each face's apart (cube_face_key): the probes
+        // render first in a frame, and a face is drawn again a few frames on (the radiance pass, the realtime probe).
+        U64 key = ((U64)type << 32) | (gCubeSnapshot ? 4 : 0) | (bindless ? 2 : 0);
+        const U64 face_key = gCubeSnapshot ? cube_face_key(get_current_modelview()) : 0;
+        key |= face_key;
+        const bool cache = !verify && (!gCubeSnapshot || face_key);
         build(begin, end, bindless, cache, key);
     }
     if (rigged && !sCur->mCommands.empty() && !assign_palettes())
