@@ -80,6 +80,9 @@ public:
     mutable U32 mFSGDDPass = 0;
     mutable U32 mFSGDDIndex = 0;
     mutable bool mFSGDDBindless = false;
+    // and its record as made this frame (mFSGDDRecordSlot in the frame's list), shared by the frame's passes
+    mutable U32 mFSGDDRecordFrame = 0;
+    mutable U32 mFSGDDRecordSlot = 0;
     // </FS:Trish>
 protected:
     // Lifetime management
