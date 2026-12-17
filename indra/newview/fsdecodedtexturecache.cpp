@@ -1145,12 +1145,11 @@ private:
         const bool gdd = gGLManager.mFSHasGPUDrivenDraws;
         const bool bindless = gdd && gGLManager.mFSBindlessProcs[0] != nullptr;
         static const std::string bindless_settings[] = {
-            "FSPerfGPUDrivenPBRBindless", "FSPerfGPUDrivenLegacy", "FSPerfGPUDrivenLegacyArenaMB",
-            "FSPerfGPUDrivenMaterials", "FSPerfGPUDrivenMaterialsArenaMB",
-            "FSPerfGPUDrivenShadowAlpha", "FSPerfGPUDrivenShadowAlphaArenaMB" };
+            "FSPerfGPUDrivenPBRBindless", "FSPerfGPUDrivenLegacy", "FSPerfGPUDrivenMaterials",
+            "FSPerfGPUDrivenShadowAlpha" };
         static const std::string gdd_settings[] = {
-            "FSPerfGPUDrivenDraws", "FSPerfGPUDrivenDrawsArenaMB", "FSPerfGPUDrivenDrawsVerify",
-            "FSPerfGPUDrivenPBR", "FSPerfGPUDrivenPBRArenaMB", "FSPerfGPUDrivenPBRGroupRuns" };
+            "FSPerfGPUDrivenDraws", "FSPerfGPUDrivenDrawsVerify", "FSPerfGPUDrivenPBR",
+            "FSPerfGPUDrivenPBRGroupRuns" };
         for (const std::string& name : bindless_settings)
         {
             if (setting == name && !bindless)

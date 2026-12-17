@@ -114,10 +114,10 @@ namespace
     const LLStaticHashedString sWidth("fs_shadow_width");
 
     // positions (texture index in w), texture coordinates, colours where the buffer has them; an eighth of
-    // FSPerfGPUDrivenShadowAlphaArenaMB for indices
+    // the arena's size limit for indices
     FSGDDArena sArena("FSPerfGPUDrivenShadowAlpha arena",
                       { LLVertexBuffer::TYPE_VERTEX, LLVertexBuffer::TYPE_TEXCOORD0, LLVertexBuffer::TYPE_COLOR },
-                      "FSPerfGPUDrivenShadowAlphaArenaMB", 256, 8, LLVertexBuffer::MAP_COLOR);
+                      256, 8, LLVertexBuffer::MAP_COLOR);
 
     struct Record       // fs_gdd_draw
     {

@@ -260,12 +260,11 @@ const char* FSGDDArena::failName(U32 reason)
     return reason < FAIL_COUNT ? names[reason] : "?";
 }
 
-FSGDDArena::FSGDDArena(const char* name, const std::vector<U32>& types, const char* budget_setting, S32 default_mb, U32 index_share,
+FSGDDArena::FSGDDArena(const char* name, const std::vector<U32>& types, S32 limit_mb, U32 index_share,
                        U32 optional_mask, U32 first_share)
     : mName(name)
     , mTypes(types)
-    , mBudgetSetting(budget_setting)
-    , mDefaultMB(default_mb)
+    , mLimitMB(limit_mb)
     , mIndexShare(llmax(index_share, 2u))
     , mFirstShare(llmax(first_share, 1u))
 {
@@ -289,18 +288,17 @@ FSGDDArena::FSGDDArena(const char* name, const std::vector<U32>& types, const ch
 void FSGDDArena::limits(U32 frame, U32& max_verts, U32& max_indices)
 {
     if (mLimitsFrame == frame)
-    {   // the setting is looked up by name, so once per frame, not per allocation
+    {   // worked out once per frame, not per allocation
         max_verts = mMaxVerts;
         max_indices = mMaxIndices;
         return;
     }
     mLimitsFrame = frame;
-    S32 mb = mDefaultMB;
-    if (LLControlVariable* control = gSavedSettings.getControl(mBudgetSetting).get())
-    {
-        mb = control->getValue().asInteger();
-    }
-    const U64 bytes = (U64)llclamp(mb, 16, 2048) << 20;
+    // The size limit follows the card's video memory: the full limit with 16 GB or more, less on smaller cards
+    // (down to 3/8 of it at 6 GB and below). The arenas grow and shrink with use below it (FSAutoSizeResources).
+    const F32 vram_mb = (F32)gGLManager.mVRAM;
+    const F32 vram_scale = vram_mb > 0.f ? llclamp(vram_mb / 16384.f, 0.375f, 1.f) : 0.5f;
+    const U64 bytes = (U64)llclamp((S32)((F32)mLimitMB * vram_scale), 16, 2048) << 20;
     // A fixed share ran out of indices first with half the vertex part still free (the shadow arena, whose
     // copies hold about half as many bytes of indices as of positions): split it as the copies held split it
     U64 index_bytes = bytes / mIndexShare;
@@ -359,7 +357,7 @@ void FSGDDArena::noteFull(U32 frame)
     limits(frame, max_verts, max_indices);
     LL_WARNS("Rendering") << mName << ": the arena is full (" << vertexMB() << " of " << (U32)(((U64)max_verts * mStride) >> 20)
                           << " MB vertices, " << indexMB() << " of " << (U32)(((U64)max_indices * sizeof(U16)) >> 20)
-                          << " MB indices, limit " << mBudgetSetting << "), what doesn't fit is drawn the old way; full "
+                          << " MB indices, its size limit), what doesn't fit is drawn the old way; full "
                           << mFullTimes << " times since the last warning" << LL_ENDL;
     mFullWarnedAt = now;
     mFullTimes = 0;

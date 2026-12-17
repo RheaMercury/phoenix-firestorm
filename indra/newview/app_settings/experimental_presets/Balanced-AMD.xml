@@ -112,22 +112,14 @@
       <boolean>1</boolean>
       <key>FSPerfGPUDrivenDraws</key>
       <boolean>1</boolean>
-      <key>FSPerfGPUDrivenDrawsArenaMB</key>
-      <integer>512</integer>
       <key>FSPerfGPUDrivenDrawsVerify</key>
       <boolean>0</boolean>
       <key>FSPerfGPUDrivenLegacy</key>
       <boolean>0</boolean>
-      <key>FSPerfGPUDrivenLegacyArenaMB</key>
-      <integer>256</integer>
       <key>FSPerfGPUDrivenMaterials</key>
       <boolean>0</boolean>
-      <key>FSPerfGPUDrivenMaterialsArenaMB</key>
-      <integer>768</integer>
       <key>FSPerfGPUDrivenPBR</key>
       <boolean>1</boolean>
-      <key>FSPerfGPUDrivenPBRArenaMB</key>
-      <integer>1024</integer>
       <key>FSPerfGPUDrivenPBRBindless</key>
       <boolean>0</boolean>
       <key>FSPerfGPUDrivenPBRGroupRuns</key>
@@ -136,8 +128,6 @@
       <boolean>1</boolean>
       <key>FSPerfGPUDrivenShadowAlpha</key>
       <boolean>0</boolean>
-      <key>FSPerfGPUDrivenShadowAlphaArenaMB</key>
-      <integer>256</integer>
       <key>FSPerfGPUDrivenSharedMatrices</key>
       <boolean>1</boolean>
       <key>FSPerfGPUDrivenUploadRing</key>

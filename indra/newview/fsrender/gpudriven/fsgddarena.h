@@ -76,13 +76,14 @@ public:
     };
     static const char* failName(U32 reason);
 
-    // types: the LLVertexBuffer::AttributeType values held. budget_setting: the S32 setting with the size
-    // limit in MB; index_share: the part of it for indices is 1 / index_share until the arena holds enough
+    // types: the LLVertexBuffer::AttributeType values held. limit_mb: the size limit in MB on a card with 16 GB
+    // or more of video memory, less on smaller cards (limits); index_share: the part of it for indices is
+    // 1 / index_share until the arena holds enough
     // to split it as its copies do (limits). optional_mask: held types
     // (1 << type) a buffer may lack; they are copied when it has them (FSGDDArenaEntry::mTypeMask says which).
     // first_share: with FSAutoSizeResources and no peak remembered from an earlier session, the first
     // allocation is the usual first size divided by this (for arenas that usually hold little).
-    FSGDDArena(const char* name, const std::vector<U32>& types, const char* budget_setting, S32 default_mb, U32 index_share,
+    FSGDDArena(const char* name, const std::vector<U32>& types, S32 limit_mb, U32 index_share,
                U32 optional_mask = 0, U32 first_share = 1);
 
     // The entry of vb, copied in now if needed and possible; nullptr (and why in reason) otherwise.
@@ -229,8 +230,7 @@ private:
     U32 mGrowFailedBefore = 0;      // the slot's failed checks when the waiting growth started
     U32 mTypeMask = 0;              // the types a buffer must have
     U32 mStride = 0;                // sum of the types' sizes
-    std::string mBudgetSetting;
-    S32 mDefaultMB = 256;
+    S32 mLimitMB = 256;             // the size limit on a 16 GB card
     U32 mIndexShare = 4;
     // FSAutoSizeResources
     U32 mFirstShare = 1;            // the first size without history is divided by this

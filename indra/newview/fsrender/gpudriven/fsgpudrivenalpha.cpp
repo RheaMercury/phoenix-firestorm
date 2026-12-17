@@ -155,7 +155,7 @@ namespace
                       { LLVertexBuffer::TYPE_VERTEX, LLVertexBuffer::TYPE_NORMAL, LLVertexBuffer::TYPE_TEXCOORD0,
                         LLVertexBuffer::TYPE_COLOR, LLVertexBuffer::TYPE_TANGENT, LLVertexBuffer::TYPE_TEXCOORD1,
                         LLVertexBuffer::TYPE_TEXCOORD2 },
-                      "FSPerfGPUDrivenMaterialsArenaMB", 256, 8,
+                      768, 8,
                       LLVertexBuffer::MAP_NORMAL | LLVertexBuffer::MAP_TANGENT | LLVertexBuffer::MAP_TEXCOORD1 |
                           LLVertexBuffer::MAP_TEXCOORD2);
     // the same plus the joint weights, for the rigged pass
@@ -163,7 +163,7 @@ namespace
                             { LLVertexBuffer::TYPE_VERTEX, LLVertexBuffer::TYPE_NORMAL, LLVertexBuffer::TYPE_TEXCOORD0,
                               LLVertexBuffer::TYPE_COLOR, LLVertexBuffer::TYPE_TANGENT, LLVertexBuffer::TYPE_TEXCOORD1,
                               LLVertexBuffer::TYPE_TEXCOORD2, LLVertexBuffer::TYPE_WEIGHT4 },
-                            "FSPerfGPUDrivenMaterialsArenaMB", 256, 8,
+                            768, 8,
                             LLVertexBuffer::MAP_NORMAL | LLVertexBuffer::MAP_TANGENT | LLVertexBuffer::MAP_TEXCOORD1 |
                                 LLVertexBuffer::MAP_TEXCOORD2);
 

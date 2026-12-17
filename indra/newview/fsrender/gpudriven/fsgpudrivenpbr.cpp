@@ -151,17 +151,17 @@ namespace
     constexpr U32 FS_GDD_HANDLE_DROP_FRAMES = 1800;     // and before it is deleted
     constexpr U32 FS_GDD_HANDLE_RETRY_FRAMES = 60;      // frames before a texture/sampler pair that got no handle is tried again
 
-    // everything pbropaqueV.glsl reads, an eighth of FSPerfGPUDrivenPBRArenaMB for indices
+    // everything pbropaqueV.glsl reads, an eighth of the arena's size limit for indices
     FSGDDArena sArena("FSPerfGPUDrivenPBR arena",
                       { LLVertexBuffer::TYPE_VERTEX, LLVertexBuffer::TYPE_NORMAL, LLVertexBuffer::TYPE_TANGENT,
                         LLVertexBuffer::TYPE_TEXCOORD0, LLVertexBuffer::TYPE_COLOR },
-                      "FSPerfGPUDrivenPBRArenaMB", 512, 8);
+                      1024, 8);
     // FSPerfGPUDrivenRigged: the same plus the joint weights, for the rigged passes, so rigged buffers neither
     // crowd the static ones out nor make every vertex of the first arena carry weights. The same size limit, its own.
     FSGDDArena sRiggedArena("FSPerfGPUDrivenRigged PBR arena",
                             { LLVertexBuffer::TYPE_VERTEX, LLVertexBuffer::TYPE_NORMAL, LLVertexBuffer::TYPE_TANGENT,
                               LLVertexBuffer::TYPE_TEXCOORD0, LLVertexBuffer::TYPE_COLOR, LLVertexBuffer::TYPE_WEIGHT4 },
-                            "FSPerfGPUDrivenPBRArenaMB", 512, 8);
+                            1024, 8);
 
     struct Record       // fs_gdd_draw
     {

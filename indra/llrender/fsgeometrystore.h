@@ -39,8 +39,8 @@
 // which) live in the store instead, and the arenas draw from the store where they are:
 //  - A group per vertex format: an exact LLVertexBuffer type mask, 16 bit indices.
 //  - A group owns chunks. A chunk is laid out like an arena: one GL buffer per attribute in the mask (a
-//    vertex at the same index in each) and one 16 bit index buffer. Chunks are FSPerfGeometryStoreChunkMB
-//    big and never resized or moved; a group grows by adding one. A buffer too big for a chunk gets a
+//    vertex at the same index in each) and one 16 bit index buffer. Chunks are 256 MB (128 MB on cards
+//    under 8 GB) big and never resized or moved; a group grows by adding one. A buffer too big for a chunk gets a
 //    chunk of its own, sized to fit.
 //  - A buffer's slice: its chunk, first vertex and first index there. Its indices stay relative to its own
 //    first vertex, so the stock path draws it with its attribute pointers at the slice's first vertex and
@@ -82,7 +82,7 @@ struct FSGeomSlice
 
 namespace FSGeometryStore
 {
-    // Once a frame, main thread: FSPerfGeometryStore, FSPerfGeometryStoreChunkMB, FSPerfGeometryStoreVerify.
+    // Once a frame, main thread: FSPerfGeometryStore, the chunk size, FSPerfGeometryStoreVerify.
     // Turning the store off only stops new buffers going in: buffers in it stay there until freed, and its
     // chunks go once empty.
     void configure(bool enabled, U32 chunk_mb, bool verify);

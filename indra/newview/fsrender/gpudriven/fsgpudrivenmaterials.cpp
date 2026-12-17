@@ -130,12 +130,12 @@ namespace
 
     // everything materialV.glsl reads; tangents and the second and third texture coordinates only where the
     // buffer has them (a program that reads them turns a buffer without them down). An eighth of
-    // FSPerfGPUDrivenMaterialsArenaMB for indices.
+    // the arena's size limit for indices.
     FSGDDArena sArena("FSPerfGPUDrivenMaterials arena",
                       { LLVertexBuffer::TYPE_VERTEX, LLVertexBuffer::TYPE_NORMAL, LLVertexBuffer::TYPE_TEXCOORD0,
                         LLVertexBuffer::TYPE_COLOR, LLVertexBuffer::TYPE_TANGENT, LLVertexBuffer::TYPE_TEXCOORD1,
                         LLVertexBuffer::TYPE_TEXCOORD2 },
-                      "FSPerfGPUDrivenMaterialsArenaMB", 256, 8,
+                      768, 8,
                       LLVertexBuffer::MAP_TANGENT | LLVertexBuffer::MAP_TEXCOORD1 | LLVertexBuffer::MAP_TEXCOORD2);
     // FSPerfGPUDrivenRigged: the same plus the joint weights, for the rigged passes, so rigged buffers (many, and
     // large) neither crowd the static ones out nor make every vertex of the first arena carry weights. The same
@@ -144,7 +144,7 @@ namespace
                             { LLVertexBuffer::TYPE_VERTEX, LLVertexBuffer::TYPE_NORMAL, LLVertexBuffer::TYPE_TEXCOORD0,
                               LLVertexBuffer::TYPE_COLOR, LLVertexBuffer::TYPE_WEIGHT4, LLVertexBuffer::TYPE_TANGENT,
                               LLVertexBuffer::TYPE_TEXCOORD1, LLVertexBuffer::TYPE_TEXCOORD2 },
-                            "FSPerfGPUDrivenMaterialsArenaMB", 256, 8,
+                            768, 8,
                             LLVertexBuffer::MAP_TANGENT | LLVertexBuffer::MAP_TEXCOORD1 | LLVertexBuffer::MAP_TEXCOORD2);
 
     bool is_rigged(U32 index)

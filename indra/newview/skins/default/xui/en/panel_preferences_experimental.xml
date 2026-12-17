@@ -3023,7 +3023,7 @@
                      bottom="-1">
                         <panel
                          follows="left|top"
-                         height="720"
+                         height="680"
                          layout="topleft"
                          left="0"
                          name="experimental_rendering_ao_settings"
@@ -3521,31 +3521,6 @@
                              tool_tip="EXPERIMENTAL. How strongly the occlusion worked out from the normal map darkens. 0 is none."
                              top="648"
                              width="100" />
-                            <text
-                             follows="left|top"
-                             font="SansSerifBold"
-                             height="18"
-                             layout="topleft"
-                             left="15"
-                             name="fs_heading_avatar_occlusion"
-                             top="690"
-                             width="340">
-                                Soft occlusion around avatars
-                            </text>
-                            <button
-                             follows="left|top"
-                             height="19"
-                             label="Reset to default"
-                             layout="topleft"
-                             left="370"
-                             name="reset_fs_heading_avatar_occlusion"
-                             tool_tip="Set every option in &quot;Soft occlusion around avatars&quot; back to its default value."
-                             top="689"
-                             width="120">
-                                <button.commit_callback
-                                 function="FSExperimental.ResetSection"
-                                 parameter="" />
-                            </button>
                         </panel>
                     </scroll_container>
                 </panel>
@@ -6266,7 +6241,7 @@
                      bottom="-1">
                         <panel
                          follows="left|top"
-                         height="748"
+                         height="722"
                          layout="topleft"
                          left="0"
                          name="experimental_rendering_objects_settings"
@@ -6401,33 +6376,8 @@
                              height="18"
                              layout="topleft"
                              left="15"
-                             name="fs_heading_fade_in"
-                             top="162"
-                             width="340">
-                                Fade-in
-                            </text>
-                            <button
-                             follows="left|top"
-                             height="19"
-                             label="Reset to default"
-                             layout="topleft"
-                             left="370"
-                             name="reset_fs_heading_fade_in"
-                             tool_tip="Set every option in &quot;Fade-in&quot; back to its default value."
-                             top="161"
-                             width="120">
-                                <button.commit_callback
-                                 function="FSExperimental.ResetSection"
-                                 parameter="" />
-                            </button>
-                            <text
-                             follows="left|top"
-                             font="SansSerifBold"
-                             height="18"
-                             layout="topleft"
-                             left="15"
                              name="fs_heading_effective_draw_distance"
-                             top="189"
+                             top="163"
                              width="340">
                                 Draw distance and loading
                             </text>
@@ -6439,7 +6389,7 @@
                              left="370"
                              name="reset_fs_heading_effective_draw_distance"
                              tool_tip="Set every option in &quot;Draw distance and loading&quot; back to its default value."
-                             top="188"
+                             top="162"
                              width="120">
                                 <button.commit_callback
                                  function="FSExperimental.ResetSection"
@@ -6452,7 +6402,7 @@
                              left="35"
                              name="fs_fsrendereffectivedrawdistance_label"
                              tool_tip="EXPERIMENTAL. Past this distance, objects show only as far as their size earns them: small things go first, while big buildings, rocks and the layout of the land stay out to your full draw distance. Your draw distance still tells the region what to send. An object past its distance is not drawn, casts no shadow and loads no textures. With Fade in new objects on it dissolves in and out (and with Dissolve detail changes too, also out). 0 turns it off."
-                             top="216"
+                             top="190"
                              width="285">
                                 Effective draw distance (m, 0 off)
                             </text>
@@ -6468,7 +6418,7 @@
                              min_val="0"
                              name="fs_fsrendereffectivedrawdistance"
                              tool_tip="EXPERIMENTAL. Past this distance, objects show only as far as their size earns them: small things go first, while big buildings, rocks and the layout of the land stay out to your full draw distance. Your draw distance still tells the region what to send. An object past its distance is not drawn, casts no shadow and loads no textures. With Fade in new objects on it dissolves in and out (and with Dissolve detail changes too, also out). 0 turns it off."
-                             top="214"
+                             top="188"
                              width="100" />
                             <text
                              follows="left|top"
@@ -6477,7 +6427,7 @@
                              left="35"
                              name="fs_fsrendereffectivedrawdistancescale_label"
                              tool_tip="EXPERIMENTAL. How far an object stays visible per metre of its size (the radius of its whole linkset), between the effective draw distance and your draw distance. At 128, a linkset 2 m across shows to the effective distance or 128 m, one 8 m across to 512 m, one 16 m across to 1024 m."
-                             top="244"
+                             top="218"
                              width="285">
                                 Metres of distance per metre of size
                             </text>
@@ -6493,7 +6443,7 @@
                              min_val="16"
                              name="fs_fsrendereffectivedrawdistancescale"
                              tool_tip="EXPERIMENTAL. How far an object stays visible per metre of its size (the radius of its whole linkset), between the effective draw distance and your draw distance. At 128, a linkset 2 m across shows to the effective distance or 128 m, one 8 m across to 512 m, one 16 m across to 1024 m."
-                             top="242"
+                             top="216"
                              width="100" />
                             <check_box
                              control_name="FSObjectRetentionFollowsFreeMemory"
@@ -6504,7 +6454,7 @@
                              left="15"
                              name="fs_fsobjectretentionfollowsfreememory"
                              tool_tip="Keep objects beside and behind you loaded while your computer has free memory (full from 6 GB free, none below 2 GB free), even when the viewer itself uses more than the memory below. Otherwise a viewer in a busy scene loads objects out of view only within 2 m, and they pop in as you turn. Off: as in stock Firestorm."
-                             top="270"
+                             top="244"
                              width="475" />
                             <text
                              follows="left|top"
@@ -6513,7 +6463,7 @@
                              left="35"
                              name="fs_sceneloadlowmemorybound_label"
                              tool_tip="Viewer memory use (MB) where it starts to keep fewer objects out of view loaded. Between this and the next value it keeps fewer and fewer. Machines with less than 8 GB of memory are held to at most 768."
-                             top="300"
+                             top="274"
                              width="285">
                                 Fewer kept loaded from (MB)
                             </text>
@@ -6529,7 +6479,7 @@
                              min_val="256"
                              name="fs_sceneloadlowmemorybound"
                              tool_tip="Viewer memory use (MB) where it starts to keep fewer objects out of view loaded. Between this and the next value it keeps fewer and fewer. Machines with less than 8 GB of memory are held to at most 768."
-                             top="298"
+                             top="272"
                              width="100" />
                             <text
                              follows="left|top"
@@ -6538,7 +6488,7 @@
                              left="35"
                              name="fs_sceneloadhighmemorybound_label"
                              tool_tip="Viewer memory use (MB) at which it keeps the fewest objects out of view loaded (within 2 m beside and behind you). Machines with less than 8 GB of memory are held to at most 2048."
-                             top="328"
+                             top="302"
                              width="285">
                                 Fewest kept loaded at (MB)
                             </text>
@@ -6554,7 +6504,7 @@
                              min_val="512"
                              name="fs_sceneloadhighmemorybound"
                              tool_tip="Viewer memory use (MB) at which it keeps the fewest objects out of view loaded (within 2 m beside and behind you). Machines with less than 8 GB of memory are held to at most 2048."
-                             top="326"
+                             top="300"
                              width="100" />
                             <text
                              follows="left|top"
@@ -6563,7 +6513,7 @@
                              layout="topleft"
                              left="15"
                              name="fs_heading_mesh_detail"
-                             top="368"
+                             top="342"
                              width="340">
                                 Mesh detail
                             </text>
@@ -6575,7 +6525,7 @@
                              left="370"
                              name="reset_fs_heading_mesh_detail"
                              tool_tip="Set every option in &quot;Mesh detail&quot; back to its default value."
-                             top="188"
+                             top="162"
                              width="120">
                                 <button.commit_callback
                                  function="FSExperimental.ResetSection"
@@ -6590,7 +6540,7 @@
                              left="15"
                              name="fs_fsmeshlodrebuild"
                              tool_tip="EXPERIMENTAL. Some meshes come with nearly empty or squashed low detail versions to save land impact, so from a distance they turn into spikes or vanish, and raising the object detail setting to hide that costs a lot of frame time. With this on, such a version is replaced on your screen only by one simplified from a better version of the same mesh the viewer already has. Nothing extra is downloaded, rigged meshes are left alone, and land impact, physics and what others see do not change. The work runs in the background; turning it off puts the original versions back."
-                             top="394"
+                             top="368"
                              width="475" />
                             <text
                              follows="left|top"
@@ -6599,7 +6549,7 @@
                              left="35"
                              name="fs_fsmeshlodrebuildminratio_label"
                              tool_tip="EXPERIMENTAL. A low detail version with fewer triangles than this share of the better version is treated as broken. Applies one detail step down; each further step allows 4 times fewer. Higher replaces more meshes."
-                             top="422"
+                             top="396"
                              width="285">
                                 Broken below this triangle share
                             </text>
@@ -6616,7 +6566,7 @@
                              min_val="0"
                              name="fs_fsmeshlodrebuildminratio"
                              tool_tip="EXPERIMENTAL. A low detail version with fewer triangles than this share of the better version is treated as broken. Applies one detail step down; each further step allows 4 times fewer. Higher replaces more meshes."
-                             top="420"
+                             top="394"
                              width="100" />
                             <text
                              follows="left|top"
@@ -6625,7 +6575,7 @@
                              left="35"
                              name="fs_fsmeshlodrebuildcachemb_label"
                              tool_tip="EXPERIMENTAL. Disk space in MB kept for rebuilt detail versions, so they are not worked out again next time. The oldest are removed when it is full. 0 keeps nothing on disk."
-                             top="450"
+                             top="424"
                              width="285">
                                 Disk cache (MB)
                             </text>
@@ -6642,7 +6592,7 @@
                              min_val="0"
                              name="fs_fsmeshlodrebuildcachemb"
                              tool_tip="EXPERIMENTAL. Disk space in MB kept for rebuilt detail versions, so they are not worked out again next time. The oldest are removed when it is full. 0 keeps nothing on disk."
-                             top="448"
+                             top="422"
                              width="100" />
                             <check_box
                              control_name="FSMeshLODRebuildDebug"
@@ -6654,7 +6604,7 @@
                              left="35"
                              name="fs_fsmeshlodrebuilddebug"
                              tool_tip="EXPERIMENTAL. Writes a line of statistics to the log every 10 seconds, and labels objects whose detail was rebuilt with floating text, which replaces any floating text they had."
-                             top="476"
+                             top="450"
                              width="455" />
                             <text
                              follows="left|top"
@@ -6663,7 +6613,7 @@
                              layout="topleft"
                              left="15"
                              name="fs_heading_depth"
-                             top="518"
+                             top="492"
                              width="340">
                                 Depth precision
                             </text>
@@ -6675,7 +6625,7 @@
                              left="370"
                              name="reset_fs_heading_depth"
                              tool_tip="Set every option in &quot;Depth precision&quot; back to its default value."
-                             top="517"
+                             top="491"
                              width="120">
                                 <button.commit_callback
                                  function="FSExperimental.ResetSection"
@@ -6690,7 +6640,7 @@
                              left="15"
                              name="fs_fsrenderreversez"
                              tool_tip="EXPERIMENTAL. Stores depth with the near plane at 1 and the far plane at 0 in a 32 bit floating point depth buffer, which keeps depth precise all the way to the draw distance. Removes the flickering where distant surfaces meet (mainland at 500 m and more) and sharpens what reads depth far away: screen-space reflections, ambient occlusion and fog. Shadow maps are unchanged. Needs OpenGL 4.5; stays off on older drivers. Almost no GPU cost. Changing it rebuilds the shaders."
-                             top="544"
+                             top="518"
                              width="475" />
                             <text
                              follows="left|top"
@@ -6699,7 +6649,7 @@
                              layout="topleft"
                              left="15"
                              name="rendering_heading"
-                             top="586"
+                             top="560"
                              width="340">
                                 Rendering workarounds
                             </text>
@@ -6711,7 +6661,7 @@
                              left="370"
                              name="reset_rendering_heading"
                              tool_tip="Set every option in &quot;Rendering workarounds&quot; back to its default value."
-                             top="585"
+                             top="559"
                              width="120">
                                 <button.commit_callback
                                  function="FSExperimental.ResetSection"
@@ -6726,7 +6676,7 @@
                              left="15"
                              name="rlva_debug_sphere_opaque_depth"
                              tool_tip="Use a pre-alpha depth snapshot so alpha wearables do not punch through the RLVa sphere effect"
-                             top="612"
+                             top="586"
                              width="475" />
                             <check_box
                              control_name="RenderAMDDisableShaderCache"
@@ -6737,7 +6687,7 @@
                              left="15"
                              name="render_amd_disable_shader_cache"
                              tool_tip="Bypass viewer shader binary caching on Windows AMD; restart required"
-                             top="638"
+                             top="612"
                              width="475" />
                             <check_box
                              control_name="RenderAMDDisableTextureThreading"
@@ -6748,7 +6698,7 @@
                              left="15"
                              name="render_amd_disable_texture_threading"
                              tool_tip="Force main-thread texture and media uploads on Windows AMD; restart required"
-                             top="664"
+                             top="638"
                              width="475" />
                             <check_box
                              control_name="RenderGLMultiThreadedTexturesNVIDIA"
@@ -6759,7 +6709,7 @@
                              left="15"
                              name="render_nvidia_threaded_textures"
                              tool_tip="Create textures on a background OpenGL context on NVIDIA GPUs, whatever threaded textures is set to; restart required"
-                             top="690"
+                             top="664"
                              width="475" />
                             <check_box
                              control_name="RenderRiggedPreciseMath"
@@ -6770,7 +6720,7 @@
                              left="15"
                              name="render_rigged_precise_math"
                              tool_tip="Test precise arithmetic and invariant positions in skinning shaders; restart required and may reduce performance"
-                             top="716"
+                             top="690"
                              width="475" />
                         </panel>
                     </scroll_container>
@@ -16584,7 +16534,7 @@
                      bottom="-1">
                         <panel
                          follows="left|top"
-                         height="744"
+                         height="576"
                          layout="topleft"
                          left="0"
                          name="experimental_performance_gpu_settings"
@@ -16613,7 +16563,7 @@
                              width="120">
                                 <button.commit_callback
                                  function="FSExperimental.ResetSection"
-                                 parameter="FSPerfGPUDrivenDraws,FSPerfGPUDrivenDrawsVerify,FSPerfGPUDrivenDrawsArenaMB,FSPerfGPUDrivenShadowAlpha,FSPerfGPUDrivenShadowAlphaArenaMB,FSPerfGPUDrivenPBR,FSPerfGPUDrivenPBRBindless,FSPerfGPUDrivenPBRArenaMB,FSPerfGPUDrivenLegacy,FSPerfGPUDrivenLegacyArenaMB,FSPerfGPUDrivenPBRGroupRuns,FSPerfGPUDrivenMaterials,FSPerfGPUDrivenMaterialsArenaMB,FSPerfRiggedPaletteBuffer,FSPerfGPUDrivenRigged,FSPerfGPUDrivenAlpha,FSPerfGPUDrivenUploadRing,FSPerfGPUDrivenSharedMatrices,FSPerfGPUDrivenBuildCache" />
+                                 parameter="FSPerfGPUDrivenDraws,FSPerfGPUDrivenDrawsVerify,FSPerfGPUDrivenShadowAlpha,FSPerfGPUDrivenPBR,FSPerfGPUDrivenPBRBindless,FSPerfGPUDrivenLegacy,FSPerfGPUDrivenPBRGroupRuns,FSPerfGPUDrivenMaterials,FSPerfRiggedPaletteBuffer,FSPerfGPUDrivenRigged,FSPerfGPUDrivenAlpha,FSPerfGPUDrivenUploadRing,FSPerfGPUDrivenSharedMatrices,FSPerfGPUDrivenBuildCache" />
                             </button>
                             <check_box
                              control_name="FSPerfGPUDrivenDraws"
@@ -16639,32 +16589,6 @@
                              tool_tip="Debug. Draws the shadow casters a second time the old way and logs any place where the result would differ, plus draw statistics every 10 seconds. Slows rendering down; for testing only."
                              top="62"
                              width="455" />
-                            <text
-                             follows="left|top"
-                             height="18"
-                             layout="topleft"
-                             left="35"
-                             name="fs_fsperfgpudrivendrawsarenamb_label"
-                             tool_tip="Most video memory the copy of the shadow casters' positions may use. Casters that don't fit are drawn the old way."
-                             top="90"
-                             width="285">
-                                Shadow caster memory (MB)
-                            </text>
-                            <spinner
-                             control_name="FSPerfGPUDrivenDrawsArenaMB"
-                             decimal_digits="0"
-                             enabled_control="FSPerfGPUDrivenDraws"
-                             follows="left|top"
-                             height="20"
-                             increment="16"
-                             layout="topleft"
-                             left="330"
-                             max_val="2048"
-                             min_val="16"
-                             name="fs_fsperfgpudrivendrawsarenamb"
-                             tool_tip="Most video memory the copy of the shadow casters' positions may use. Casters that don't fit are drawn the old way."
-                             top="88"
-                             width="100" />
                             <check_box
                              control_name="FSPerfGPUDrivenShadowAlpha"
                              enabled_control="RenderShadowDetail"
@@ -16675,34 +16599,8 @@
                              left="15"
                              name="fs_fsperfgpudrivenshadowalpha"
                              tool_tip="EXPERIMENTAL. Sends the alpha tested shadow casters (leaves, fences, grass, cut-out textures, alpha masked PBR materials) of each shadow map to the graphics card as one multi-draw call with bindless textures, instead of one call and several texture binds per object batch. Shadows look the same; saves CPU time in busy scenes. Works together with 'Draw sun shadow cascades in one pass'; checked by 'Verify multi-draw shadows'. Needs OpenGL 4.3 and bindless textures (NVIDIA GPUs only); otherwise nothing changes. Rebuilds shaders."
-                             top="116"
+                             top="88"
                              width="475" />
-                            <text
-                             follows="left|top"
-                             height="18"
-                             layout="topleft"
-                             left="35"
-                             name="fs_fsperfgpudrivenshadowalphaarenamb_label"
-                             tool_tip="EXPERIMENTAL. Most video memory the copy of the alpha tested shadow casters' vertex data may use, 16 to 2048 MB. Casters that don't fit are drawn the old way."
-                             top="144"
-                             width="285">
-                                Alpha shadow caster memory (MB)
-                            </text>
-                            <spinner
-                             control_name="FSPerfGPUDrivenShadowAlphaArenaMB"
-                             decimal_digits="0"
-                             enabled_control="FSPerfGPUDrivenShadowAlpha"
-                             follows="left|top"
-                             height="20"
-                             increment="16"
-                             layout="topleft"
-                             left="330"
-                             max_val="2048"
-                             min_val="16"
-                             name="fs_fsperfgpudrivenshadowalphaarenamb"
-                             tool_tip="EXPERIMENTAL. Most video memory the copy of the alpha tested shadow casters' vertex data may use, 16 to 2048 MB. Casters that don't fit are drawn the old way."
-                             top="142"
-                             width="100" />
                             <check_box
                              control_name="FSPerfGPUDrivenPBR"
                              follows="left|top"
@@ -16712,7 +16610,7 @@
                              left="15"
                              name="fs_fsperfgpudrivenpbr"
                              tool_tip="EXPERIMENTAL. Draws static opaque PBR (GLTF material) surfaces with a few large multi-draw calls out of a shared vertex arena instead of one draw call each. Looks the same; saves CPU time in busy scenes. Needs OpenGL 4.3. Uses up to the arena size below of video memory. Rebuilds shaders."
-                             top="170"
+                             top="114"
                              width="475" />
                             <check_box
                              control_name="FSPerfGPUDrivenPBRBindless"
@@ -16724,34 +16622,8 @@
                              left="35"
                              name="fs_fsperfgpudrivenpbrbindless"
                              tool_tip="EXPERIMENTAL. With GPU-driven PBR surfaces: uses bindless textures (GL_ARB_bindless_texture) so surfaces with different materials share one draw call. Looks the same; saves more CPU time. Not used where the driver doesn't support it properly. Rebuilds shaders."
-                             top="196"
+                             top="140"
                              width="455" />
-                            <text
-                             follows="left|top"
-                             height="18"
-                             layout="topleft"
-                             left="35"
-                             name="fs_fsperfgpudrivenpbrarenamb_label"
-                             tool_tip="EXPERIMENTAL. Most video memory the GPU-driven PBR surfaces may use for their copy of the vertex data, 16 to 2048 MB. Surfaces that don't fit are drawn the old way."
-                             top="224"
-                             width="285">
-                                PBR vertex arena (MB)
-                            </text>
-                            <spinner
-                             control_name="FSPerfGPUDrivenPBRArenaMB"
-                             decimal_digits="0"
-                             enabled_control="FSPerfGPUDrivenPBR"
-                             follows="left|top"
-                             height="20"
-                             increment="64"
-                             layout="topleft"
-                             left="330"
-                             max_val="2048"
-                             min_val="16"
-                             name="fs_fsperfgpudrivenpbrarenamb"
-                             tool_tip="EXPERIMENTAL. Most video memory the GPU-driven PBR surfaces may use for their copy of the vertex data, 16 to 2048 MB. Surfaces that don't fit are drawn the old way."
-                             top="222"
-                             width="100" />
                             <check_box
                              control_name="FSPerfGPUDrivenLegacy"
                              follows="left|top"
@@ -16761,34 +16633,8 @@
                              left="15"
                              name="fs_fsperfgpudrivenlegacy"
                              tool_tip="EXPERIMENTAL. Draws static opaque non-PBR surfaces (simple, alpha masked and fullbright) with a few large multi-draw calls out of a shared vertex arena, with bindless textures, instead of one draw call and several texture binds each. Looks the same; saves CPU time in busy scenes. Needs OpenGL 4.3 and bindless textures (NVIDIA GPUs only). Uses up to the arena size below of video memory. Rebuilds shaders."
-                             top="250"
+                             top="166"
                              width="475" />
-                            <text
-                             follows="left|top"
-                             height="18"
-                             layout="topleft"
-                             left="35"
-                             name="fs_fsperfgpudrivenlegacyarenamb_label"
-                             tool_tip="EXPERIMENTAL. Most video memory the GPU-driven legacy surfaces may use for their copy of the vertex data, 16 to 2048 MB. Surfaces that don't fit are drawn the old way."
-                             top="278"
-                             width="285">
-                                Legacy vertex arena (MB)
-                            </text>
-                            <spinner
-                             control_name="FSPerfGPUDrivenLegacyArenaMB"
-                             decimal_digits="0"
-                             enabled_control="FSPerfGPUDrivenLegacy"
-                             follows="left|top"
-                             height="20"
-                             increment="64"
-                             layout="topleft"
-                             left="330"
-                             max_val="2048"
-                             min_val="16"
-                             name="fs_fsperfgpudrivenlegacyarenamb"
-                             tool_tip="EXPERIMENTAL. Most video memory the GPU-driven legacy surfaces may use for their copy of the vertex data, 16 to 2048 MB. Surfaces that don't fit are drawn the old way."
-                             top="276"
-                             width="100" />
                             <check_box
                              control_name="FSPerfGPUDrivenPBRGroupRuns"
                              follows="left|top"
@@ -16798,7 +16644,7 @@
                              left="35"
                              name="fs_fsperfgpudrivenpbrgroupruns"
                              tool_tip="EXPERIMENTAL. Applies to GPU-driven PBR surfaces and GPU-driven legacy material surfaces: draws them grouped instead of in the stock order. PBR: every surface with bindless textures in one multi-draw, the others one run per material. Legacy materials: every GPU-driven surface in one multi-draw. The surfaces drawn the old way follow. Far fewer draw calls and texture binds in busy scenes. Only where two surfaces lie at exactly the same depth can the other one show."
-                             top="304"
+                             top="192"
                              width="455" />
                             <check_box
                              control_name="FSPerfGPUDrivenMaterials"
@@ -16809,34 +16655,8 @@
                              left="15"
                              name="fs_fsperfgpudrivenmaterials"
                              tool_tip="EXPERIMENTAL. Draws static opaque surfaces with legacy normal or specular maps (or shine on a material) with a few large multi-draw calls out of a shared vertex arena, with bindless textures, instead of one draw call, several texture binds and material settings each. Looks the same; saves CPU time in busy scenes. Needs OpenGL 4.3 and bindless textures (NVIDIA GPUs only). Uses up to the arena size below of video memory. Rebuilds shaders."
-                             top="330"
+                             top="218"
                              width="475" />
-                            <text
-                             follows="left|top"
-                             height="18"
-                             layout="topleft"
-                             left="35"
-                             name="fs_fsperfgpudrivenmaterialsarenamb_label"
-                             tool_tip="EXPERIMENTAL. Most video memory the GPU-driven legacy material surfaces may use for their copy of the vertex data, 16 to 2048 MB. Surfaces that don't fit are drawn the old way."
-                             top="358"
-                             width="285">
-                                Material vertex arena (MB)
-                            </text>
-                            <spinner
-                             control_name="FSPerfGPUDrivenMaterialsArenaMB"
-                             decimal_digits="0"
-                             enabled_control="FSPerfGPUDrivenMaterials"
-                             follows="left|top"
-                             height="20"
-                             increment="64"
-                             layout="topleft"
-                             left="330"
-                             max_val="2048"
-                             min_val="16"
-                             name="fs_fsperfgpudrivenmaterialsarenamb"
-                             tool_tip="EXPERIMENTAL. Most video memory the GPU-driven legacy material surfaces may use for their copy of the vertex data, 16 to 2048 MB. Surfaces that don't fit are drawn the old way."
-                             top="356"
-                             width="100" />
                             <check_box
                              control_name="FSPerfRiggedPaletteBuffer"
                              follows="left|top"
@@ -16846,7 +16666,7 @@
                              left="15"
                              name="fs_fsperfriggedpalettebuffer"
                              tool_tip="EXPERIMENTAL. Write each rigged mesh's joint matrices once a frame into one buffer that every program, pass and shadow cascade reads, instead of uploading them to each program that draws the mesh. Saves main and render thread time with many avatars around; nothing looks different. Rebuilds shaders."
-                             top="384"
+                             top="244"
                              width="475" />
                             <check_box
                              control_name="FSPerfGPUDrivenRigged"
@@ -16858,7 +16678,7 @@
                              left="35"
                              name="fs_fsperfgpudrivenrigged"
                              tool_tip="EXPERIMENTAL. Draw the opaque rigged meshes of the G-buffer pass (bodies, clothes, attachments) as a few multi-draw calls, like the GPU driven paths above do for static objects, instead of one draw call each with its own state changes. Needs the joint matrix buffer. Saves main and render thread time with many avatars around; nothing looks different. Rebuilds shaders."
-                             top="410"
+                             top="270"
                              width="455" />
                             <check_box
                              control_name="FSPerfGPUDrivenAlpha"
@@ -16869,7 +16689,7 @@
                              left="15"
                              name="fs_fsperfgpudrivenalpha"
                              tool_tip="EXPERIMENTAL. NVIDIA only. In the alpha pass, draw runs of consecutive plain alpha, fullbright alpha and legacy material alpha draws that share their shader and blend mode as one multi-draw call each, in the same order, so blending stays exactly as before. Rigged ones too with the joint matrix buffer and GPU driven rigged draws on. Saves main and render thread time with many avatars around; nothing looks different. Rebuilds shaders."
-                             top="436"
+                             top="296"
                              width="475" />
                             <check_box
                              control_name="FSPerfGPUDrivenUploadRing"
@@ -16880,7 +16700,7 @@
                              left="15"
                              name="fs_fsperfgpudrivenuploadring"
                              tool_tip="EXPERIMENTAL. Applies to every GPU-driven option above. Their per draw data goes into a few large buffers that take turns over three frames, instead of each pass asking the driver for 4 to 5 new buffers every time it draws. With the render thread off and OpenGL 4.4 the buffers are written directly. Less driver work; nothing looks different. The FSGPUDrivenUpload log line shows what it does."
-                             top="462"
+                             top="322"
                              width="475" />
                             <check_box
                              control_name="FSPerfGPUDrivenSharedMatrices"
@@ -16891,7 +16711,7 @@
                              left="15"
                              name="fs_fsperfgpudrivensharedmatrices"
                              tool_tip="EXPERIMENTAL. Applies to every GPU-driven option above. The passes of a frame that draw with the same camera (opaque, rigged and alpha; the passes of one shadow map) share their table of object matrices, so each object's matrices are worked out and sent to the graphics card once instead of once per pass. Saves main thread time in busy scenes; the same math, so nothing looks different. The FSGPUDrivenUpload log line shows what it does."
-                             top="488"
+                             top="348"
                              width="475" />
                             <check_box
                              control_name="FSPerfGPUDrivenBuildCache"
@@ -16902,7 +16722,7 @@
                              left="15"
                              name="fs_fsperfgpudrivenbuildcache"
                              tool_tip="EXPERIMENTAL. Applies to the GPU-driven shadow caster, legacy and legacy material draws (not rigged). A pass that is given the same objects as in the last frame draws the commands it built then again instead of building them anew; only its texture handles and copies are checked and its matrices looked up again. Saves main thread time while you and the scene hold still, most of all in busy scenes; a pass whose objects changed is built as before, so nothing looks different. The FSGPUDrivenBuild log line (with the GPU-driven statistics on) shows how often it helps."
-                             top="514"
+                             top="374"
                              width="475" />
                             <text
                              follows="left|top"
@@ -16911,7 +16731,7 @@
                              layout="topleft"
                              left="15"
                              name="fs_heading_gdd_memory"
-                             top="556"
+                             top="416"
                              width="340">
                                 GPU-driven memory
                             </text>
@@ -16923,11 +16743,11 @@
                              left="370"
                              name="reset_fs_heading_gdd_memory"
                              tool_tip="Set every option in &quot;GPU-driven memory&quot; back to its default value."
-                             top="555"
+                             top="415"
                              width="120">
                                 <button.commit_callback
                                  function="FSExperimental.ResetSection"
-                                 parameter="FSPerfGDDArenaSmoothGrowth,FSGDDArenaReleaseFreed,FSGDDArenaTrimAtCap,FSPerfGeometryStore,FSPerfGeometryStoreVerify,FSPerfGeometryStoreChunkMB" />
+                                 parameter="FSPerfGDDArenaSmoothGrowth,FSGDDArenaReleaseFreed,FSGDDArenaTrimAtCap,FSPerfGeometryStore,FSPerfGeometryStoreVerify" />
                             </button>
                             <check_box
                              control_name="FSPerfGDDArenaSmoothGrowth"
@@ -16939,7 +16759,7 @@
                              left="15"
                              name="fs_fsperfgddarenasmoothgrowth"
                              tool_tip="EXPERIMENTAL. With &quot;Size internal memory to the graphics card and the scene&quot; on: the memory GPU-driven drawing copies meshes into grows before it is full, at the start of a frame, one part at a time and in video memory only. Growing it all at once in a busy scene stalled the viewer for most of a second."
-                             top="582"
+                             top="442"
                              width="475" />
                             <check_box
                              control_name="FSGDDArenaReleaseFreed"
@@ -16950,7 +16770,7 @@
                              left="15"
                              name="fs_fsgddarenareleasefreed"
                              tool_tip="EXPERIMENTAL. Geometry that is destroyed (an object rebuilt, an avatar changing detail, something leaving the scene) has its copies in the GPU-driven arenas released at the next frame, instead of keeping their room until they have gone about 20 seconds undrawn."
-                             top="608"
+                             top="468"
                              width="475" />
                             <check_box
                              control_name="FSGDDArenaTrimAtCap"
@@ -16961,7 +16781,7 @@
                              left="15"
                              name="fs_fsgddarenatrimatcap"
                              tool_tip="EXPERIMENTAL. While the texture bias is at its cap, the GPU-driven arenas drop copies not drawn for about a second before growing, and an arena using under a quarter of its size is given back and refilled. What does not fit is drawn the stock way."
-                             top="634"
+                             top="494"
                              width="475" />
                             <check_box
                              control_name="FSPerfGeometryStore"
@@ -16972,7 +16792,7 @@
                              left="15"
                              name="fs_fsperfgeometrystore"
                              tool_tip="EXPERIMENTAL. Static meshes are kept in one shared geometry store, a few large buffers per vertex format, instead of each owning its own buffers. The GPU-driven draws then draw them from there instead of copying them into their own memory, so each mesh is held in video memory once instead of up to four times, and the copies and 'arena full' fallbacks go away for them. Meshes rebuilt on the fly, very large ones and ones with 32 bit indices stay as before. Changing it rebuilds the scene's geometry once. The FSGeometryStore log line (every 30 seconds) shows what it holds."
-                             top="660"
+                             top="520"
                              width="475" />
                             <check_box
                              control_name="FSPerfGeometryStoreVerify"
@@ -16984,34 +16804,8 @@
                              left="35"
                              name="fs_fsperfgeometrystoreverify"
                              tool_tip="Debug. Checks that every draw from the geometry store stays within its own part of it and logs the first violations, and fills freed parts with a pattern so anything still drawing them shows as long spikes or missing triangles. Slows rendering down; for testing only."
-                             top="686"
+                             top="546"
                              width="455" />
-                            <text
-                             follows="left|top"
-                             height="18"
-                             layout="topleft"
-                             left="35"
-                             name="fs_fsperfgeometrystorechunkmb_label"
-                             tool_tip="Largest size of a part the geometry store grows by, 16 to 1024 MB. Each kind of geometry starts with an 8 MB part and its parts double up to this, so little memory is held unused. Bigger parts mean fewer draw calls for the GPU-driven draws where there is the most geometry. Applies to new parts."
-                             top="714"
-                             width="285">
-                                Geometry store part size (MB)
-                            </text>
-                            <spinner
-                             control_name="FSPerfGeometryStoreChunkMB"
-                             decimal_digits="0"
-                             enabled_control="FSPerfGeometryStore"
-                             follows="left|top"
-                             height="20"
-                             increment="16"
-                             layout="topleft"
-                             left="330"
-                             max_val="1024"
-                             min_val="16"
-                             name="fs_fsperfgeometrystorechunkmb"
-                             tool_tip="Largest size of a part the geometry store grows by, 16 to 1024 MB. Each kind of geometry starts with an 8 MB part and its parts double up to this, so little memory is held unused. Bigger parts mean fewer draw calls for the GPU-driven draws where there is the most geometry. Applies to new parts."
-                             top="712"
-                             width="100" />
                         </panel>
                     </scroll_container>
                 </panel>

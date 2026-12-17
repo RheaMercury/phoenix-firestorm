@@ -95,9 +95,9 @@ namespace
     const LLStaticHashedString sClip("fs_shadow_clip");
     const LLStaticHashedString sCascade("fs_shadow_cascade");
 
-    // positions only, two thirds of FSPerfGPUDrivenDrawsArenaMB, the rest indices, until the copies show the
+    // positions only, two thirds of the arena's size limit, the rest indices, until the copies show the
     // split they need (their indices take about half as many bytes as their positions)
-    FSGDDArena sArena("FSPerfGPUDrivenDraws shadow arena", { LLVertexBuffer::TYPE_VERTEX }, "FSPerfGPUDrivenDrawsArenaMB", 256, 3);
+    FSGDDArena sArena("FSPerfGPUDrivenDraws shadow arena", { LLVertexBuffer::TYPE_VERTEX }, 304, 3);
 
     // per multi-draw data, rebuilt for each call
     FSGDDBuffer sIndirectBuffer;

@@ -124,11 +124,11 @@ namespace
                                           LLVertexBuffer::MAP_COLOR | LLVertexBuffer::MAP_TEXTURE_INDEX | LLVertexBuffer::MAP_WEIGHT4;
 
     // everything diffuseV.glsl reads (fullbrightV.glsl: all but the normal, which fullbright buffers lack), an
-    // eighth of FSPerfGPUDrivenLegacyArenaMB for indices
+    // eighth of the arena's size limit for indices
     FSGDDArena sArena("FSPerfGPUDrivenLegacy arena",
                       { LLVertexBuffer::TYPE_VERTEX, LLVertexBuffer::TYPE_NORMAL, LLVertexBuffer::TYPE_TEXCOORD0,
                         LLVertexBuffer::TYPE_COLOR },
-                      "FSPerfGPUDrivenLegacyArenaMB", 512, 8, LLVertexBuffer::MAP_NORMAL);
+                      256, 8, LLVertexBuffer::MAP_NORMAL);
     // FSPerfGPUDrivenRigged: the same plus the joint weights, for the rigged passes, so rigged buffers neither
     // crowd the static ones out nor make every vertex of the first arena carry weights. The same size limit, its own.
     // Most rigged meshes are PBR or have materials now, so this one usually holds a few MB: with
@@ -137,7 +137,7 @@ namespace
     FSGDDArena sRiggedArena("FSPerfGPUDrivenRigged legacy arena",
                             { LLVertexBuffer::TYPE_VERTEX, LLVertexBuffer::TYPE_NORMAL, LLVertexBuffer::TYPE_TEXCOORD0,
                               LLVertexBuffer::TYPE_COLOR, LLVertexBuffer::TYPE_WEIGHT4 },
-                            "FSPerfGPUDrivenLegacyArenaMB", 512, 8, LLVertexBuffer::MAP_NORMAL, 8);
+                            256, 8, LLVertexBuffer::MAP_NORMAL, 8);
 
     struct Record       // fs_gdd_draw
     {
