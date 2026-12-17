@@ -41,6 +41,10 @@ namespace FSBlackHole
     // llviewermessage.cpp: the region restarts in seconds; -1 when the restart was cancelled. Every new notice
     // moves the deadline (and sends a ripple across the sky).
     void restartCountdown(S32 seconds);
+
+    // A hole is open and drawn this frame. The post chain draws the light it adds over the scene (sun rays, light
+    // shafts, dust, rain and snow) before the hole then, so the hole covers them too.
+    bool isShown();
 }
 
 #endif // FS_BLACKHOLE_H

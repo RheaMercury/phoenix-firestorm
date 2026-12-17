@@ -580,3 +580,8 @@ void FSBlackHole::restartCountdown(S32 seconds)
     // kept with the feature off too, so turning it on during a countdown shows it
     open_hole(seconds, false);
 }
+
+bool FSBlackHole::isShown()
+{
+    return sState.mActive && feature_on() && !gCubeSnapshot;
+}

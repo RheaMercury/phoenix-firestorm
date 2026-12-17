@@ -206,32 +206,18 @@ vec3 fs_bh_space(vec3 d, vec3 dx, vec3 dy, vec3 axis, float px)
 // is in front of the hole bends smoothly across the edge, with no crease. The stretch is at most 1 / (1 - 2 A)
 // anywhere and fs_bh_stretch stays under 1, so the map never folds over. A smooth map with no noise: steady from
 // frame to frame without any temporal filter. Set once in main.
+// Everything is stretched, near things as well as the sky: the shadow covers whatever is in front of it (main), so
+// nothing stretched shows over it. Toward the screen's edge (or the copied box's) the push eases off, so no read goes
+// past it: clamped there, the last row was smeared inward and cut straight into the shadow. The extra distance e is
+// eased to room (1 - exp(-e / room)), room being what is left to the edge along the same line; none at the edge
+// itself. Its slope along the line stays positive wherever the unbounded map's does, so this never folds over either.
 vec2 g_bh_hole_px = vec2(0.0);  // the hole's centre, screen pixels
 float g_bh_rh = 0.0;            // the shadow's radius, screen pixels
 float g_bh_a = 0.0;             // A; 0: no stretch, the scene read where asked
 
-vec2 fs_bh_src(vec2 uv)
+// The distance to the scene at uv as it is on the screen, unstretched; the sky reads as fs_bh_far
+float fs_bh_raw_dist(vec2 uv)
 {
-    if (g_bh_a <= 0.0)
-    {
-        return uv;
-    }
-    vec2 rel = uv * screen_res - g_bh_hole_px;
-    float x = length(rel) / max(g_bh_rh, 1.0e-3);
-    float f = x < 1.0 ? x * (5.0 - 4.0 * x) : 1.0 / (x * x * x);
-    vec2 src = (g_bh_hole_px + rel * (1.0 + g_bh_a * f)) / screen_res;
-    return clamp(src, fs_bh_rect.xy, fs_bh_rect.zw);
-}
-
-vec3 fs_bh_scene(vec2 uv)
-{
-    return textureLod(diffuseRect, fs_bh_src(uv), 0.0).rgb;
-}
-
-// ---- the screen ----
-float fs_bh_scene_dist(vec2 uv, vec3 ray)
-{
-    uv = fs_bh_src(uv);
     float d = textureLod(depthMap, uv, 0.0).r;
 #ifdef REVERSE_Z
     if (d <= 0.0) return fs_bh_far;
@@ -242,6 +228,49 @@ float fs_bh_scene_dist(vec2 uv, vec3 ray)
 #endif
     vec4 p = fs_inv_proj * vec4(uv * 2.0 - 1.0, ndc_z, 1.0);
     return length(p.xyz / p.w);
+}
+
+vec2 fs_bh_src(vec2 uv)
+{
+    if (g_bh_a <= 0.0)
+    {
+        return uv;
+    }
+    vec2 rel = uv * screen_res - g_bh_hole_px;
+    float r = length(rel);
+    if (r < 1.0e-3)
+    {
+        return uv;
+    }
+    vec2 dir = rel / r;
+    float x = r / max(g_bh_rh, 1.0e-3);
+    float f = x < 1.0 ? x * (5.0 - 4.0 * x) : 1.0 / (x * x * x);
+    float extra = r * g_bh_a * f;
+    // where the line from the hole through this pixel leaves the box (the hole itself may be off the screen)
+    vec2 lo = fs_bh_rect.xy * screen_res - g_bh_hole_px;
+    vec2 hi = fs_bh_rect.zw * screen_res - g_bh_hole_px;
+    vec2 inv = vec2(abs(dir.x) > 1.0e-6 ? 1.0 / dir.x : 1.0e6, abs(dir.y) > 1.0e-6 ? 1.0 / dir.y : 1.0e6);
+    vec2 t0 = lo * inv;
+    vec2 t1 = hi * inv;
+    float exit_r = min(max(t0.x, t1.x), max(t0.y, t1.y)) - 1.0;
+    float room = exit_r - r;
+    if (room <= 0.0)
+    {
+        return uv;
+    }
+    extra = room * (1.0 - exp(-extra / room));
+    return clamp((g_bh_hole_px + dir * (r + extra)) / screen_res, fs_bh_rect.xy, fs_bh_rect.zw);
+}
+
+vec3 fs_bh_scene(vec2 uv)
+{
+    return textureLod(diffuseRect, fs_bh_src(uv), 0.0).rgb;
+}
+
+// ---- the screen ----
+float fs_bh_scene_dist(vec2 uv, vec3 ray)
+{
+    return fs_bh_raw_dist(fs_bh_src(uv));
 }
 
 vec3 fs_bh_ray(vec2 uv)
@@ -622,6 +651,10 @@ void main()
         float rim = exp(-rim_z * rim_z) * step(1.0, q);
         col += fs_bh_blackbody(mix(2500.0, 9000.0, rim)) * rim * fs_bh_params.y * 0.6 * smoothstep(0.0, 0.2, fs_bh_pull.x);
         col = q < 1.0 ? vec3(0.0) : col;
+        // The shadow covers what is in front of it too. Drawn over it, a near object kept its sharp outline in the
+        // black while the world around it was swallowed, and the stretch (fs_bh_src) pulled near things in over it.
+        // Soft over the last few percent of the shadow's radius, where the photon ring starts.
+        col *= smoothstep(0.94, 1.0, ang / max(shadow_ang, 1.0e-5));
         // the sky around the hole turns to space here too, where the scene shows sky
         if (t_ca <= 0.0 && t_scene >= fs_bh_far * 0.999)
         {

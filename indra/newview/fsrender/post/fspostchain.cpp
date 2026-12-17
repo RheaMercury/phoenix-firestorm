@@ -34,6 +34,7 @@
 #include "fsrender/post/fspostchain.h"
 #include "fsrender/post/fsfsr.h" // FSRenderFSR
 #include "fsrender/core/fsframehooks.h"
+#include "fsrender/environment/fsblackhole.h" // FSBlackHole::isShown
 
 // static
 void FSPostChain::render(LLPipeline& pipe)
@@ -172,6 +173,34 @@ void FSPostChain::prepareHDRScene()
             FSPrecipitation::render();
         }
     }
+    // The light added over the HDR scene: sun rays, light shafts, dust motes, rain and snow. Normally after the
+    // reflections' copy below, so reflections don't pick it up a second time. With a black hole showing, before the
+    // hooks instead, so the hole draws over it: added after, it lit the hole's black again and showed the outline of
+    // what was swallowed.
+    auto fs_add_light = [&pipe, fs_weather_before_fsr]()
+    {
+        // Added into the HDR scene before exposure is measured, so the exposure accounts for them
+        pipe.renderSunRays();
+        pipe.renderUnderwaterRays(); // Underwater light rays, instead of the sun rays under water
+        pipe.renderSpotVolumetrics();
+        // FSRenderMergePostPasses: the rays the projector light did not take into its composite
+        if (sFSPendingRayMap)
+        {
+            fs_composite_rays(pipe.mRT->screen, pipe.mRT->deferredScreen, pipe.mScreenTriangleVB, sFSPendingRayMap, sFSPendingRayColor);
+            sFSPendingRayMap = nullptr;
+        }
+        pipe.renderDustMotes(); // Dust motes, lit by the two passes above
+        // Weather: rain and snow, after the SSR copy, before bloom, exposure and tone mapping
+        if (!fs_weather_before_fsr)
+        {
+            FSPrecipitation::render();
+        }
+    };
+    const bool fs_light_first = FSBlackHole::isShown();
+    if (fs_light_first)
+    {
+        fs_add_light();
+    }
     {
         // The HDR scene with its alpha (FSR's reactive mask); the screen target stays the source
         LLRenderTarget* hdr_source = &pipe.mRT->screen;
@@ -208,22 +237,9 @@ void FSPostChain::prepareHDRScene()
     pipe.copyScreenSpaceReflections(&pipe.mRT->screen, &pipe.mSceneMap);
     pipe.buildHiZBuffer();
 
-    // Added into the HDR scene before exposure is measured, so the exposure accounts
-    // for them. After the SSR copy, so reflections don't pick them up a second time.
-    pipe.renderSunRays();
-    pipe.renderUnderwaterRays(); // Underwater light rays, instead of the sun rays under water
-    pipe.renderSpotVolumetrics();
-    // FSRenderMergePostPasses: the rays the projector light did not take into its composite
-    if (sFSPendingRayMap)
+    if (!fs_light_first)
     {
-        fs_composite_rays(pipe.mRT->screen, pipe.mRT->deferredScreen, pipe.mScreenTriangleVB, sFSPendingRayMap, sFSPendingRayColor);
-        sFSPendingRayMap = nullptr;
-    }
-    pipe.renderDustMotes(); // Dust motes, lit by the two passes above
-    // Weather: rain and snow, after the SSR copy, before bloom, exposure and tone mapping
-    if (!fs_weather_before_fsr)
-    {
-        FSPrecipitation::render();
+        fs_add_light();
     }
     pipe.renderBloom();
 
