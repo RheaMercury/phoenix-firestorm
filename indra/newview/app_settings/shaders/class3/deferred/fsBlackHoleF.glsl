@@ -41,6 +41,11 @@ const float DISK_IN = 2.3;
 const float DISK_OUT = 11.0;
 const int MAX_STEPS = 110;
 const float PI = 3.14159265;
+// The disk's pattern fades to its mean between these footprints (how far the noise moves from one pixel to the next)
+const float FS_BH_FADE_LO = 0.45;
+const float FS_BH_FADE_HI = 0.9;
+const float FS_BH_LANE_K = 1.0 / 24.0;  // a sine's mean over a pixel its phase crosses by w: exp(-w^2 / 24) of its swing
+const float FS_BH_WALK_MAX = 0.5;       // the occluder walk (fs_bh_background) only for lookups moved less than this share of the way to the hole
 
 // ---- noise ----
 float fs_bh_hash13(vec3 p)
@@ -75,6 +80,23 @@ float fs_bh_fbm(vec3 p)
     {
         s += a * fs_bh_noise3(p);
         p = p * 2.03 + vec3(1.7, 9.2, 3.1);
+        a *= 0.5;
+    }
+    return s;
+}
+
+// The same, with each octave faded to its mean (0.5) as it gets finer than the pixel: fw is how far p moves from one
+// pixel to the next. An octave finer than about two pixels only sparkles, and crawls as the disk turns.
+float fs_bh_fbm_bl(vec3 p, float fw)
+{
+    float a = 0.5;
+    float s = 0.0;
+    for (int i = 0; i < 4; ++i)
+    {
+        float keep = 1.0 - smoothstep(FS_BH_FADE_LO, FS_BH_FADE_HI, fw);
+        s += a * (keep > 0.0 ? mix(0.5, fs_bh_noise3(p), keep) : 0.5);
+        p = p * 2.03 + vec3(1.7, 9.2, 3.1);
+        fw *= 2.03;
         a *= 0.5;
     }
     return s;
@@ -217,23 +239,104 @@ float fs_bh_space_share(vec3 d, vec3 axis, float shadow_ang)
     return fs_bh_params.z * exp(-pow(ang / max(reach, 1.0e-4), 2.0));
 }
 
+// How much the scene at uv counts as behind the hole. Sky counts as behind: it reads as the far clip, nearer than the
+// hole (1800 m) at most draw distances, and the sky around the hole was never bent.
+float fs_bh_behind(vec2 uv, vec3 d, float hole_dist)
+{
+    float t = fs_bh_scene_dist(uv, d);
+    return t >= fs_bh_far * 0.999 ? 1.0 : smoothstep(0.55, 0.75, t / max(hole_dist, 1.0));
+}
+
 // The background in bent direction d: the scene at that direction where that pixel is behind the hole, else (off the
-// screen or the copied box, or something in front of the hole there) the pixel's own scene, own; turned to deep space
-// by its share, at least ray_share, the share where the pixel itself looks: the strongly bent rays by the shadow's edge
-// come out far from the hole, and by their own share alone they showed the scene again in a bright ring around it.
-// Never plain black: a bent direction past the box's edge used to show space there, a dark frame.
+// screen or the copied box) the pixel's own scene, own; turned to deep space by its share, at least ray_share, the share
+// where the pixel itself looks: the strongly bent rays by the shadow's edge come out far from the hole, and by their own
+// share alone they showed the scene again in a bright ring around it. Never plain black: a bent direction past the
+// box's edge used to show space there, a dark frame.
+// Where the bent direction lands on something in front of the hole (a post, a tree, an avatar near the camera), the
+// sky it should show is hidden there. Taking the pixel's own, unbent scene left a strip beside the object the width of
+// the bend, where the sky showed unbent between bent sky: a ghost of the object's outline. Instead the lookup is walked
+// back toward the pixel's own place (own_uv) to the object's edge, so the sky stretches up to it as it is bent.
 // Returns the scene's part only, times 1 - share; main adds the space part once the lens's footprint is known.
-vec3 fs_bh_background(vec3 d, vec3 axis, float hole_dist, float shadow_ang, vec3 own, float ray_share, out float share)
+vec3 fs_bh_background(vec3 d, vec3 axis, float hole_dist, float shadow_ang, vec3 own, vec2 own_uv, vec2 hole_uv, float ray_share, out float share)
 {
     share = max(fs_bh_space_share(d, axis, shadow_ang), ray_share);
     vec3 scene = own;
     vec2 uv;
     if (fs_bh_to_uv(d, uv))
     {
-        float t = fs_bh_scene_dist(uv, d);
-        // sky counts as behind: it reads as the far clip, nearer than the hole (1800 m) at most draw distances, and the
-        // sky around the hole was never bent
-        float behind = t >= fs_bh_far * 0.999 ? 1.0 : smoothstep(0.55, 0.75, t / max(hole_dist, 1.0));
+        float behind = fs_bh_behind(uv, d, hole_dist);
+        // only where the lens moved the lookup a short way, less than halfway toward the hole: the rays bent hard by
+        // the shadow's edge come out anywhere, and a walk back across the screen means nothing for them
+        float moved = length((uv - own_uv) * screen_res);
+        float to_hole = length((own_uv - hole_uv) * screen_res);
+        if (behind < 1.0 && moved < FS_BH_WALK_MAX * to_hole && fs_bh_behind(own_uv, d, hole_dist) >= 1.0)
+        {
+            // the object's near edge: halve the span between the pixel's own place (behind) and the bent one (not)
+            // five times, keeping the last place found behind
+            float lo = 0.0;
+            float hi = 1.0;
+            for (int i = 0; i < 5; ++i)
+            {
+                float mid = 0.5 * (lo + hi);
+                if (fs_bh_behind(mix(own_uv, uv, mid), d, hole_dist) >= 1.0)
+                {
+                    lo = mid;
+                }
+                else
+                {
+                    hi = mid;
+                }
+            }
+            // its far edge: on along the same line, up to two more spans, then halved four times
+            float far_lo = 1.0;
+            float far_hi = -1.0;
+            for (int i = 1; i <= 8; ++i)
+            {
+                float s2 = 1.0 + 0.25 * float(i);
+                if (fs_bh_behind(mix(own_uv, uv, s2), d, hole_dist) >= 1.0)
+                {
+                    far_hi = s2;
+                    break;
+                }
+                far_lo = s2;
+            }
+            // a pixel and a half clear of the object's edges, so the bilinear reads take none of its colour
+            vec2 step_uv = uv - own_uv;
+            float span_px = max(length(step_uv * screen_res), 1.0e-3);
+            float inset = 1.5 / span_px;
+            vec3 near_col = textureLod(diffuseRect, mix(own_uv, uv, max(lo - inset, 0.0)), 0.0).rgb;
+            vec3 hidden = near_col;
+            if (far_hi > 0.0)
+            {
+                for (int i = 0; i < 4; ++i)
+                {
+                    float mid = 0.5 * (far_lo + far_hi);
+                    if (fs_bh_behind(mix(own_uv, uv, mid), d, hole_dist) >= 1.0)
+                    {
+                        far_hi = mid;
+                    }
+                    else
+                    {
+                        far_lo = mid;
+                    }
+                }
+                // the sky hidden behind the object, filled in across it from its two edges
+                vec2 far_uv = mix(own_uv, uv, far_hi + inset);
+                if (all(greaterThanEqual(far_uv, fs_bh_rect.xy)) && all(lessThanEqual(far_uv, fs_bh_rect.zw)))
+                {
+                    float f = clamp((1.0 - lo) / max(far_hi - lo, 1.0e-3), 0.0, 1.0);
+                    hidden = mix(near_col, textureLod(diffuseRect, far_uv, 0.0).rgb, f);
+                }
+            }
+            vec2 edge = min(uv - fs_bh_rect.xy, fs_bh_rect.zw - uv) / max(fs_bh_rect.zw - fs_bh_rect.xy, vec2(1.0e-4));
+            float inside = smoothstep(0.0, 0.06, min(edge.x, edge.y));
+            scene = mix(own, hidden, inside);
+            if (share <= 1.0e-3)
+            {
+                share = 0.0;
+            }
+            return scene * (1.0 - share);
+        }
         vec2 edge = min(uv - fs_bh_rect.xy, fs_bh_rect.zw - uv) / max(fs_bh_rect.zw - fs_bh_rect.xy, vec2(1.0e-4));
         float inside = smoothstep(0.0, 0.06, min(edge.x, edge.y));
         scene = mix(own, textureLod(diffuseRect, uv, 0.0).rgb, behind * inside);
@@ -246,39 +349,51 @@ vec3 fs_bh_background(vec3 d, vec3 axis, float hole_dist, float shadow_ang, vec3
 }
 
 // ---- the disk ----
-// Its light where the ray crossed the plane at p (radii), the photon coming from the disk along -v
-vec4 fs_bh_disk(vec3 p, vec3 v)
+// Where the ray crossed the plane at p (radii), the photon coming from the disk along -v: x log radius, y the turned
+// angle (the pattern's, Kepler sheared), z the cosine between the orbit's motion and the photon's way to the camera.
+// Three numbers, so the crossings can be kept through the march at little cost in registers.
+vec3 fs_bh_disk_at(vec3 p, vec3 v)
 {
     float r = length(p);
+    vec3 n = fs_bh_normal;
+    vec3 e1 = fs_bh_e1;
+    float phi = atan(dot(p, cross(n, e1)), dot(p, e1));
+    // Kepler: inner rings turn faster (omega ~ r^-1.5), so features shear into trailing spirals
+    float a = phi + 0.9 * pow(r, -1.5) * fs_bh_params.x * 6.0;
+    float cos_t = dot(normalize(cross(n, p)), -normalize(v));
+    return vec3(log(max(r, 1.0e-3)), a, cos_t);
+}
+
+// Its light from a crossing (fs_bh_disk_at). dlr, da: how far the crossing's log radius and angle move from this pixel
+// to the next across and up the screen, the lens's squeeze and the shear included. The disk's pattern is faded to its
+// mean where it is finer than that, so it does not sparkle and crawl as the disk turns (the lanes alone were 38 rings
+// per e-fold of radius, several to a pixel on the far side's lensed image).
+vec4 fs_bh_disk(vec3 at, vec2 dlr, vec2 da)
+{
+    float lr = at.x;
+    float r = exp(lr);
     if (r < DISK_IN * 0.85 || r > DISK_OUT * 1.15)
     {
         return vec4(0.0);
     }
-    vec3 n = fs_bh_normal;
-    vec3 e1 = fs_bh_e1;
-    vec3 e2 = cross(n, e1);
-    float phi = atan(dot(p, e2), dot(p, e1));
-    float t = fs_bh_params.x;
-    // Kepler: inner rings turn faster (omega ~ r^-1.5), so features shear into trailing spirals
-    float omega = 0.9 * pow(r, -1.5);
-    float a = phi + omega * t * 6.0;
-    vec3 q = vec3(cos(a), sin(a), 0.0);
-    float lr = log(r);
-    float fine = fs_bh_fbm(vec3(q.xy * 1.6, lr * 7.0));
-    float coarse = fs_bh_fbm(vec3(q.xy * 0.7 + 3.0, lr * 2.5 + 1.0));
+    vec2 q = vec2(cos(at.y), sin(at.y));
+    float fw_fine = sqrt(dot(1.6 * da, 1.6 * da) + dot(7.0 * dlr, 7.0 * dlr));
+    float fw_coarse = sqrt(dot(0.7 * da, 0.7 * da) + dot(2.5 * dlr, 2.5 * dlr));
+    float fine = fs_bh_fbm_bl(vec3(q * 1.6, lr * 7.0), fw_fine);
+    float coarse = fs_bh_fbm_bl(vec3(q * 0.7 + 3.0, lr * 2.5 + 1.0), fw_coarse);
     float streaks = 0.55 + 0.9 * fine * coarse;
-    float lanes = 0.75 + 0.25 * sin(lr * 38.0 + 6.0 * coarse);
+    // a sine's mean over a pixel that its phase crosses by w: about exp(-w^2 / 24) of its swing
+    float lane_w = 38.0 * length(dlr);
+    float lanes = 0.75 + 0.25 * sin(lr * 38.0 + 6.0 * coarse) * exp(-lane_w * lane_w * FS_BH_LANE_K);
     float edge = smoothstep(DISK_IN * 0.85, DISK_IN * 1.25, r) * (1.0 - smoothstep(DISK_OUT * 0.55, DISK_OUT * 1.15, r));
     float density = clamp(streaks * lanes * edge, 0.0, 1.0);
 
     // Shakura-Sunyaev: hottest just outside the inner edge
     float x = DISK_IN / r;
     float temp = 14000.0 * pow(x, 0.75) * pow(max(1.0 - sqrt(x * 0.92), 0.02), 0.25) * 2.2;
-    // orbital speed (Paczynski-Wiita), the photon's direction toward the camera is -v
+    // orbital speed (Paczynski-Wiita)
     float beta = clamp(sqrt(0.5 / max(r - 1.0, 0.2)), 0.0, 0.7);
-    vec3 vel = normalize(cross(n, p));
-    float cos_t = dot(vel, -normalize(v));
-    float doppler = sqrt(1.0 - beta * beta) / max(1.0 - beta * cos_t, 0.05); // observed over emitted frequency
+    float doppler = sqrt(1.0 - beta * beta) / max(1.0 - beta * at.z, 0.05); // observed over emitted frequency
     float g = clamp(doppler, 0.25, 3.0) * sqrt(max(1.0 - 1.0 / r, 0.0));
     vec3 col = fs_bh_blackbody(temp * g) * pow(g, 3.0);
     float glow = pow(x, 2.2) * 1.6;
@@ -329,6 +444,12 @@ void main()
     vec3 sp_dir = ray;
     float sp_w = 0.0;
     float ray_share = fs_bh_space_share(ray, axis, shadow_ang);
+    // where the traced ray crossed the disk's plane, front to back (at most three: the near side, the far side's image
+    // over the shadow, the one under it); shaded after the branches
+    int n_cross = 0;
+    vec3 cross0 = vec3(0.0);
+    vec3 cross1 = vec3(0.0);
+    vec3 cross2 = vec3(0.0);
 
     if ((t_scene >= fs_bh_far * 0.999 || t_scene > t_ca) && t_ca > 0.0)
     {
@@ -342,7 +463,7 @@ void main()
             float bend = 2.0 / b;
             vec3 toward = normalize(axis - ray * dot(axis, ray));
             vec3 d = normalize(ray + toward * bend);
-            col = fs_bh_background(d, axis, hole_dist, shadow_ang, own, ray_share, sp_w);
+            col = fs_bh_background(d, axis, hole_dist, shadow_ang, own, wave_uv, hole_uv, ray_share, sp_w);
             sp_dir = d;
         }
         else
@@ -359,8 +480,6 @@ void main()
             float outside = r0 > MARCH_R ? (2.0 / max(b, 1.0e-3)) * (1.0 - sqrt(max(1.0 - b * b / (MARCH_R * MARCH_R), 0.0))) : 0.0;
             vec3 h3 = cross(x, v);
             float h2 = dot(h3, h3);
-            vec3 acc_col = vec3(0.0);
-            float acc_a = 0.0;
             bool captured = false;
             float side = dot(x, fs_bh_normal);
             for (int i = 0; i < MAX_STEPS; ++i)
@@ -383,25 +502,31 @@ void main()
                 vec3 a1 = -1.5 * h2 * xn / pow(max(rn, 0.5), 5.0);
                 vec3 vn = v + 0.5 * (a0 + a1) * dt;
                 float side_n = dot(xn, fs_bh_normal);
-                if (side * side_n < 0.0 && fs_bh_pull.w > 0.0)
+                if (side * side_n < 0.0 && fs_bh_pull.w > 0.0 && n_cross < 3)
                 {
+                    // kept, shaded after the branches (fs_bh_disk wants the neighbours' crossings for its footprint)
                     float f = side / (side - side_n);
-                    vec3 p = mix(x, xn, f);
-                    vec4 disk = fs_bh_disk(p, mix(v, vn, f));
-                    disk *= fs_bh_pull.w;
-                    acc_col += (1.0 - acc_a) * disk.rgb;
-                    acc_a += (1.0 - acc_a) * disk.a;
-                    if (acc_a > 0.995)
+                    vec3 at = fs_bh_disk_at(mix(x, xn, f), mix(v, vn, f));
+                    if (n_cross == 0)
                     {
-                        break;
+                        cross0 = at;
                     }
+                    else if (n_cross == 1)
+                    {
+                        cross1 = at;
+                    }
+                    else
+                    {
+                        cross2 = at;
+                    }
+                    ++n_cross;
                 }
                 side = side_n;
                 x = xn;
                 v = normalize(vn);
             }
             vec3 behind = vec3(0.0);
-            if (!captured && acc_a < 0.995)
+            if (!captured)
             {
                 vec3 d = v;
                 if (outside > 0.0)
@@ -410,11 +535,11 @@ void main()
                     d = normalize(d + toward * outside);
                 }
                 float share;
-                behind = fs_bh_background(d, axis, hole_dist, shadow_ang, own, ray_share, share);
-                sp_w = (1.0 - acc_a) * share;
+                behind = fs_bh_background(d, axis, hole_dist, shadow_ang, own, wave_uv, hole_uv, ray_share, share);
+                sp_w = share; // times what the disk leaves, below
             }
             sp_dir = captured ? -normalize(x) : v; // a weight of 0 when captured; kept near its neighbours' for the footprint
-            col = acc_col + (1.0 - acc_a) * behind;
+            col = behind; // the disk goes over it below
         }
     }
     else
@@ -459,6 +584,41 @@ void main()
             sp_w = fs_bh_space_share(ray, axis, shadow_ang);
             col *= 1.0 - sp_w;
         }
+    }
+
+    // The disk over what the traced ray saw behind it, front to back. Here, outside the branches, every pixel of the
+    // quad takes the derivatives, so each crossing's footprint is how far it moves to the neighbouring pixel (the
+    // lens's squeeze included). Where the neighbour crossed elsewhere (another image, the shadow's edge, no crossing)
+    // the step is no footprint: it is clamped, and the disk's pattern is only smoothed a little more there.
+    // the steps in log radius and angle (xy) to the neighbours; an angle's step is taken the short way round
+    vec2 d0x = dFdx(cross0.xy);
+    vec2 d0y = dFdy(cross0.xy);
+    vec2 d1x = dFdx(cross1.xy);
+    vec2 d1y = dFdy(cross1.xy);
+    vec2 d2x = dFdx(cross2.xy);
+    vec2 d2y = dFdy(cross2.xy);
+    if (n_cross > 0)
+    {
+        vec3 acc_col = vec3(0.0);
+        float acc_a = 0.0;
+        for (int k = 0; k < 3; ++k)
+        {
+            if (k >= n_cross || acc_a > 0.995)
+            {
+                break;
+            }
+            vec3 at = k == 0 ? cross0 : (k == 1 ? cross1 : cross2);
+            vec2 dx = k == 0 ? d0x : (k == 1 ? d1x : d2x);
+            vec2 dy = k == 0 ? d0y : (k == 1 ? d1y : d2y);
+            vec2 dlr = min(abs(vec2(dx.x, dy.x)), vec2(0.7));
+            vec2 da = vec2(dx.y, dy.y);
+            da = min(abs(da - 6.2831853 * round(da / 6.2831853)), vec2(3.0));
+            vec4 disk = fs_bh_disk(at, dlr, da) * fs_bh_pull.w;
+            acc_col += (1.0 - acc_a) * disk.rgb;
+            acc_a += (1.0 - acc_a) * disk.a;
+        }
+        col = acc_col + (1.0 - acc_a) * col;
+        sp_w *= 1.0 - acc_a;
     }
 
     // The birth: a white point flares and is gone as the hole opens

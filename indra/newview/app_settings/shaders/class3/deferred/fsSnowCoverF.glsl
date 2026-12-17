@@ -99,6 +99,7 @@ vec3 fs_sand_color(vec3 snow_base)
     return FS_SAND_BASE * clamp(grain, 0.6, 1.3);
 }
 const float FS_SNOW_TILE = 1.5; // metres per detail tile: 512 tiles in FS_RAIN_PERIOD (768 m)
+const float FS_SNOW_EDGE_REFETCH = 0.25; // the most the coarser height (below) moves the field, over 1 - patch_share
 const float FS_SNOW_PATCH_SLOPE = 0.5; // the patch field's typical change per metre, twice its mean (0.7 x the ground pattern)
 // The detail is hex tiled (fsHexTileF.glsl) so the 1.5 m tile never reads as a grid: cells turned and shifted at
 // random, three blended per pixel, steered by the detail's height; cell centres about 0.87 m apart. It must repeat
@@ -626,6 +627,26 @@ void fs_snow_layer(vec3 pos, vec3 geo_n, float lie_z, bool foliage, bool deep, o
     }
     float height = tw.z * dot(vec3(nh0.a, nh1.a, nh2.a), hw) + tw.x * nh_x.a + tw.y * nh_y.a;
     float field = patch_share * patches + (1.0 - patch_share) * (1.0 - height);
+    // The patch edges take the detail's height one mip coarser than the shading does. Thresholded at the shading's
+    // mip, whose finest texels are a pixel across, the height cut the edges into pixel sized steps that crawled as
+    // the camera moved (no TAA here to hide it): 3.5% of the pixels 5 to 15 m away changed by more than 8/255 from
+    // one frame to the next, walking. Read again only where the field lies near either threshold, where the coarser
+    // height can change the cover; elsewhere both covers are 0 or 1 whichever height is taken.
+    float edge_reach = 0.5 * soft + FS_SNOW_EDGE_REFETCH * (1.0 - patch_share);
+    if (!deep && (abs(field - (t + 0.06)) < edge_reach || abs(field - (t_bare + 0.06)) < edge_reach))
+    {
+        vec4 c0 = vec4(0.5);
+        vec4 c1 = c0;
+        vec4 c2 = c0;
+        if (tw.z > 0.0)
+        {
+            fsHexFetchCells(fs_snow_normal, fs_snow_dx * 2.0, fs_snow_dy * 2.0, huv0, huv1, huv2, hr0, hr1, hr2, c0, c1, c2);
+        }
+        float hx = tw.x > 0.0 ? textureGrad(fs_snow_normal, st_x, st_x_dx * 2.0, st_x_dy * 2.0).a : 0.0;
+        float hy = tw.y > 0.0 ? textureGrad(fs_snow_normal, st_y, st_y_dx * 2.0, st_y_dy * 2.0).a : 0.0;
+        float height_edge = tw.z * dot(vec3(c0.a, c1.a, c2.a), hw) + tw.x * hx + tw.y * hy;
+        field = patch_share * patches + (1.0 - patch_share) * (1.0 - height_edge);
+    }
     // the widened edge keeps the ends as they were: nothing at depth 0 (t = 1), everything from 0.6 (t + 0.12 = 0)
     cover = deep ? 1.0 : clamp(max(smoothstep(t + 0.06 - 0.5 * soft, t + 0.06 + 0.5 * soft, field), (1.0 - smoothstep(0.0, 0.12, t + 0.12)))
                                * (1.0 - smoothstep(0.88, 1.0, t)), 0.0, 1.0);
