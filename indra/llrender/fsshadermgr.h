@@ -46,7 +46,7 @@ extern std::vector<GLuint> sFSBatchObjects;
 // to extra_code_text at extra_code_count and advances the count.
 // Before the caller's defines: the global defines every object needs
 void fsAddGlobalShaderDefines(GLchar** extra_code_text, GLuint& extra_code_count, std::map<std::string, std::string>* defines);
-// After the caller's defines: skin SSS, foliage, alpha coverage and TAA texture LOD bias
+// After the caller's defines: skin SSS, foliage, alpha coverage and FSR's texture LOD bias
 void fsAddFeatureShaderCode(GLchar** extra_code_text, GLuint& extra_code_count, GLenum type, std::map<std::string, std::string>* defines, const std::string& filename);
 // After diffuseLookup: fsDiffuseLookupLod for FSRenderAlphaCoverage
 void fsAddDiffuseLookupLod(GLchar** extra_code_text, GLuint& extra_code_count, GLenum type, S32 texture_index_channels);

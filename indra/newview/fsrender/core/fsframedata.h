@@ -37,19 +37,19 @@ class LLCamera;
 class LLPipeline;
 class LLRenderTarget;
 
-// Everything that reuses an earlier frame (TAA today; motion vectors, FSR, ReSTIR and GI probes next)
+// Everything that reuses an earlier frame (motion vectors and FSR today; ReSTIR and GI probes next)
 // needs the same few facts about the main view: the camera it was drawn with and last frame's, the
 // sub-pixel jitter, the resolution drawn at and the one presented at, and whether last frame shows the
 // same place at all. They are kept here, once, instead of each feature keeping its own copy.
 //
 // Only frames of the main view count. Snapshots leave everything as it was, so the frame after one
-// continues from the frame before it (as TAA always did); reflection probes, mirrors, impostors,
+// continues from the frame before it; reflection probes, mirrors, impostors,
 // shadow maps and HUDs never touch it.
 //
 // Order in a frame (llviewerdisplay.cpp display()):
-//   beginFrame()     after the screen targets are sized, before FSTAA::beginFrame: last frame's
+//   beginFrame()     after the screen targets are sized, before FSJitter::beginFrame: last frame's
 //                    camera becomes the previous one; resolution and the history tests
-//   setJitter()      by whoever jitters the projection this frame (FSTAA::beginFrame)
+//   setJitter()      by whoever jitters the projection this frame (FSJitter::beginFrame)
 //   captureCamera()  at the main view's first G-buffer draw (the depth pre-pass, else
 //                    renderGeomDeferred): the camera as culling saw it, unjittered
 // Main thread only.

@@ -29,7 +29,7 @@
 #include "llviewerdisplay.h"
 #include "fsrender/lighting/fsmirrorplanar.h" // <FS:Trish/>
 #include "fsreversez.h" // <FS:Trish/> FSRenderReverseZ
-#include "fsrender/post/fstaa.h" // <FS:Trish/> FSRenderTAA
+#include "fsrender/post/fsjitter.h" // <FS:Trish/> FSRenderFSR's camera jitter
 #include "fsrender/core/fsframedata.h" // <FS:Trish/> render-architecture
 #include "fsrender/core/fsframehooks.h" // <FS:Trish/> render-architecture
 
@@ -1005,7 +1005,7 @@ void display(bool rebuild, F32 zoom_factor, int subfield, bool for_snapshot)
             gGL.setColorMask(true, true);
             glClearColor(0.f, 0.f, 0.f, 0.f);
 
-            FSViewerDisplay::beginFrame(for_snapshot); // <FS:Trish/> FSRenderReverseZ, render-architecture, FSRenderTAA, FSRenderPhotoShadows
+            FSViewerDisplay::beginFrame(for_snapshot); // <FS:Trish/> FSRenderReverseZ, render-architecture, FSR's jitter, FSRenderPhotoShadows
 
             LLGLState::checkStates();
 
@@ -1219,7 +1219,7 @@ void display(bool rebuild, F32 zoom_factor, int subfield, bool for_snapshot)
             if (render_depth_pre_pass)
             {
                 FSFrameData::captureCamera(); // <FS:Trish/> render-architecture: the camera as culling saw it
-                FSTAA::JitterScope fs_taa_jitter(true); // <FS:Trish/> FSRenderTAA: the same jitter as the G-buffer it lays depth for
+                FSJitter::JitterScope fs_jitter(true); // <FS:Trish/> FSRenderFSR: the same jitter as the G-buffer it lays depth for
                 gGL.setColorMask(false, false);
 
                 constexpr U32 types[] = {
@@ -1265,11 +1265,11 @@ void display(bool rebuild, F32 zoom_factor, int subfield, bool for_snapshot)
         if (LLPipeline::sRenderDeferred)
         {
             FS_RECORD_BLOCK_TIME(FTM_FS_RENDER_LIGHTING); // <FS:Trish/>
-            // <FS:Trish> FSRenderTAA, FSRenderFSR: the screen-space and lighting passes rebuild positions from the
+            // <FS:Trish> FSRenderFSR: the screen-space and lighting passes rebuild positions from the
             // G-buffer's jittered depth, so they get its jittered projection (inv_proj). With the plain one, a
             // surface lying on a reflection probe's box face moved in and out of the box with the jitter, and the
             // probe's light strobed on it at grazing angles.
-            FSTAA::JitterScope fs_taa_lighting_jitter(FSFrameData::get().mActive);
+            FSJitter::JitterScope fs_lighting_jitter(FSFrameData::get().mActive);
             // </FS:Trish>
             FSViewerDisplay::renderSSR(); // <FS:Trish/> GCP: the screen-space reflections, before the lighting reads them
             FSFrameHooks::run(FSFramePoint::BeforeLighting, gPipeline, FSFrameData::get().mActive); // <FS:Trish/> render-architecture
@@ -1815,7 +1815,7 @@ void render_ui(F32 zoom_factor, int subfield)
         {
             LL_PROFILE_ZONE_NAMED_CATEGORY_UI("UI 2D"); //LL_RECORD_BLOCK_TIME(FTM_RENDER_UI_2D);
             FS_RECORD_BLOCK_TIME(FTM_FS_RENDER_UI_2D); // <FS:Trish/>
-            // <FS:Trish> FSRenderTAA, FSRenderFSR: name tags test against the conservative depth, as the outlines and
+            // <FS:Trish> FSRenderFSR: name tags test against the steadied depth, as the outlines and
             // parcel lines do (render_hud_elements), not the jittered one the present wrote: where something stood in
             // front of a tag, its edge moved by a pixel with the jitter every frame
             //LLHUDObject::renderAll();
@@ -2017,7 +2017,7 @@ void render_ui_3d()
     if (gPipeline.hasRenderDebugFeatureMask(LLPipeline::RENDER_DEBUG_FEATURE_UI))
     {
         // Render debugging beacons.
-        // <FS:Trish> FSRenderTAA: tested against the conservative depth, not the jittered one
+        // <FS:Trish> FSRenderFSR: tested against the steadied depth, not the jittered one
         //gObjectList.renderObjectBeacons();
         FSViewerDisplay::renderObjectBeacons();
         // </FS:Trish>

@@ -17,7 +17,7 @@
 
 out vec4 frag_color;
 
-uniform sampler2D diffuseRect;  // HDR scene, linear, after the TAA resolve
+uniform sampler2D diffuseRect;  // HDR scene, linear
 uniform sampler2D depthMap;     // scene depth
 uniform sampler2D exposureMap;  // this frame's exposure
 uniform sampler2D sceneMap;     // last frame's state (1x1)

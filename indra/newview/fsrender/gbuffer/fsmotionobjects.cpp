@@ -62,7 +62,6 @@
 #include "fsrender/core/fsrenderlifecycle.h"
 #include "fsrender/core/fstargetutil.h"
 #include "fsrender/post/fsfsr.h"
-#include "fsrender/post/fstaa.h"
 
 #include "lldrawpool.h"
 #include "llglslshader.h"
@@ -137,7 +136,7 @@ namespace
     Program sFlexi;         // flexible prims: last frame's positions from their history buffer (FS_MVO_FLEXI)
     Program sAlphaFlexi;
     // How much of each pixel rigged alpha that wrote its own motion covers (FSMotionVectors::riggedAlphaMask, R8): its
-    // draws again with FS_MVO_MASK, their coverage blended together. FSR's reactive mask and TAA leave the pixels it
+    // draws again with FS_MVO_MASK, their coverage blended together. FSR's reactive mask leaves the pixels it
     // covers nearly whole to the history their motion vectors describe; soft edges stay reactive.
     Program sAlphaRiggedMask;
     Program sImpostor;      // avatar impostor cards (FS_MVO_IMPOSTOR)
@@ -844,7 +843,7 @@ namespace
             const ModelState* model = params.mModelMatrix ? &visit_model(params.mModelMatrix, params.mFSOwner, frame) : nullptr;
             // nothing moved: the camera motion is right. Not for blended draws: they aren't in the G-buffer's depth, so
             // the camera motion under them is that of the surface behind (the background swinging past as the avatar
-            // turns), while the depth FSR and TAA read after the alpha pools has the hair. A frame whose skin didn't
+            // turns), while the depth FSR reads after the alpha pools has the hair. A frame whose skin didn't
             // change paired the two, and the hair jumped.
             if (!alpha && skin->mCurSerial == skin->mPrevSerial && (!model || !model_moved(*model)))
             {
@@ -1085,11 +1084,10 @@ namespace
         flexi_copies.clear();
 
         // The rigged alpha mask: the same draws, writing their coverage where they wrote motion. Read only by FSR's
-        // reactive mask and TAA's resolve: drawn only for them, and let go when neither runs. TAA's jitter-only mode
-        // under FSR has no resolve, so there only the reactive mask counts. Drawn with the rigged alpha motion, as its
+        // reactive mask: drawn only for it, and let go when it doesn't run. Drawn with the rigged alpha motion, as its
         // second attachment: a second pass over the same draws (the same cut and the same test against the depth)
         // skinned every hair and clothing layer twice more for it.
-        const bool mask_wanted = FSFSR::reactiveWanted() || (FSTAA::frameActive() && !FSFSR::jitterWanted());
+        const bool mask_wanted = FSFSR::reactiveWanted();
         if (!mask_wanted && sAlphaMask)
         {
             fsDeleteTarget(sAlphaMask);

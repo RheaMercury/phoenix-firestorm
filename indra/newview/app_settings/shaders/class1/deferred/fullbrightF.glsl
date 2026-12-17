@@ -146,9 +146,9 @@ void main()
 #ifdef HAS_ALPHA_MASK
     // <FS:Trish> FSRenderAlphaCoverage: distant leaves keep their coverage (FS_ALPHA_SCALE, LLShaderMgr::loadShaderFile)
 #if defined(FS_ALPHA_COVERAGE) && !defined(IS_HUD) && defined(HAS_DIFFUSE_LOOKUP)
-    if (color.a * FS_ALPHA_HASH * FS_ALPHA_SCALE(fsDiffuseLookupLod(vary_texcoord0.xy)) < minimum_alpha)
+    if (color.a * FS_ALPHA_SCALE(fsDiffuseLookupLod(vary_texcoord0.xy)) < minimum_alpha)
 #elif defined(FS_ALPHA_COVERAGE) && !defined(IS_HUD)
-    if (color.a * FS_ALPHA_HASH * FS_ALPHA_SCALE(FS_ALPHA_LOD(diffuseMap, vary_texcoord0.xy)) < minimum_alpha)
+    if (color.a * FS_ALPHA_SCALE(FS_ALPHA_LOD(diffuseMap, vary_texcoord0.xy)) < minimum_alpha)
 #else
     if (color.a < minimum_alpha)
 #endif

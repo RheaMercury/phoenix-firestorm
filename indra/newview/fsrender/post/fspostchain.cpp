@@ -84,7 +84,6 @@ void FSPostChain::run()
     }
 
     mCASLate = false; // FSRenderCASAfterAA, decided with the tone mapping below
-    mTAADone = false; // FSRenderTAA: it replaces FXAA and SMAA below
     sFSTonemapVignette = false; // FSRenderVignetteInTonemap, the same
     if (mHDR)
     {
@@ -93,7 +92,7 @@ void FSPostChain::run()
     }
     else
     {
-        // Weather: without HDR (and so without TAA), before the gamma correction; never in an avatars only render
+        // Weather: without HDR, before the gamma correction; never in an avatars only render
         // (mAvatarsOnly needs HDR, so it is asked of the pipeline here)
         if (!LLPipeline::isAvatarOnlyRender())
         {
@@ -157,9 +156,6 @@ void FSPostChain::prepareHDRScene()
         return;
     }
 
-    // FSRenderTAA: on the HDR scene, before anything reads it (the SSR copy, bloom,
-    // exposure, tone mapping); the rays and dust motes added below need no anti-aliasing
-    mTAADone = FSTAA::resolve(pipe.mRT->screen, pipe.mRT->deferredScreen, &pipe.mFSTagDepth, &pipe.mExposureMap, pipe.mScreenTriangleVB);
     // Weather under FSR: the bolts before the reactive mask, so FSR takes them from this frame instead of blending
     // them into its history, and with the jitter FSR takes back out of every pixel. The drops follow after FSR
     // (run(), below the upscale): thin streaks still faded in its history. Without FSR both stay after the SSR copy,
@@ -167,7 +163,7 @@ void FSPostChain::prepareHDRScene()
     const bool fs_weather_before_fsr = FSFSR::frameActive();
     if (fs_weather_before_fsr)
     {
-        FSTAA::JitterScope fs_weather_jitter(true);
+        FSJitter::JitterScope fs_weather_jitter(true);
         if (gFSPrecipitationDisplayProgram.isComplete())
         {
             FSPrecipitation::render_scene();
@@ -183,35 +179,29 @@ void FSPostChain::prepareHDRScene()
         LLRenderTarget* hdr_target = nullptr;
         FSFrameHooks::run(FSFramePoint::PostHDRScene, mPipe, FSFrameData::get().mActive, &hdr_source, &hdr_target);
     }
-    // The highlights and debug displays the alpha pass held back: into the resolved scene, so they
-    // are neither in the history nor counted as reactive, and go through bloom and tone mapping as before
-    // The conservative depth they test against is built only when something will use it, here or
-    // after the present (FSTAA::PresentedDepthScope)
-    bool fs_taa_debug_alpha = false;
-    const bool fs_taa_held = FSTAA::takeDeferredOverlays(fs_taa_debug_alpha);
-    // FSR: the held overlays are drawn with the jitter and the scene's own depth (below), so no conservative depth
-    if (fs_taa_held && !FSFSR::frameActive() && fs_taa_overlays_visible(pipe, fs_taa_debug_alpha))
-    {
-        FSTAA::prepareOverlayDepth(pipe.mRT->deferredScreen, pipe.mRT->screen.getWidth(), pipe.mRT->screen.getHeight(), pipe.mScreenTriangleVB);
-    }
-    // every jittered frame, recorded: built by the first overlay pass that draws against it (TAA and FSR alike)
-    if (FSTAA::frameActive())
+    // The highlights and debug displays the alpha pass held back (FSJitter::beginDeferOverlays): into the HDR scene
+    // after the reactive mask, so they aren't counted as reactive, and go through bloom and tone mapping as before
+    bool fs_held_debug_alpha = false;
+    const bool fs_held_overlays = FSJitter::takeDeferredOverlays(fs_held_debug_alpha);
+    // every jittered frame, recorded: the steadied depth for the draws after the present (FSJitter::PresentedDepthScope),
+    // built by the first of them that draws against it
+    if (FSJitter::frameActive())
     {
         // from the depth the present will write (the same test as there): the depth before alpha
         // when name tags ignore alpha, what the outlines were tested against before
         // (with the opaque cores of alpha drawn in: fstagdepth.h)
         LLRenderTarget* fs_present_tag_depth = FSTagDepth::forUI(pipe);
-        FSTAA::setPresentedDepthSource(fs_present_tag_depth ? *fs_present_tag_depth : pipe.mRT->deferredScreen,
-                                       pipe.mRT->screen.getWidth(), pipe.mRT->screen.getHeight(), pipe.mScreenTriangleVB);
+        FSJitter::setPresentedDepthSource(fs_present_tag_depth ? *fs_present_tag_depth : pipe.mRT->deferredScreen,
+                                          pipe.mRT->screen.getWidth(), pipe.mRT->screen.getHeight(), pipe.mScreenTriangleVB);
     }
-    if (fs_taa_held)
+    if (fs_held_overlays)
     {
         pipe.pushRenderTypeMask();
-        memcpy(pipe.mRenderTypeEnabled, sFSTAAOverlayRenderTypes, sizeof(pipe.mRenderTypeEnabled));
+        memcpy(pipe.mRenderTypeEnabled, sFSHeldOverlayRenderTypes, sizeof(pipe.mRenderTypeEnabled));
         // FSR takes its input as jittered and moves every pixel back by the jitter: drawn unjittered, the overlays
         // danced. With the jitter, after the reactive mask (so FSR accumulates them like the scene).
-        FSTAA::JitterScope fs_fsr_overlay_jitter(FSFSR::frameActive());
-        fs_render_taa_overlays(pipe, fs_taa_debug_alpha);
+        FSJitter::JitterScope fs_fsr_overlay_jitter(FSFSR::frameActive());
+        fs_render_held_overlays(pipe, fs_held_debug_alpha);
         pipe.popRenderTypeMask();
     }
     // GCP: the scene the next frame's screen-space reflections trace, and its Hi-Z
@@ -231,8 +221,7 @@ void FSPostChain::prepareHDRScene()
         sFSPendingRayMap = nullptr;
     }
     pipe.renderDustMotes(); // Dust motes, lit by the two passes above
-    // Weather: rain and snow, after the TAA resolve (thin fast streaks would smear or
-    // flicker in its history) and the SSR copy, before bloom, exposure and tone mapping
+    // Weather: rain and snow, after the SSR copy, before bloom, exposure and tone mapping
     if (!fs_weather_before_fsr)
     {
         FSPrecipitation::render();
@@ -257,11 +246,7 @@ void FSPostChain::prepareHDRScene()
 void FSPostChain::toneMap()
 {
     LLPipeline& pipe = mPipe;
-    // FSRenderTAA: CAS is TAA's sharpening, once, at FSRenderTAASharpness (applyCAS)
-    //static LLCachedControl<F32> cas_sharpness(gSavedSettings, "RenderCASSharpness", 0.4f);
-    static LLCachedControl<F32> cas_setting(gSavedSettings, "RenderCASSharpness", 0.4f);
-    sFSCASSharpness = mTAADone ? FSTAA::casSharpness() : -1.f;
-    const F32 cas_sharpness = mTAADone ? sFSCASSharpness : (F32)cas_setting;
+    static LLCachedControl<F32> cas_sharpness(gSavedSettings, "RenderCASSharpness", 0.4f);
     // Avatars only snapshot: sharpening would ring against the black background
     //bool apply_cas = cas_sharpness != 0.0f && gCASProgram.isComplete() && gCASLegacyGammaProgram.isComplete();
     //tonemap(&mRT->screen, apply_cas ? &mRT->deferredLight : &mPostPingMap, !apply_cas);
@@ -332,7 +317,7 @@ void FSPostChain::antiAlias()
     LLPipeline& pipe = mPipe;
     // Avatars only snapshot: anti-aliasing would blend the edges with the black background
     // if (RenderFSAAType == 1)
-    if (mAvatarsOnly || mTAADone || FSFSR::frameActive()) // FSRenderTAA: anti-aliased already; FSRenderFSR: anti-aliases itself
+    if (mAvatarsOnly || FSFSR::frameActive()) // FSRenderFSR: anti-aliases itself
     {
     }
     else if (LLPipeline::RenderFSAAType == 1)
@@ -516,7 +501,7 @@ void FSPostChain::overlays()
 
     if (pipe.hasRenderDebugMask(LLPipeline::RENDER_DEBUG_PHYSICS_SHAPES))
     {
-        FSTAA::PresentedDepthScope fs_taa_depth; // FSRenderTAA: tested against the conservative depth
+        FSJitter::PresentedDepthScope fs_jitter_depth; // FSRenderFSR: tested against the steadied depth, not the jittered one
         pipe.renderPhysicsDisplay();
     }
 

@@ -1831,8 +1831,7 @@ void settings_setup_listeners()
     setting_setup_signal_listener(gSavedSettings, "FSRenderMultiscatter", handleSetShaderChanged); // <FS:Trish/> FS_MULTISCATTER global define
     setting_setup_signal_listener(gSavedSettings, "FSRenderPhysicalLights", handleSetShaderChanged); // <FS:Trish/> FS_PHYSICAL_LIGHTS global define
     setting_setup_signal_listener(gSavedSettings, "FSRenderReverseZ", handleSetShaderChanged); // <FS:Trish/> REVERSE_Z global define, and the render targets' depth format
-    setting_setup_signal_listener(gSavedSettings, "FSRenderTAA", handleSetShaderChanged); // <FS:Trish/> FS_TAA_LOD_BIAS global define (FSRenderTAATextureBias)
-    setting_setup_signal_listener(gSavedSettings, "FSRenderFSR", handleSetShaderChanged); // <FS:Trish/> FS_TAA_LOD_BIAS for its jitter, and FSR's context
+    setting_setup_signal_listener(gSavedSettings, "FSRenderFSR", handleSetShaderChanged); // <FS:Trish/> FS_JITTER_LOD_BIAS for its jitter, and FSR's context
     setting_setup_signal_listener(gSavedSettings, "FSRenderAlphaCoverage", handleSetShaderChanged); // <FS:Trish/>
     setting_setup_signal_listener(gSavedSettings, "FSRenderSoftParticles", handleSetShaderChanged); // <FS:Trish/>
     setting_setup_signal_listener(gSavedSettings, "FSRenderBicubicUpsample", handleSetShaderChanged); // <FS:Trish/>

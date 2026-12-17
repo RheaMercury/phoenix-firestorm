@@ -72,8 +72,8 @@ namespace FSViewerDisplay
 
     // display(): the cull, under its FSPerfProfileLogInterval timer
     void updateCull(LLCullResult& result);
-    // display(), "display - 2", after the clear: FSRenderReverseZ state, the frame data, FSRenderTAA and
-    // FSRenderPhotoShadows for this frame, then the BeforeShadows frame point
+    // display(), "display - 2", after the clear: FSRenderReverseZ state, the frame data, FSR's camera jitter
+    // and FSRenderPhotoShadows for this frame, then the BeforeShadows frame point
     void beginFrame(bool for_snapshot);
     // display(), "Env Update", after the environment: the weather, avatars' snow and wetness, thunder, the rain heard
     void updateWeather();
@@ -94,9 +94,9 @@ namespace FSViewerDisplay
     void renderHUDElements();
     // render_ui(): render_hud_attachments under its timer
     void renderHUDAttachments();
-    // render_ui(): name tags and floating text against FSRenderTAA's conservative depth
+    // render_ui(): name tags and floating text against the steadied depth of FSR's jittered frame
     void renderHUDObjects();
-    // render_ui_3d(): the debug beacons against FSRenderTAA's conservative depth
+    // render_ui_3d(): the debug beacons against the steadied depth of FSR's jittered frame
     void renderObjectBeacons();
 
     // FSRenderShaderReloadBanner: a notice on screen while the shaders reload, so the stall is not a silent freeze.

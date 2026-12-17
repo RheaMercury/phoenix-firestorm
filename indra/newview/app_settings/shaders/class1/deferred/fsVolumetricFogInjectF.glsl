@@ -464,7 +464,7 @@ void main()
                         smooth_here = c0 > mix(ld.w, 1.0, 0.15) + margin;
                     }
                     // A projector's cone edge cuts a slice sharply: at four depths per froxel it stepped from tap to tap
-                    // as the camera moved and the slices slid along it (shimmer with no TAA to hide it), so projectors
+                    // as the camera moved and the slices slid along it (shimmer, with nothing temporal to hide it), so projectors
                     // take eight, the four and one an eighth of the slice before each
                     int taps = smooth_here ? 1 : (ld.w >= -1.0 ? 8 : 4);
                     vec3 sum = vec3(0.0);

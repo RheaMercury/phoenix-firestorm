@@ -1548,7 +1548,7 @@ void LLPipeline::releaseGLBuffers()
     mWaterDis.release();
 
     mSceneMap.release();
-    fsReleaseGLStages(); // <FS:Trish/> SSR stage, shadow fit and filters, TAA, photo shadows, registered modules
+    fsReleaseGLStages(); // <FS:Trish/> SSR stage, shadow fit and filters, FSR's jitter, photo shadows, registered modules
 
     mWaterExclusionMask.release();
 

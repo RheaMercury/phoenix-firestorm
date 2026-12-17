@@ -182,7 +182,7 @@
 #include "fsrender/gpudriven/fsgpudrivenshadowalpha.h" // <FS:Trish/> FSPerfGPUDrivenShadowAlpha
 #include "fsblocktimer.h" // <FS:Trish/> FSPerfProfileLogInterval render breakdown
 #include "fsrender/budget/fslighterwhilemoving.h" // <FS:Trish/> FSRenderLighterWhileMoving
-#include "fsrender/post/fstaa.h" // <FS:Trish/> FSRenderTAA
+#include "fsrender/post/fsjitter.h" // <FS:Trish/> FSRenderFSR's camera jitter
 #include "fsrender/core/fsframedata.h" // render-architecture: the main view's per-frame data
 #include "fsrender/core/fstargetutil.h" // render-architecture: shared target (re)allocation
 #include "fsrender/core/fsdrawutil.h" // render-architecture: fsDrawScreenTriangle
@@ -272,7 +272,6 @@ bool fs_post_chain_8bit();
 void fs_set_deband(LLGLSLShader& shader, bool writes_8bit);
 bool fs_tonemap_no_post();
 extern bool sFSCASLate;
-extern F32 sFSCASSharpness;
 extern bool sFSTonemapVignette;
 
 // ---- from fsrender/lighting/pipeline_bindshaders.cpp ----
@@ -308,12 +307,11 @@ void fs_composite_rays(LLRenderTarget& screen, LLRenderTarget& depth, LLVertexBu
 void fs_log_spot_shadow_stats();
 
 // ---- from fsrender/transparency/pipeline_postdeferred.cpp ----
-void fs_render_taa_overlays(LLPipeline& pipe, bool debug_alpha);
-bool fs_taa_overlays_visible(LLPipeline& pipe, bool debug_alpha);
+void fs_render_held_overlays(LLPipeline& pipe, bool debug_alpha);
 
 // ---- from fsrender/gbuffer/pipeline_gbuffer.cpp ----
-bool fs_taa_main_view(const LLPipeline& pipe, const LLCamera& camera);
-extern bool sFSTAAOverlayRenderTypes[LLPipeline::NUM_RENDER_TYPES];
+bool fs_jitter_main_view(const LLPipeline& pipe, const LLCamera& camera);
+extern bool sFSHeldOverlayRenderTypes[LLPipeline::NUM_RENDER_TYPES];
 extern U32 sFSTagDepthHazeFrame;
 void fs_take_tag_depth(LLPipeline& pipe);
 

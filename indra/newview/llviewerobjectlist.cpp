@@ -101,7 +101,7 @@
 
 #include "fsareasearch.h" // <FS:Cron> Added to provide the ability to update the impact costs in area search. </FS:Cron>
 #include "llavataractions.h"
-#include "fsrender/post/fstaa.h" // <FS:Trish/> FSRenderTAA
+#include "fsrender/post/fsjitter.h" // <FS:Trish/> FSRenderFSR's camera jitter
 #include "fscutoutmaterials.h" // <FS:Trish/> Snapshot paper cutout
 
 extern F32 gMinObjectDistance;
@@ -2778,7 +2778,7 @@ void LLViewerObjectList::addDebugBeacon(const LLVector3 &pos_agent,
     beacon.mLineWidth = line_width;
 
     mDebugBeacons.push_back(beacon);
-    FSTAA::noteBeacon(); // <FS:Trish/> FSRenderTAA: the conservative depth is built for them
+    FSJitter::noteBeacon(); // <FS:Trish/> FSRenderFSR: the steadied depth is built for them
 }
 
 void LLViewerObjectList::resetObjectBeacons()

@@ -144,15 +144,6 @@ void fsAddFeatureShaderCode(GLchar** extra_code_text, GLuint& extra_code_count, 
                                                      "#define FS_ALPHA_LOD(tex, uv) FS_ALPHA_LOD_TEXELS((uv) * vec2(textureSize(tex, 0)))\n"
                                                      "#endif\n"
                                                      "#define FS_ALPHA_SCALE(lod) (1.0 + fs_alpha_coverage * max((lod), 0.0))\n");
-        // FSRenderAlphaHash: the G-buffer's alpha masked shaders (not the shadow ones, whose maps are cached) also
-        // multiply the alpha they test by FS_ALPHA_HASH, 1 +- fs_alpha_hash.x / 2 from interleaved gradient noise
-        // (Jimenez 2014) moved every frame by fs_alpha_hash.yz: hashed alpha testing (Wyman and McGuire 2017). Only
-        // the soft band at a mask's edge, whose alpha the mips and filtering left near the cutoff, is affected; with
-        // TAA or FSR the frames average it into a steady edge where a hard test flickered under the jitter (thin
-        // wires, fences, leaves). 0 (no TAA or FSR) is the hard test.
-        extra_code_text[extra_code_count++] = strdup("uniform vec3 fs_alpha_hash;\n"
-                                                     "#define FS_ALPHA_HASH (1.0 + fs_alpha_hash.x * (fract(52.9829189 * fract(dot(gl_FragCoord.xy + "
-                                                     "fs_alpha_hash.yz, vec2(0.06711056, 0.00583715)))) - 0.5))\n");
     }
 
     // Weather: the shelter map's alpha tests sample the texture this many levels finer
@@ -184,12 +175,12 @@ void fsAddFeatureShaderCode(GLchar** extra_code_text, GLuint& extra_code_count, 
         }
     }
 
-    // FSRenderTAATextureBias: the material shaders sample their textures with the TAA
-    // texture LOD bias (fs_taa_lod_bias, which LLRender::syncMatrices sets: the bias while the TAA
+    // FSRenderFSR: the material shaders sample their textures with the jitter's texture LOD
+    // bias (fs_jitter_lod_bias, which LLRender::syncMatrices sets: FSFSR::lodBias while FSR's
     // jitter is on, 0 for every other pass, see fstaajitter.h). Only these files: each samples only
     // 2D textures and cube maps with texture(sampler, coord), which takes a bias in a fragment shader,
     // so every call there can take it. Before the indexed diffuseLookup below, which takes it too.
-    if (type == GL_FRAGMENT_SHADER && LLGLSLShader::sGlobalDefines.count("FS_TAA_LOD_BIAS"))
+    if (type == GL_FRAGMENT_SHADER && LLGLSLShader::sGlobalDefines.count("FS_JITTER_LOD_BIAS"))
     {
         static const char* const biased[] = {
             "deferred/avatarF.glsl", "deferred/bumpF.glsl", "deferred/diffuseAlphaMaskF.glsl",
@@ -210,8 +201,8 @@ void fsAddFeatureShaderCode(GLchar** extra_code_text, GLuint& extra_code_count, 
         }
         if (bias)
         {
-            extra_code_text[extra_code_count++] = strdup("uniform float fs_taa_lod_bias;\n"
-                                                         "#define texture(s, c) texture((s), (c), fs_taa_lod_bias)\n");
+            extra_code_text[extra_code_count++] = strdup("uniform float fs_jitter_lod_bias;\n"
+                                                         "#define texture(s, c) texture((s), (c), fs_jitter_lod_bias)\n");
         }
     }
 }

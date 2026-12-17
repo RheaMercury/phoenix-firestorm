@@ -49,7 +49,7 @@
 #include "fsrender/core/fsframedata.h" // render-architecture
 #include "fsrender/core/fsframehooks.h" // render-architecture
 #include "fsrender/geometry/fssceneimpostors.h" // FSRenderSceneImpostors
-#include "fsrender/post/fstaa.h" // FSRenderTAA
+#include "fsrender/post/fsjitter.h" // FSRenderFSR's camera jitter
 #include "fsrender/shadows/fsphotoshadows.h" // FSRenderPhotoShadows
 #include "llhudobject.h"
 #include "llviewerobjectlist.h"
@@ -196,7 +196,7 @@ void FSViewerDisplay::beginFrame(bool for_snapshot)
     // each frame (a restored context starts from GL's defaults)
     FSReverseZ::applyState();
     FSFrameData::beginFrame(gPipeline.mRT->screen, for_snapshot); // render-architecture: the main view's camera history, resolutions
-    FSTAA::beginFrame(gPipeline.mRT->screen); // FSRenderTAA: whether it runs this frame, and its jitter
+    FSJitter::beginFrame(gPipeline.mRT->screen); // FSRenderFSR: whether its camera jitter runs this frame, and the offset
     FSPhotoShadows::beginFrame(gPipeline.mRT->screen); // FSRenderPhotoShadows: whether this frame blends, its sun disc point
     FSFrameHooks::run(FSFramePoint::BeforeShadows, gPipeline, FSFrameData::get().mActive); // render-architecture
 }
@@ -307,21 +307,21 @@ void FSViewerDisplay::renderHUDAttachments()
 
 void FSViewerDisplay::renderHUDObjects()
 {
-    // FSRenderTAA, FSRenderFSR: name tags test against the conservative depth, as the outlines and
+    // FSRenderFSR: name tags test against the steadied depth, as the outlines and
     // parcel lines do (render_hud_elements), not the jittered one the present wrote: where something stood in
     // front of a tag, its edge moved by a pixel with the jitter every frame
-    FSTAA::PresentedDepthScope fs_taa_depth(!gPipeline.hasRenderDebugMask(LLPipeline::RENDER_DEBUG_PHYSICS_SHAPES));
+    FSJitter::PresentedDepthScope fs_jitter_depth(!gPipeline.hasRenderDebugMask(LLPipeline::RENDER_DEBUG_PHYSICS_SHAPES));
     LLHUDObject::renderAll();
 }
 
 void FSViewerDisplay::renderObjectBeacons()
 {
-    // FSRenderTAA: tested against the conservative depth, not the jittered one
+    // FSRenderFSR: tested against the steadied depth, not the jittered one
     {
-        FSTAA::PresentedDepthScope fs_taa_depth(false, FSTAA::beaconsPending()); // built only when there are beacons
+        FSJitter::PresentedDepthScope fs_jitter_depth(false, FSJitter::beaconsPending()); // built only when there are beacons
         gObjectList.renderObjectBeacons();
     }
-    FSTAA::beaconsDrawn();
+    FSJitter::beaconsDrawn();
 }
 
 // FSRenderShaderReloadBanner: a notice on screen while the shaders reload

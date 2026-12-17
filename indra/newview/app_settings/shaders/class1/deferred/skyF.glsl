@@ -91,7 +91,7 @@ vec3 fsFlashGlow(vec3 dir)
 // <FS:Trish> Weather: northern lights (fsprecipitation.cpp FSPrecipitation::bindNorthernLights): fs_nl x the strength,
 // 0 none (off, by day, under cloud, in probe captures); y the clock in [0, 1) of 1200 s, every drift a whole number of
 // turns of it so its wrap is seamless. Three curtains hang from wavy lines north of the viewer, each found in closed
-// form along the view ray (no steps, no noise texture, nothing that needs TAA to hide): green at their soft lower edge,
+// form along the view ray (no steps, no noise texture, nothing that needs blending over frames to hide): green at their soft lower edge,
 // fading up into violet, with soft rays along them that smooth out with distance so they never alias. Ideas from
 // i-doll's weather work (https://github.com/i-doll/phoenix-firestorm, feat/weather), done our own way.
 #ifdef FS_WEATHER // only while the weather is loaded; otherwise strength 0, dropped by the compiler

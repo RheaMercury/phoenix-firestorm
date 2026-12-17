@@ -43,7 +43,7 @@
 
 #include "fsreversez.h"
 #include "fstaajitter.h"
-#include "fsrender/post/fstaa.h"
+#include "fsrender/post/fsjitter.h"
 #include "fsrender/post/fsfsr.h"
 #include "fsrender/core/fsrenderlifecycle.h"
 #include "fsrender/lighting/fslightcaustics.h"
@@ -74,7 +74,7 @@
 
 using std::make_pair;
 
-extern U32 gFrameCount; // FSRenderCreaseAO: the noise offset while TAA runs
+extern U32 gFrameCount; // FSRenderCreaseAO: the noise offset while FSR's jitter runs
 
 bool LLViewerShaderMgr::sRiggedLocalOrigin = false;
 
@@ -764,13 +764,12 @@ void fsAddGlobalDefines(std::map<std::string, std::string>& attribs)
         attribs["REVERSE_Z"] = "1";
     }
 
-    // FSRenderTAATextureBias: while TAA is on, the material shaders sample with its texture
-    // LOD bias (LLShaderMgr::loadShaderFile, fstaajitter.h). A uniform, 0 outside the jittered passes.
-    static LLCachedControl<bool> fs_taa(gSavedSettings, "FSRenderTAA", false);
-    const bool fs_jitter_lod = fs_taa || FSFSR::configured(); // render-architecture: FSRenderFSR jitters through TAA
+    // FSRenderFSR: while its jitter is on, the material shaders sample with a texture LOD bias
+    // (FSFSR::lodBias, LLShaderMgr::loadShaderFile, fstaajitter.h). A uniform, 0 outside the jittered passes.
+    const bool fs_jitter_lod = FSFSR::configured();
     if (fs_jitter_lod)
     {
-        attribs["FS_TAA_LOD_BIAS"] = "1";
+        attribs["FS_JITTER_LOD_BIAS"] = "1";
     }
     FSTAAJitter::setLodBiasCompiled(fs_jitter_lod);
 
@@ -976,13 +975,11 @@ void fsUnloadDeferredPrograms()
     gFSPointShadowAtlasProgram.unload(); // FSRenderLocalLightShadowDebug
     gFSDynResUpscaleProgram.unload(); // Dynamic resolution
     gFSNISUpscaleProgram.unload(); // NVIDIA Image Scaling
-    gFSTAAResolveProgram.unload(); // FSRenderTAA
     // FSRenderPhotoShadows
     gFSPhotoShadowAccumProgram.unload();
     gFSPhotoShadowApplyProgram.unload();
-    gFSTAASharpenProgram.unload(); // FSRenderTAA
-    gFSTAAOverlayDepthProgram.unload(); // FSRenderTAA
-    gFSTAADepthCopyProgram.unload(); // FSRenderTAA
+    gFSJitterOverlayDepthProgram.unload(); // FSRenderFSR's jitter
+    gFSJitterDepthCopyProgram.unload(); // FSRenderFSR's jitter
     gFSSkinSSSProgram.unload();
     gFSGTAOHalfProgram.unload(); // Half-resolution GTAO
     // GCP: screen-space reflections
@@ -1503,13 +1500,12 @@ void fsLoadPostPrograms(LLViewerShaderMgr& mgr, bool success, bool use_wboit)
             { &gFSAvatarMatteProgram,      "FS Avatar Matte",       "deferred/fsAvatarMatteF.glsl",      false },
             { &gFSPointShadowAtlasProgram, "FS Point Shadow Atlas", "deferred/fsPointShadowAtlasF.glsl", false }, // FSRenderLocalLightShadowDebug
             { &gFSDynResUpscaleProgram,    "FS Dynamic Resolution Upscale", "deferred/fsDynResUpscaleF.glsl", false },
-            { &gFSTAAResolveProgram,       "FS TAA Resolve",        "deferred/fsTAAResolveF.glsl",       false }, // FSRenderTAA
             // FSRenderPhotoShadows: the blend of the sun shadow over frames, and its write back
             { &gFSPhotoShadowAccumProgram, "FS Photo Shadow Blend", "deferred/fsPhotoShadowAccumF.glsl", true },
             { &gFSPhotoShadowApplyProgram, "FS Photo Shadow Apply", "deferred/fsPhotoShadowApplyF.glsl", false },
-            { &gFSTAASharpenProgram,       "FS TAA Sharpen",        "deferred/fsTAASharpenF.glsl",       false }, // FSRenderTAA
-            { &gFSTAAOverlayDepthProgram,  "FS TAA Overlay Depth",  "deferred/fsTAAOverlayDepthF.glsl",  false }, // FSRenderTAA: depth for the overlays after the resolve
-            { &gFSTAADepthCopyProgram,     "FS TAA Depth Copy",     "deferred/fsTAADepthCopyF.glsl",     false }, // FSRenderTAA: that depth for the outlines after the present
+            // FSRenderFSR's jitter: the steadied depth for the draws after the present, and its write into the framebuffer
+            { &gFSJitterOverlayDepthProgram, "FS Jitter Overlay Depth", "deferred/fsJitterOverlayDepthF.glsl", false },
+            { &gFSJitterDepthCopyProgram,  "FS Jitter Depth Copy",  "deferred/fsJitterDepthCopyF.glsl",  false },
         };
         for (const FSPostShader& post : fs_post_shaders)
         {
@@ -2138,13 +2134,13 @@ static void fs_upload_shading_occlusion(LLGLSLShader& shader)
     shader.uniform1f(sAOFullRange, llclamp((F32)ao_full_range, 0.f, 1.f));
 
     // FSRenderCreaseAO (fsCreaseAOF.glsl, only in the sun program built with it): radius (m), strength,
-    // largest radius in pixels, and a noise offset that moves on every frame only while TAA blends them
+    // largest radius in pixels, and a noise offset that moves on every frame only while FSR's jitter runs (FSR blends them)
     if (shader.mDefines.count("FS_CREASE_AO"))
     {
         static LLCachedControl<F32> crease_radius(gSavedSettings, "FSRenderCreaseAORadius", 0.2f);
         static LLCachedControl<F32> crease_strength(gSavedSettings, "FSRenderCreaseAOStrength", 1.f);
         static LLStaticHashedString sCreaseAO("fs_crease_ao");
-        const F32 noise_offset = FSTAA::frameActive() ? (F32)fmod((F64)gFrameCount * 0.6180339887, 1.0) : 0.f;
+        const F32 noise_offset = FSJitter::frameActive() ? (F32)fmod((F64)gFrameCount * 0.6180339887, 1.0) : 0.f;
         shader.uniform4f(sCreaseAO, llclamp((F32)crease_radius, 0.02f, 1.f), llclamp((F32)crease_strength, 0.f, 1.f), 24.f, noise_offset);
     }
 }

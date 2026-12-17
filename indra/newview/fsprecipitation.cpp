@@ -999,7 +999,7 @@ void FSPrecipitation::renderHaze(bool alpha_writes_after)
                              gPipeline.mRT->screen.getWidth(), gPipeline.mRT->screen.getHeight());
 
     // as the scene was drawn: the G-buffer's camera (not whatever the passes since left in the GL matrices), with
-    // the G-buffer's jitter under TAA or FSR and the depth's own projection
+    // the G-buffer's jitter under FSR and the depth's own projection
     const SceneCameraScope scene_camera("haze");
     const glm::mat4 view_rot = glm::mat4(glm::mat3(get_current_modelview()));
     const glm::mat4 proj = FSReverseZ::rasterProjection(get_current_projection());
@@ -1124,7 +1124,7 @@ void render_part(Part part, LLRenderTarget* display_target)
     if (part == Part::Scene)
     {
         // The display part (the drops after FSR) draws with the scene's camera, taken here. Unjittered: the jitter is
-        // only in the raster projection inside FSTAA::JitterScope, and the drops after FSR are at window size, where
+        // only in the raster projection inside FSJitter::JitterScope, and the drops after FSR are at window size, where
         // a jitter would make them wobble. Taken every frame, bolts or not: taken only with a bolt lit, the drops
         // showed under FSR only during lightning.
         const FSPrecipitation::SceneCameraScope scene_camera("scene camera");

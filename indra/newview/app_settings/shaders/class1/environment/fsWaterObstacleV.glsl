@@ -1,7 +1,7 @@
 // Water ripple obstacles (FSRenderWaterRippleObstacles): the obstacle mask, seen straight down
 // over the ripple grid (fswaterobstacles.cpp). Positions only. The projection is built in
 // fsWaterObstacleG.glsl from two uniforms, not taken from the viewer's matrices, so neither the
-// reverse-Z remap nor the TAA jitter that those carry ever reaches this pass.
+// reverse-Z remap nor FSR's camera jitter that those carry ever reaches this pass.
 
 in vec3 position;
 

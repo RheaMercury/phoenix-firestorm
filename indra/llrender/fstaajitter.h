@@ -1,6 +1,6 @@
 /**
  * @file fstaajitter.h
- * @brief Temporal anti-aliasing (FSRenderTAA): the sub-pixel projection jitter of the main camera.
+ * @brief FSR's camera jitter (FSRenderFSR): the sub-pixel projection jitter of the main camera.
  *
  * $LicenseInfo:firstyear=2026&license=fsviewerlgpl$
  * Phoenix Firestorm Viewer Source Code
@@ -38,9 +38,9 @@
 // clip space x and y by the offset times w: the whole image slides by a fraction of a pixel and
 // nothing else changes, depth included.
 //
-// The pipeline sets it only around the main camera's G-buffer and forward (alpha, water) passes,
-// so shadow maps, reflection probes, mirrors, impostors, HUDs, the UI and snapshots are never
-// jittered. Main thread only.
+// The pipeline sets it only around the main camera's G-buffer and forward (alpha, water) passes
+// while FSR upscales (FSJitter, fsrender/post/fsjitter.h), so shadow maps, reflection probes,
+// mirrors, impostors, HUDs, the UI and snapshots are never jittered. Main thread only.
 namespace FSTAAJitter
 {
     // The offset in normalised device coordinates (2 / width is one pixel). Takes effect for the
@@ -55,22 +55,17 @@ namespace FSTAAJitter
     // J * proj while a jitter is set, proj otherwise.
     glm::mat4 apply(const glm::mat4& proj);
 
-    // Texture LOD bias of the material shaders (FSRenderTAATextureBias): TAA averages the jitter's
-    // samples, so textures can be sampled a little sharper than one sample per pixel asks for.
-    // While FS_TAA_LOD_BIAS is compiled in (lodBiasCompiled), LLRender::syncMatrices gives every
-    // program that has fs_taa_lod_bias this bias while a jitter is set and 0 otherwise, so shadow
+    // Texture LOD bias of the material shaders (FSFSR::lodBias): FSR accumulates the jitter's
+    // samples at the display resolution, so textures are sampled sharper than one sample per render
+    // pixel asks for.
+    // While FS_JITTER_LOD_BIAS is compiled in (lodBiasCompiled), LLRender::syncMatrices gives every
+    // program that has fs_jitter_lod_bias this bias while a jitter is set and 0 otherwise, so shadow
     // maps, reflection probes, HUDs and the UI sample as before. Setting and clearing the jitter
     // reloads the projection, so every program takes the value anew.
     void setLodBias(F32 bias);
-    F32 lodBias();  // what fs_taa_lod_bias gets now
+    F32 lodBias();  // what fs_jitter_lod_bias gets now
     void setLodBiasCompiled(bool compiled);
     bool lodBiasCompiled();
-
-    // FSRenderAlphaHash: the alpha masked G-buffer shaders' hashed alpha test (FS_ALPHA_HASH, LLShaderMgr::loadShaderFile)
-    // takes its strength and this frame's noise offset the same way, from LLRender::syncMatrices: while a jitter is
-    // set, so shadow maps, impostors, reflection probes and HUDs keep the hard test.
-    void setAlphaHash(F32 strength, F32 offset);
-    void alphaHash(F32& strength, F32& offset);  // what fs_alpha_hash gets now
 }
 
 #endif // FS_TAAJITTER_H

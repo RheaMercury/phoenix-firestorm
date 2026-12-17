@@ -54,7 +54,7 @@
 // takes that pass's layout for the sun program's upsample (fsGTAOUpsampleF.glsl): r visibility,
 // g positive view depth (negative for sky), ba octahedral view-space geometric normal. The walk
 // then reaches the larger of the two radii on screen, and takes at least GTAO's slice count
-// (FS_IND_SLICES set from FSRenderGTAOSlices). Without TAA or FSR the C++ side holds the frame
+// (FS_IND_SLICES set from FSRenderGTAOSlices). Without FSR the C++ side holds the frame
 // offset at 0, so the AO (and the walk) keep a fixed noise pattern for the upsample and the light
 // map blur to clean up, as the separate pass did, rather than changing every frame.
 //
@@ -365,8 +365,8 @@ void main()
     }
 
     // A different rotation and step offset every frame (golden ratio), so the frames blended
-    // later cover different directions and distances. With GTAO taken from this walk and neither
-    // TAA nor FSR on, the offset stays 0: a fixed pattern, as the separate GTAO pass used.
+    // later cover different directions and distances. With GTAO taken from this walk and FSR
+    // off, the offset stays 0: a fixed pattern, as the separate GTAO pass used.
     vec2 frag_px = gl_FragCoord.xy;
     float slice_noise = fract(fsIndNoise(frag_px) + fs_ind_params.z);
     float step_noise = fract(fsIndNoise(frag_px.yx + 17.0) + fs_ind_params.z * 1.618034);

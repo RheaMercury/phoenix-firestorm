@@ -42,7 +42,7 @@ uniform sampler2D exposureMap;
 uniform float exposure;         // RenderExposure, as the tone mapper clamps it
 uniform vec2 screen_res;        // the lens effects pass's target
 
-// Under a sub-pixel camera jitter (FSR, TAA) a small light, a glint of the sun on a surface most of all, was
+// Under a sub-pixel camera jitter (FSR) a small light, a glint of the sun on a surface most of all, was
 // found a pixel off and brighter or dimmer every frame, so its flare and spikes shook. With fs_flare_history.x
 // set, each light is matched to the nearest light of last frame's output (sceneMap, this pass's own): a move
 // of up to about a pixel is eased, a larger one followed at once; a new light fades in, and a light missing

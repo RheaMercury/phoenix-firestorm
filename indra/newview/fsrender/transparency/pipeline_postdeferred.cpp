@@ -102,18 +102,18 @@ void LLPipeline::renderGeomPostDeferred(LLCamera& camera)
     gGL.setSceneBlendType(LLRender::BT_ALPHA);
     gGL.setColorMask(true, false);
 
-    // <FS:Trish> FSRenderTAA: the highlights and debug displays wait for the resolve (fs_render_taa_overlays)
-    bool fs_taa_dropped_overlays = false;
-    const bool fs_taa_overlays = FSTAA::beginDeferOverlays(fs_taa_main_view(*this, camera), fs_taa_dropped_overlays);
-    if (fs_taa_dropped_overlays)
+    // <FS:Trish> FSRenderFSR: the highlights and debug displays wait for FSR's reactive mask (fs_render_held_overlays)
+    bool fs_dropped_overlays = false;
+    const bool fs_held_overlays = FSJitter::beginDeferOverlays(fs_jitter_main_view(*this, camera), fs_dropped_overlays);
+    if (fs_dropped_overlays)
     {
         mHighlightFaces.clear(); // an earlier frame's may be among them, and their faces gone
     }
-    if (fs_taa_overlays)
+    if (fs_held_overlays)
     {
         // the render types of this pass, which renderDebug picks the partitions it draws by
-        static_assert(sizeof(sFSTAAOverlayRenderTypes) == sizeof(mRenderTypeEnabled), "render type mask size");
-        memcpy(sFSTAAOverlayRenderTypes, mRenderTypeEnabled, sizeof(mRenderTypeEnabled));
+        static_assert(sizeof(sFSHeldOverlayRenderTypes) == sizeof(mRenderTypeEnabled), "render type mask size");
+        memcpy(sFSHeldOverlayRenderTypes, mRenderTypeEnabled, sizeof(mRenderTypeEnabled));
     }
     // </FS:Trish>
 
@@ -162,8 +162,8 @@ void LLPipeline::renderGeomPostDeferred(LLCamera& camera)
             doAtmospherics();
             FSPrecipitation::renderHaze(RenderDeferredAtmospheric); // <FS:Trish/> Weather: the haze over the opaque scene, before the blended alpha
             done_atmospherics = true;
-            // <FS:Trish> FSRenderTAA: the hazed scene before the blended alpha, for the reactive mask
-            FSTAA::capturePreAlpha(mRT->screen, fs_taa_main_view(*this, camera));
+            // <FS:Trish> FSRenderFSR: the hazed scene before the blended alpha, for FSR's reactive mask
+            FSJitter::capturePreAlpha(mRT->screen, fs_jitter_main_view(*this, camera));
             // </FS:Trish>
         }
 
@@ -293,10 +293,10 @@ void LLPipeline::renderGeomPostDeferred(LLCamera& camera)
     }
     // </FS:Trish>
 
-    // <FS:Trish> FSRenderTAA: drawn after the resolve instead, unjittered
+    // <FS:Trish> FSRenderFSR: drawn after FSR's reactive mask instead (fs_render_held_overlays)
     //if (!gCubeSnapshot)
-    FSTAA::endDeferOverlays();
-    if (!gCubeSnapshot && !fs_taa_overlays)
+    FSJitter::endDeferOverlays();
+    if (!gCubeSnapshot && !fs_held_overlays)
     // </FS:Trish>
     {
         // debug displays
@@ -312,61 +312,18 @@ void LLPipeline::renderGeomPostDeferred(LLCamera& camera)
     }
 }
 
-// FSRenderTAA: whether the held back overlays will draw anything that needs a depth test
-// (renderFinalize builds the conservative depth only then). renderDebug's list, roughly; what
-// it misses is still drawn, tested against the scene's own depth.
-bool fs_taa_overlays_visible(LLPipeline& pipe, bool debug_alpha)
+// FSRenderFSR: the selection highlights (renderHighlights), "Highlight Transparent" and the debug displays
+// (renderDebug) of a jittered frame. renderGeomPostDeferred held them back from the main view's alpha pass;
+// renderFinalize calls this after FSR's reactive mask, inside the jitter, so they go into the HDR scene with the
+// matrices and the GL state they were drawn with before, tested against the scene's own depth, and are not counted
+// as reactive. Selection silhouettes, hover outlines, beacons and the physics shapes are drawn after the present, as
+// before, never jittered.
+void fs_render_held_overlays(LLPipeline& pipe, bool debug_alpha)
 {
-    if (debug_alpha)
-    {
-        return true;
-    }
-    if (pipe.hasRenderDebugFeatureMask(LLPipeline::RENDER_DEBUG_FEATURE_SELECTED) &&
-        (!pipe.mHighlightFaces.empty() ||
-         (LLSelectMgr::getInstance()->getTEMode() && !LLSelectMgr::getInstance()->getSelection()->isEmpty())))
-    {
-        return true;
-    }
-    if (pipe.hasRenderDebugMask(LLPipeline::RENDER_DEBUG_OCTREE | LLPipeline::RENDER_DEBUG_OCCLUSION | LLPipeline::RENDER_DEBUG_LIGHTS |
-                                LLPipeline::RENDER_DEBUG_BATCH_SIZE | LLPipeline::RENDER_DEBUG_UPDATE_TYPE | LLPipeline::RENDER_DEBUG_BBOXES |
-                                LLPipeline::RENDER_DEBUG_NORMALS | LLPipeline::RENDER_DEBUG_POINTS | LLPipeline::RENDER_DEBUG_TEXTURE_AREA |
-                                LLPipeline::RENDER_DEBUG_TEXTURE_ANIM | LLPipeline::RENDER_DEBUG_RAYCAST | LLPipeline::RENDER_DEBUG_AVATAR_VOLUME |
-                                LLPipeline::RENDER_DEBUG_AVATAR_JOINTS | LLPipeline::RENDER_DEBUG_AGENT_TARGET | LLPipeline::RENDER_DEBUG_SHADOW_FRUSTA |
-                                LLPipeline::RENDER_DEBUG_TEXEL_DENSITY | LLPipeline::RENDER_DEBUG_NODES | LLPipeline::RENDER_DEBUG_REFLECTION_PROBES |
-                                LLPipeline::RENDER_DEBUG_WIND_VECTORS | LLPipeline::RENDER_DEBUG_COMPOSITION))
-    {
-        return true;
-    }
-    if (LLPathingLib::getInstance())
-    {
-        LLHandle<LLFloaterPathfindingCharacters> characters = LLFloaterPathfindingCharacters::getInstanceHandle();
-        if (!characters.isDead() &&
-            (characters.get()->getVisible() || (gAgentCamera.cameraMouselook() && characters.get()->getLastVisible())))
-        {
-            return true;
-        }
-        LLHandle<LLFloaterPathfindingConsole> console = LLFloaterPathfindingConsole::getInstanceHandle();
-        if (!console.isDead() &&
-            (console.get()->getVisible() || (gAgentCamera.cameraMouselook() && console.get()->getLastVisible())))
-        {
-            return true;
-        }
-    }
-    return false;
-}
-
-// FSRenderTAA: the selection highlights (renderHighlights), "Highlight Transparent" and the debug displays
-// (renderDebug) of a frame TAA ran in. renderGeomPostDeferred held them back from the jittered alpha pass,
-// where they moved by up to a pixel every frame; renderFinalize calls this right after the resolve, so
-// they go into the resolved HDR scene with the plain projection, the matrices and the GL state they were
-// drawn with before. Selection silhouettes, hover outlines, beacons and the physics shapes are drawn after
-// the present, as before, never jittered.
-void fs_render_taa_overlays(LLPipeline& pipe, bool debug_alpha)
-{
-    LL_PROFILE_GPU_ZONE("taa overlays");
+    LL_PROFILE_GPU_ZONE("held overlays");
 
     LLVertexBuffer::unbind();
-    FSTAA::beginOverlays(pipe.mRT->screen);
+    pipe.mRT->screen.bindTarget();
 
     gGL.matrixMode(LLRender::MM_PROJECTION);
     gGL.pushMatrix();
@@ -388,8 +345,8 @@ void fs_render_taa_overlays(LLPipeline& pipe, bool debug_alpha)
         }
 
         {
-            // These are faces drawn over their own surface. The conservative depth there can be nearer
-            // than the face by its slope over up to a pixel each way: moved toward the camera by that.
+            // These are faces drawn over their own surface: moved toward the camera, so they pass the depth test
+            // against that surface's own depth.
             LLGLEnable offset(GL_POLYGON_OFFSET_FILL);
             FSReverseZ::polygonOffset(-3.f, -4.f);
 
@@ -431,7 +388,9 @@ void fs_render_taa_overlays(LLPipeline& pipe, bool debug_alpha)
     pipe.enableLightsFullbright(); // as renderFinalize left them
     LLVertexBuffer::unbind();
 
-    FSTAA::endOverlays(pipe.mRT->screen, pipe.mRT->deferredScreen);
+    gGL.flush();
+    llassert(LLRenderTarget::getCurrentBoundTarget() == &pipe.mRT->screen);
+    pipe.mRT->screen.flush();
 }
 // </FS:Trish>
 

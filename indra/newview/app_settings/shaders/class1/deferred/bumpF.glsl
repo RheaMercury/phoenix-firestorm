@@ -88,7 +88,7 @@ void main()
     float fs_alpha_test = col.a;
     if (minimum_alpha > 0.0)
     {
-        fs_alpha_test *= FS_ALPHA_HASH * FS_ALPHA_SCALE(FS_ALPHA_LOD(diffuseMap, vary_texcoord0.xy));
+        fs_alpha_test *= FS_ALPHA_SCALE(FS_ALPHA_LOD(diffuseMap, vary_texcoord0.xy));
     }
     if (fs_alpha_test < minimum_alpha)
 #else

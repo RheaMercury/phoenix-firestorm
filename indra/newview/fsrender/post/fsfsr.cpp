@@ -37,7 +37,7 @@
 #include "fsrender/core/fsshaderutil.h"
 #include "fsrender/core/fstargetutil.h"
 #include "fsrender/gbuffer/fsmotionvectors.h"
-#include "fsrender/post/fstaa.h"
+#include "fsrender/post/fsjitter.h"
 #include "fsrender/core/fsshaderprograms.h"
 #include "fsrender/core/pipeline_internal.h"
 #include "fsweather.h"
@@ -76,7 +76,7 @@ extern bool gCubeSnapshot;
 
 namespace
 {
-    bool sFrameWanted = false;      // FSR runs this frame (decided in beginFrame, before FSTAA's)
+    bool sFrameWanted = false;      // FSR runs this frame (decided in beginFrame, before FSJitter's)
     F32 sAppliedScale = 1.f;        // the main view's targets were last (re)allocated at this scale
     U32 sJitterIndex = 0;
     U32 sJitterPhases = 8;
@@ -439,7 +439,7 @@ namespace
         return true;
     }
 
-    // PostAfterAntiAlias (after FXAA/SMAA/TAA's place): the finished image, upscaled to the window
+    // PostAfterAntiAlias (after FXAA/SMAA's place): the finished image, upscaled to the window
     void upscale(FSFrameHookContext& ctx)
     {
         if (!FSFSR::frameActive() || !ctx.mSource || !*ctx.mSource)
@@ -715,7 +715,7 @@ namespace
     void build_reactive(FSFrameHookContext& ctx)
     {
         LLRenderTarget* post = ctx.mSource ? *ctx.mSource : nullptr;
-        LLRenderTarget* pre = FSTAA::preAlphaThisFrame();
+        LLRenderTarget* pre = FSJitter::preAlphaThisFrame();
         if (!post || !pre || pre->getWidth() != post->getWidth() || pre->getHeight() != post->getHeight() || !ensure_reactive_program())
         {
             return;
@@ -904,11 +904,11 @@ namespace
         {
             draw_puddle_mask(); // reads the depth, so before it is attached; the faces then draw over it at 1
         }
-        // the scene's depth, as the held overlays test against it under FSR (fs_render_taa_overlays)
+        // the scene's depth, as the held overlays test against it under FSR (fs_render_held_overlays)
         glFramebufferTexture2D(GL_FRAMEBUFFER, GL_DEPTH_ATTACHMENT, GL_TEXTURE_2D, depth.getDepth(), 0);
         if (!faces.empty())
         {
-            FSTAA::JitterScope jitter(true);
+            FSJitter::JitterScope jitter(true);
             LLGLDepthTest depth_test(GL_TRUE, GL_FALSE, GL_LEQUAL);
             LLGLDisable blend(GL_BLEND);
             LLGLDisable cull(GL_CULL_FACE);
@@ -974,7 +974,7 @@ namespace
                                                FSFrameHooks::reads(FSFrameResource::MEDIA_MASK, FSGPU::SAMPLED_READ),
                                                FSFrameHooks::readsWrites(FSFrameResource::REACTIVE_HISTORY, FSGPU::SAMPLED_READ, FSGPU::IMAGE_WRITE),
                                                FSFrameHooks::writes(FSFrameResource::REACTIVE, FSGPU::IMAGE_WRITE) });
-    // after FXAA/SMAA/TAA's place, before the lens effects, grain and vignette
+    // after FXAA/SMAA's place, before the lens effects, grain and vignette
     FSFrameHooks::Registration sUpscale(FSFramePoint::PostAfterAntiAlias, 2000, "FS FSR Upscale", FTM_FS_FSR, &upscale, &upscale_active,
                                         { FSFrameHooks::reads(FSFrameResource::SCENE, FSGPU::SAMPLED_READ),
                                           FSFrameHooks::reads(FSFrameResource::DEPTH, FSGPU::SAMPLED_READ),
@@ -1152,7 +1152,7 @@ namespace FSFSR
 
     bool frameActive()
     {
-        return sFrameWanted && FSTAA::frameActive();
+        return sFrameWanted && FSJitter::frameActive();
     }
 
     bool jitterWanted()
@@ -1197,9 +1197,10 @@ namespace FSFSR
         sJitterPhases = (U32)phases;
         sJitterIndex = (sJitterIndex + 1) % (U32)phases;
         fsr3gl::getJitterOffset((S32)sJitterIndex, phases, &px_x, &px_y);
-        static LLCachedControl<F32> taa_bias(gSavedSettings, "FSRenderTAATextureBias", -0.5f);
+        // log2 of the render scale (the mip FSR's output resolution asks for), and half a level sharper still: the
+        // accumulated jittered frames resolve finer detail than one sample per output pixel
         const F32 ratio = display_width ? (F32)render_width / (F32)display_width : 1.f;
-        sLodBias = llclamp(std::log2(llmax(ratio, 0.01f)) + llmin((F32)taa_bias, 0.f), -2.f, 0.f);
+        sLodBias = llclamp(std::log2(llmax(ratio, 0.01f)) - 0.5f, -2.f, 0.f);
 #endif
     }
 

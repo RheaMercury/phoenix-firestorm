@@ -1678,7 +1678,7 @@ void calcDiffuseSpecular(vec3 baseColor, float metallic, inout vec3 diffuseColor
 // the highlight is at its peak, so a polished floor shows a disc of the sun's size with a crisp
 // edge. The peak is scaled by (alpha / alpha')^2, alpha' = alpha + half the disc's angular radius,
 // the width the disc adds in half vector space, so the highlight carries the energy of the sun
-// and no more: no blown out pixel for TAA to smear into a flickering blob. Diffuse and N.L stay
+// and no more: no blown out pixel to flicker from frame to frame. Diffuse and N.L stay
 // those of the sun's centre. 1 when on (LLViewerShaderMgr::uploadValueUniforms), 0 leaves
 // pbrBaseLight exactly as it was.
 uniform float fs_sun_disc_spec;

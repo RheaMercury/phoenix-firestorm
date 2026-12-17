@@ -84,7 +84,7 @@ vec3 fsPointShadowDirAgent(vec3 v)
 // pos_agent, n_agent: the lit surface's position and normal along the agent axes
 // (fsPointShadowPosAgent, fsPointShadowDirAgent).
 // Filtered with a fixed 3x3 tent of hardware compares (each a bilinear 2x2), the same taps on
-// every pixel: smooth edges without noise, nothing for TAA to blend.
+// every pixel: smooth edges without noise, nothing that needs blending over frames.
 float fsPointShadowFactor(int slot, vec3 pos_agent, vec3 n_agent)
 {
     vec4 light = fs_lls_light[slot];

@@ -1,6 +1,6 @@
 /**
  * @file fsrender.cpp
- * @brief Firestorm's LLRender and LLTexUnit members: filter state cache, sampler objects, premultiplied UI alpha, TAA uniforms. Moved from llrender.cpp (2026-12-11), code unchanged.
+ * @brief Firestorm's LLRender and LLTexUnit members: filter state cache, sampler objects, premultiplied UI alpha, FSR jitter uniforms. Moved from llrender.cpp (2026-12-11), code unchanged.
  *
  * $LicenseInfo:firstyear=2026&license=fsviewerlgpl$
  * Phoenix Firestorm Viewer Source Code
@@ -109,26 +109,15 @@ void LLTexUnit::bindSampler(U32 sampler)
     mCurrSampler = sampler;
 }
 
-// Material shader uniforms that follow the TAA jitter, set with the projection (LLRender::syncMatrices).
+// Material shader uniforms that follow FSR's camera jitter, set with the projection (LLRender::syncMatrices).
 void fsSyncJitterUniforms(LLGLSLShader* shader)
 {
-    // FSRenderTAATextureBias: the material shaders' texture LOD bias follows the
-    // jitter, which reloads the projection whenever it is set or cleared (fstaajitter.h)
+    // FSRenderFSR: the material shaders' texture LOD bias follows the jitter, which reloads the
+    // projection whenever it is set or cleared (fstaajitter.h)
     if (FSTAAJitter::lodBiasCompiled())
     {
-        static LLStaticHashedString s_taa_lod_bias("fs_taa_lod_bias");
-        shader->uniform1f(s_taa_lod_bias, FSTAAJitter::lodBias());
-    }
-    // FSRenderAlphaHash: the same way (no-op for programs without it)
-    {
-        static LLStaticHashedString s_alpha_hash("fs_alpha_hash");
-        if (shader->getUniformLocation(s_alpha_hash) >= 0)
-        {
-            F32 strength = 0.f;
-            F32 offset = 0.f;
-            FSTAAJitter::alphaHash(strength, offset);
-            shader->uniform3f(s_alpha_hash, strength, offset, offset);
-        }
+        static LLStaticHashedString s_jitter_lod_bias("fs_jitter_lod_bias");
+        shader->uniform1f(s_jitter_lod_bias, FSTAAJitter::lodBias());
     }
 }
 

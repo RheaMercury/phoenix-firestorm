@@ -437,7 +437,7 @@ void main()
     {
         // The sun's disc on the waves. A wave normal that turns a lot from one pixel to the next
         // would catch the disc in one pixel and miss it in the next, a sparkle of single pixels
-        // that TAA cannot settle; the lobe is widened by how much it turns (Tokuyoshi and
+        // that nothing settles; the lobe is widened by how much it turns (Tokuyoshi and
         // Kaplanyan 2019, as fsSpecularAAF), so the far water keeps a steady glitter path and the
         // near water a crisp disc. The derivatives were taken before the early return above.
         //vec3 fs_dx = dFdx(fs_sun_n);

@@ -28,7 +28,7 @@
     <!-- Settings on the preset tabs that presets leave alone: driver workarounds and skinning tests that need a restart, video memory and cache settings that depend on the graphics card, and what a snapshot or paper cutout contains -->
     <string name="preset_excluded_settings">FSDecodedTextureCacheMode,FSDecodedTextureCacheRegions,FSDecodedTextureCacheSizeMB,FSDecodedTextureCacheMinSize,FSDecodedTextureCacheUncompressed,FSLowPriorityTextureThreads,FSTextureUseLiveVRAM,FSTextureBiasSoftZone,FSTextureVRAMTargetFraction,RenderTextureMemoryUsageBias,TextureFetchPipelineDiagnostics,FSTextureFetchSelfHeal,FSExperimentalRepairAnimations,FSExperimentalSyncAnimationClock,FSAvatarDropStaleAppearance,FSSnapshotAvatarsOnlyAnimesh,FSSnapshotAvatarsOnlySitObjects,FSSnapshotAvatarsOnlyParticles,FSSnapshotAvatarsOnlySelectedObjects,FSCutoutThickness,FSCutoutMarginPercent,FSCutoutSimplifyPx,FSCutoutCutHoles,FSCutoutMinHolePercent,FSCutoutPaperColor,FSCutoutEdgeTileM,FSCutoutEdgeMaterial,FSCutoutPaperNormal,FSCutoutPaperORM,FSDecodedTextureCacheSkipAvatars,FSTextureUseDXGIVRAM,FSTextureVRAMReserveMB,FSTextureVRAMPagingFloorMB,FSWeatherEnabled,FSWeatherPrecipitation,FSWeatherAmount,FSWeatherFog,FSWeatherThunder,FSWeatherThunderStrikes,FSWeatherThunderShake,FSWeatherWindMin,FSWeatherWindMax,FSWeatherWindFollowRegion,FSWeatherWindFrom,FSWeatherSound,FSWeatherQuality,FSWeatherFlakeSize,FSWeatherKeepReady,FSWeatherWetGround,FSWeatherPuddles,FSWeatherPuddleIce,FSWeatherSplashes,FSWeatherLyingSnow,FSWeatherSnowLightMelt,FSWeatherOnAvatars,FSWeatherBreath,FSWeatherRainbow,FSWeatherMistAfterRain,FSWeatherStormWind,FSWeatherLensDrops,FSWeatherTint,FSWeatherTintStrength,FSWeatherFallSpeed,FSWeatherFlutter,FSWeatherNorthernLights,FSWeatherNorthernLightsStrength,FSWeatherDebris,FSWeatherDebrisAmount,FSWeatherBlackHole,FSWeatherBlackHoleSound</string>
     <!-- Settings that only show with the Debug view checkbox on: diagnostics, logging, driver workarounds, buffer sizes and fine tuning. Rows holding only these are hidden in the normal view and the rows below move up (fsexperimentaldebugview.cpp) -->
-    <string name="debug_view_settings">FSAvatarPositionRefreshIntervalSeconds,FSBuildUndoDepth,FSCutoutEdgeMaterial,FSCutoutEdgeTileM,FSCutoutMinHolePercent,FSCutoutPaperNormal,FSCutoutPaperORM,FSCutoutSimplifyPx,FSDebugDcThreshold,FSDebugDuplicateSeedCaps,FSDebugReflectionProbeCulls,FSDecodedTextureCache,FSDecodedTextureCacheMinSize,FSDecodedTextureCacheMode,FSDecodedTextureCacheRegions,FSDecodedTextureCacheSizeMB,FSDecodedTextureCacheSkipAvatars,FSDecodedTextureCacheUncompressed,FSDiagnosticsGPUWork,FSExperimentalReleaseNonAdjacentRegions,FSGameControlSlowUsesStop,FSGroupChatCloseGracePeriod,FSHitchLogThresholdMs,FSHitchStackMs,FSImpostorMinInterval,FSImpostorUpdateBudget,FSLogNewObjectJumps,FSMassObjectEditInventoryWorkers,FSMediaBrowserExtraSwitches,FSMediaHalfSizeLowPriority,FSMediaLowPriorityFrameRate,FSMediaLowPriorityUpdateRate,FSMediaLowPriorityUpdatesPerFrame,FSMediaUnloadHiddenDelay,FSMenuFPSLimit,FSMeshLODRebuildCacheMB,FSMeshLODRebuildDebug,FSMeshLODRebuildMinRatio,FSNameTagDistanceMinScale,FSNameTagPictureOnlyDistance,FSOfflineIMFetchIntervalSeconds,FSPasteNoCopyAsLink,FSPerfAnimationLODMaxPeriod,FSPerfAnimationLODMinPoseRate,FSPerfAnimationLODScreenSize,FSPerfDiskThread,FSPerfGPUDrivenAlphaStats,FSPerfGPUDrivenDrawsVerify,FSPerfGPUDrivenLegacyStats,FSPerfGPUDrivenLegacyVerify,FSPerfGPUDrivenMaterialsStats,FSPerfGPUDrivenMaterialsVerify,FSPerfGPUDrivenPBRStats,FSPerfGPUDrivenPBRVerify,FSPerfGeometryStoreVerify,FSPerfGroupRebuildBudgetMs,FSPerfImageBufferPoolMB,FSPerfOpenJPEGBufferCacheMB,FSPerfParallelAvatarUpdateVerify,FSPerfParallelGDDBuildMinBatches,FSPerfParallelGeometryMinVerts,FSPerfParallelGeometryVerify,FSPerfParallelMainCullVerify,FSPerfParallelPostSortMinGroups,FSPerfParallelPostSortVerify,FSPerfParallelShadowCullVerify,FSPerfParallelTexturePriorityVerify,FSPerfPooledAllocatorMB,FSPerfProbeIrradianceMaxAge,FSPerfProbeMaxStaleSeconds,FSPerfProbeRelightMinHitRate,FSPerfProbeRelightReach,FSPerfProbeSkyUnchangedPeriod,FSPerfProbeSunAngleThreshold,FSPerfProfileLogInterval,FSPerfRegionTeardownBudgetMs,FSPerfShadowBatchStats,FSPerfShadowStaticCacheSunAngle,FSPerfTextureSweepSeconds,FSPerfTextureThreadUploadRate,FSPerfTextureUpdateSlicePasses,FSPerfTextureUploadFullRoomMB,FSPerfTextureUploadRingMB,FSRegionUpdateBudgetMs,FSRenderAlphaCorePrepass,FSRenderAlphaGlassDiffusion,FSRenderAlphaGlassRefraction,FSRenderAlphaHash,FSRenderAlphaHybridOITDistance,FSRenderAutoMaskRiggedAlpha,FSRenderAvatarShadowCascades,FSRenderAvatarShadowDistance,FSRenderBloomLensDirtStrength,FSRenderBloomLevels,FSRenderBloomThreshold,FSRenderCloudShadowSoftness,FSRenderCloudShadowStrength,FSRenderCloudSilverLining,FSRenderClusteredLightsDebug,FSRenderColoredShadowAbsorption,FSRenderColoredShadowsProjectors,FSRenderCreaseAORadius,FSRenderCreaseAOStrength,FSRenderDustMotesBrightness,FSRenderDustMotesDensity,FSRenderDustMotesRange,FSRenderDustMotesSize,FSRenderDustMotesTurbulence,FSRenderDynamicResolutionMinScale,FSRenderEffectiveDrawDistanceScale,FSRenderExposureCenterWeight,FSRenderExposureLogMetering,FSRenderExposureRangeLimit,FSRenderExposureSpeedToBright,FSRenderExposureSpeedToDark,FSRenderFSRAccumulationPerFrame,FSRenderFSRDebug,FSRenderFSRFrameGenNativeFraction,FSRenderFSRReactiveScale,FSRenderFSRShadingChangeScale,FSRenderFSRVelocityFactor,FSRenderFilmGrain,FSRenderFilmGrainSize,FSRenderFoliageStrength,FSRenderGPUTimings,FSRenderGPUTimingsInterval,FSRenderHeightFogAnisotropy,FSRenderHeightFogBaseAbsolute,FSRenderHeightFogBaseHeight,FSRenderHeightFogDensity,FSRenderHeightFogFalloff,FSRenderHeightFogMaxOpacity,FSRenderHeightFogTint,FSRenderHorizonConeStrength,FSRenderJitterDebug,FSRenderLensFlareBlades,FSRenderLensFlareLights,FSRenderLensFlareMoon,FSRenderLensFlareStarburst,FSRenderLightCausticsDistance,FSRenderLightCausticsRoughness,FSRenderLightCausticsSteps,FSRenderLightCausticsStrength,FSRenderLocalLightShadowAvatarDistance,FSRenderLocalLightShadowDebug,FSRenderLocalLightShadowDistance,FSRenderLocalLightShadowFacesPerFrame,FSRenderLocalLightShadowNearClip,FSRenderLocalLightShadowResolution,FSRenderLocalLightShadowRiggedLOD,FSRenderLocalLightShadowStrength,FSRenderLowResParticlesDivisor,FSRenderMaxFramesQueued,FSRenderMicroShadowsStrength,FSRenderMirrorDrawDistance,FSRenderMirrorPlanarMaxResolution,FSRenderMirrorPlanarScale,FSRenderMoonCorona,FSRenderMoonGlade,FSRenderMotionStats,FSRenderMotionVectorsDebug,FSRenderMotionVectorsDebugScale,FSRenderMotionVectorsMinPixels,FSRenderMultiscatterDiffuseStrength,FSRenderNeighborAdjacentOnly,FSRenderNormalMapAOStrength,FSRenderPhotoShadowsFrames,FSRenderPhotoShadowsSnapshotFrames,FSRenderPhotoShadowsSoftness,FSRenderPointLightScatterAnisotropy,FSRenderPointLightScatterCoreSoftness,FSRenderPointLightScatterDensity,FSRenderPointLightScatterMaxLights,FSRenderPointLightScatterStrength,FSRenderPointLightScatterVariation,FSRenderProbeFilterQuality,FSRenderProbeInteriorMaskStrength,FSRenderProbeNewFacesPerFrame,FSRenderProbeOcclusionKeepDistance,FSRenderProbeRefreshBlendTime,FSRenderProbeSHBoostStrength,FSRenderProjectorShadowAvatarDistance,FSRenderProjectorShadowAvatarInterval,FSRenderProjectorShadowAvatarNearCamera,FSRenderSSGIDisocclusionSlices,FSRenderSSGIRadius,FSRenderSSGIStrength,FSRenderSSRThicknessFraction,FSRenderSceneImpostorAngle,FSRenderSceneImpostorDistance,FSRenderSceneImpostorUpdates,FSRenderScreenSpaceShadowsBias,FSRenderScreenSpaceShadowsLength,FSRenderScreenSpaceShadowsStrength,FSRenderScreenSpaceShadowsThickness,FSRenderShadowAlphaCascades,FSRenderShadowBiasMetres,FSRenderShadowBiasTexels,FSRenderShadowCascadeBand,FSRenderShadowFadeLength,FSRenderShadowFarCascadeMinCasterScale,FSRenderShadowFarCascadeResolution,FSRenderShadowSlopeBiasConstant,FSRenderShadowSplitsFullRange,FSRenderShoreSwellsReach,FSRenderShoreSwellsSpeed,FSRenderShoreSwellsStrength,FSRenderShoreSwellsTranslucency,FSRenderShoreSwellsWavelength,FSRenderSkinAlbedoSplitAmount,FSRenderSkinDebug,FSRenderSkinHairFilter,FSRenderSkinSSSRadius,FSRenderSkinSSSStrength,FSRenderSkinSSSTint,FSRenderSkinSSSToneMatch,FSRenderSkinSSSTranslucency,FSRenderSkinSheenStrength,FSRenderSkinSpecularMix,FSRenderSkinToneRange,FSRenderSkinWarmShadowStrength,FSRenderSmoothTerminatorLength,FSRenderSmoothTerminatorStrength,FSRenderSnellsWindow,FSRenderSoftParticlesDistance,FSRenderSpecularAAStrength,FSRenderSpecularAAThreshold,FSRenderSpecularOcclusionStrength,FSRenderSpotShadowUpdateInterval,FSRenderSpotVolumetricAnisotropy,FSRenderSpotVolumetricDensity,FSRenderSpotVolumetricNearRange,FSRenderSpotVolumetricStrength,FSRenderSunGlintsDensity,FSRenderSunGlintsIntensity,FSRenderSunRaysAnisotropy,FSRenderSunRaysDensity,FSRenderSunRaysDistance,FSRenderSunRaysHeightFalloff,FSRenderSunRaysStrength,FSRenderSunRaysTint,FSRenderTAATextureBias,FSRenderTemporalFilter,FSRenderTemporalFilterCaustics,FSRenderTemporalFilterContactShadows,FSRenderTemporalFilterSSR,FSRenderTextureCompressMinSize,FSRenderTextureCompressPerFrame,FSRenderThread,FSRenderThreadCallStats,FSRenderThreadCheck,FSRenderTwilightBands,FSRenderUICapStats,FSRenderUIIdleRate,FSRenderUnderwaterRaysClarity,FSRenderUnderwaterRaysDensity,FSRenderUnderwaterRaysDistance,FSRenderUnderwaterRaysShafts,FSRenderUnderwaterRaysSteps,FSRenderUnderwaterRaysStrength,FSRenderVisibilityBitmaskThickness,FSRenderVolumetricFogLocalLightStrength,FSRenderVolumetricFogRange,FSRenderVolumetricFogResolution,FSRenderVolumetricFogSkyAmbient,FSRenderVolumetricFogSlices,FSRenderWaterCausticsScale,FSRenderWaterCausticsSpeed,FSRenderWaterCausticsStrength,FSRenderWaterFoamStrength,FSRenderWaterFoamWidth,FSRenderWaterFogPatchSize,FSRenderWaterFogVariation,FSRenderWaterRippleStats,FSRenderWaterRippleWaterlineStrength,FSRenderWaterRipplesDamping,FSRenderWaterRipplesGridSize,FSRenderWaterRipplesMaxSources,FSRenderWaterRipplesResolution,FSRenderWaterRipplesSpeed,FSRenderWaterRipplesSplash,FSRenderWaterRipplesStrength,FSRenderWaterWindStrength,FSRenderWetShoreHeight,FSRenderWetShoreStrength,FSRenderWetShoreSwell,FSRenderWindEffectsStats,FSRenderWindEffectsStrength,FSReportCameraAtAvatar,FSSnapshotTextureWaitTimeout,FSTextureAvatarSmallPartsSize,FSTextureBiasDistanceScale,FSTextureBiasHoldSeconds,FSTextureCameraBoostMaxLevels,FSTextureDownscalesPerFrame,FSTextureMaterialMapDistance,FSTextureMaxDiscardBias,FSTexturePriorityHiddenGrace,FSTextureReleaseFacelessDelay,FSTextureVRAMPagingFloorMB,FSTextureVRAMReserveMB,FSTextureVRAMTargetFraction,FSTextureVisibleFirstMax,FSVBOPoolTightKeepSeconds,RenderAvatarShadowDetail,RenderHiddenAvatarUpdatePeriod,RenderReflectionProbeMinRefresh,RenderScreenSpaceReflectionMaxDepth,RenderScreenSpaceReflectionMaxStretch,RenderScreenSpaceReflectionMaxThickness,RenderScreenSpaceReflectionsFilterScale,RenderSpotShadowMaxResolution,RenderTextureMemoryUsageBias,TextureFetchPipelineDiagnostics</string>
+    <string name="debug_view_settings">FSAvatarPositionRefreshIntervalSeconds,FSBuildUndoDepth,FSCutoutEdgeMaterial,FSCutoutEdgeTileM,FSCutoutMinHolePercent,FSCutoutPaperNormal,FSCutoutPaperORM,FSCutoutSimplifyPx,FSDebugDcThreshold,FSDebugDuplicateSeedCaps,FSDebugReflectionProbeCulls,FSDecodedTextureCache,FSDecodedTextureCacheMinSize,FSDecodedTextureCacheMode,FSDecodedTextureCacheRegions,FSDecodedTextureCacheSizeMB,FSDecodedTextureCacheSkipAvatars,FSDecodedTextureCacheUncompressed,FSDiagnosticsGPUWork,FSExperimentalReleaseNonAdjacentRegions,FSGameControlSlowUsesStop,FSGroupChatCloseGracePeriod,FSHitchLogThresholdMs,FSHitchStackMs,FSImpostorMinInterval,FSImpostorUpdateBudget,FSLogNewObjectJumps,FSMassObjectEditInventoryWorkers,FSMediaBrowserExtraSwitches,FSMediaHalfSizeLowPriority,FSMediaLowPriorityFrameRate,FSMediaLowPriorityUpdateRate,FSMediaLowPriorityUpdatesPerFrame,FSMediaUnloadHiddenDelay,FSMenuFPSLimit,FSMeshLODRebuildCacheMB,FSMeshLODRebuildDebug,FSMeshLODRebuildMinRatio,FSNameTagDistanceMinScale,FSNameTagPictureOnlyDistance,FSOfflineIMFetchIntervalSeconds,FSPasteNoCopyAsLink,FSPerfAnimationLODMaxPeriod,FSPerfAnimationLODMinPoseRate,FSPerfAnimationLODScreenSize,FSPerfDiskThread,FSPerfGPUDrivenAlphaStats,FSPerfGPUDrivenDrawsVerify,FSPerfGPUDrivenLegacyStats,FSPerfGPUDrivenLegacyVerify,FSPerfGPUDrivenMaterialsStats,FSPerfGPUDrivenMaterialsVerify,FSPerfGPUDrivenPBRStats,FSPerfGPUDrivenPBRVerify,FSPerfGeometryStoreVerify,FSPerfGroupRebuildBudgetMs,FSPerfImageBufferPoolMB,FSPerfOpenJPEGBufferCacheMB,FSPerfParallelAvatarUpdateVerify,FSPerfParallelGDDBuildMinBatches,FSPerfParallelGeometryMinVerts,FSPerfParallelGeometryVerify,FSPerfParallelMainCullVerify,FSPerfParallelPostSortMinGroups,FSPerfParallelPostSortVerify,FSPerfParallelShadowCullVerify,FSPerfParallelTexturePriorityVerify,FSPerfPooledAllocatorMB,FSPerfProbeIrradianceMaxAge,FSPerfProbeMaxStaleSeconds,FSPerfProbeRelightMinHitRate,FSPerfProbeRelightReach,FSPerfProbeSkyUnchangedPeriod,FSPerfProbeSunAngleThreshold,FSPerfProfileLogInterval,FSPerfRegionTeardownBudgetMs,FSPerfShadowBatchStats,FSPerfShadowStaticCacheSunAngle,FSPerfTextureSweepSeconds,FSPerfTextureThreadUploadRate,FSPerfTextureUpdateSlicePasses,FSPerfTextureUploadFullRoomMB,FSPerfTextureUploadRingMB,FSRegionUpdateBudgetMs,FSRenderAlphaCorePrepass,FSRenderAlphaGlassDiffusion,FSRenderAlphaGlassRefraction,FSRenderAlphaHybridOITDistance,FSRenderAutoMaskRiggedAlpha,FSRenderAvatarShadowCascades,FSRenderAvatarShadowDistance,FSRenderBloomLensDirtStrength,FSRenderBloomLevels,FSRenderBloomThreshold,FSRenderCloudShadowSoftness,FSRenderCloudShadowStrength,FSRenderCloudSilverLining,FSRenderClusteredLightsDebug,FSRenderColoredShadowAbsorption,FSRenderColoredShadowsProjectors,FSRenderCreaseAORadius,FSRenderCreaseAOStrength,FSRenderDustMotesBrightness,FSRenderDustMotesDensity,FSRenderDustMotesRange,FSRenderDustMotesSize,FSRenderDustMotesTurbulence,FSRenderDynamicResolutionMinScale,FSRenderEffectiveDrawDistanceScale,FSRenderExposureCenterWeight,FSRenderExposureLogMetering,FSRenderExposureRangeLimit,FSRenderExposureSpeedToBright,FSRenderExposureSpeedToDark,FSRenderFSRAccumulationPerFrame,FSRenderFSRDebug,FSRenderFSRFrameGenNativeFraction,FSRenderFSRReactiveScale,FSRenderFSRShadingChangeScale,FSRenderFSRVelocityFactor,FSRenderFilmGrain,FSRenderFilmGrainSize,FSRenderFoliageStrength,FSRenderGPUTimings,FSRenderGPUTimingsInterval,FSRenderHeightFogAnisotropy,FSRenderHeightFogBaseAbsolute,FSRenderHeightFogBaseHeight,FSRenderHeightFogDensity,FSRenderHeightFogFalloff,FSRenderHeightFogMaxOpacity,FSRenderHeightFogTint,FSRenderHorizonConeStrength,FSRenderJitterDebug,FSRenderLensFlareBlades,FSRenderLensFlareLights,FSRenderLensFlareMoon,FSRenderLensFlareStarburst,FSRenderLightCausticsDistance,FSRenderLightCausticsRoughness,FSRenderLightCausticsSteps,FSRenderLightCausticsStrength,FSRenderLocalLightShadowAvatarDistance,FSRenderLocalLightShadowDebug,FSRenderLocalLightShadowDistance,FSRenderLocalLightShadowFacesPerFrame,FSRenderLocalLightShadowNearClip,FSRenderLocalLightShadowResolution,FSRenderLocalLightShadowRiggedLOD,FSRenderLocalLightShadowStrength,FSRenderLowResParticlesDivisor,FSRenderMaxFramesQueued,FSRenderMicroShadowsStrength,FSRenderMirrorDrawDistance,FSRenderMirrorPlanarMaxResolution,FSRenderMirrorPlanarScale,FSRenderMoonCorona,FSRenderMoonGlade,FSRenderMotionStats,FSRenderMotionVectorsDebug,FSRenderMotionVectorsDebugScale,FSRenderMotionVectorsMinPixels,FSRenderMultiscatterDiffuseStrength,FSRenderNeighborAdjacentOnly,FSRenderNormalMapAOStrength,FSRenderPhotoShadowsFrames,FSRenderPhotoShadowsSnapshotFrames,FSRenderPhotoShadowsSoftness,FSRenderPointLightScatterAnisotropy,FSRenderPointLightScatterCoreSoftness,FSRenderPointLightScatterDensity,FSRenderPointLightScatterMaxLights,FSRenderPointLightScatterStrength,FSRenderPointLightScatterVariation,FSRenderProbeFilterQuality,FSRenderProbeInteriorMaskStrength,FSRenderProbeNewFacesPerFrame,FSRenderProbeOcclusionKeepDistance,FSRenderProbeRefreshBlendTime,FSRenderProbeSHBoostStrength,FSRenderProjectorShadowAvatarDistance,FSRenderProjectorShadowAvatarInterval,FSRenderProjectorShadowAvatarNearCamera,FSRenderSSGIDisocclusionSlices,FSRenderSSGIRadius,FSRenderSSGIStrength,FSRenderSSRThicknessFraction,FSRenderSceneImpostorAngle,FSRenderSceneImpostorDistance,FSRenderSceneImpostorUpdates,FSRenderScreenSpaceShadowsBias,FSRenderScreenSpaceShadowsLength,FSRenderScreenSpaceShadowsStrength,FSRenderScreenSpaceShadowsThickness,FSRenderShadowAlphaCascades,FSRenderShadowBiasMetres,FSRenderShadowBiasTexels,FSRenderShadowCascadeBand,FSRenderShadowFadeLength,FSRenderShadowFarCascadeMinCasterScale,FSRenderShadowFarCascadeResolution,FSRenderShadowSlopeBiasConstant,FSRenderShadowSplitsFullRange,FSRenderShoreSwellsReach,FSRenderShoreSwellsSpeed,FSRenderShoreSwellsStrength,FSRenderShoreSwellsTranslucency,FSRenderShoreSwellsWavelength,FSRenderSkinAlbedoSplitAmount,FSRenderSkinDebug,FSRenderSkinHairFilter,FSRenderSkinSSSRadius,FSRenderSkinSSSStrength,FSRenderSkinSSSTint,FSRenderSkinSSSToneMatch,FSRenderSkinSSSTranslucency,FSRenderSkinSheenStrength,FSRenderSkinSpecularMix,FSRenderSkinToneRange,FSRenderSkinWarmShadowStrength,FSRenderSmoothTerminatorLength,FSRenderSmoothTerminatorStrength,FSRenderSnellsWindow,FSRenderSoftParticlesDistance,FSRenderSpecularAAStrength,FSRenderSpecularAAThreshold,FSRenderSpecularOcclusionStrength,FSRenderSpotShadowUpdateInterval,FSRenderSpotVolumetricAnisotropy,FSRenderSpotVolumetricDensity,FSRenderSpotVolumetricNearRange,FSRenderSpotVolumetricStrength,FSRenderSunGlintsDensity,FSRenderSunGlintsIntensity,FSRenderSunRaysAnisotropy,FSRenderSunRaysDensity,FSRenderSunRaysDistance,FSRenderSunRaysHeightFalloff,FSRenderSunRaysStrength,FSRenderSunRaysTint,FSRenderTemporalFilter,FSRenderTemporalFilterCaustics,FSRenderTemporalFilterContactShadows,FSRenderTemporalFilterSSR,FSRenderTextureCompressMinSize,FSRenderTextureCompressPerFrame,FSRenderThread,FSRenderThreadCallStats,FSRenderThreadCheck,FSRenderTwilightBands,FSRenderUICapStats,FSRenderUIIdleRate,FSRenderUnderwaterRaysClarity,FSRenderUnderwaterRaysDensity,FSRenderUnderwaterRaysDistance,FSRenderUnderwaterRaysShafts,FSRenderUnderwaterRaysSteps,FSRenderUnderwaterRaysStrength,FSRenderVisibilityBitmaskThickness,FSRenderVolumetricFogLocalLightStrength,FSRenderVolumetricFogRange,FSRenderVolumetricFogResolution,FSRenderVolumetricFogSkyAmbient,FSRenderVolumetricFogSlices,FSRenderWaterCausticsScale,FSRenderWaterCausticsSpeed,FSRenderWaterCausticsStrength,FSRenderWaterFoamStrength,FSRenderWaterFoamWidth,FSRenderWaterFogPatchSize,FSRenderWaterFogVariation,FSRenderWaterRippleStats,FSRenderWaterRippleWaterlineStrength,FSRenderWaterRipplesDamping,FSRenderWaterRipplesGridSize,FSRenderWaterRipplesMaxSources,FSRenderWaterRipplesResolution,FSRenderWaterRipplesSpeed,FSRenderWaterRipplesSplash,FSRenderWaterRipplesStrength,FSRenderWaterWindStrength,FSRenderWetShoreHeight,FSRenderWetShoreStrength,FSRenderWetShoreSwell,FSRenderWindEffectsStats,FSRenderWindEffectsStrength,FSReportCameraAtAvatar,FSSnapshotTextureWaitTimeout,FSTextureAvatarSmallPartsSize,FSTextureBiasDistanceScale,FSTextureBiasHoldSeconds,FSTextureCameraBoostMaxLevels,FSTextureDownscalesPerFrame,FSTextureMaterialMapDistance,FSTextureMaxDiscardBias,FSTexturePriorityHiddenGrace,FSTextureReleaseFacelessDelay,FSTextureVRAMPagingFloorMB,FSTextureVRAMReserveMB,FSTextureVRAMTargetFraction,FSTextureVisibleFirstMax,FSVBOPoolTightKeepSeconds,RenderAvatarShadowDetail,RenderHiddenAvatarUpdatePeriod,RenderReflectionProbeMinRefresh,RenderScreenSpaceReflectionMaxDepth,RenderScreenSpaceReflectionMaxStretch,RenderScreenSpaceReflectionMaxThickness,RenderScreenSpaceReflectionsFilterScale,RenderSpotShadowMaxResolution,RenderTextureMemoryUsageBias,TextureFetchPipelineDiagnostics</string>
     <string name="preset_extra_settings">FSBuildClientUndo,FSChatHistoryLinesShown,RenderShadowDetail,RenderDeferredSSAO</string>
     <text
      follows="left|top|right"
@@ -3829,7 +3829,7 @@
                              layout="topleft"
                              left="15"
                              name="fs_fsrendertemporalfilter"
-                             tool_tip="Screen-space reflections, reflected sunlight caustics and contact shadows, traced fresh every frame, are blended with their own history (found through the motion vectors or the camera's motion), kept within this frame's neighbourhood and dropped where another surface was. Steadier, less grainy; independent of TAA."
+                             tool_tip="Screen-space reflections, reflected sunlight caustics and contact shadows, traced fresh every frame, are blended with their own history (found through the motion vectors or the camera's motion), kept within this frame's neighbourhood and dropped where another surface was. Steadier, less grainy."
                              top="286"
                              width="475" />
                             <text
@@ -4839,7 +4839,7 @@
                      bottom="-1">
                         <panel
                          follows="left|top"
-                         height="812"
+                         height="771"
                          layout="topleft"
                          left="0"
                          name="experimental_rendering_alpha_settings"
@@ -5187,7 +5187,7 @@
                              width="120">
                                 <button.commit_callback
                                  function="FSExperimental.ResetSection"
-                                 parameter="FSRenderAlphaCoverage,FSRenderAlphaCoverageStrength,FSRenderAlphaHash" />
+                                 parameter="FSRenderAlphaCoverage,FSRenderAlphaCoverageStrength" />
                             </button>
                             <check_box
                              control_name="FSRenderAlphaCoverage"
@@ -5228,38 +5228,12 @@
                              width="100" />
                             <text
                              follows="left|top"
-                             height="18"
-                             layout="topleft"
-                             left="35"
-                             name="fs_fsrenderalphahash_label"
-                             tool_tip="EXPERIMENTAL. With TAA (not with FSR): alpha masked surfaces (wire, fences, leaves) test against a cutoff that varies a little per pixel and frame, so the frames average into a steady, smooth edge. 0 is the hard test, 0.5 varies it by a quarter either way, 1 by half. Shadows always use the hard test."
-                             top="540"
-                             width="285">
-                                Alpha hash (soft masked edges with TAA)
-                            </text>
-                            <spinner
-                             control_name="FSRenderAlphaHash"
-                             decimal_digits="2"
-                             enabled_control="FSRenderAlphaCoverage"
-                             follows="left|top"
-                             height="20"
-                             increment="0.05"
-                             layout="topleft"
-                             left="330"
-                             max_val="1"
-                             min_val="0"
-                             name="fs_fsrenderalphahash"
-                             tool_tip="EXPERIMENTAL. With TAA (not with FSR): alpha masked surfaces (wire, fences, leaves) test against a cutoff that varies a little per pixel and frame, so the frames average into a steady, smooth edge. 0 is the hard test, 0.5 varies it by a quarter either way, 1 by half. Shadows always use the hard test."
-                             top="538"
-                             width="100" />
-                            <text
-                             follows="left|top"
                              font="SansSerifBold"
                              height="18"
                              layout="topleft"
                              left="15"
                              name="fs_heading_cheap_alpha"
-                             top="580"
+                             top="539"
                              width="340">
                                 Cheaper alpha
                             </text>
@@ -5271,7 +5245,7 @@
                              left="370"
                              name="reset_fs_heading_cheap_alpha"
                              tool_tip="Set every option in &quot;Cheaper alpha&quot; back to its default value."
-                             top="579"
+                             top="538"
                              width="120">
                                 <button.commit_callback
                                  function="FSExperimental.ResetSection"
@@ -5284,7 +5258,7 @@
                              left="35"
                              name="fs_fsrendercheapalphadistance_label"
                              tool_tip="EXPERIMENTAL. 0 is off. Otherwise in-world alpha blended surfaces (glass, water features, foliage, lamp glows; not avatars or particles, which have their own settings) farther than this many metres are lit like cheap particles: the sky probe's light, one sun shadow sample and the four nearest local lights. Distant alpha can look slightly different near local lights and inside buildings with their own probes."
-                             top="608"
+                             top="567"
                              width="285">
                                 Light distant alpha cheaply beyond (m, 0 off)
                             </text>
@@ -5300,7 +5274,7 @@
                              min_val="0"
                              name="fs_fsrendercheapalphadistance"
                              tool_tip="EXPERIMENTAL. 0 is off. Otherwise in-world alpha blended surfaces (glass, water features, foliage, lamp glows; not avatars or particles, which have their own settings) farther than this many metres are lit like cheap particles: the sky probe's light, one sun shadow sample and the four nearest local lights. Distant alpha can look slightly different near local lights and inside buildings with their own probes."
-                             top="606"
+                             top="565"
                              width="100" />
                             <text
                              follows="left|top"
@@ -5309,7 +5283,7 @@
                              layout="topleft"
                              left="15"
                              name="fs_heading_particles"
-                             top="648"
+                             top="607"
                              width="340">
                                 Particles
                             </text>
@@ -5321,7 +5295,7 @@
                              left="370"
                              name="reset_fs_heading_particles"
                              tool_tip="Set every option in &quot;Particles&quot; back to its default value."
-                             top="647"
+                             top="606"
                              width="120">
                                 <button.commit_callback
                                  function="FSExperimental.ResetSection"
@@ -5336,7 +5310,7 @@
                              left="15"
                              name="fs_fsrendersoftparticles"
                              tool_tip="EXPERIMENTAL. Smoke, fire, fog, rain and other particles fade out where they meet walls, the ground and the water instead of cutting a hard line into them. HUD particles are not changed. Rebuilds shaders."
-                             top="674"
+                             top="633"
                              width="475" />
                             <text
                              follows="left|top"
@@ -5345,7 +5319,7 @@
                              left="35"
                              name="fs_fsrendersoftparticlesdistance_label"
                              tool_tip="EXPERIMENTAL. How far in front of a surface, in meters, a particle starts to fade. Larger is softer; too large makes small particles near the ground look washed out."
-                             top="702"
+                             top="661"
                              width="285">
                                 Fade distance (m)
                             </text>
@@ -5362,7 +5336,7 @@
                              min_val="0.05"
                              name="fs_fsrendersoftparticlesdistance"
                              tool_tip="EXPERIMENTAL. How far in front of a surface, in meters, a particle starts to fade. Larger is softer; too large makes small particles near the ground look washed out."
-                             top="700"
+                             top="659"
                              width="100" />
                             <check_box
                              control_name="FSRenderCheapParticles"
@@ -5373,7 +5347,7 @@
                              left="15"
                              name="fs_fsrendercheapparticles"
                              tool_tip="EXPERIMENTAL. Smoke, fog and other particles take the ambient light of the sky probe instead of searching the nearby reflection probes, one sun shadow sample instead of a filtered set, and the four local lights nearest the camera instead of seven. Thick fog, which stacks many large particles on every pixel, costs much less on the graphics card. Fog can look slightly different near local lights and inside buildings with their own reflection probes."
-                             top="728"
+                             top="687"
                              width="475" />
                             <check_box
                              control_name="FSRenderLowResParticles"
@@ -5384,7 +5358,7 @@
                              left="15"
                              name="fs_fsrenderlowresparticles"
                              tool_tip="EXPERIMENTAL. Smoke, fire, fog and other particles are drawn at a lower resolution, glow included, and blended over the scene with a depth-aware upsample; around the edges of objects in front of them they are drawn again at full resolution. Thick particle fog costs much less on the graphics card. Particles are then drawn after other transparent surfaces: one behind a window shows in front of the glass instead of tinted by it. Very thin particles can look softer. HUD particles are not changed."
-                             top="754"
+                             top="713"
                              width="475" />
                             <text
                              follows="left|top"
@@ -5393,7 +5367,7 @@
                              left="35"
                              name="fs_fsrenderlowresparticlesdivisor_label"
                              tool_tip="EXPERIMENTAL. How much smaller the particle target is than the screen on each axis. Half is close to full resolution; a quarter is cheaper and softer, with more edge pixels drawn again at full resolution."
-                             top="782"
+                             top="741"
                              width="285">
                                 Particle resolution
                             </text>
@@ -5406,7 +5380,7 @@
                              left="330"
                              name="fs_fsrenderlowresparticlesdivisor"
                              tool_tip="EXPERIMENTAL. How much smaller the particle target is than the screen on each axis. Half is close to full resolution; a quarter is cheaper and softer, with more edge pixels drawn again at full resolution."
-                             top="780"
+                             top="739"
                              width="160">
                                 <combo_box.item
                                  label="Half"
@@ -5440,7 +5414,7 @@
                      bottom="-1">
                         <panel
                          follows="left|top"
-                         height="1373"
+                         height="1142"
                          layout="topleft"
                          left="0"
                          name="experimental_rendering_aa_settings"
@@ -5452,174 +5426,8 @@
                              height="18"
                              layout="topleft"
                              left="15"
-                             name="fs_heading_taa"
-                             top="10"
-                             width="340">
-                                Temporal anti-aliasing
-                            </text>
-                            <button
-                             follows="left|top"
-                             height="19"
-                             label="Reset to default"
-                             layout="topleft"
-                             left="370"
-                             name="reset_fs_heading_taa"
-                             tool_tip="Set every option in &quot;Temporal anti-aliasing&quot; back to its default value."
-                             top="9"
-                             width="120">
-                                <button.commit_callback
-                                 function="FSExperimental.ResetSection"
-                                 parameter="FSRenderTAA,FSRenderTAAHistory,FSRenderTAAReactive,FSRenderTAASharpness,FSRenderTAATextureBias,FSRenderTAAStillWeight" />
-                            </button>
-                            <check_box
-                             control_name="FSRenderTAA"
-                             follows="left|top"
-                             height="20"
-                             label="Temporal anti-aliasing (TAA)"
-                             layout="topleft"
-                             left="15"
-                             name="fs_fsrendertaa"
-                             tool_tip="EXPERIMENTAL. Moves the camera by a fraction of a pixel every frame and blends each frame with the ones before it, following the camera's movement and checking depth and the colours around each pixel. Smooths edges, thin geometry, foliage, hair and shimmering highlights far better than FXAA or SMAA, which it replaces while on. Snapshots keep the anti-aliasing chosen in Graphics. Needs HDR. Objects that move by themselves, such as walking avatars, can leave faint trails unless Motion vectors (below) is on. About half a millisecond at 1440p. Switching it rebuilds the shaders."
-                             top="36"
-                             width="475" />
-                            <text
-                             follows="left|top"
-                             height="18"
-                             layout="topleft"
-                             left="35"
-                             name="fs_fsrendertaahistory_label"
-                             tool_tip="EXPERIMENTAL. How much of the earlier frames is kept each frame. Higher is smoother and steadier but softer, and moving objects trail longer. 0.9 is a good balance."
-                             top="64"
-                             width="285">
-                                History weight
-                            </text>
-                            <spinner
-                             control_name="FSRenderTAAHistory"
-                             decimal_digits="2"
-                             enabled_control="FSRenderTAA"
-                             follows="left|top"
-                             height="20"
-                             increment="0.01"
-                             layout="topleft"
-                             left="330"
-                             max_val="0.98"
-                             min_val="0.5"
-                             name="fs_fsrendertaahistory"
-                             tool_tip="EXPERIMENTAL. How much of the earlier frames is kept each frame. Higher is smoother and steadier but softer, and moving objects trail longer. 0.9 is a good balance."
-                             top="62"
-                             width="100" />
-                            <text
-                             follows="left|top"
-                             height="18"
-                             layout="topleft"
-                             left="35"
-                             name="fs_fsrendertaareactive_label"
-                             tool_tip="EXPERIMENTAL. How strongly blended transparency, particles and water drop the earlier frames. Higher keeps them free of trails; lower keeps their edges smoother."
-                             top="92"
-                             width="285">
-                                Transparency and water response
-                            </text>
-                            <spinner
-                             control_name="FSRenderTAAReactive"
-                             decimal_digits="2"
-                             enabled_control="FSRenderTAA"
-                             follows="left|top"
-                             height="20"
-                             increment="0.05"
-                             layout="topleft"
-                             left="330"
-                             max_val="1.0"
-                             min_val="0.0"
-                             name="fs_fsrendertaareactive"
-                             tool_tip="EXPERIMENTAL. How strongly blended transparency, particles and water drop the earlier frames. Higher keeps them free of trails; lower keeps their edges smoother."
-                             top="90"
-                             width="100" />
-                            <text
-                             follows="left|top"
-                             height="18"
-                             layout="topleft"
-                             left="35"
-                             name="fs_fsrendertaasharpness_label"
-                             tool_tip="EXPERIMENTAL. Sharpens the anti-aliased image with CAS, to win back the softness of blending frames. While TAA runs it takes the place of the CAS sharpness setting, so the image is sharpened once. 0 turns sharpening off."
-                             top="120"
-                             width="285">
-                                Sharpness
-                            </text>
-                            <spinner
-                             control_name="FSRenderTAASharpness"
-                             decimal_digits="2"
-                             enabled_control="FSRenderTAA"
-                             follows="left|top"
-                             height="20"
-                             increment="0.05"
-                             layout="topleft"
-                             left="330"
-                             max_val="1.0"
-                             min_val="0.0"
-                             name="fs_fsrendertaasharpness"
-                             tool_tip="EXPERIMENTAL. Sharpens the anti-aliased image with CAS, to win back the softness of blending frames. While TAA runs it takes the place of the CAS sharpness setting, so the image is sharpened once. 0 turns sharpening off."
-                             top="118"
-                             width="100" />
-                            <text
-                             follows="left|top"
-                             height="18"
-                             layout="topleft"
-                             left="35"
-                             name="fs_fsrendertaatexturebias_label"
-                             tool_tip="EXPERIMENTAL. Objects, avatars and the classic terrain sample their textures this many mip levels sharper while TAA runs, since the blended frames resolve finer detail than a single frame. Lower is sharper but can shimmer on fine patterns. 0 turns it off. Shadows, reflections, HUDs and the UI are not affected."
-                             top="148"
-                             width="285">
-                                Texture detail
-                            </text>
-                            <spinner
-                             control_name="FSRenderTAATextureBias"
-                             decimal_digits="2"
-                             enabled_control="FSRenderTAA"
-                             follows="left|top"
-                             height="20"
-                             increment="0.05"
-                             layout="topleft"
-                             left="330"
-                             max_val="0.0"
-                             min_val="-1.5"
-                             name="fs_fsrendertaatexturebias"
-                             tool_tip="EXPERIMENTAL. Objects, avatars and the classic terrain sample their textures this many mip levels sharper while TAA runs, since the blended frames resolve finer detail than a single frame. Lower is sharper but can shimmer on fine patterns. 0 turns it off. Shadows, reflections, HUDs and the UI are not affected."
-                             top="146"
-                             width="100" />
-                            <text
-                             follows="left|top"
-                             height="18"
-                             layout="topleft"
-                             left="35"
-                             name="fs_fsrendertaastillweight_label"
-                             tool_tip="While the camera is still: this frame's weight as a fraction of its usual one. Lower shrinks the ripple the jitter leaves on hard, high-contrast edges, but a change while still (a light switched on) settles more slowly. 0.25 as before; try 0.1."
-                             top="176"
-                             width="285">
-                                Weight of a new frame while still
-                            </text>
-                            <spinner
-                             control_name="FSRenderTAAStillWeight"
-                             decimal_digits="2"
-                             enabled_control="FSRenderTAA"
-                             follows="left|top"
-                             height="20"
-                             increment="0.01"
-                             layout="topleft"
-                             left="330"
-                             max_val="1"
-                             min_val="0.04"
-                             name="fs_fsrendertaastillweight"
-                             tool_tip="While the camera is still: this frame's weight as a fraction of its usual one. Lower shrinks the ripple the jitter leaves on hard, high-contrast edges, but a change while still (a light switched on) settles more slowly. 0.25 as before; try 0.1."
-                             top="174"
-                             width="100" />
-                            <text
-                             follows="left|top"
-                             font="SansSerifBold"
-                             height="18"
-                             layout="topleft"
-                             left="15"
                              name="fs_heading_specular_anti_aliasing"
-                             top="216"
+                             top="11"
                              width="340">
                                 Specular anti-aliasing
                             </text>
@@ -5631,7 +5439,7 @@
                              left="370"
                              name="reset_fs_heading_specular_anti_aliasing"
                              tool_tip="Set every option in &quot;Specular anti-aliasing&quot; back to its default value."
-                             top="215"
+                             top="10"
                              width="120">
                                 <button.commit_callback
                                  function="FSExperimental.ResetSection"
@@ -5646,7 +5454,7 @@
                              left="15"
                              name="fs_fsrenderspecularaa"
                              tool_tip="EXPERIMENTAL. Reduces sparkle and shimmer on shiny PBR and legacy material surfaces at a distance and on detailed normal maps by widening highlights where normal detail is too fine for the pixel."
-                             top="242"
+                             top="37"
                              width="475" />
                             <text
                              follows="left|top"
@@ -5655,7 +5463,7 @@
                              left="35"
                              name="fs_fsrenderspecularaastrength_label"
                              tool_tip="EXPERIMENTAL. How strongly normal variation between pixels softens highlights. Higher removes more sparkle but makes distant shiny surfaces duller."
-                             top="270"
+                             top="65"
                              width="285">
                                 Strength
                             </text>
@@ -5672,7 +5480,7 @@
                              min_val="0.0"
                              name="fs_fsrenderspecularaastrength"
                              tool_tip="EXPERIMENTAL. How strongly normal variation between pixels softens highlights. Higher removes more sparkle but makes distant shiny surfaces duller."
-                             top="268"
+                             top="63"
                              width="100" />
                             <text
                              follows="left|top"
@@ -5681,7 +5489,7 @@
                              left="35"
                              name="fs_fsrenderspecularaathreshold_label"
                              tool_tip="EXPERIMENTAL. Upper limit on how much roughness the filter may add."
-                             top="298"
+                             top="93"
                              width="285">
                                 Max widening
                             </text>
@@ -5698,7 +5506,7 @@
                              min_val="0.02"
                              name="fs_fsrenderspecularaathreshold"
                              tool_tip="EXPERIMENTAL. Upper limit on how much roughness the filter may add."
-                             top="296"
+                             top="91"
                              width="100" />
                             <text
                              follows="left|top"
@@ -5707,7 +5515,7 @@
                              layout="topleft"
                              left="15"
                              name="fs_heading_dynamic_resolution"
-                             top="338"
+                             top="133"
                              width="340">
                                 Dynamic resolution and upscaling
                             </text>
@@ -5719,7 +5527,7 @@
                              left="370"
                              name="reset_fs_heading_dynamic_resolution"
                              tool_tip="Set every option in &quot;Dynamic resolution and upscaling&quot; back to its default value."
-                             top="337"
+                             top="132"
                              width="120">
                                 <button.commit_callback
                                  function="FSExperimental.ResetSection"
@@ -5734,7 +5542,7 @@
                              left="15"
                              name="fs_fsrenderdynamicresolution"
                              tool_tip="EXPERIMENTAL. When the frame rate drops below the target because the graphics card is the bottleneck, render the 3D scene at a lower resolution and upscale it with sharpening. The UI stays sharp. Has no effect while a resolution divisor or multiplier is set."
-                             top="364"
+                             top="159"
                              width="475" />
                             <text
                              follows="left|top"
@@ -5743,7 +5551,7 @@
                              left="35"
                              name="fs_fsrenderdynamicresolutiontargetfps_label"
                              tool_tip="EXPERIMENTAL. Frame rate to keep: dynamic resolution and the frame budget aim at it, and with FSR frame generation it caps the frames shown (rendered frames held to half). 0 uses your frame rate limit if one is set, else 60 (frame generation then uses the limit or the refresh rate)."
-                             top="392"
+                             top="187"
                              width="285">
                                 Target frame rate
                             </text>
@@ -5759,7 +5567,7 @@
                              min_val="0"
                              name="fs_fsrenderdynamicresolutiontargetfps"
                              tool_tip="EXPERIMENTAL. Frame rate to keep: dynamic resolution and the frame budget aim at it, and with FSR frame generation it caps the frames shown (rendered frames held to half). 0 uses your frame rate limit if one is set, else 60 (frame generation then uses the limit or the refresh rate)."
-                             top="390"
+                             top="185"
                              width="100" />
                             <text
                              follows="left|top"
@@ -5768,7 +5576,7 @@
                              left="35"
                              name="fs_fsrenderdynamicresolutionminscale_label"
                              tool_tip="EXPERIMENTAL. Lowest scene resolution allowed, as a fraction of the window size. Lower is faster but softer."
-                             top="420"
+                             top="215"
                              width="285">
                                 Minimum resolution scale
                             </text>
@@ -5785,7 +5593,7 @@
                              min_val="0.5"
                              name="fs_fsrenderdynamicresolutionminscale"
                              tool_tip="EXPERIMENTAL. Lowest scene resolution allowed, as a fraction of the window size. Lower is faster but softer."
-                             top="418"
+                             top="213"
                              width="100" />
                             <text
                              follows="left|top"
@@ -5794,7 +5602,7 @@
                              left="35"
                              name="fs_fsrenderdynamicresolutioninterval_label"
                              tool_tip="EXPERIMENTAL. Minimum time between resolution changes. Each change causes a brief hitch."
-                             top="448"
+                             top="243"
                              width="285">
                                 Seconds between changes
                             </text>
@@ -5811,7 +5619,7 @@
                              min_val="1"
                              name="fs_fsrenderdynamicresolutioninterval"
                              tool_tip="EXPERIMENTAL. Minimum time between resolution changes. Each change causes a brief hitch."
-                             top="446"
+                             top="241"
                              width="100" />
                             <text
                              follows="left|top"
@@ -5820,7 +5628,7 @@
                              left="35"
                              name="fs_fsrenderdynamicresolutionsharpness_label"
                              tool_tip="EXPERIMENTAL. Extra sharpening when the scene is upscaled. 0 keeps the plain bicubic filter."
-                             top="476"
+                             top="271"
                              width="285">
                                 Upscale sharpness
                             </text>
@@ -5836,7 +5644,7 @@
                              min_val="0"
                              name="fs_fsrenderdynamicresolutionsharpness"
                              tool_tip="EXPERIMENTAL. Extra sharpening when the scene is upscaled. 0 keeps the plain bicubic filter."
-                             top="474"
+                             top="269"
                              width="100" />
                             <text
                              follows="left|top"
@@ -5845,7 +5653,7 @@
                              left="35"
                              name="fs_fsrenderupscaler_label"
                              tool_tip="EXPERIMENTAL. How the scene is enlarged to the window when it renders below window size (dynamic resolution, or a resolution multiplier below 1). Standard: the built-in sharpened filter. NVIDIA Image Scaling: edge-directed scaling with adaptive sharpening, works on any graphics card; its strength follows the Sharpness setting and it replaces the CAS sharpening on those frames. Reloads shaders."
-                             top="504"
+                             top="299"
                              width="285">
                                 Upscaler
                             </text>
@@ -5857,7 +5665,7 @@
                              left="330"
                              name="fs_fsrenderupscaler"
                              tool_tip="EXPERIMENTAL. How the scene is enlarged to the window when it renders below window size (dynamic resolution, or a resolution multiplier below 1). Standard: the built-in sharpened filter. NVIDIA Image Scaling: edge-directed scaling with adaptive sharpening, works on any graphics card; its strength follows the Sharpness setting and it replaces the CAS sharpening on those frames. Reloads shaders."
-                             top="502"
+                             top="297"
                              width="160">
                                 <combo_box.item
                                  label="Standard"
@@ -5877,7 +5685,7 @@
                              left="15"
                              name="fs_fsrenderbicubicupsample"
                              tool_tip="EXPERIMENTAL. Smoother filtering of the effects drawn at reduced resolution: sun rays, underwater rays, projector light cones and point lights in fog lose the faint blocky grid at their edges, bloom is filtered up smoothly, and the temporal passes (projector light, indirect light, sun shadow filter) keep their history sharp instead of blurring it a little every frame. Costs a few extra texture reads per pixel in those passes. Rebuilds shaders."
-                             top="530"
+                             top="325"
                              width="475" />
                             <text
                              follows="left|top"
@@ -5886,7 +5694,7 @@
                              layout="topleft"
                              left="15"
                              name="fs_heading_frame_budget"
-                             top="572"
+                             top="367"
                              width="340">
                                 Frame budget
                             </text>
@@ -5898,7 +5706,7 @@
                              left="370"
                              name="reset_fs_heading_frame_budget"
                              tool_tip="Set every option in &quot;Frame budget&quot; back to its default value."
-                             top="571"
+                             top="366"
                              width="120">
                                 <button.commit_callback
                                  function="FSExperimental.ResetSection"
@@ -5913,7 +5721,7 @@
                              left="15"
                              name="fs_fsrenderframebudget"
                              tool_tip="EXPERIMENTAL. When the frame rate drops below the target (the dynamic resolution target above, else the frame rate limit) because the graphics card is the bottleneck, lower what the costliest effects do, one small step at a time, least visible first, and raise them back when there is room. Each step is free: no hitch. With Dynamic resolution also on, the resolution only goes down once everything below is at its lowest. The changes are logged (FSFrameBudget)."
-                             top="598"
+                             top="393"
                              width="475" />
                             <text
                              follows="left|top"
@@ -5921,7 +5729,7 @@
                              layout="topleft"
                              left="35"
                              name="fs_frame_budget_knobs_label"
-                             top="626"
+                             top="421"
                              width="440">
                                 It may lower, in this order:
                             </text>
@@ -5935,7 +5743,7 @@
                              left="35"
                              name="fs_fsrenderframebudgetproberefresh"
                              tool_tip="EXPERIMENTAL. With Frame budget on: Reflection probes that are already complete refresh less often (up to 3 times longer). Off: the frame budget leaves it alone."
-                             top="648"
+                             top="443"
                              width="220" />
                             <check_box
                              control_name="FSRenderFrameBudgetFarCascades"
@@ -5947,7 +5755,7 @@
                              left="35"
                              name="fs_fsrenderframebudgetfarcascades"
                              tool_tip="EXPERIMENTAL. With Frame budget on: The two far sun shadow maps re-render less often while the camera and sun are still. Off: the frame budget leaves it alone."
-                             top="672"
+                             top="467"
                              width="220" />
                             <check_box
                              control_name="FSRenderFrameBudgetProjectorShadows"
@@ -5959,7 +5767,7 @@
                              left="35"
                              name="fs_fsrenderframebudgetprojectorshadows"
                              tool_tip="EXPERIMENTAL. With Frame budget on: Unchanged projector shadows re-render less often. Off: the frame budget leaves it alone."
-                             top="696"
+                             top="491"
                              width="220" />
                             <check_box
                              control_name="FSRenderFrameBudgetPointShadows"
@@ -5971,7 +5779,7 @@
                              left="35"
                              name="fs_fsrenderframebudgetpointshadows"
                              tool_tip="EXPERIMENTAL. With Frame budget on: Fewer local light shadow map faces are drawn per frame. Off: the frame budget leaves it alone."
-                             top="720"
+                             top="515"
                              width="220" />
                             <check_box
                              control_name="FSRenderFrameBudgetSpotVolumetrics"
@@ -5983,7 +5791,7 @@
                              left="35"
                              name="fs_fsrenderframebudgetspotvolumetrics"
                              tool_tip="EXPERIMENTAL. With Frame budget on: Fewer march steps for projector light volumetrics. Off: the frame budget leaves it alone."
-                             top="744"
+                             top="539"
                              width="220" />
                             <check_box
                              control_name="FSRenderFrameBudgetUnderwaterRays"
@@ -5995,7 +5803,7 @@
                              left="35"
                              name="fs_fsrenderframebudgetunderwaterrays"
                              tool_tip="EXPERIMENTAL. With Frame budget on: Fewer march steps for underwater light rays. Off: the frame budget leaves it alone."
-                             top="768"
+                             top="563"
                              width="220" />
                             <check_box
                              control_name="FSRenderFrameBudgetSunRays"
@@ -6007,7 +5815,7 @@
                              left="260"
                              name="fs_fsrenderframebudgetsunrays"
                              tool_tip="EXPERIMENTAL. With Frame budget on: Fewer march steps for sun rays. Off: the frame budget leaves it alone."
-                             top="648"
+                             top="443"
                              width="220" />
                             <check_box
                              control_name="FSRenderFrameBudgetGlow"
@@ -6019,7 +5827,7 @@
                              left="260"
                              name="fs_fsrenderframebudgetglow"
                              tool_tip="EXPERIMENTAL. With Frame budget on: Fewer glow blur passes. Off: the frame budget leaves it alone."
-                             top="672"
+                             top="467"
                              width="220" />
                             <check_box
                              control_name="FSRenderFrameBudgetMirrors"
@@ -6031,7 +5839,7 @@
                              left="260"
                              name="fs_fsrenderframebudgetmirrors"
                              tool_tip="EXPERIMENTAL. With Frame budget on: Mirrors update less often. Off: the frame budget leaves it alone."
-                             top="696"
+                             top="491"
                              width="220" />
                             <check_box
                              control_name="FSRenderFrameBudgetSSRIterations"
@@ -6043,7 +5851,7 @@
                              left="260"
                              name="fs_fsrenderframebudgetssriterations"
                              tool_tip="EXPERIMENTAL. With Frame budget on: Fewer screen-space reflection trace steps. Off: the frame budget leaves it alone."
-                             top="720"
+                             top="515"
                              width="220" />
                             <text
                              follows="left|top"
@@ -6052,7 +5860,7 @@
                              layout="topleft"
                              left="15"
                              name="fs_heading_motionvectors"
-                             top="829"
+                             top="624"
                              width="340">
                                 Motion vectors
                             </text>
@@ -6064,23 +5872,12 @@
                              left="370"
                              name="reset_fs_heading_motionvectors"
                              tool_tip="Set every option in &quot;Motion vectors&quot; back to its default value."
-                             top="828"
+                             top="623"
                              width="120">
                                 <button.commit_callback
                                  function="FSExperimental.ResetSection"
-                                 parameter="FSRenderMotionVectors,FSRenderMotionVectorsMinPixels,FSRenderMotionVectorsDebug,FSRenderMotionVectorsDebugScale" />
+                                 parameter="FSRenderMotionVectorsMinPixels,FSRenderMotionVectorsDebug,FSRenderMotionVectorsDebugScale" />
                             </button>
-                            <check_box
-                             control_name="FSRenderMotionVectors"
-                             follows="left|top"
-                             height="20"
-                             label="Motion vectors"
-                             layout="topleft"
-                             left="15"
-                             name="fs_fsrendermotionvectors"
-                             tool_tip="EXPERIMENTAL. Works out how far every pixel moved since the last frame, for temporal anti-aliasing: walking avatars and moving objects keep their smoothing without leaving trails. This allows them; they are only worked out while temporal anti-aliasing is on (FSR always works them out itself). Changes nothing on screen by itself. About a tenth of a millisecond at 1440p for the camera, more in a crowd of moving avatars."
-                             top="855"
-                             width="475" />
                             <text
                              follows="left|top"
                              height="18"
@@ -6088,7 +5885,7 @@
                              left="55"
                              name="fs_fsrendermotionvectorsminpixels_label"
                              tool_tip="Avatars and their rigged meshes smaller on screen than about this many pixels across keep the camera's motion instead of being drawn again for their own. In a crowd most avatars are small. 0 draws every avatar."
-                             top="883"
+                             top="652"
                              width="265">
                                 Smallest avatar given its own motion (px)
                             </text>
@@ -6104,11 +5901,10 @@
                              min_val="0"
                              name="fs_fsrendermotionvectorsminpixels"
                              tool_tip="Avatars and their rigged meshes smaller on screen than about this many pixels across keep the camera's motion instead of being drawn again for their own. In a crowd most avatars are small. 0 draws every avatar."
-                             top="881"
+                             top="650"
                              width="100" />
                             <check_box
                              control_name="FSRenderMotionVectorsDebug"
-                             enabled_control="FSRenderMotionVectors"
                              follows="left|top"
                              height="20"
                              label="Show motion vectors"
@@ -6116,7 +5912,7 @@
                              left="35"
                              name="fs_fsrendermotionvectorsdebug"
                              tool_tip="EXPERIMENTAL. Shows the motion vectors as colours instead of the image: grey where nothing moves, red and green with the sideways and up-down motion, bluer as it grows. For checking only."
-                             top="909"
+                             top="678"
                              width="455" />
                             <text
                              follows="left|top"
@@ -6125,7 +5921,7 @@
                              left="55"
                              name="fs_fsrendermotionvectorsdebugscale_label"
                              tool_tip="How strong the colours of the motion vector view are: a motion of 1 / this screen widths per frame is full colour."
-                             top="937"
+                             top="706"
                              width="265">
                                 Motion debug colour strength
                             </text>
@@ -6142,7 +5938,7 @@
                              min_val="1"
                              name="fs_fsrendermotionvectorsdebugscale"
                              tool_tip="How strong the colours of the motion vector view are: a motion of 1 / this screen widths per frame is full colour."
-                             top="935"
+                             top="704"
                              width="100" />
                             <text
                              follows="left|top"
@@ -6151,7 +5947,7 @@
                              layout="topleft"
                              left="15"
                              name="fs_heading_fsr"
-                             top="975"
+                             top="744"
                              width="340">
                                 FSR 3.1 upscaling
                             </text>
@@ -6163,7 +5959,7 @@
                              left="370"
                              name="reset_fs_heading_fsr"
                              tool_tip="Set every option in &quot;FSR 3.1 upscaling&quot; back to its default value."
-                             top="974"
+                             top="743"
                              width="120">
                                 <button.commit_callback
                                  function="FSExperimental.ResetSection"
@@ -6177,8 +5973,8 @@
                              layout="topleft"
                              left="15"
                              name="fs_fsrenderfsr"
-                             tool_tip="EXPERIMENTAL. Renders the scene below the window size and builds the full resolution image with AMD FidelityFX Super Resolution 3.1, from this frame and the ones before it. Anti-aliases too, so TAA, FXAA, SMAA and CAS are not used while it runs, and motion vectors are turned on with it. Snapshots render at full resolution. Windows with OpenGL 4.5. Switching it rebuilds the shaders."
-                             top="1001"
+                             tool_tip="EXPERIMENTAL. Renders the scene below the window size and builds the full resolution image with AMD FidelityFX Super Resolution 3.1, from this frame and the ones before it. Anti-aliases too, so FXAA, SMAA and CAS are not used while it runs, and motion vectors are turned on with it. Snapshots render at full resolution. Windows with OpenGL 4.5. Switching it rebuilds the shaders."
+                             top="770"
                              width="475" />
                             <text
                              follows="left|top"
@@ -6187,7 +5983,7 @@
                              left="35"
                              name="fs_fsrenderfsrratio_label"
                              tool_tip="EXPERIMENTAL. How many times smaller than the window the scene renders on each axis. 1.2x is barely softer than native; 1.5x renders 44% of the pixels, 2x a quarter, 3x a ninth. Native AA renders at full size and only anti-aliases."
-                             top="1029"
+                             top="798"
                              width="285">
                                 Render scale
                             </text>
@@ -6200,7 +5996,7 @@
                              left="330"
                              name="fs_fsrenderfsrratio"
                              tool_tip="EXPERIMENTAL. How many times smaller than the window the scene renders on each axis. 1.2x is barely softer than native; 1.5x renders 44% of the pixels, 2x a quarter, 3x a ninth. Native AA renders at full size and only anti-aliases."
-                             top="1027"
+                             top="796"
                              width="160">
                                 <combo_box.item
                                  label="Native AA (1x)"
@@ -6238,7 +6034,7 @@
                              left="35"
                              name="fs_fsrenderfsrsharpness_label"
                              tool_tip="EXPERIMENTAL. FSR's own sharpening (RCAS) after the upscale. 0 turns it off."
-                             top="1057"
+                             top="826"
                              width="285">
                                 Sharpening
                             </text>
@@ -6255,7 +6051,7 @@
                              min_val="0.0"
                              name="fs_fsrenderfsrsharpness"
                              tool_tip="EXPERIMENTAL. FSR's own sharpening (RCAS) after the upscale. 0 turns it off."
-                             top="1055"
+                             top="824"
                              width="100" />
                             <check_box
                              control_name="FSRenderFSRDebug"
@@ -6267,7 +6063,7 @@
                              left="35"
                              name="fs_fsrenderfsrdebug"
                              tool_tip="EXPERIMENTAL. FSR's own debug view in place of the image: its inputs and internal buffers. For checking only."
-                             top="1083"
+                             top="852"
                              width="455" />
                             <check_box
                              control_name="FSRenderFSRFrameGen"
@@ -6279,7 +6075,7 @@
                              left="35"
                              name="fs_fsrenderfsrframegen"
                              tool_tip="EXPERIMENTAL. Shows a frame made by FSR 3.1 between every two rendered frames, so the window shows twice as many. Adds about half a frame of delay. Best when the viewer renders 40 to 60 frames a second; with vsync on, rendering at half your refresh rate fills it. Needs the render thread (Performance tab). Menus, chat and name tags stay sharp."
-                             top="1109"
+                             top="878"
                              width="455" />
                             <check_box
                              control_name="FSRenderFSRFrameGenAdaptive"
@@ -6291,7 +6087,7 @@
                              left="55"
                              name="fs_fsrenderfsrframegenadaptive"
                              tool_tip="EXPERIMENTAL. Generate frames only while the viewer can't render a frame within one refresh of the display. When it can, frames are shown as rendered: with vsync, generating frames would halve the rendered rate and add delay for nothing. Measured while the frame budget or dynamic resolution is on; without either, every frame gets one."
-                             top="1135"
+                             top="904"
                              width="435" />
                             <check_box
                              control_name="FSRenderFSRFrameGenHalveLimit"
@@ -6303,7 +6099,7 @@
                              left="55"
                              name="fs_fsrenderfsrframegenhalvelimit"
                              tool_tip="EXPERIMENTAL. While frame generation shows frames, the cap counts the frames shown: rendered frames are held to half of it and each gets a generated frame in between (45 rendered frames show as 60 under a 60 cap, evenly spaced). Off: frame generation doubles the rendered frames."
-                             top="1161"
+                             top="930"
                              width="435" />
                             <text
                              follows="left|top"
@@ -6312,7 +6108,7 @@
                              left="55"
                              name="fs_fsrenderfsrframegennativefraction_label"
                              tool_tip="With adaptive frame generation generating, the frame budget and dynamic resolution aim for this fraction of the target in rendered frames (0.75: 45 rendered and about 90 shown at a 60 target). Lower keeps more quality; 1 aims for the full target in rendered frames."
-                             top="1189"
+                             top="958"
                              width="265">
                                 Rendered share of the target
                             </text>
@@ -6329,7 +6125,7 @@
                              min_val="0.5"
                              name="fs_fsrenderfsrframegennativefraction"
                              tool_tip="With adaptive frame generation generating, the frame budget and dynamic resolution aim for this fraction of the target in rendered frames (0.75: 45 rendered and about 90 shown at a 60 target). Lower keeps more quality; 1 aims for the full target in rendered frames."
-                             top="1187"
+                             top="956"
                              width="100" />
                             <check_box
                              control_name="FSRenderFSRReactive"
@@ -6341,7 +6137,7 @@
                              left="35"
                              name="fs_fsrenderfsrreactive"
                              tool_tip="EXPERIMENTAL. Tells FSR where blended surfaces (particles, water, glass, blended hair) changed the image this frame, so it relies on the current frame there instead of blending in older frames. Costs a copy of the scene and a small pass."
-                             top="1215"
+                             top="984"
                              width="455" />
                             <text
                              follows="left|top"
@@ -6350,7 +6146,7 @@
                              left="55"
                              name="fs_fsrenderfsrreactivescale_label"
                              tool_tip="How strongly a change made by blended alpha counts in the reactive mask: higher, less ghosting of particles and glass and more of their aliasing."
-                             top="1243"
+                             top="1012"
                              width="265">
                                 Reactive mask strength
                             </text>
@@ -6367,7 +6163,7 @@
                              min_val="0"
                              name="fs_fsrenderfsrreactivescale"
                              tool_tip="How strongly a change made by blended alpha counts in the reactive mask: higher, less ghosting of particles and glass and more of their aliasing."
-                             top="1241"
+                             top="1010"
                              width="100" />
                             <text
                              follows="left|top"
@@ -6376,7 +6172,7 @@
                              left="35"
                              name="fs_fsrenderfsrshadingchangescale_label"
                              tool_tip="EXPERIMENTAL. How strongly a pixel looking different from last frame makes FSR drop its history there (FSR's own default is 1). Detail finer than a pixel, like thin bars or grilles, looks different at every jitter position and reads as a change, so it danced; lower keeps it steady. 0.25 by default."
-                             top="1271"
+                             top="1040"
                              width="285">
                                 Keep history through shading changes
                             </text>
@@ -6393,7 +6189,7 @@
                              min_val="0.0"
                              name="fs_fsrenderfsrshadingchangescale"
                              tool_tip="EXPERIMENTAL. How strongly a pixel looking different from last frame makes FSR drop its history there (FSR's own default is 1). Detail finer than a pixel, like thin bars or grilles, looks different at every jitter position and reads as a change, so it danced; lower keeps it steady. 0.25 by default."
-                             top="1269"
+                             top="1038"
                              width="100" />
                             <text
                              follows="left|top"
@@ -6402,7 +6198,7 @@
                              left="35"
                              name="fs_fsrenderfsraccumulationperframe_label"
                              tool_tip="EXPERIMENTAL. How much of each new frame goes into FSR's result (FSR's own default is 0.333). Lower averages more frames: steadier fine detail, a little slower to follow lighting changes and moving things. 0.15 by default."
-                             top="1299"
+                             top="1068"
                              width="285">
                                 New frame weight
                             </text>
@@ -6419,7 +6215,7 @@
                              min_val="0.01"
                              name="fs_fsrenderfsraccumulationperframe"
                              tool_tip="EXPERIMENTAL. How much of each new frame goes into FSR's result (FSR's own default is 0.333). Lower averages more frames: steadier fine detail, a little slower to follow lighting changes and moving things. 0.15 by default."
-                             top="1297"
+                             top="1066"
                              width="100" />
                             <text
                              follows="left|top"
@@ -6428,7 +6224,7 @@
                              left="35"
                              name="fs_fsrenderfsrvelocityfactor_label"
                              tool_tip="EXPERIMENTAL. How much motion lowers the weight of FSR's history (FSR's own default is 1). Lower is steadier while moving but trails more."
-                             top="1327"
+                             top="1096"
                              width="285">
                                 Motion lowers history
                             </text>
@@ -6445,7 +6241,7 @@
                              min_val="0.0"
                              name="fs_fsrenderfsrvelocityfactor"
                              tool_tip="EXPERIMENTAL. How much motion lowers the weight of FSR's history (FSR's own default is 1). Lower is steadier while moving but trails more."
-                             top="1325"
+                             top="1094"
                              width="100" />
                         </panel>
                     </scroll_container>
@@ -12788,7 +12584,7 @@
                              layout="topleft"
                              left="35"
                              name="fs_fsrenderlocallightshadows_label"
-                             tool_tip="EXPERIMENTAL. Real shadows from this many local point lights, 0 for none: the ones that matter most on screen (bright, large and near), not worn ones. Each light gets a shadow map drawn from the light in all six directions, so walls, furniture and avatars block it wherever they are, on screen or not, with smooth edges that need no TAA. A map is only drawn again where something in it changes: a still room costs nothing to keep, avatars and moving objects near the light do. Needs shadows. Turning it on or off rebuilds shaders."
+                             tool_tip="EXPERIMENTAL. Real shadows from this many local point lights, 0 for none: the ones that matter most on screen (bright, large and near), not worn ones. Each light gets a shadow map drawn from the light in all six directions, so walls, furniture and avatars block it wherever they are, on screen or not, with smooth edges. A map is only drawn again where something in it changes: a still room costs nothing to keep, avatars and moving objects near the light do. Needs shadows. Turning it on or off rebuilds shaders."
                              top="38"
                              width="285">
                                 Lights with real shadows (0 = off)
@@ -12804,7 +12600,7 @@
                              max_val="8"
                              min_val="0"
                              name="fs_fsrenderlocallightshadows"
-                             tool_tip="EXPERIMENTAL. Real shadows from this many local point lights, 0 for none: the ones that matter most on screen (bright, large and near), not worn ones. Each light gets a shadow map drawn from the light in all six directions, so walls, furniture and avatars block it wherever they are, on screen or not, with smooth edges that need no TAA. A map is only drawn again where something in it changes: a still room costs nothing to keep, avatars and moving objects near the light do. Needs shadows. Turning it on or off rebuilds shaders."
+                             tool_tip="EXPERIMENTAL. Real shadows from this many local point lights, 0 for none: the ones that matter most on screen (bright, large and near), not worn ones. Each light gets a shadow map drawn from the light in all six directions, so walls, furniture and avatars block it wherever they are, on screen or not, with smooth edges. A map is only drawn again where something in it changes: a still room costs nothing to keep, avatars and moving objects near the light do. Needs shadows. Turning it on or off rebuilds shaders."
                              top="36"
                              width="100" />
                             <text
@@ -17624,7 +17420,7 @@
              bottom="-1">
                 <panel
                  follows="left|top"
-                 height="949"
+                 height="921"
                  layout="topleft"
                  left="0"
                  name="experimental_logging_settings"
@@ -18036,64 +17832,18 @@
                      width="120">
                         <button.commit_callback
                          function="FSExperimental.ResetSection"
-                         parameter="FSRenderTAADebug,FSRenderJitterDebug,FSRenderLocalLightShadowDebug" />
+                         parameter="FSRenderJitterDebug,FSRenderLocalLightShadowDebug" />
                     </button>
-                    <text
-                     follows="left|top"
-                     height="18"
-                     layout="topleft"
-                     left="35"
-                     name="fs_fsrendertaadebug_label"
-                     tool_tip="Temporal anti-aliasing debug view, in false colours in place of the picture. History weight: white all history, black all this frame. Dropped history: red by depth, green colour clip, blue transparency or water, yellow moved by itself, magenta off screen, cyan reset. Motion: black still to red moving 16 pixels a frame. Jitter: this frame's sample position. Difference: this frame against the history, times 8."
-                     top="729"
-                     width="285">
-                        Temporal anti-aliasing debug view
-                    </text>
-                    <combo_box
-                     control_name="FSRenderTAADebug"
-                     follows="left|top"
-                     height="20"
-                     layout="topleft"
-                     left="330"
-                     name="fs_fsrendertaadebug"
-                     tool_tip="Temporal anti-aliasing debug view, in false colours in place of the picture. History weight: white all history, black all this frame. Dropped history: red by depth, green colour clip, blue transparency or water, yellow moved by itself, magenta off screen, cyan reset. Motion: black still to red moving 16 pixels a frame. Jitter: this frame's sample position. Difference: this frame against the history, times 8."
-                     top="727"
-                     width="160">
-                        <combo_box.item
-                         label="Off"
-                         name="fs_fsrendertaadebug_0"
-                         value="0" />
-                        <combo_box.item
-                         label="History weight"
-                         name="fs_fsrendertaadebug_1"
-                         value="1" />
-                        <combo_box.item
-                         label="Dropped history"
-                         name="fs_fsrendertaadebug_2"
-                         value="2" />
-                        <combo_box.item
-                         label="Motion"
-                         name="fs_fsrendertaadebug_3"
-                         value="3" />
-                        <combo_box.item
-                         label="Jitter"
-                         name="fs_fsrendertaadebug_4"
-                         value="4" />
-                        <combo_box.item
-                         label="Difference"
-                         name="fs_fsrendertaadebug_5"
-                         value="5" />
-                    </combo_box>
                     <check_box
                      control_name="FSRenderJitterDebug"
                      follows="left|top"
                      height="20"
-                     label="No sub-pixel jitter for FSR and TAA (debug)"
+                     label="No sub-pixel jitter for FSR (debug)"
                      layout="topleft"
                      left="15"
                      name="fs_fsrenderjitterdebug"
-                     tool_tip="Debug aid: FSR and TAA run with no sub-pixel jitter at all (their output is then aliased), for telling what the jitter causes from what it doesn't. Takes effect at once."
-                     top="755"
+                     tool_tip="Debug aid: FSR runs with no sub-pixel jitter at all (their output is then aliased), for telling what the jitter causes from what it doesn't. Takes effect at once."
+                     top="727"
                      width="475" />
                     <text
                      follows="left|top"
@@ -18102,7 +17852,7 @@
                      left="35"
                      name="fs_fsrenderlocallightshadowdebug_label"
                      tool_tip="Debug aid for local light shadows. Tint: each light with a shadow map is tinted by its map slot, and the log lists which lights got maps. Atlas: also draws the shadow map atlas in the lower left corner. Redraw: every face drawn every frame (costly). Frozen: maps once drawn are kept. Bands: half metre bands along the region axes, which must stay fixed as the camera moves. Origin: green where a light is lit from its map centre, red elsewhere."
-                     top="783"
+                     top="755"
                      width="285">
                         Local light shadow debug view
                     </text>
@@ -18114,7 +17864,7 @@
                      left="330"
                      name="fs_fsrenderlocallightshadowdebug"
                      tool_tip="Debug aid for local light shadows. Tint: each light with a shadow map is tinted by its map slot, and the log lists which lights got maps. Atlas: also draws the shadow map atlas in the lower left corner. Redraw: every face drawn every frame (costly). Frozen: maps once drawn are kept. Bands: half metre bands along the region axes, which must stay fixed as the camera moves. Origin: green where a light is lit from its map centre, red elsewhere."
-                     top="781"
+                     top="753"
                      width="160">
                         <combo_box.item
                          label="Off"
@@ -18152,7 +17902,7 @@
                      layout="topleft"
                      left="15"
                      name="fs_heading_texture_logging"
-                     top="823"
+                     top="795"
                      width="340">
                         Textures
                     </text>
@@ -18164,7 +17914,7 @@
                      left="370"
                      name="reset_fs_heading_texture_logging"
                      tool_tip="Set every option in &quot;Textures&quot; back to its default value."
-                     top="822"
+                     top="794"
                      width="120">
                         <button.commit_callback
                          function="FSExperimental.ResetSection"
@@ -18179,7 +17929,7 @@
                      left="15"
                      name="texture_fetch_pipeline_diagnostics"
                      tool_tip="Periodically log a texture HTTP pipeline snapshot for diagnosing stalled texture fetches"
-                     top="849"
+                     top="821"
                      width="475" />
                     <text
                      follows="left|top"
@@ -18188,7 +17938,7 @@
                      layout="topleft"
                      left="15"
                      name="fs_heading_network_logging"
-                     top="891"
+                     top="863"
                      width="340">
                         Network
                     </text>
@@ -18200,7 +17950,7 @@
                      left="370"
                      name="reset_fs_heading_network_logging"
                      tool_tip="Set every option in &quot;Network&quot; back to its default value."
-                     top="890"
+                     top="862"
                      width="120">
                         <button.commit_callback
                          function="FSExperimental.ResetSection"
@@ -18215,7 +17965,7 @@
                      left="15"
                      name="fs_fsdebugduplicateseedcaps"
                      tool_tip="Debugging only. When a region sends the seed capability already known (a teleport or crossing into a known region), ask the seed a second time and log differences between the two capability grants. Costs an extra request."
-                     top="917"
+                     top="889"
                      width="475" />
                 </panel>
             </scroll_container>

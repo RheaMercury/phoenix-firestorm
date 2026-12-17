@@ -51,7 +51,7 @@ public:
     // FS_WEATHER is among the global defines (set where the shader settings are decided)
     static void setHazeCompiled(bool compiled);
 
-    // Into the HDR scene (gPipeline.mRT->screen) after the alpha objects and the TAA resolve, before
+    // Into the HDR scene (gPipeline.mRT->screen) after the alpha objects, before
     // bloom, exposure and tone mapping: the lightning bolts, then the drops. Returns at once unless
     // FSWeather::active(), the camera is above water, and this is the main view (not a cube snapshot,
     // reflection or shadow pass).
@@ -73,7 +73,7 @@ public:
     static void release();
 
     // The camera the main G-buffer of this display() is drawn with: its view and projection (the usual OpenGL form;
-    // reverse-Z and the TAA jitter are applied where the matrices reach the GPU) and the G-buffer's size. Taken right
+    // reverse-Z and FSR's camera jitter are applied where the matrices reach the GPU) and the G-buffer's size. Taken right
     // before the G-buffer (FSViewerDisplay::beginGBuffer), for every display() call, so each tile of a tiled snapshot
     // has its own.
     static void captureSceneCamera();

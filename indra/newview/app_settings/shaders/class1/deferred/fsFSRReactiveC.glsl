@@ -26,7 +26,7 @@
  */
 
 // Built with "#version 430 core" (fsfsr.cpp). As the FidelityFX SDK's automatic reactive mask: the largest channel
-// difference between the scene without blended alpha (FSTAA's copy) and with it, after a simple tone curve, scaled
+// difference between the scene without blended alpha (FSJitter's copy) and with it, after a simple tone curve, scaled
 // and kept below 0.9 (1 would drop the history outright). Particles, water, glass and blended hair then lean on this
 // frame instead of a history their motion vectors don't describe.
 

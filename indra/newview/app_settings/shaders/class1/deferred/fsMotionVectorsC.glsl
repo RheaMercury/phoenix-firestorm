@@ -1,6 +1,6 @@
 /**
  * @file fsMotionVectorsC.glsl
- * @brief FSRenderMotionVectors: the motion of each pixel's surface since the last frame, from the camera.
+ * @brief Motion vectors: the motion of each pixel's surface since the last frame, from the camera.
  *
  * $LicenseInfo:firstyear=2026&license=viewerlgpl$
  * Phoenix Firestorm Viewer Source Code
@@ -28,7 +28,7 @@
 // Built with "#version 430 core" and REVERSE_Z when reverse-Z is on (fsmotionvectors.cpp).
 //
 // Output, per pixel: previous UV - current UV, in 0..1 texture units, GL texture space (+y up), unjittered:
-// the convention FSR 3.1 takes (fsr3gl), and what TAA-like reprojection wants. The surface is found from this
+// the convention FSR 3.1 takes (fsr3gl), and what the temporal passes' reprojection wants. The surface is found from this
 // frame's depth with the projection it was drawn with (jitter and depth convention included), then projected
 // twice: with this frame's unjittered projection (where it is, without the jitter) and with last frame's
 // unjittered camera (where it was). Everything here moves only with the camera; moving objects and avatars

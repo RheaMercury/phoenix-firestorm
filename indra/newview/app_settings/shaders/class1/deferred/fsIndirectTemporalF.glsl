@@ -57,12 +57,12 @@ uniform mat4 fs_ind_to_prev_view;           // this frame's camera space to last
 uniform mat4 fs_ind_proj;                   // last frame's projection (a zoom changes it)
 uniform vec2 fs_ind_full_res;               // the full-resolution screen this half-resolution grid was taken from
 uniform float fs_ind_history;               // the largest weight of the history, 0 when there is none
-uniform int fs_ind_fixed;                   // 1: the walk's fixed 4x4 pattern (no TAA or FSR), filtered 5x5
+uniform int fs_ind_fixed;                   // 1: the walk's fixed 4x4 pattern (no FSR), filtered 5x5
 // FSRenderTemporalFilter: the motion vectors (RG16F, last frame's UV - this frame's), where they were made
 // this frame: a moving avatar or vehicle finds its own history instead of what stood behind it
 uniform sampler2D fs_ind_motion;
 uniform int fs_ind_use_motion;
-uniform vec2 fs_ind_prev_jitter;            // last frame's jitter less this frame's, in texture coordinates (TAA, FSR)
+uniform vec2 fs_ind_prev_jitter;            // last frame's jitter less this frame's, in texture coordinates (FSR)
 
 #define FS_IND_MAX_FRAMES 16.0
 

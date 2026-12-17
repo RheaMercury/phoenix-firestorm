@@ -49,9 +49,9 @@ class LLRenderTarget;
 //   AfterGBuffer        the G-buffer and its depth are complete (motion vectors, caustics)
 //   BeforeLighting      screen-space reflections traced and filtered
 //   BeforeForward       sun, sky, probes and local lights in the scene buffer; alpha, water and glow next
-//   PostHDRScene        the lit HDR scene with its alpha, after TAA's resolve, before bloom, exposure and tone
+//   PostHDRScene        the lit HDR scene with its alpha, before bloom, exposure and tone
 //                       mapping (*mSource is the screen target; FSR builds its reactive mask here)
-//   PostAfterAntiAlias  display encoded and anti-aliased (FXAA, SMAA or TAA); FSR's upscale, after which *mSource and
+//   PostAfterAntiAlias  display encoded and anti-aliased (FXAA or SMAA); FSR's upscale, after which *mSource and
 //                       *mTarget are a window sized pair: later passes size themselves from their target
 //   PostAfterFinishing  lens effects, vignette and snapshot frame applied; what present shows next
 //   AfterPresent        on the back buffer, before the UI (frame generation)
@@ -89,7 +89,7 @@ namespace FSFrameResource
     constexpr const char* MOTION = "motion";               // FSMotionVectors::current(), RG16F screen velocity
     constexpr const char* SCENE = "scene";                 // *mSource at a Post* point
     constexpr const char* POST_TARGET = "post_target";     // *mTarget at a Post* point (a pass that swaps writes it)
-    constexpr const char* PRE_ALPHA = "pre_alpha";         // the opaque scene before alpha (FSTAA::preAlphaThisFrame)
+    constexpr const char* PRE_ALPHA = "pre_alpha";         // the opaque scene before alpha (FSJitter::preAlphaThisFrame)
     constexpr const char* HAIR_MASK = "hair_mask";         // rigged alpha coverage (FSMotionVectors::riggedAlphaMask)
     constexpr const char* MEDIA_MASK = "media_mask";       // FSR's playing media mask
     constexpr const char* REACTIVE = "reactive";           // FSR's reactive mask

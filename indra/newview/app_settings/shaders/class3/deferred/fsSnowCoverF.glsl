@@ -629,7 +629,7 @@ void fs_snow_layer(vec3 pos, vec3 geo_n, float lie_z, bool foliage, bool deep, o
     float field = patch_share * patches + (1.0 - patch_share) * (1.0 - height);
     // The patch edges take the detail's height one mip coarser than the shading does. Thresholded at the shading's
     // mip, whose finest texels are a pixel across, the height cut the edges into pixel sized steps that crawled as
-    // the camera moved (no TAA here to hide it): 3.5% of the pixels 5 to 15 m away changed by more than 8/255 from
+    // the camera moved (nothing temporal here to hide it): 3.5% of the pixels 5 to 15 m away changed by more than 8/255 from
     // one frame to the next, walking. Read again only where the field lies near either threshold, where the coarser
     // height can change the cover; elsewhere both covers are 0 or 1 whichever height is taken.
     float edge_reach = 0.5 * soft + FS_SNOW_EDGE_REFETCH * (1.0 - patch_share);

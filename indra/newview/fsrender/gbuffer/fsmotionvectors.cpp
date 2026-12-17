@@ -1,6 +1,6 @@
 /**
  * @file fsmotionvectors.cpp
- * @brief FSRenderMotionVectors (see fsmotionvectors.h).
+ * @brief Motion vectors (see fsmotionvectors.h).
  *
  * $LicenseInfo:firstyear=2026&license=viewerlgpl$
  * Phoenix Firestorm Viewer Source Code
@@ -118,7 +118,7 @@ namespace
         {
             return false;
         }
-        const std::string body = FSShaderUtil::readShaderFile("deferred", file, "FSRenderMotionVectors");
+        const std::string body = FSShaderUtil::readShaderFile("deferred", file, "Motion vectors");
         if (body.empty())
         {
             return false;
@@ -134,7 +134,7 @@ namespace
             source += std::string("#define ") + define + " 1\n";
         }
         source += body;
-        const GLuint program = FSShaderUtil::buildComputeProgram(source, "FSRenderMotionVectors", what);
+        const GLuint program = FSShaderUtil::buildComputeProgram(source, "Motion vectors", what);
         if (!program)
         {
             return false;
@@ -217,7 +217,7 @@ namespace
 
     // BeforeForward: the water's own motion. The water is drawn after the G-buffer, so the vectors made from its depth
     // give a water pixel the motion of the ground or sky under it, which differs from the surface's whenever the
-    // camera moves sideways, and frame generation dragged the water with it (FSR and TAA reproject it the same way).
+    // camera moves sideways, and frame generation dragged the water with it (FSR reprojects it the same way).
     // Not at AfterGBuffer: the lighting's history filters (the SSGI walk, SSR, light caustics) reproject the ground,
     // and want its motion. Only pixels still holding the camera motion of the ground are changed: a moving object or
     // blended draw that wrote its own (fsmotionobjects.cpp) keeps it.
@@ -327,18 +327,14 @@ namespace FSMotionVectors
 {
     bool enabled()
     {
-        // FSR can't upscale without them, so it always gets them. Otherwise FSRenderMotionVectors only allows them:
-        // TAA is the one other pass that needs them (the SSR/caustics temporal filter and the SSGI history fall back
-        // to the camera's motion), so without TAA they cost a compute pass and an object pass every frame for
-        // nothing. The debug view is the exception, so the vectors can still be looked at.
-        // The settings are read rather than FSTAA::frameActive(): that goes false for a snapshot frame, and turning
+        // Made only for what needs them: FSR can't upscale without them, and the debug view shows them. The other
+        // readers (the SSR/caustics temporal filter, the SSGI history, the steadied overlay depth) use them when
+        // present and fall back to the camera's motion when not, so for them alone they would cost a compute pass
+        // and an object pass every frame for nothing.
+        // The settings are read rather than FSFSR::frameActive(): that goes false for a snapshot frame, and turning
         // the vectors off for one frame frees their target and programs only to make them again the next.
-        static LLCachedControl<bool> on(gSavedSettings, "FSRenderMotionVectors", false);
-        static LLCachedControl<bool> taa(gSavedSettings, "FSRenderTAA", false);
         static LLCachedControl<bool> debug(gSavedSettings, "FSRenderMotionVectorsDebug", false);
-        static LLCachedControl<bool> has_hdr(gSavedSettings, "RenderHDREnabled", true);
-        const bool taa_runs = taa && has_hdr && LLPipeline::sRenderDeferred;  // TAA's own needs (FSTAA::beginFrame)
-        return FSFSR::wanted() || (on && (taa_runs || debug));
+        return FSFSR::wanted() || debug;
     }
 
     LLRenderTarget* current()

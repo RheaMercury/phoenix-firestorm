@@ -291,7 +291,7 @@ void main()
     float fs_alpha_test = basecolor.a;
     if (minimum_alpha > 0.0)
     {
-        fs_alpha_test *= FS_ALPHA_HASH * FS_ALPHA_SCALE(FS_ALPHA_LOD(diffuseMap, base_color_texcoord.xy));
+        fs_alpha_test *= FS_ALPHA_SCALE(FS_ALPHA_LOD(diffuseMap, base_color_texcoord.xy));
     }
     if (fs_alpha_test < minimum_alpha)
 #else

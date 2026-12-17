@@ -28,7 +28,7 @@
 #include "llviewerprecompiledheaders.h"
 
 #include "fsrender/core/pipeline_internal.h"
-#include "fsrender/core/fsframedata.h" // <FS:Trish/> FSRenderTAA, FSRenderFSR: the SSR jitter offset
+#include "fsrender/core/fsframedata.h" // <FS:Trish/> FSRenderFSR: the SSR jitter offset
 #include "fsrender/post/fsfsr.h"
 #include "fstaajitter.h"
 
@@ -674,7 +674,7 @@ void LLPipeline::bindReflectionProbes(LLGLSLShader& shader)
 
             // The care package corrects here for its SMAA T2x jitter between the scene map's frame
             // and this one.
-            // <FS:Trish> FSRenderTAA, FSRenderFSR: the trace projects with this frame's jittered projection while
+            // <FS:Trish> FSRenderFSR: the trace projects with this frame's jittered projection while
             // the scene map was drawn last frame, with last frame's jitter. Off by the difference, a reflection moved by a new
             // sub-pixel amount every frame, which a grazing angle stretches into visible dancing.
             //static LLStaticHashedString sSSRJitterOffset("ssrJitterOffset");
@@ -688,8 +688,8 @@ void LLPipeline::bindReflectionProbes(LLGLSLShader& shader)
                 fs_jitter_u -= fs_frame.mJitterX * 0.5f;    // NDC to texture coordinates
                 fs_jitter_v -= fs_frame.mJitterY * 0.5f;
             }
-            // the scene map is staged before the resolve (fsStageScreenSpaceReflections): last frame's jitter under TAA
-            // and FSR alike (0 when last frame had none)
+            // the scene map was staged in last frame's alpha pass (fsStageScreenSpaceReflections): last frame's jitter
+            // under FSR (0 when last frame had none)
             fs_jitter_u += fs_frame.mPrevJitterX * 0.5f;
             fs_jitter_v += fs_frame.mPrevJitterY * 0.5f;
             shader.uniform2f(sSSRJitterOffset, fs_jitter_u, fs_jitter_v);
@@ -699,7 +699,7 @@ void LLPipeline::bindReflectionProbes(LLGLSLShader& shader)
             static LLStaticHashedString s_prev_inv_proj("fs_ssr_prev_inv_proj");
             const glm::mat4 fs_cur_proj = get_current_projection();
             const glm::mat4 fs_prev_plain = fs_frame.mActive && fs_frame.mHasPrevCamera ? fs_frame.mPrevCamera.mProj : fs_cur_proj;
-            // the matrix projection_matrix comes from (gGL's, jittered under TAA or FSR) with this frame's plain
+            // the matrix projection_matrix comes from (gGL's, jittered under FSR) with this frame's plain
             // projection swapped for last frame's: jitter and depth convention are applied on the left
             const glm::mat4 fs_prev_proj = FSReverseZ::rasterProjection(gGL.getProjectionMatrix() * glm::inverse(fs_cur_proj) * fs_prev_plain);
             shader.uniformMatrix4fv(s_prev_proj, 1, GL_FALSE, glm::value_ptr(fs_prev_proj));

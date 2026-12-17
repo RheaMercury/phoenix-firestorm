@@ -42,7 +42,7 @@ extern LLGLSLShader gFSLensFlarePrepareProgram;
 //
 // pickLights   from renderBloom, after its down chain: the brightest small lights in 8 x 4 tiles of
 //              the bloom's bright pass, then the strongest 8 of them (fsLensFlarePickF, fsLensFlareSelectF)
-// measureSun   from renderFinalize once the exposure is known, on the HDR scene after the TAA resolve:
+// measureSun   from renderFinalize once the exposure is known, on the HDR scene:
 //              how much of the sun's disc is uncovered and how bright, filtered over time (fsLensFlareStateF)
 // prepareLights from renderLensEffects, before it binds its target: the picked lights' places and
 //              strengths after exposure, worked out once instead of in every pixel (fsLensFlarePrepareF)

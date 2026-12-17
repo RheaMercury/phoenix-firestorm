@@ -199,7 +199,7 @@ float pcfShadow(sampler2DShadow shadowMap, vec3 norm, vec4 stc, float bias_mul, 
     vec2 texel = 1.0 / res;
     // <FS:Trish> No snap: x was floored onto the texel grid, so the taps filtered nothing across x and
     // the edge came in whole texel steps, which a per screen row jitter then dithered. Only a blur
-    // of the light map (with SSAO or PCSS) or TAA turned that back into a gradient; without them
+    // of the light map (with SSAO or PCSS) turned that back into a gradient; without it
     // shadow edges and soft shadows were hatched and speckled. Unsnapped, each tap's hardware 2x2
     // comparison interpolates across x as it does across y, and the kernel's result is smooth.
     //float x0 = stc.x;

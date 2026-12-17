@@ -43,7 +43,7 @@ constexpr U32 FILTER_CACHE_VALID = 0x100;
 constexpr U32 FILTER_CACHE_MIPS = 0x200;
 std::unordered_map<U32, U32>& filter_cache_state();
 
-// Material shader uniforms that follow the TAA jitter (LLRender::syncMatrices).
+// Material shader uniforms that follow FSR's camera jitter (LLRender::syncMatrices).
 void fsSyncJitterUniforms(LLGLSLShader* shader);
 
 #endif // FS_RENDER_H

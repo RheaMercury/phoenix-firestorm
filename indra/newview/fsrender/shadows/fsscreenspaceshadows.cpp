@@ -562,7 +562,7 @@ namespace FSScreenSpaceShadows
         LL_PROFILE_GPU_ZONE("screen space shadows");
         gGL.flush();
 
-        // The projection the depth buffer was drawn with, jitter included (TAA, FSR): with the plain one the march
+        // The projection the depth buffer was drawn with, jitter included (FSR): with the plain one the march
         // stepped through a depth that sat a different fraction of a pixel away every frame, so at grazing angles a
         // ray hit on one frame and missed on the next, and the shadow flickered.
         //const glm::mat4 proj = get_current_projection();

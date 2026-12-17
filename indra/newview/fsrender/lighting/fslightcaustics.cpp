@@ -229,7 +229,7 @@ namespace FSLightCaustics
         // the sun's direction in eye space, as the sun light pass gets it (set by renderDeferredLighting)
         const glm::vec3 sun_eye = glm::normalize(glm::vec3(pipe.mTransformedSunDir.mV[VX], pipe.mTransformedSunDir.mV[VY],
                                                            pipe.mTransformedSunDir.mV[VZ]));
-        // the projection the G-buffer was drawn with, jitter included (TAA, FSR), so the rays land on its pixels
+        // the projection the G-buffer was drawn with, jitter included (FSR), so the rays land on its pixels
         const FSFrameData& fs_frame = FSFrameData::get();
         const glm::mat4 proj = FSTAAJitter::active()
             ? glm::mat4(FSFrameData::jittered(glm::dmat4(get_current_projection()), fs_frame.mJitterX, fs_frame.mJitterY))

@@ -608,8 +608,6 @@
       <real>0.10000000149011612</real>
       <key>FSRenderMoonGlade</key>
       <real>1.0</real>
-      <key>FSRenderMotionVectors</key>
-      <boolean>0</boolean>
       <key>FSRenderMotionVectorsDebug</key>
       <boolean>0</boolean>
       <key>FSRenderMovingLODHold</key>
@@ -911,16 +909,6 @@
         <real>1</real>
         <real>1</real>
       </array>
-      <key>FSRenderTAA</key>
-      <boolean>0</boolean>
-      <key>FSRenderTAAHistory</key>
-      <real>0.9</real>
-      <key>FSRenderTAAReactive</key>
-      <real>0.7</real>
-      <key>FSRenderTAASharpness</key>
-      <real>1.0</real>
-      <key>FSRenderTAATextureBias</key>
-      <real>0.0</real>
       <key>FSRenderTerrainAntiTiling</key>
       <integer>0</integer>
       <key>FSRenderTerrainAntiTilingHexDistance</key>

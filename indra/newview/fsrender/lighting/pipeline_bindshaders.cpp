@@ -1687,11 +1687,11 @@ LLRenderTarget* fs_render_indirect(LLRenderTarget* screen)
         gPipeline.bindDeferredShader(shader); // the g-buffer, the scene map, inv_proj
         shader.uniform2f(s_full_res, (GLfloat)full_x, (GLfloat)full_y);
         shader.uniform2f(LLShaderMgr::DEFERRED_SCREEN_RES, (GLfloat)full_x, (GLfloat)full_y);
-        // Without TAA or FSR to average a moving pattern the walk keeps a fixed one (frame offset 0): a pattern that
+        // Without FSR to average a moving pattern the walk keeps a fixed one (frame offset 0): a pattern that
         // rotated each frame left the indirect light and bent normals shimmering, and raw 2-slice noise on
         // disocclusions while the history caught up. The AO it can also make (FSRenderGTAOFromSSGI) is read without
         // any temporal blend, as the separate GTAO pass's fixed pattern was.
-        const bool fixed_noise = !FSTAA::frameActive() && !FSFSR::frameActive();
+        const bool fixed_noise = !FSFSR::frameActive();
         shader.uniform4f(s_params, llclamp((F32)radius, 0.25f, 8.f), llmin((F32)full_y * 0.2f, 256.f),
                          fixed_noise ? 0.f : fmodf((F32)(frame % 4096) * 0.618034f, 1.f), fixed_noise ? 1.f : 0.f);
         if (ao_built)
@@ -1791,10 +1791,10 @@ LLRenderTarget* fs_render_indirect(LLRenderTarget* screen)
         //shader.uniform1f(s_history, history ? 0.9f : 0.f);
         shader.uniform1f(s_history, history ? 0.94f : 0.f);
         // </FS:Trish>
-        // <FS:Trish> The walk's fixed 4x4 pattern (no TAA or FSR, see fs_ind_params.w above): a 5x5 spatial filter, which
+        // <FS:Trish> The walk's fixed 4x4 pattern (no FSR, see fs_ind_params.w above): a 5x5 spatial filter, which
         // takes in all 16 of its offsets wherever the surface allows
         static LLStaticHashedString s_fixed("fs_ind_fixed");
-        shader.uniform1i(s_fixed, (!FSTAA::frameActive() && !FSFSR::frameActive()) ? 1 : 0);
+        shader.uniform1i(s_fixed, !FSFSR::frameActive() ? 1 : 0);
         // </FS:Trish>
         // <FS:Trish> FSRenderTemporalFilter: the motion vectors, on the unit past the program's own
         static LLStaticHashedString s_motion("fs_ind_motion");

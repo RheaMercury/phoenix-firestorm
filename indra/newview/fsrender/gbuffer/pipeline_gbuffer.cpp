@@ -53,8 +53,8 @@ void render_hud_elements()
 
     if (!LLPipeline::sReflectionRender && gPipeline.hasRenderDebugFeatureMask(LLPipeline::RENDER_DEBUG_FEATURE_UI))
     {
-        // <FS:Trish> FSRenderTAA, FSRenderFSR: the outlines, beacons, the measured path and the parcel lines all
-        // tested against the conservative depth, not the jittered one (only the outlines were, so under FSR the
+        // <FS:Trish> FSRenderFSR: the outlines, beacons, the measured path and the parcel lines all
+        // tested against the steadied depth, not the jittered one (only the outlines were, so under FSR the
         // parcel lines flickered through the ground with the jitter)
         //gViewerWindow->renderSelections(false, false, false); // For HUD version in render_ui_3d()
         // Only when something below draws: selections and hover outlines, the tracker's beacon, the measured path,
@@ -67,7 +67,7 @@ void render_hud_elements()
                                        fs_select->getHoverObjects()->getObjectCount() > 0 || LLTracker::isTracking(nullptr) ||
                                        FSToolMeasure::sRenderInWorld || fs_property_lines || !fs_parcels->selectionEmpty() ||
                                        fs_parcels->fsRenderingCollision();
-        FSTAA::PresentedDepthScope fs_taa_depth(!gPipeline.hasRenderDebugMask(LLPipeline::RENDER_DEBUG_PHYSICS_SHAPES), fs_world_overlays);
+        FSJitter::PresentedDepthScope fs_jitter_depth(!gPipeline.hasRenderDebugMask(LLPipeline::RENDER_DEBUG_PHYSICS_SHAPES), fs_world_overlays);
         gViewerWindow->renderSelections(false, false, false); // For HUD version in render_ui_3d()
         // </FS:Trish>
 
@@ -219,15 +219,15 @@ void LLPipeline::renderHighlights()
 //debug use
 U32 LLPipeline::sCurRenderPoolType = 0 ;
 
-// <FS:Trish> FSRenderTAA: the main camera's own passes, the only ones drawn with the sub-pixel
+// <FS:Trish> FSRenderFSR: the main camera's own passes, the only ones drawn with the sub-pixel
 // jitter. Never reflection probes, mirrors, impostors, HUDs, shadow maps or avatars only passes.
-bool fs_taa_main_view(const LLPipeline& pipe, const LLCamera& camera)
+bool fs_jitter_main_view(const LLPipeline& pipe, const LLCamera& camera)
 {
-    return FSTAA::frameActive() && FSFrameData::isMainView(pipe, camera);
+    return FSJitter::frameActive() && FSFrameData::isMainView(pipe, camera);
 }
 
-// FSRenderTAA: the render type mask of the alpha pass that held the overlays back (fs_render_taa_overlays)
-bool sFSTAAOverlayRenderTypes[LLPipeline::NUM_RENDER_TYPES] = {};
+// FSRenderFSR: the render type mask of the alpha pass that held the overlays back (fs_render_held_overlays)
+bool sFSHeldOverlayRenderTypes[LLPipeline::NUM_RENDER_TYPES] = {};
 // </FS:Trish>
 
 void LLPipeline::renderGeomDeferred(LLCamera& camera, bool do_occlusion)
@@ -259,14 +259,14 @@ void LLPipeline::renderGeomDeferred(LLCamera& camera, bool do_occlusion)
         gGLInverseDeltaModelView = n;
     }
 
-    // <FS:Trish> FSRenderTAA: the G-buffer with this frame's sub-pixel jitter (GPU projection only)
+    // <FS:Trish> FSRenderFSR: the G-buffer with this frame's sub-pixel jitter (GPU projection only)
     // <FS:Trish> render-architecture: the main view's camera as culling saw it (FSFrameData)
     if (FSFrameData::isMainView(*this, camera))
     {
         FSFrameData::captureCamera();
     }
     // </FS:Trish>
-    FSTAA::JitterScope fs_taa_jitter(fs_taa_main_view(*this, camera));
+    FSJitter::JitterScope fs_jitter(fs_jitter_main_view(*this, camera));
     // </FS:Trish>
 
     bool occlude = LLPipeline::sUseOcclusion > 1 && do_occlusion && !LLGLSLShader::sProfileEnabled;
@@ -446,7 +446,6 @@ U32 sFSTagDepthHazeFrame = U32_MAX;  // frame whose snapshot the water haze may 
 void fs_take_tag_depth(LLPipeline& pipe)
 {
     const bool soft_particles = FSSoftParticles::enabled();
-    const bool taa = FSTAA::wantsPreAlphaDepth(); // FSRenderTAA: the reactive mask finds what was drawn over it
     if (pipe.mRT == &pipe.mMainRT && !gCubeSnapshot && !LLPipeline::sReflectionRender &&
         !LLPipeline::sRenderingHUDs && !LLPipeline::sImpostorRender && !pipe.isAvatarOnlyRender())
     {
@@ -474,10 +473,6 @@ void fs_take_tag_depth(LLPipeline& pipe)
             if (soft_particles)
             {
                 FSSoftParticles::noteDepthTaken();
-            }
-            if (taa)
-            {
-                FSTAA::notePreAlphaDepth();
             }
         }
     }

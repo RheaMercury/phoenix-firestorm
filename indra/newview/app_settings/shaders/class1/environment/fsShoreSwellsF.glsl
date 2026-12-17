@@ -10,7 +10,7 @@
 //
 // No vertex displacement: the water is a flat plane. The bands tilt the normal, like the ripples,
 // so they move the reflection, refraction, specular and glints. They add no foam.
-// Everything is prefiltered by the pixel's footprint, so it holds still without TAA.
+// Everything is prefiltered by the pixel's footprint, so it holds still without any blending over frames.
 //
 // They also give a soft mask of where the water is thin: the upper front face and the crest.
 // waterF.glsl lets light through there (FSRenderShoreSwellsTranslucency), after Rare, "The

@@ -1114,7 +1114,7 @@ void LLRender::syncMatrices()
 
             shader->uniformMatrix4fv(name[MM_PROJECTION], 1, GL_FALSE, glm::value_ptr(mat));
             shader->mMatHash[MM_PROJECTION] = mMatHash[MM_PROJECTION];
-            fsSyncJitterUniforms(shader); // <FS:Trish/> FSRenderTAATextureBias, FSRenderAlphaHash
+            fsSyncJitterUniforms(shader); // <FS:Trish/> FSRenderFSR: the jitter's texture LOD bias
 
             if (!mvp_done)
             {

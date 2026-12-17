@@ -93,7 +93,7 @@ const float TUMBLE_REACH = 30.0;    // metres from the camera, horizontally
 const float CYCLE = 600.0;          // seconds, FS_PRECIP_CYCLE in fsprecipitation.cpp
 const float TWO_PI = 6.2831853;
 const float LENS_FADE = 0.35;       // metres from the lens
-const float MIN_PIXELS = 2.0;       // never thinner, fainter instead: thinner drops shimmer from frame to frame (no TAA)
+const float MIN_PIXELS = 2.0;       // never thinner, fainter instead: thinner drops shimmer from frame to frame (nothing blends them)
 const float FACE_FADE_XY = 4.0;     // metres in from the box's sides
 const float FACE_FADE_Z = 3.0;      // metres in from its top and bottom
 

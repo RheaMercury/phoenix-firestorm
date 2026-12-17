@@ -323,7 +323,7 @@ void FSLensFlare::prepareLights(bool hq, U32 width, U32 height, LLRenderTarget& 
         return;
     }
 
-    // Under a sub-pixel camera jitter (FSR, TAA), the lights are matched to last frame's and their small moves
+    // Under a sub-pixel camera jitter (FSR), the lights are matched to last frame's and their small moves
     // and flicker eased (fsLensFlarePrepareF.glsl); without one, prepared from this frame alone as before
     const FSFrameData& fs_frame = FSFrameData::get();
     const bool jittered = fs_frame.mJitterX != 0.f || fs_frame.mJitterY != 0.f;

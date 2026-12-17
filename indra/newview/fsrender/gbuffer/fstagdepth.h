@@ -34,7 +34,7 @@ class LLRenderTarget;
 // LLPipeline::mFSTagDepth is the main view's depth before alpha (fs_take_tag_depth, pipeline_gbuffer.cpp), so in-world
 // alpha doesn't cut into the UI. Alpha that is fully opaque (an avatar's BOM skin worn with an alpha layer, a solid hair
 // cap: the alpha pools' core prepass fragments) should hide it like opaque geometry, though, or a name tag showed through
-// its own avatar's head. The UI gets a copy of the tag depth with those cores drawn in; soft particles, TAA and the
+// its own avatar's head. The UI gets a copy of the tag depth with those cores drawn in; soft particles and the
 // water haze keep reading mFSTagDepth.
 namespace FSTagDepth
 {

@@ -362,9 +362,6 @@ extern LLPointer<LLImageGL> gEXRImage;
 // buffer itself and dithers. FSRenderVignetteInTonemap: the tone mapper applies the vignette.
 bool sFSCASLate = false;
 bool sFSTonemapVignette = false;
-// FSRenderTAA: the CAS sharpness of this frame when TAA set it (FSRenderTAASharpness), below 0 for
-// RenderCASSharpness
-F32 sFSCASSharpness = -1.f;
 // </FS:Trish>
 
 // <FS:Trish> Debanding dither (fsDebandF.glsl). Only a pass that writes display encoded colour

@@ -87,8 +87,8 @@ float phaseHG(float cos_theta, float g)
     return min((1.0 - g2) / (denom * sqrt(denom)), 16.0);
 }
 
-// Footprint filtered profiles: a drop a pixel or two across, sampled at pixel centres, flickers as it moves (no TAA
-// here to hide it). Each profile is averaged over about a pixel instead, its total kept.
+// Footprint filtered profiles: a drop a pixel or two across, sampled at pixel centres, flickers as it moves (nothing
+// temporal here to hide it). Each profile is averaged over about a pixel instead, its total kept.
 // FILTER_VAR: the filter's variance in pixels squared (a box a little wider than one pixel).
 const float FILTER_VAR = 0.2;
 

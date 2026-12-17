@@ -79,7 +79,7 @@ void FSFrameData::beginFrame(const LLRenderTarget& screen, bool for_snapshot)
     ++f.mFrame;
 
     // Teleports, region crossings (the agent origin the matrices are relative to moves) and camera cuts:
-    // last frame's picture is of somewhere else. The origin is read here, before culling, as FSTAA did.
+    // last frame's picture is of somewhere else. The origin is read here, before culling.
     const LLVector3 origin = LLViewerCamera::getInstance()->getOrigin();
     f.mOriginShifted = gShiftFrame;
     f.mCameraCut = gTeleportDisplay || dist_vec(origin, f.mPrevCamera.mOrigin) > CAMERA_CUT_METRES;

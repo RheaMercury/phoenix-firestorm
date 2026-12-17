@@ -142,7 +142,7 @@ namespace FSReverseZ
 
     glm::mat4 rasterProjection(const glm::mat4& proj)
     {
-        // The temporal anti-aliasing jitter (FSRenderTAA) rides along: it is set only around the
+        // FSR's camera jitter (FSRenderFSR) rides along: it is set only around the
         // main camera's passes, and it moves x and y only, so the depth row stays as reversed here
         return FSTAAJitter::apply(sActive ? reverse(proj) : proj);
     }

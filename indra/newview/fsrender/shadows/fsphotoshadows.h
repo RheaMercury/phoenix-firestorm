@@ -71,7 +71,7 @@ extern LLGLSLShader gFSPhotoShadowApplyProgram;   // fsPhotoShadowApplyF.glsl
 // drawn; the two RGBA16F history targets exist only while the setting is on and it has blended.
 namespace FSPhotoShadows
 {
-    // display(), once a frame before the sun shadow maps (after FSTAA::beginFrame): whether this
+    // display(), once a frame before the sun shadow maps (after FSJitter::beginFrame): whether this
     // frame blends, and its point of the sun's disc
     void beginFrame(const LLRenderTarget& screen);
     bool frameActive();

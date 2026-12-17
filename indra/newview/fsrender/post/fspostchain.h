@@ -35,21 +35,21 @@ class LLRenderTarget;
 
 // What LLPipeline::renderFinalize did in one 400 line function, as the stages it runs in order:
 //
-//   prepareHDRScene     the HDR scene made ready for tone mapping: TAA resolve and the overlays held back
-//                       for it, the scene and Hi-Z for next frame's SSR, light rays, volumetrics, dust,
+//   prepareHDRScene     the HDR scene made ready for tone mapping: the overlays held back from FSR's jittered
+//                       alpha pass, the scene and Hi-Z for next frame's SSR, light rays, volumetrics, dust,
 //                       bloom, luminance, exposure, the lens flare's sun measure (or, for an avatars only
 //                       snapshot, its black or matte pass)
 //   toneMap             CAS before or after anti-aliasing, the vignette in the tone mapper, tone mapping
 //                       (gamma correction only without HDR)
 //   glowAndDepthOfField
-//   antiAlias           FXAA or SMAA (TAA did it already), sharpening after anti-aliasing
+//   antiAlias           FXAA or SMAA (not under FSR, which anti-aliases), sharpening after anti-aliasing
 //   finishingEffects    lens effects, RLVa's sphere, vignette, the snapshot frame
 //   visualize           RenderBufferVisualization and the point light shadow atlas debug
 //   present             to the window: dynamic resolution's upscale, debanding, the depth the UI tests against
 //   overlays            snapshot guides, focus point, physics shapes
 //
 // The chain object lives for one frame and carries what the stages decide for the ones after them (the
-// ping-pong source and target, whether TAA anti-aliased, where CAS runs...). The planned upscaler (FSR) goes
+// ping-pong source and target, where CAS runs...). The planned upscaler (FSR) goes
 // between antiAlias and finishingEffects; frame generation after present.
 class FSPostChain
 {
@@ -76,7 +76,6 @@ private:
     S32 mAvatarPass = 0;            // LLPipeline::AVATAR_ONLY_*
     bool mAvatarsOnly = false;      // an avatars only snapshot pass: glow, bloom, rays, DoF, AA, lens effects, vignette skipped
     LLRenderTarget* mToneMapSource = nullptr;
-    bool mTAADone = false;          // FSRenderTAA resolved: it replaces FXAA and SMAA
     bool mCASLate = false;          // FSRenderCASAfterAA: sharpen after anti-aliasing
 
     // the ping-pong pair through glow, DoF and anti-aliasing

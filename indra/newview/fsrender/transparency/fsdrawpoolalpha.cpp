@@ -55,7 +55,7 @@
 #include "fsrender/transparency/fsvboit.h" // FSRenderAlphaVBOIT
 #include "fsrender/transparency/fslowresparticles.h" // FSRenderLowResParticles
 #include "fsreversez.h" // FSRenderAlphaCorePrepass: its depth offset
-#include "fsrender/post/fstaa.h" // FSRenderTAA: "Highlight Transparent" after the resolve
+#include "fsrender/post/fsjitter.h" // FSRenderFSR: "Highlight Transparent" held back from the jittered alpha pass
 #include "fsrender/transparency/fsavataralpha.h" // FSRenderCheapAvatarAlpha
 #include "fsrender/transparency/fsparticlerender.h" // particle draws
 
@@ -978,13 +978,13 @@ void LLDrawPoolAlpha::fsPassDepthWrites(bool& write_depth, EWBOITPhase wboit_pha
 // forwardRender, in place of renderDebugAlpha()
 void LLDrawPoolAlpha::fsRenderDebugAlpha()
 {
-        // FSRenderTAA: the main view draws it after the resolve, unjittered (fs_render_taa_overlays)
+        // FSRenderFSR: the main view draws it after FSR's reactive mask (fs_render_held_overlays)
         //renderDebugAlpha();
-        if (FSTAA::deferringOverlays() && !LLPipeline::sRenderingHUDs)
+        if (FSJitter::deferringOverlays() && !LLPipeline::sRenderingHUDs)
         {
             if (sShowDebugAlpha)
             {
-                FSTAA::noteDebugAlphaDeferred();
+                FSJitter::noteDebugAlphaDeferred();
             }
         }
         else

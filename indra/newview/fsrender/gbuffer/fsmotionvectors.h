@@ -1,6 +1,6 @@
 /**
  * @file fsmotionvectors.h
- * @brief FSRenderMotionVectors: per pixel motion since the last frame, for FSR and other temporal passes.
+ * @brief Motion vectors: per pixel motion since the last frame, for FSR and other temporal passes.
  *
  * $LicenseInfo:firstyear=2026&license=viewerlgpl$
  * Phoenix Firestorm Viewer Source Code
@@ -42,8 +42,9 @@ class LLVOAvatar;
 // camera cut (FSFrameData). The camera's motion for every pixel first (fsMotionVectorsC.glsl), then moving
 // objects and avatars draw their own over it (Object motion vectors, fsmotionobjects.cpp).
 // FSRenderMotionVectorsDebug shows them as colours over the final image (fsMotionVectorsDebugC.glsl).
-// Made only for FSR, or for TAA (or the debug view) while FSRenderMotionVectors allows them; otherwise nothing runs
-// and nothing is allocated. The other temporal passes use them when present and the camera's motion when not.
+// Made only while something needs them: FSR (FSRenderFSR) or the debug view (FSRenderMotionVectorsDebug); otherwise
+// nothing runs and nothing is allocated. The other temporal passes use them when present and the camera's motion when
+// not.
 namespace FSMotionVectors
 {
     // This frame's motion vectors, or null when they weren't made this frame
@@ -61,14 +62,14 @@ namespace FSMotionVectors
     };
     const Matrices& matrices();
 
-    // Whether motion vectors are made this frame: FSR, or TAA / the debug view with FSRenderMotionVectors on
+    // Whether motion vectors are made this frame: FSR or the debug view wants them
     bool enabled();
     // FSRenderMotionVectorsMinPixels squared: avatars smaller on screen than this keep the camera's motion (their own
     // is under a pixel or two; drawing them again for it cost most of the object pass in a crowd)
     F32 minPixelArea();
     // R8 at the motion vectors' size: how much of each pixel rigged alpha (hair, clothing layers) that wrote its own motion
     // this frame covers, its layers together (1 - the product of 1 - alpha); null when there is none this frame. FSR's
-    // reactive mask and TAA leave the pixels it covers nearly whole to the history (their motion vectors and depth agree
+    // reactive mask leaves the pixels it covers nearly whole to FSR's history (their motion vectors and depth agree
     // there) instead of the raw jittered frame; its soft edges, part background, stay reactive.
     LLRenderTarget* riggedAlphaMask();
     // Whether an object (an avatar, or the mesh of one) of pixel_area on screen keeps the camera's motion: under

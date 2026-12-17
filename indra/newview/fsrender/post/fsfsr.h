@@ -34,15 +34,15 @@
 //  - the main view's screen targets are allocated at 1 / ratio of the window on each axis (FSRenderFSRRatio, in
 //    hundredths: 100 native AA, 120, 135, 150, 175, 200, 300), through
 //    FSDynamicResolution::scaleMainTarget, multiplied by dynamic resolution's own scale when that is on too;
-//  - FSTAA runs without its resolve, only for its jitter (FSR's Halton sequence and phase count) and the
-//    overlay depth it builds for a jittered scene; FXAA, SMAA and CAS are skipped (FSR anti-aliases and sharpens);
+//  - the main camera is jittered (FSJitter, fsjitter.h: FSR's Halton sequence and phase count), with the steadied
+//    depth it builds for the draws after the present; FXAA, SMAA and CAS are skipped (FSR anti-aliases and sharpens);
 //  - motion vectors are made (FSMotionVectors::enabled);
 //  - at PostAfterAntiAlias (tone mapped, glow and depth of field done; before the lens effects, grain and vignette,
 //    which FSR would otherwise accumulate over frames) the image, its depth, its motion vectors and a reactive mask go
 //    to fsr3gl's upscaler, which writes a window sized image; the post chain goes on at window size in a pair of
 //    window sized targets (the finishing effects, then the present copies it 1:1);
 //  - the reactive mask (FSRenderFSRReactive), built at PostHDRScene: where blended alpha changed the HDR scene
-//    (TAA's copy before alpha against the scene after it), FSR leans on this frame (particles, water, glass).
+//    (FSJitter's copy before alpha against the scene after it), FSR leans on this frame (particles, water, glass).
 // Snapshots render at full resolution without it. Windows only for now (FS_HAVE_FSR3GL): fsr3gl reaches GL
 // through the viewer's function pointers, which FSGLStream proxies when the render thread is on.
 namespace FSFSR
@@ -56,12 +56,12 @@ namespace FSFSR
     void beginFrame(bool for_snapshot);
     // The scale the main view's targets are allocated at on each axis (1 when off)
     F32 appliedScale();
-    // FSR upscales this frame (FSTAA's jitter is on for it); false before FSTAA::beginFrame decided
+    // FSR upscales this frame (FSJitter's jitter is on for it); false before FSJitter::beginFrame decided
     bool frameActive();
-    // FSTAA::beginFrame: whether its jitter should run for FSR, and this frame's offset in render pixels
+    // FSJitter::beginFrame: whether its jitter should run for FSR, and this frame's offset in render pixels
     // ([-0.5, 0.5], fsr3gl's Halton sequence and phase count for this render to display ratio)
     bool jitterWanted();
-    // FSR runs and its reactive mask is on: FSTAA keeps its copy of the scene before blended alpha
+    // FSR runs and its reactive mask is on: FSJitter keeps its copy of the scene before blended alpha
     bool reactiveWanted();
     // Weather (fsprecipitation.cpp), on frames FSR runs with its reactive mask: the scene right before the falling
     // rain or snow, so the reactive mask can count them at their own strength (a faint streak barely changes a pixel)
@@ -69,7 +69,7 @@ namespace FSFSR
     void nextJitter(U32 render_width, F32& px_x, F32& px_y);
     // The length of the jitter sequence nextJitter last stepped through (8 before the first)
     U32 jitterPhases();
-    // The texture LOD bias for the jittered draws: log2 of the render scale, plus FSRenderTAATextureBias
+    // The texture LOD bias for the jittered draws: log2 of the render scale, less half a level (-2 to 0)
     F32 lodBias();
 
     // Frame generation (FSRenderFSRFrameGen): every real frame is shown after a frame interpolated halfway
@@ -91,7 +91,7 @@ namespace FSFSR
     bool frameGenNeedsTiming();
     // Frame generation on for every frame (not adaptive) and showing frames: the controllers aim at half the target
     bool frameGenHalvesTarget();
-    // FSRenderFSR and supported(), whatever happened at run time: what the shaders are built for (FS_TAA_LOD_BIAS)
+    // FSRenderFSR and supported(), whatever happened at run time: what the shaders are built for (FS_JITTER_LOD_BIAS)
     bool configured();
     bool frameGenActive();  // interpolated frames are being shown (real frames are half the displayed ones)
     // FSRenderFSRFrameGenHalveLimit: while frame generation shows frames, the rendered frame rate the limiter holds to

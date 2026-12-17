@@ -170,11 +170,7 @@ void LLPipeline::generateGlow(LLRenderTarget* src)
 
 void LLPipeline::applyCAS(LLRenderTarget* src, LLRenderTarget* dst)
 {
-    // <FS:Trish> FSRenderTAA: its own sharpness while it runs
-    //static LLCachedControl<F32> cas_sharpness(gSavedSettings, "RenderCASSharpness", 0.4f);
-    static LLCachedControl<F32> cas_setting(gSavedSettings, "RenderCASSharpness", 0.4f);
-    const F32 cas_sharpness = sFSCASSharpness >= 0.f ? sFSCASSharpness : (F32)cas_setting;
-    // </FS:Trish>
+    static LLCachedControl<F32> cas_sharpness(gSavedSettings, "RenderCASSharpness", 0.4f);
     LL_PROFILE_GPU_ZONE("cas");
     if (cas_sharpness == 0.0f || !gCASProgram.isComplete() || !gCASLegacyGammaProgram.isComplete())
     {
@@ -206,10 +202,7 @@ void LLPipeline::applyCAS(LLRenderTarget* src, LLRenderTarget* dst)
         varAU4(const0);
         varAU4(const1);
         CasSetup(const0, const1,
-            // <FS:Trish> FSRenderTAA: a value now
-            //cas_sharpness(),             // Sharpness tuning knob (0.0 to 1.0).
-            cas_sharpness,               // Sharpness tuning knob (0.0 to 1.0).
-            // </FS:Trish>
+            cas_sharpness(),             // Sharpness tuning knob (0.0 to 1.0).
             (AF1)src->getWidth(), (AF1)src->getHeight(),  // Input size.
             (AF1)dst->getWidth(), (AF1)dst->getHeight()); // Output size.
 

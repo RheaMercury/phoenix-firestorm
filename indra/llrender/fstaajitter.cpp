@@ -1,6 +1,6 @@
 /**
  * @file fstaajitter.cpp
- * @brief Temporal anti-aliasing (FSRenderTAA): the projection jitter, see fstaajitter.h.
+ * @brief FSR's camera jitter (FSRenderFSR): the projection jitter, see fstaajitter.h.
  *
  * $LicenseInfo:firstyear=2026&license=fsviewerlgpl$
  * Phoenix Firestorm Viewer Source Code
@@ -34,8 +34,6 @@
 namespace
 {
     bool sActive = false;
-    F32 sAlphaHashStrength = 0.f;   // FSRenderAlphaHash
-    F32 sAlphaHashOffset = 0.f;
     F32 sX = 0.f;
     F32 sY = 0.f;
     F32 sLodBias = 0.f;
@@ -111,18 +109,6 @@ namespace FSTAAJitter
     F32 lodBias()
     {
         return sActive ? sLodBias : 0.f;
-    }
-
-    void setAlphaHash(F32 strength, F32 offset)
-    {
-        sAlphaHashStrength = strength;
-        sAlphaHashOffset = offset;
-    }
-
-    void alphaHash(F32& strength, F32& offset)
-    {
-        strength = sActive ? sAlphaHashStrength : 0.f;
-        offset = sActive ? sAlphaHashOffset : 0.f;
     }
 
     void setLodBiasCompiled(bool compiled)
