@@ -76,6 +76,34 @@ bool fs_merge_post_passes()
     return merge;
 }
 
+// The rays behind see-through layers. The rays are marched to the depth buffer, which only solid surfaces write, and
+// added over the scene after the alpha pass: hair, glass and leaves drawn blended got the whole sky's rays over them,
+// while their parts drawn solid (hair's core) got almost none, and the glow broke off along that line. With the alpha
+// composited through WBOIT this frame (FSRenderAlphaVBOIT, the hybrid OIT's fringe), its revealage dims the rays: the
+// light scattered behind a layer shows through it as much as the scene behind it does. Their binding: shader's
+// emissiveRect and fs_ray_reveal; true when bound, for unbind_ray_revealage.
+static bool bind_ray_revealage(LLGLSLShader& shader)
+{
+    static LLStaticHashedString s_reveal("fs_ray_reveal");
+    LLRenderTarget& wboit = gPipeline.mWBOITTarget;
+    const bool on = gPipeline.mFSWBOITFrame == LLFrameTimer::getFrameCount() && wboit.isComplete() &&
+                    wboit.getWidth() == gPipeline.mRT->screen.getWidth() && wboit.getHeight() == gPipeline.mRT->screen.getHeight();
+    if (on)
+    {
+        shader.bindTexture(LLShaderMgr::DEFERRED_EMISSIVE, &wboit, false, LLTexUnit::TFO_POINT, 0);
+    }
+    shader.uniform1f(s_reveal, on ? 1.f : 0.f);
+    return on;
+}
+
+static void unbind_ray_revealage(LLGLSLShader& shader, bool bound)
+{
+    if (bound)
+    {
+        shader.unbindTexture(LLShaderMgr::DEFERRED_EMISSIVE);
+    }
+}
+
 // The rays' composite as renderSunRays draws it
 void fs_composite_rays(LLRenderTarget& screen, LLRenderTarget& depth, LLVertexBuffer* tri, LLRenderTarget* map,
                        const LLColor3& color)
@@ -91,7 +119,9 @@ void fs_composite_rays(LLRenderTarget& screen, LLRenderTarget& depth, LLVertexBu
     gFSSunRaysCompositeProgram.bindTexture(LLShaderMgr::DEFERRED_DEPTH, &depth, true);
     gFSSunRaysCompositeProgram.uniform2f(LLShaderMgr::DEFERRED_SCREEN_RES, (GLfloat)screen.getWidth(), (GLfloat)screen.getHeight());
     gFSSunRaysCompositeProgram.uniform3fv(s_ray_color, 1, color.mV);
+    const bool reveal = bind_ray_revealage(gFSSunRaysCompositeProgram);
     fsDrawScreenTriangle(tri);
+    unbind_ray_revealage(gFSSunRaysCompositeProgram, reveal);
     gFSSunRaysCompositeProgram.unbind();
 
     gGL.setSceneBlendType(LLRender::BT_ALPHA);
@@ -257,7 +287,9 @@ void LLPipeline::renderSunRays()
         gFSSunRaysCompositeProgram.bindTexture(LLShaderMgr::DEFERRED_DEPTH, &mRT->deferredScreen, true);
         gFSSunRaysCompositeProgram.uniform2f(LLShaderMgr::DEFERRED_SCREEN_RES, (GLfloat)mRT->screen.getWidth(), (GLfloat)mRT->screen.getHeight());
         gFSSunRaysCompositeProgram.uniform3fv(s_ray_color, 1, light.mV);
+        const bool reveal = bind_ray_revealage(gFSSunRaysCompositeProgram);
         fsDrawScreenTriangle(mScreenTriangleVB);
+        unbind_ray_revealage(gFSSunRaysCompositeProgram, reveal);
         gFSSunRaysCompositeProgram.unbind();
         mFSDustSunColor = light * (1.f / (F32)strength); // Dust motes
         mFSDustSunValid = true; // Dust motes
@@ -395,7 +427,9 @@ void LLPipeline::renderUnderwaterRays()
         gFSSunRaysCompositeProgram.bindTexture(LLShaderMgr::DEFERRED_DEPTH, &mRT->deferredScreen, true);
         gFSSunRaysCompositeProgram.uniform2f(LLShaderMgr::DEFERRED_SCREEN_RES, (GLfloat)mRT->screen.getWidth(), (GLfloat)mRT->screen.getHeight());
         gFSSunRaysCompositeProgram.uniform3fv(s_ray_color, 1, light.mV);
+        const bool reveal = bind_ray_revealage(gFSSunRaysCompositeProgram);
         fsDrawScreenTriangle(mScreenTriangleVB);
+        unbind_ray_revealage(gFSSunRaysCompositeProgram, reveal);
         gFSSunRaysCompositeProgram.unbind();
 
         gGL.setSceneBlendType(LLRender::BT_ALPHA);
@@ -855,7 +889,9 @@ void LLPipeline::renderSpotVolumetrics()
             merged.uniform2f(LLShaderMgr::DEFERRED_SCREEN_RES, (GLfloat)mRT->screen.getWidth(), (GLfloat)mRT->screen.getHeight());
             merged.uniform3fv(s_ray_color, 1, sFSPendingRayColor.mV);
             merged.uniform1f(s_vol_strength, fs_spots ? (F32)strength : 1.f);
+            const bool reveal = bind_ray_revealage(merged);
             fsDrawScreenTriangle(mScreenTriangleVB);
+            unbind_ray_revealage(merged, reveal);
             merged.unbind();
             sFSPendingRayMap = nullptr;
         }

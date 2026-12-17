@@ -570,6 +570,7 @@ void LLPipeline::endWBOIT()
     LL_PROFILE_GPU_ZONE("wboit composite");
 
     mWBOITTarget.flush(); // back to mRT->screen
+    mFSWBOITFrame = LLFrameTimer::getFrameCount(); // its revealage, for the sun rays' composites
 
     // FSRenderAlphaGlassScattering: the composite writes the whole result, the scene behind the glass read from the
     // copy (refracted, blurred and tinted) and its glow dimmed by the revealage as below; pixels with nothing

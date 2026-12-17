@@ -411,6 +411,9 @@ public:
     bool                    beginWBOIT(bool glass_draws = true);
     void                    endWBOIT();                 // unbind, composite over mRT->screen
     void                    releaseWBOITTarget();
+    // The frame endWBOIT last composited the main view's alpha in: mWBOITTarget's revealage (attachment 0 alpha) then
+    // holds the last pool's see-through layers, which the sun rays' composites dim the rays behind them by
+    U32                     mFSWBOITFrame = U32_MAX;
 
     // FSRenderAlphaGlassScattering (McGuire and Mara 2016): with it, mWBOITTarget's second attachment is
     // RGBA16F (g, b: the sum of the glass layers' screen offsets) and a third RGBA16F one holds rgb = the sum of

@@ -13,6 +13,10 @@ in vec2 vary_fragcoord;
 
 uniform sampler2D diffuseRect;  // reduced resolution: r scattering, g distance marched to
 uniform vec3 ray_color;         // linear light colour times strength
+// The see-through layers' revealage (WBOIT, attachment 0 alpha), at the screen's size: the rays are marched to the
+// solid surfaces only, so behind hair, glass and leaves drawn blended they are dimmed by what shows through them
+uniform sampler2D emissiveRect;
+uniform float fs_ray_reveal;    // 1: emissiveRect holds this frame's revealage
 
 // Distance stored for the sky, as in fsSunRaysF
 const float SKY_DIST = 65000.0;
@@ -91,5 +95,6 @@ void main()
 
     // A tap of no weight at all (only where the best match sits on the cubic's zero): the closest match
     float scattered = weight_sum > 0.0 ? total / weight_sum : best_value;
-    frag_color = vec4(ray_color * max(scattered, 0.0), 0.0);
+    float reveal = fs_ray_reveal > 0.5 ? clamp(texelFetch(emissiveRect, ivec2(gl_FragCoord.xy), 0).a, 0.0, 1.0) : 1.0;
+    frag_color = vec4(ray_color * (max(scattered, 0.0) * reveal), 0.0);
 }

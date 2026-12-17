@@ -14,6 +14,8 @@ in vec2 vary_fragcoord;
 uniform sampler2D diffuseRect;  // the rays, reduced resolution: r scattering, g distance marched to
 uniform sampler2D specularRect; // the projectors, reduced resolution: rgb scattered light, a distance marched to
 uniform vec3 ray_color;         // linear light colour times strength
+uniform sampler2D emissiveRect; // the see-through layers' revealage, as in fsSunRaysCompositeF
+uniform float fs_ray_reveal;    // 1: emissiveRect holds this frame's revealage
 uniform float vol_strength;
 
 // Distance stored for the sky, as in fsSunRaysF and fsSpotVolumetricF
@@ -93,7 +95,8 @@ void main()
             }
         }
         float scattered = weight_sum > 0.0 ? total / weight_sum : best_value;
-        rays = ray_color * max(scattered, 0.0);
+        float reveal = fs_ray_reveal > 0.5 ? clamp(texelFetch(emissiveRect, ivec2(gl_FragCoord.xy), 0).a, 0.0, 1.0) : 1.0;
+        rays = ray_color * (max(scattered, 0.0) * reveal);
     }
 
     // The projectors, as fsSpotVolumetricCompositeF
