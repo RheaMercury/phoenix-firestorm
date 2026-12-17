@@ -54,17 +54,27 @@ void main()
 
     float optical = 0.0;    // in front of the slice
     int words = fs_vboit_size.z / 2;
-    for (int w = 0; w < words; ++w)
+    // Eight words read before any is cleared or written: one at a time, each read waited for the store before it
+    // (the same image), and the walk of a column ran at memory latency per word
+    for (int w0 = 0; w0 < words; w0 += 8)
     {
-        uint v = imageLoad(fs_vboit_extinction, ivec3(xy, w)).r;
-        if (v != 0u)
+        uint v[8];
+        for (int j = 0; j < 8; ++j)
         {
-            imageStore(fs_vboit_extinction, ivec3(xy, w), uvec4(0u));
+            v[j] = w0 + j < words ? imageLoad(fs_vboit_extinction, ivec3(xy, w0 + j)).r : 0u;
         }
-        int k = w * 2;
-        imageStore(fs_vboit_transmittance, ivec3(xy, k), vec4(exp(-optical)));
-        optical = uint(k) >= overflow ? FS_VBOIT_OPAQUE : optical + float(v & 0xFFFFu) * FS_VBOIT_PER_UNIT;
-        imageStore(fs_vboit_transmittance, ivec3(xy, k + 1), vec4(exp(-optical)));
-        optical = uint(k + 1) >= overflow ? FS_VBOIT_OPAQUE : optical + float(v >> 16) * FS_VBOIT_PER_UNIT;
+        for (int j = 0; j < 8 && w0 + j < words; ++j)
+        {
+            int w = w0 + j;
+            if (v[j] != 0u)
+            {
+                imageStore(fs_vboit_extinction, ivec3(xy, w), uvec4(0u));
+            }
+            int k = w * 2;
+            imageStore(fs_vboit_transmittance, ivec3(xy, k), vec4(exp(-optical)));
+            optical = uint(k) >= overflow ? FS_VBOIT_OPAQUE : optical + float(v[j] & 0xFFFFu) * FS_VBOIT_PER_UNIT;
+            imageStore(fs_vboit_transmittance, ivec3(xy, k + 1), vec4(exp(-optical)));
+            optical = uint(k + 1) >= overflow ? FS_VBOIT_OPAQUE : optical + float(v[j] >> 16) * FS_VBOIT_PER_UNIT;
+        }
     }
 }
