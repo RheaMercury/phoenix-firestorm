@@ -134,6 +134,7 @@ Voice Server Version: [VOICE_VERSION]
 
 	<string name="LoginFailedNoNetwork">Network error: Could not establish connection, please check your network connection.</string>
 	<string name="LoginFailedHeader">Login failed.</string>
+	<string name="LoginPresenceRetry">Your previous session is still open on the grid. Trying again in [SECONDS] s (attempt [ATTEMPT] of [MAX])...</string>
 	<string name="Quit">Quit</string>
 	<string name="create_account_url">https://www.firestormviewer.org/join-secondlife/</string>
 

@@ -95,6 +95,8 @@
 #include "llappviewer.h"
 #include "llstartup.h"
 
+#include <array> // <FS:Trish/>
+
 #if LL_VELOPACK && LL_WINDOWS
 #include "llvelopack.h"
 #include <shellapi.h>
@@ -414,6 +416,77 @@ void transition_back_to_login_panel(const std::string& emsg);
 // <FS:KC> FIRE-18250: Option to disable default eye movement
 void update_static_eyes();
 // </FS:KC> FIRE-18250
+
+// <FS:Trish> After a crash the grid can still hold the old session for minutes: a login is
+// refused ("presence"), or goes through but the region answers the old session's seed capability
+// with 404 ("We're having trouble connecting"). Logging in again only helps once the grid has let
+// go, or at another region: try Home, then the region in TrishRelogFallbackRegion, then keep
+// waiting there, longer each time. The fallback is for a crash on the home region itself: then
+// Home is the stuck region too.
+static const std::array<F32, 5> relog_delays = { 5.f, 5.f, 60.f, 120.f, 240.f };
+static size_t relog_retries = 0;
+static EStartupState relog_next_state = STATE_FIRST; // STATE_FIRST: no relog waiting
+static LLFrameTimer relog_timer;
+
+// Last location -> Home -> the fallback region, for this session only: the saved start location
+// choice stays as it was. A region typed in at the login screen is kept.
+static void next_relog_location()
+{
+    LLSLURL next;
+    switch (LLStartUp::getStartSLURL().getType())
+    {
+    case LLSLURL::LAST_LOCATION:
+        next = LLSLURL(LLSLURL::SIM_LOCATION_HOME);
+        break;
+    case LLSLURL::HOME_LOCATION:
+        next = LLSLURL(gSavedSettings.getString("TrishRelogFallbackRegion"));
+        if (!next.isValid() || next.getType() != LLSLURL::LOCATION
+            || next.getGrid() != LLGridManager::getInstance()->getGrid()) // never switch grids
+            return;
+        break;
+    default:
+        return;
+    }
+    const std::string saved_location = gSavedSettings.getString("LoginLocation");
+    LLStartUp::setStartSLURL(next);
+    gSavedSettings.setString("LoginLocation", saved_location);
+}
+
+// Wait relog_delays[attempt], then go on at next_state. False when out of retries.
+static bool schedule_relog(EStartupState next_state, const char* why)
+{
+    if (relog_retries >= relog_delays.size())
+    {
+        relog_retries = 0; // show the error; the next Log In click starts over
+        return false;
+    }
+    ++relog_retries;
+    relog_next_state = next_state;
+    relog_timer.reset();
+    next_relog_location(); // the old session's region is usually the stuck part
+    // Only a Log In click clears this; without it the login screen we pass through doesn't
+    // fill in the saved password, and the next login has none.
+    FSPanelLogin::clearCredentialSet();
+    LL_INFOS("AppInit") << why << ": logging in again in " << relog_delays[relog_retries - 1] << " s (attempt "
+                        << relog_retries << " of " << relog_delays.size() << ")" << LL_ENDL;
+    return true;
+}
+
+static void notify_packet_never_received()
+{
+    // A retry logs in again with the saved password, like the dialog's Teleport button.
+    if (gRememberPassword && schedule_relog(STATE_LOGIN_CLEANUP, "The region never answered"))
+        return;
+    if (gRememberPassword)
+    {
+        LLNotificationsUtil::add("LoginPacketNeverReceived", LLSD(), LLSD(), login_alert_status);
+    }
+    else
+    {
+        LLNotificationsUtil::add("LoginPacketNeverReceivedNoTP", LLSD(), LLSD(), login_alert_status);
+    }
+}
+// </FS:Trish>
 
 void callback_cache_name(const LLUUID& id, const std::string& full_name, bool is_group)
 {
@@ -1475,6 +1548,37 @@ bool idle_startup()
         return false;
     }
 
+    // <FS:Trish> Waiting to log in again: after a refused login (STATE_LOGIN_PROCESS_RESPONSE),
+    // or after a failed region, back at the login screen (STATE_LOGIN_WAIT, or STATE_LOGIN_CLEANUP
+    // when auto-login skips the screen).
+    if (relog_next_state != STATE_FIRST
+        && (STATE_LOGIN_WAIT == LLStartUp::getStartupState()
+            || STATE_LOGIN_CLEANUP == LLStartUp::getStartupState()
+            || STATE_LOGIN_PROCESS_RESPONSE == LLStartUp::getStartupState()))
+    {
+        const S32 left = llceil(relog_delays[relog_retries - 1] - relog_timer.getElapsedTimeF32());
+        if (left > 0)
+        {
+            if (!gViewerWindow->getProgressView()->getVisible())
+            {
+                gViewerWindow->setShowProgress(true, !gSavedSettings.getBOOL("FSDisableLoginScreens"));
+                gViewerWindow->setProgressCancelButtonVisible(true, LLTrans::getString("Quit"));
+            }
+            LLStringUtil::format_map_t args;
+            args["[SECONDS]"] = llformat("%d", left);
+            args["[ATTEMPT]"] = llformat("%d", (S32)relog_retries);
+            args["[MAX]"] = llformat("%d", (S32)relog_delays.size());
+            set_startup_status(progress, LLTrans::getString("LoginPresenceRetry", args), auth_message);
+            ms_sleep(1);
+            return false;
+        }
+        const EStartupState next_state = relog_next_state;
+        relog_next_state = STATE_FIRST;
+        LLStartUp::setStartupState(next_state);
+        return false;
+    }
+    // </FS:Trish>
+
     if (STATE_LOGIN_WAIT == LLStartUp::getStartupState())
     {
         // when we get to this state, we've already been past the login UI
@@ -1886,6 +1990,13 @@ bool idle_startup()
             std::string message_id = response["message_id"];
             std::string message; // actual string to show the user
 
+            // <FS:Trish>
+            if (reason_response == "presence" && schedule_relog(STATE_LOGIN_AUTH_INIT, "Previous session still open"))
+            {
+                return false;
+            }
+            // </FS:Trish>
+
             bool localized_by_id = false;
             if(!message_id.empty())
             {
@@ -2256,14 +2367,17 @@ bool idle_startup()
         else if (regionp->capabilitiesError())
         {
             LL_WARNS("AppInit") << "Failed to get capabilities. Logging out and backing up to login screen!" << LL_ENDL;
-            if (gRememberPassword)
-            {
-                LLNotificationsUtil::add("LoginPacketNeverReceived", LLSD(), LLSD(), login_alert_status);
-            }
-            else
-            {
-                LLNotificationsUtil::add("LoginPacketNeverReceivedNoTP", LLSD(), LLSD(), login_alert_status);
-            }
+            // <FS:Trish> After a crash, log in again on our own
+            //if (gRememberPassword)
+            //{
+            //    LLNotificationsUtil::add("LoginPacketNeverReceived", LLSD(), LLSD(), login_alert_status);
+            //}
+            //else
+            //{
+            //    LLNotificationsUtil::add("LoginPacketNeverReceivedNoTP", LLSD(), LLSD(), login_alert_status);
+            //}
+            notify_packet_never_received();
+            // </FS:Trish>
 
             // Session was created, don't just hang up on server, send a logout request
             LLMessageSystem* msg = gMessageSystem;
@@ -2281,14 +2395,17 @@ bool idle_startup()
             if (num_retries > MAX_SEED_CAP_ATTEMPTS_BEFORE_ABORT)
             {
                 LL_WARNS("AppInit") << "Failed to get capabilities. Logging out and backing up to login screen!" << LL_ENDL;
-                if (gRememberPassword)
-                {
-                    LLNotificationsUtil::add("LoginPacketNeverReceived", LLSD(), LLSD(), login_alert_status);
-                }
-                else
-                {
-                    LLNotificationsUtil::add("LoginPacketNeverReceivedNoTP", LLSD(), LLSD(), login_alert_status);
-                }
+                // <FS:Trish> After a crash, log in again on our own
+                //if (gRememberPassword)
+                //{
+                //    LLNotificationsUtil::add("LoginPacketNeverReceived", LLSD(), LLSD(), login_alert_status);
+                //}
+                //else
+                //{
+                //    LLNotificationsUtil::add("LoginPacketNeverReceivedNoTP", LLSD(), LLSD(), login_alert_status);
+                //}
+                notify_packet_never_received();
+                // </FS:Trish>
 
                 // Session was created, don't just hang up on server, send a logout request
                 LLMessageSystem* msg = gMessageSystem;
@@ -2572,14 +2689,17 @@ bool idle_startup()
                 {
                     // Make sure user knows something bad happened. JC
                     LL_WARNS("AppInit") << "Backing up to login screen!" << LL_ENDL;
-                    if (gRememberPassword)
-                    {
-                        LLNotificationsUtil::add("LoginPacketNeverReceived", LLSD(), LLSD(), login_alert_status);
-                    }
-                    else
-                    {
-                        LLNotificationsUtil::add("LoginPacketNeverReceivedNoTP", LLSD(), LLSD(), login_alert_status);
-                    }
+                    // <FS:Trish> After a crash, log in again on our own
+                    //if (gRememberPassword)
+                    //{
+                    //    LLNotificationsUtil::add("LoginPacketNeverReceived", LLSD(), LLSD(), login_alert_status);
+                    //}
+                    //else
+                    //{
+                    //    LLNotificationsUtil::add("LoginPacketNeverReceivedNoTP", LLSD(), LLSD(), login_alert_status);
+                    //}
+                    notify_packet_never_received();
+                    // </FS:Trish>
                     reset_login();
                 }
                 else
@@ -2708,14 +2828,17 @@ bool idle_startup()
         if (!gAgentMovementCompleted && timeout.getElapsedTimeF32() > STATE_AGENT_WAIT_TIMEOUT)
         {
             LL_WARNS("AppInit") << "Timeout on agent movement. Sending logout and backing up to login screen!" << LL_ENDL;
-            if (gRememberPassword)
-            {
-                LLNotificationsUtil::add("LoginPacketNeverReceived", LLSD(), LLSD(), login_alert_status);
-            }
-            else
-            {
-                LLNotificationsUtil::add("LoginPacketNeverReceivedNoTP", LLSD(), LLSD(), login_alert_status);
-            }
+            // <FS:Trish> After a crash, log in again on our own
+            //if (gRememberPassword)
+            //{
+            //    LLNotificationsUtil::add("LoginPacketNeverReceived", LLSD(), LLSD(), login_alert_status);
+            //}
+            //else
+            //{
+            //    LLNotificationsUtil::add("LoginPacketNeverReceivedNoTP", LLSD(), LLSD(), login_alert_status);
+            //}
+            notify_packet_never_received();
+            // </FS:Trish>
 
             // Session was created, don't just hang up on server, send a logout request
             LLMessageSystem* msg = gMessageSystem;
@@ -3910,6 +4033,7 @@ bool login_alert_status(const LLSD& notification, const LLSD& response)
         case 2:     // Teleport
             // Restart the login process, starting at our home locaton
       LLStartUp::setStartSLURL(LLSLURL(LLSLURL::SIM_LOCATION_HOME));
+            FSPanelLogin::clearCredentialSet(); // <FS:Trish/> no Log In click: refill the password if this fails again
             LLStartUp::setStartupState( STATE_LOGIN_CLEANUP );
             break;
         default:

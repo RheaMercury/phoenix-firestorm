@@ -42,6 +42,7 @@
 #include <fcntl.h>      //_O_APPEND
 #include <io.h>         //_open_osfhandle()
 #include <psapi.h> // <FS:Beq/> [FIRE-36494] Image allocation failure telemetry
+#include <tlhelp32.h> // <FS:Trish/> orphaned helper cleanup
 #include <WERAPI.H>     // for WerAddExcludedApplication()
 #include <process.h>    // _spawnl()
 #include <tchar.h>      // For TCHAR support
@@ -1265,6 +1266,65 @@ static void checkTemp()
 }
 // </FS:ND>
 
+// <FS:Trish> A crashed viewer can leave its SLVoice/SLPlugin children running. End the ones
+// from this install whose viewer is gone; children of a viewer that is still running are left alone.
+static void kill_orphaned_helpers()
+{
+    wchar_t self_path[MAX_PATH];
+    const DWORD self_len = GetModuleFileNameW(nullptr, self_path, MAX_PATH);
+    if (!self_len || self_len >= MAX_PATH)
+        return;
+    std::wstring self_dir(self_path, self_len);
+    self_dir.resize(self_dir.find_last_of(L"\\/") + 1);
+
+    HANDLE snap = CreateToolhelp32Snapshot(TH32CS_SNAPPROCESS, 0);
+    if (snap == INVALID_HANDLE_VALUE)
+        return;
+    PROCESSENTRY32W entry{};
+    entry.dwSize = sizeof(entry);
+    for (BOOL more = Process32FirstW(snap, &entry); more; more = Process32NextW(snap, &entry))
+    {
+        if (_wcsicmp(entry.szExeFile, L"SLVoice.exe") && _wcsicmp(entry.szExeFile, L"SLPlugin.exe"))
+            continue;
+        HANDLE child = OpenProcess(PROCESS_QUERY_LIMITED_INFORMATION | PROCESS_TERMINATE, FALSE, entry.th32ProcessID);
+        if (!child)
+            continue;
+        bool orphan = false;
+        wchar_t path[MAX_PATH];
+        DWORD path_len = MAX_PATH;
+        FILETIME child_created, parent_created, unused1, unused2, unused3;
+        if (QueryFullProcessImageNameW(child, 0, path, &path_len)
+            && _wcsnicmp(path, self_dir.c_str(), self_dir.size()) == 0
+            && !wcspbrk(path + self_dir.size(), L"\\/") // directly in our folder, not some other install
+            && GetProcessTimes(child, &child_created, &unused1, &unused2, &unused3))
+        {
+            HANDLE parent = OpenProcess(PROCESS_QUERY_LIMITED_INFORMATION, FALSE, entry.th32ParentProcessID);
+            if (!parent)
+            {
+                orphan = GetLastError() == ERROR_INVALID_PARAMETER; // no such process; access denied counts as alive
+            }
+            else
+            {
+                DWORD code = 0;
+                orphan = (GetExitCodeProcess(parent, &code) && code != STILL_ACTIVE)
+                    // the parent's pid was reused by a process started after the child
+                    || (GetProcessTimes(parent, &parent_created, &unused1, &unused2, &unused3)
+                        && CompareFileTime(&parent_created, &child_created) > 0);
+                CloseHandle(parent);
+            }
+        }
+        if (orphan)
+        {
+            LL_WARNS() << "Ending orphaned " << ll_convert_wide_to_string(entry.szExeFile)
+                       << " (pid " << entry.th32ProcessID << ") left by a previous viewer run" << LL_ENDL;
+            TerminateProcess(child, 1);
+        }
+        CloseHandle(child);
+    }
+    CloseHandle(snap);
+}
+// </FS:Trish>
+
 bool LLAppViewerWin32::init()
 {
     bool success{ false }; // <FS:ND/> For BugSplat we need to call base::init() early on or there's no access to settings.
@@ -1417,6 +1477,11 @@ bool LLAppViewerWin32::init()
     // <FS:TJ> Detect and notify if the viewer is trying to run as admin on Windows
     if (success)
         detectRunningAsAdmin();
+
+    // <FS:Trish> after base init, so the log is open
+    if (success)
+        kill_orphaned_helpers();
+    // </FS:Trish>
     // </FS:TJ>
 
     // <FS:Beq> [FIRE-36494] Collect startup hardware without blocking viewer initialization

@@ -61,6 +61,7 @@ public:
     static void setCredentialFields(const std::string& username, const std::string& password);
 
     static bool isCredentialSet() { return sCredentialSet; }
+    static void clearCredentialSet() { sCredentialSet = false; } // <FS:Trish/> for a login without a Log In click
 
     static bool areCredentialFieldsDirty();
     static void setLocation(const LLSLURL& slurl);
