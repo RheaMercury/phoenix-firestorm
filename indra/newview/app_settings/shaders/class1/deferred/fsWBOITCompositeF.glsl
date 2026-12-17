@@ -61,22 +61,27 @@ float fsGlassDistance(float window_depth)
 #endif
 }
 
-// The scene behind at uv, blurred over radius_px pixels: five taps of the mip whose texels are about
-// half the radius, the centre and four on a diagonal cross, so the mip's blocks don't show
+// The scene behind at uv, blurred over radius_px pixels: nine taps of the mip whose texels are about a
+// quarter of the radius, the centre and eight on a ring, so the mip's blocks don't show. Five taps of the
+// mip twice as coarse gave the same width but left steps along sharp edges seen through the glass.
 vec4 fsGlassBackground(vec2 uv, float radius_px, vec2 size)
 {
     if (radius_px < 1.0)
     {
         return textureLod(sceneMap, uv, 0.0);
     }
-    float lod = max(log2(radius_px) - 1.0, 0.0);
+    float lod = max(log2(radius_px) - 2.0, 0.0);
     vec2 r = vec2(radius_px * 0.5) / size;
     vec4 sum = textureLod(sceneMap, uv, lod) * 2.0;
     sum += textureLod(sceneMap, uv + vec2( r.x,  r.y), lod);
     sum += textureLod(sceneMap, uv + vec2(-r.x,  r.y), lod);
     sum += textureLod(sceneMap, uv + vec2( r.x, -r.y), lod);
     sum += textureLod(sceneMap, uv + vec2(-r.x, -r.y), lod);
-    return sum / 6.0;
+    sum += textureLod(sceneMap, uv + vec2( r.x * 1.414, 0.0), lod);
+    sum += textureLod(sceneMap, uv + vec2(-r.x * 1.414, 0.0), lod);
+    sum += textureLod(sceneMap, uv + vec2(0.0,  r.y * 1.414), lod);
+    sum += textureLod(sceneMap, uv + vec2(0.0, -r.y * 1.414), lod);
+    return sum / 10.0;
 }
 #endif
 

@@ -1903,7 +1903,12 @@ void LLPipeline::createLUTBuffers()
     gDeferredGenBrdfLutProgram.unbind();
     mPbrBrdfLut.flush();
 
-    mExposureMap.allocate(1, 1, GL_R16F);
+    // <FS:Trish> R32F: the exposure eases a fraction of a percent a frame, and in a half float (whose writes round
+    // toward zero here) a rise smaller than a step was lost every frame, so it stopped short when brightening:
+    // 0.1 stops at default speed and 144 fps, over a stop with a slow FSRenderExposureSpeedToDark
+    //mExposureMap.allocate(1, 1, GL_R16F);
+    mExposureMap.allocate(1, 1, GL_R32F);
+    // </FS:Trish>
     mExposureMap.bindTarget();
     glClearColor(1, 1, 1, 0);
     mExposureMap.clear();
@@ -1917,7 +1922,7 @@ void LLPipeline::createLUTBuffers()
     mLuminanceMap.flush();
     // </FS:Trish>
 
-    mLastExposure.allocate(1, 1, GL_R16F);
+    mLastExposure.allocate(1, 1, GL_R32F); // <FS:Trish/> as mExposureMap (was GL_R16F)
 }
 
 

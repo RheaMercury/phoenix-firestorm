@@ -52,5 +52,12 @@ void main()
     col += kern[6] * texture(diffuseMap, vary_texcoord2.zw);
     col += kern[7] * texture(diffuseMap, vary_texcoord3.zw);
 
-    frag_color = max(vec4(col.rgb * glowStrength, col.a), vec4(0));
+    // <FS:Trish> Each pass gains up to 1.8x (eight taps of 5.1 total at the default strength 0.35), so a bright
+    // glowing area overflowed the half float glow targets after a few passes and a square of infinity reached the
+    // tone mapper. Keep it finite, and a NaN (max() leaves it to the driver) at 0.
+    //frag_color = max(vec4(col.rgb * glowStrength, col.a), vec4(0));
+    vec4 fs_glow = vec4(col.rgb * glowStrength, col.a);
+    fs_glow = mix(fs_glow, vec4(0.0), isnan(fs_glow));
+    frag_color = clamp(fs_glow, vec4(0.0), vec4(65000.0));
+    // </FS:Trish>
 }

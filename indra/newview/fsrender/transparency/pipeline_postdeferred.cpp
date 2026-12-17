@@ -573,8 +573,8 @@ bool LLPipeline::fsCopyGlassScene()
             return false;
         }
         // the mips the blur can read and no smaller: fsWBOITCompositeF's widest blur (an eighth of the height) reads
-        // lod log2(height / 8) - 1, trilinear, so up to its ceiling; glGenerateMipmap stops there
-        const S32 max_level = llmax(1, (S32)ceilf(log2f(0.125f * (F32)height) - 1.f));
+        // lod log2(height / 8) - 2, trilinear, so up to its ceiling; glGenerateMipmap stops there
+        const S32 max_level = llmax(1, (S32)ceilf(log2f(0.125f * (F32)height) - 2.f));
         mFSGlassScene.bindTexture(0, 0, LLTexUnit::TFO_TRILINEAR);
         glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAX_LEVEL, max_level);
         gGL.getTexUnit(0)->unbind(LLTexUnit::TT_TEXTURE);

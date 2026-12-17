@@ -102,7 +102,9 @@ void main()
     float w_sum = 0.0;
     vec3 lo = gi_c.rgb;
     vec3 hi = gi_c.rgb;
-    // 3x3, or 5x5 over the walk's fixed 4x4 pattern; the centre (i == centre) counts twice
+    // 3x3, or 5x5 over the walk's fixed 4x4 pattern. The 3x3 counts its centre twice. The 5x5 weighs its outer
+    // rows and columns by half, so every one of the pattern's 16 offsets has the same total weight: a doubled centre
+    // and full-weight edges left the pattern showing as a fine grid in the light and the bent normals
     int span = fs_ind_fixed != 0 ? 5 : 3;
     int centre = (span * span) / 2;
     for (int i = 0; i < span * span; ++i)
@@ -134,7 +136,8 @@ void main()
             }
         }
         float rel = abs(g.a - z) * inv_tol;
-        float w = (i == centre ? 2.0 : 1.0) / (1.0 + rel * rel * 4.0);
+        float fs_k = span == 5 ? (abs(o.x) == 2 ? 0.5 : 1.0) * (abs(o.y) == 2 ? 0.5 : 1.0) : (i == centre ? 2.0 : 1.0);
+        float w = fs_k / (1.0 + rel * rel * 4.0);
         gi_sum += w * g.rgb;
         bend_sum += w * b.xyz;
         w_sum += w;
