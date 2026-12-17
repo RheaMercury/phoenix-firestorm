@@ -880,7 +880,7 @@
       <key>FSRenderTwilightBands</key>
       <real>0.0</real>
       <key>FSRenderUICap</key>
-      <integer>10</integer>
+      <integer>0</integer>
       <key>FSRenderUIIdleRate</key>
       <real>2.5</real>
       <key>FSRenderUnderwaterRays</key>
