@@ -87,9 +87,10 @@ uniform sampler2D specularRect;     // g-buffer specular / ORM, for the material
 #endif
 uniform sampler2D altDiffuseMap;    // the lit screen (pass 0 and 2) or the scratch (pass 1)
 uniform sampler2D exposureMap;
-// Pass 2 (prep) writes each pixel's clamped irradiance (rgb) and skin weight (a, 0 off the skin) once; with
-// fs_skin_prep_on the taps of passes 0 and 1 read them here (on the emissive sampler, which this program has no
-// other use for) instead of three g-buffer attachments and the screen each
+// Pass 2 (prep) writes each pixel's clamped irradiance times its skin weight (rgb) and the skin weight (a, 0 off
+// the skin) once; with fs_skin_prep_on the taps of passes 0 and 1 read them here, linearly filtered (on the
+// emissive sampler, which this program has no other use for) instead of three g-buffer attachments and the screen
+// each, and pass 0 writes its result times the weight too, which pass 1 reads linearly
 uniform sampler2D emissiveRect;
 uniform int fs_skin_prep_on;
 
@@ -407,6 +408,17 @@ vec3 fsSkinTranslucency(vec3 pos, vec3 n)
     return t * fsSkinSunlight() * wrap;
 }
 
+// How far a tap's pixel at stc, x_px pixels along the axis, counts as the centre's surface (1 the same, 0 another):
+// within twice the kernel's reach in depth, and on the centre's plane within its curvature (see fsSkinTap)
+float fsSkinFollow(vec2 stc, float x_px, float dist, float depth_reject, float slope, float m_per_px)
+{
+    float tap_z = max(-getPosition(stc).z, 1e-3);
+    float dz = abs(tap_z - dist);
+    float tol = 0.002 + 0.25 * abs(x_px) * m_per_px;
+    float off = abs(tap_z - (dist + slope * x_px));
+    return (1.0 - clamp(dz * depth_reject, 0.0, 1.0)) * (1.0 - smoothstep(tol, 2.0 * tol, off));
+}
+
 // Offset in kernel mm of tap i of the kernel in use
 float fsSkinTapOffset(int i, bool lod)
 {
@@ -422,14 +434,17 @@ float fsSkinTapOffset(int i, bool lod)
 // One tap of the blur, x_px pixels along the pass's axis: its (clamped) irradiance where it is the
 // same skin surface as the centre, the centre's own where it is not, partly each in between.
 // dist: the centre's view depth; slope: its view depth per pixel along the axis; m_per_px:
-// metres on the surface per pixel at its distance.
-vec3 fsSkinTap(vec2 stc, float x_px, vec3 center, float dist, float depth_reject, float slope, float m_per_px, float ceiling)
+// metres on the surface per pixel at its distance. straddle: stc lies halfway between two pixels
+// along the axis (dir, one pixel), whose values the linear reads below blend half and half.
+vec3 fsSkinTap(vec2 stc, float x_px, vec2 dir, bool straddle, vec3 center, float dist, float depth_reject, float slope, float m_per_px, float ceiling)
 {
     vec3 s_albedo = vec3(1.0);
     vec4 prep = vec4(0.0);
     float keep;
     if (fs_skin_prep_on != 0)
     {
+        // read linearly: rgb holds the irradiance times the skin weight in a, and off the skin both are 0, so a
+        // read between two pixels takes their weighted light and nothing from clothing or the background
         prep = texture(emissiveRect, stc);
         keep = prep.a;
     }
@@ -441,23 +456,24 @@ vec3 fsSkinTap(vec2 stc, float x_px, vec3 center, float dist, float depth_reject
     {
         return center;
     }
-    float tap_z = max(-getPosition(stc).z, 1e-3);
-    float dz = abs(tap_z - dist);
-    keep *= 1.0 - clamp(dz * depth_reject, 0.0, 1.0);
     // Light scatters through the skin it entered, not across the air to another surface. The
     // taps follow the centre's surface: one off that surface's depth by more than its curvature
     // allows (2 mm plus a quarter of the distance) is another part of the avatar, such as the
     // cheek behind the edge of the nose, whose light would otherwise spread across the gap as
-    // a warm copy of that edge. Skin seen face on passes as before.
-    float tol = 0.002 + 0.25 * abs(x_px) * m_per_px;
-    float off = abs(tap_z - (dist + slope * x_px));
-    keep *= 1.0 - smoothstep(tol, 2.0 * tol, off);
+    // a warm copy of that edge. Skin seen face on passes as before. A read between two pixels
+    // tests both and takes the worse, or half of the other surface's light came through.
+    float xo = straddle ? -0.5 : 0.0;
+    keep *= fsSkinFollow(stc + dir * xo, x_px + xo, dist, depth_reject, slope, m_per_px);
+    if (straddle && keep > 0.0)
+    {
+        keep = min(keep, prep.a * fsSkinFollow(stc + dir * 0.5, x_px + 0.5, dist, depth_reject, slope, m_per_px));
+    }
     vec4 c;
     bool bad;
     if (fs_skin_prep_on != 0 && sss_pass == 0)
     {
         // clamped already, and a bad one has no skin weight (left above)
-        c = vec4(prep.rgb, 1.0);
+        c = vec4(prep.rgb / max(prep.a, 1e-4), 1.0);
         bad = false;
     }
     else
@@ -466,6 +482,10 @@ vec3 fsSkinTap(vec2 stc, float x_px, vec3 center, float dist, float depth_reject
         // A tap pass 0 skipped (alpha 0), or one that is not a finite number, counts as off the
         // skin: a single bad pixel must not spread through the kernel
         bad = fsSkinBad(c) || (sss_pass == 1 && c.a <= 0.0);
+        if (fs_skin_prep_on != 0 && sss_pass == 1)
+        {
+            c.rgb /= max(prep.a, 1e-4);   // pass 0 wrote its result times the skin weight, read linearly like the prep
+        }
     }
     if (!bad && sss_pass == 0 && fs_skin_prep_on == 0)
     {
@@ -531,7 +551,8 @@ void main()
         }
         float f;
         vec3 e = fsSkinClamp(lit / fsSkinScatterAlbedo(albedo), fsSkinDiffuseCeiling(), f);
-        frag_color = fsSkinBad(e) ? vec4(0.0) : vec4(e, clamp(center_w, 0.0, 1.0));
+        float w = clamp(center_w, 0.0, 1.0);
+        frag_color = fsSkinBad(e) ? vec4(0.0) : vec4(e * w, w);   // premultiplied, for the taps' linear reads
         return;
     }
     if (center_w <= 0.0)
@@ -602,6 +623,22 @@ void main()
     float ceiling = 0.0;
     float f_c = 1.0;
     vec3 center;
+    // With the prep target the scratch holds pass 0's result times this pixel's skin weight (the prep's alpha), so
+    // pass 1's linear reads blend neighbours by their weight. No weight (the prep left the pixel out): no blur.
+    float w_c = 1.0;
+    if (fs_skin_prep_on != 0)
+    {
+        w_c = texture(emissiveRect, tc).a;
+        if (w_c <= 0.0)
+        {
+            if (sss_pass == 1)
+            {
+                discard;
+            }
+            frag_color = vec4(0.0);
+            return;
+        }
+    }
     if (sss_pass == 0)
     {
         ceiling = fsSkinDiffuseCeiling();
@@ -623,7 +660,7 @@ void main()
         {
             discard; // pass 0 left this pixel alone
         }
-        center = max(c.rgb, vec3(0.0));
+        center = max(c.rgb / w_c, vec3(0.0));
         f_c = clamp(c.a, 1e-3, 1.0);
     }
 
@@ -694,6 +731,12 @@ void main()
             float max_subs = k_max < 0.01 ? 1.0 : (k_max < 0.02 ? 2.0 : 4.0);
             int subs = int(clamp(ceil(half_span * px_per_unit), 1.0, max_subs));
             vec3 k_sub = k / float(subs);
+            // Sub-samples land about 2 pixels apart up close, and read one pixel each they skipped every other
+            // one: the blur's response was a comb, and a shadow edge on the skin came out in 2 to 3 pixel steps.
+            // With the prep target (read linearly), samples 1.5 pixels or more apart are put halfway between two
+            // pixels, so each takes both and together they leave no pixel out. Closer ones read the nearest pixel's
+            // centre, as point sampling did, so a linear read never blends in a pixel the depth test did not see.
+            bool straddle = fs_skin_prep_on != 0 && 2.0 * half_span * px_per_unit / float(subs) >= 1.5;
             for (int j = 0; j < 4; ++j)
             {
                 if (j >= subs)
@@ -702,10 +745,11 @@ void main()
                 }
                 float a = subs == 1 ? kernel.a : kernel.a + half_span * ((2.0 * float(j) + 1.0) / float(subs) - 1.0);
                 float x = a * px_per_unit;
+                x = straddle ? floor(x) + 0.5 : floor(x + 0.5);
                 for (int side = -1; side <= 1; side += 2)
                 {
                     float x_px = x * float(side);
-                    result += fsSkinTap(tc + dir * x_px, x_px, center, dist, depth_reject, slope, m_per_px, ceiling) * k_sub;
+                    result += fsSkinTap(tc + dir * x_px, x_px, dir, straddle, center, dist, depth_reject, slope, m_per_px, ceiling) * k_sub;
                 }
             }
         }
@@ -716,7 +760,7 @@ void main()
 
     if (sss_pass == 0)
     {
-        frag_color = vec4(result, f_c);
+        frag_color = vec4(result * w_c, f_c);
     }
     else
     {

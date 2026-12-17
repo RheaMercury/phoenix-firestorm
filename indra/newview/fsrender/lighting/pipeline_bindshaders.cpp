@@ -1428,8 +1428,9 @@ void fs_render_skin_sss(LLRenderTarget* screen, bool tiled)
             gPipeline.mScreenTriangleVB->drawArrays(LLRender::TRIANGLES, 0, 3);
         }
         sSkinPrep->flush();
-        // the blur passes read it point sampled, on the emissive sampler (the skin program has no other use for it)
-        shader.bindTexture(LLShaderMgr::DEFERRED_EMISSIVE, sSkinPrep, false, LLTexUnit::TFO_POINT);
+        // the blur passes read it linearly filtered (it is premultiplied by the skin weight, 0 off the skin), on the
+        // emissive sampler (the skin program has no other use for it)
+        shader.bindTexture(LLShaderMgr::DEFERRED_EMISSIVE, sSkinPrep, false, LLTexUnit::TFO_BILINEAR);
         shader.uniform1i(s_prep_on, 1);
     }
 
@@ -1438,6 +1439,13 @@ void fs_render_skin_sss(LLRenderTarget* screen, bool tiled)
     {
         LLGLDisable blend(GL_BLEND);
         scratch->bindTarget();
+        if (prep && fs_tile_shader)
+        {
+            // pass 1 reads the scratch linearly, so a skin pixel at an avatar tile's edge blends with its neighbour
+            // outside the tiles, which this pass does not write: 0 there, as off the skin
+            glClearColor(0.f, 0.f, 0.f, 0.f);
+            scratch->clear(GL_COLOR_BUFFER_BIT);
+        }
         shader.bindTexture(LLShaderMgr::ALTERNATE_DIFFUSE_MAP, screen, false, LLTexUnit::TFO_POINT);
         shader.uniform1i(s_pass, 0);
         if (fs_tile_shader)
@@ -1458,7 +1466,8 @@ void fs_render_skin_sss(LLRenderTarget* screen, bool tiled)
         gGL.setColorMask(true, false);
         LLGLEnable blend(GL_BLEND);
         gGL.blendFunc(LLRender::BF_ONE, LLRender::BF_ONE_MINUS_SOURCE_ALPHA);
-        shader.bindTexture(LLShaderMgr::ALTERNATE_DIFFUSE_MAP, scratch, false, LLTexUnit::TFO_POINT);
+        // with the prep, linearly filtered: pass 0 wrote its result premultiplied by the skin weight
+        shader.bindTexture(LLShaderMgr::ALTERNATE_DIFFUSE_MAP, scratch, false, prep ? LLTexUnit::TFO_BILINEAR : LLTexUnit::TFO_POINT);
         shader.uniform1i(s_pass, 1);
         if (translucent)
         {
