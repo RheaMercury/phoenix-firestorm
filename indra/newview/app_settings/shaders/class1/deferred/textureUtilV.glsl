@@ -182,3 +182,19 @@ vec4 terrain_tangent_space_transform(vec4 vertex_tangent, vec3 vertex_normal, ve
     float sign_flip = khr_scale_sign.x * khr_scale_sign.y;
     return vec4((weights.x * vertex_tangent.xyz) + (weights.y * vertex_binormal.xyz), vertex_tangent.w * sign_flip);
 }
+
+// <FS:Trish> A unit tangent that is never NaN. A mesh without UVs (or with collapsed ones) gets zero tangents, and
+// normalize() of zero is NaN: every normal of its triangles then went NaN, which the normal attachment stores as
+// a normal facing away from the camera (dark, wrongly lit faces). Such a vertex takes any unit vector at right
+// angles to the normal instead, which a flat normal map ignores. Any other tangent is normalized as before.
+vec3 fsSafeTangent(vec3 t, vec3 n)
+{
+    float l = dot(t, t);
+    if (l > 1e-12)
+    {
+        return t * inversesqrt(l);
+    }
+    vec3 a = abs(n.x) < 0.9 ? vec3(1.0, 0.0, 0.0) : vec3(0.0, 1.0, 0.0);
+    return normalize(cross(n, a));
+}
+// </FS:Trish>

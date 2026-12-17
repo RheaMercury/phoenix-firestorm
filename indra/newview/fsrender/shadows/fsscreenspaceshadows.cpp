@@ -374,7 +374,7 @@ namespace
             {
                 continue;   // no lines: the band's first group is the next's
             }
-            const F64 scale = llmax(tail, 1.0);
+            const F64 scale = llmax(tail * 1.01 + 1.0, 1.0);   // as fsScreenSpaceShadowsC.glsl's ray_scale
             groups += (U32)(ceil(q_hi * scale) - floor(q_lo * scale) + 1.0) + 1;
         }
         if (!groups)

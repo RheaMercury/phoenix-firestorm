@@ -117,10 +117,22 @@ float fsShadowCascadeBand()
 // The two tangent steps found three points of the same plane, for two matrix products, two
 // divides, two normalizes and a 2 x 2 solve more; the projected point c isn't needed. The same
 // for the orthographic and the warped cascades. The normal's length cancels in the ratio. Edge on
-// to the light (pl.z 0, the old determinant 0) still gives 1e4, which the caps (PCF_RPDB_MAX,
-// PCSS_GRAD_MAX) take care of; an unused slot's matrix (no finite plane) is read the same way.
+// to the light (pl.z 0, the old determinant 0) is capped like any steep plane, below; an unused
+// slot's matrix (no finite plane) is read the same way.
+// The cap was PCF_RPDB_MAX, one figure in shadow depth units for every cascade: a few centimetres
+// along the light in cascade 0 but metres in cascade 3, whose depth range is hundreds of metres,
+// and in each cascade less than a lit slope under a low sun needs across a tap's footprint (a
+// texel along the ground is cot(elevation) texels along the light). The far cascades and the
+// blends into them kept striped acne below about a 15 degree sun, the near ones below about 5.
+// The gradient is now capped as a slope, FS_RPDB_SLOPE_MAX metres along the light per metre across
+// it, the same in every cascade: the map's depth units per uv for a slope of 1 are its width over
+// its depth range, read off the plane matrix (row 0 of the map's matrix is the light's right axis
+// over the width, row 2 the light's axis over the depth range; the plane matrix's rows are their
+// inverses' columns).
 //#define PCF_RPDB_STEP 0.05      // metres
-#define PCF_RPDB_MAX  0.004     // cap per tap, shadow depth units
+//#define PCF_RPDB_MAX  0.004     // cap per tap, shadow depth units
+#define PCF_RPDB_MAX  1.0       // a whole depth range: only a guard, the slope cap below does the work
+#define FS_RPDB_SLOPE_MAX 30.0  // metres along the light per metre across it: lit ground down to a 2 degree sun
 //vec2 pcfDepthGradient(mat4 m, vec3 pos, vec3 norm, vec3 c)
 //{
 //    if (dot(norm, norm) < 1.0e-8)
@@ -149,11 +161,15 @@ vec2 pcfDepthGradient(mat4 pm, vec3 pos, vec3 norm)
     }
     vec4 pl = pm * vec4(norm, -dot(norm, pos));
     float pz = abs(pl.z);
+    // the steepest gradient kept, in this map's units (see FS_RPDB_SLOPE_MAX)
+    float g_max = FS_RPDB_SLOPE_MAX * length(vec3(pm[0][0], pm[1][0], pm[2][0])) / max(length(vec3(pm[0][2], pm[1][2], pm[2][2])), 1.0e-12);
     if (!(pz >= 1.0e-12)) // also not a number
     {
-        return vec2(1.0e4);
+        //return vec2(1.0e4);
+        return vec2(g_max);
     }
-    return abs(pl.xy / pl.z);
+    //return abs(pl.xy / pl.z);
+    return min(abs(pl.xy / pl.z), vec2(g_max));
 }
 // </FS:Trish>
 
@@ -322,7 +338,8 @@ uniform float shadow_light_size;
 // <FS:Trish> the tangent step is PCF_RPDB_STEP, see pcssDepthGradient
 //#define PCSS_PLANE_STEP 0.05    // metres: tangent step that measures the receiver plane
 // </FS:Trish>
-#define PCSS_RPDB_MAX   0.004   // cap of the receiver-plane bias, shadow depth units
+//#define PCSS_RPDB_MAX   0.004   // cap of the receiver-plane bias, shadow depth units
+#define PCSS_RPDB_MAX   1.0     // <FS:Trish/> only a guard: pcfDepthGradient caps the slope, the same in every cascade
 #define PCSS_GRAD_MAX   1.0e4   // depth gradient used where the plane is edge-on to the light
 
 // Best-candidate Poisson disk, mean at the centre, farthest point on the unit circle:
@@ -405,11 +422,16 @@ vec2 pcssRotation()
 float pcssPCF(sampler2DShadow shadowMap, vec3 c, vec2 grad, vec2 extent, vec2 rot)
 {
     float shadow = 0.0;
+    // <FS:Trish> Each tap is a hardware 2x2 comparison, whose farthest texel centre is up to a texel away on each axis:
+    // the receiver plane is lowered for that too, as pcfShadow does, or a slanted lit surface failed it in stripes
+    vec2 fs_fp = 1.0 / vec2(textureSize(shadowMap, 0));
+    // </FS:Trish>
     for (int i = 0; i < PCSS_PCF_TAPS; ++i)
     {
         vec2 p = pcss_poisson12[i];
         vec2 off = vec2(rot.x * p.x - rot.y * p.y, rot.y * p.x + rot.x * p.y) * extent;
-        float rpdb = min(dot(grad, abs(off)), PCSS_RPDB_MAX);
+        //float rpdb = min(dot(grad, abs(off)), PCSS_RPDB_MAX);
+        float rpdb = min(dot(grad, abs(off) + fs_fp), PCSS_RPDB_MAX); // <FS:Trish/> the 2x2 footprint
         shadow += texture(shadowMap, vec3(c.xy + off, c.z - rpdb));
     }
     return shadow * (1.0 / float(PCSS_PCF_TAPS));
@@ -499,8 +521,10 @@ float pcssBlockerDepth(sampler2D depthMap, vec3 c, float z_bias, vec2 grad, vec2
     // receiver would otherwise slip between the taps of a wide search and read as lit
     float sum = 0.0;
     float count = 0.0;
+    vec2 fs_fp = 0.5 / vec2(textureSize(depthMap, 0)); // <FS:Trish/> the nearest texel centre, up to half a texel away
     float centre = texture(depthMap, c.xy).r;
-    if (centre < c.z + z_bias)
+    //if (centre < c.z + z_bias)
+    if (centre < c.z + z_bias - min(dot(grad, fs_fp), PCSS_RPDB_MAX)) // <FS:Trish/>
     {
         sum += centre;
         count += 1.0;
@@ -510,7 +534,8 @@ float pcssBlockerDepth(sampler2D depthMap, vec3 c, float z_bias, vec2 grad, vec2
         vec2 p = pcss_poisson12[i];
         vec2 off = vec2(rot.x * p.x - rot.y * p.y, rot.y * p.x + rot.x * p.y) * extent;
         float d = texture(depthMap, c.xy + off).r;
-        if (d < c.z + z_bias - min(dot(grad, abs(off)), PCSS_RPDB_MAX))
+        //if (d < c.z + z_bias - min(dot(grad, abs(off)), PCSS_RPDB_MAX))
+        if (d < c.z + z_bias - min(dot(grad, abs(off) + fs_fp), PCSS_RPDB_MAX)) // <FS:Trish/>
         {
             sum += d;
             count += 1.0;
@@ -594,7 +619,8 @@ float pcssSunContactShadow(sampler2DShadow shadowMap, sampler2D depthMap, mat4 m
     {
         // no blocker in the search: one comparison tap at the centre still catches a caster
         // thinner than the search taps' spacing inside the bilinear footprint
-        return texture(shadowMap, vec3(c.xy, c.z + z_bias));
+        //return texture(shadowMap, vec3(c.xy, c.z + z_bias));
+        return texture(shadowMap, vec3(c.xy, c.z + z_bias - min(dot(grad, texel), PCSS_RPDB_MAX))); // <FS:Trish/> its 2x2 footprint
     }
 
     float w_world = max(c.z - z_blocker, 0.0) / max(s_z, 1.0e-8) * shadow_light_size;

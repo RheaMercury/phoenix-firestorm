@@ -161,6 +161,7 @@ vec2 gltf_texture_transform(vec2 texcoord, vec4[2] p)
 }
 
 #ifndef UNLIT
+vec3 fsSafeTangent(vec3 t, vec3 n); // <FS:Trish/> textureUtilV.glsl
 vec3 gltf_tangent_space_transform(vec4 vertex_tangent, vec3 vertex_normal, vec4[2] khr_gltf_transform)
 { //derived from tangent_space_transform in textureUtilV.glsl
     vec2 weights = vec2(0, 1);
@@ -313,7 +314,10 @@ void main()
     vec3 t = mat3(mat) * tangent.xyz;
 
     n = normalize(n);
-    vary_tangent = normalize(gltf_tangent_space_transform(vec4(t, tangent.w), n, texture_normal_transform));
+    // <FS:Trish> never NaN for a zero tangent (textureUtilV.glsl)
+    //vary_tangent = normalize(gltf_tangent_space_transform(vec4(t, tangent.w), n, texture_normal_transform));
+    vary_tangent = fsSafeTangent(gltf_tangent_space_transform(vec4(t, tangent.w), n, texture_normal_transform), n);
+    // </FS:Trish>
     vary_sign = tangent.w;
     vary_normal = n;
 #endif

@@ -135,7 +135,10 @@ void main()
     float m_near = max(lead_m, 0.5);
     float q_lo = max(n_lo < 0.0 ? n_lo / m_near : n_lo / tail_m, -1.0);
     float q_hi = min(n_hi > 0.0 ? n_hi / m_near : n_hi / tail_m, 1.0);
-    float ray_scale = max(tail_m, 1.0);
+    // Lines a whole pixel apart at the band's far end left a texel there unwritten now and then (the float rounding of
+    // floor(light + q m) put two neighbouring lines on one pixel), and the image is not cleared each frame, so it kept an
+    // old frame's shadow. 1% more lines, plus one, leave room for the rounding. fsscreenspaceshadows.cpp counts the same.
+    float ray_scale = max(tail_m * 1.01 + 1.0, 1.0);
     float j = floor(q_lo * ray_scale) + float(line_in_band);
     bool group_live = group_in && q_lo <= q_hi && j <= ceil(q_hi * ray_scale);   // the same for the whole group
     float q = j / ray_scale;
