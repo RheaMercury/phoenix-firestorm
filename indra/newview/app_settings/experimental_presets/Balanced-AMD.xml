@@ -297,7 +297,7 @@
       <key>FSPerfThreadedObjectUpdates</key>
       <boolean>1</boolean>
       <key>FSPerfTiledClusteredLights</key>
-      <boolean>1</boolean>
+      <boolean>0</boolean>
       <key>FSPerfTiledSoftenLight</key>
       <boolean>1</boolean>
       <key>FSPerfVertexArrayObjects</key>
