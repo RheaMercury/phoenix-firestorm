@@ -1131,15 +1131,6 @@ void fs_bind_light_snow(LLGLSLShader& shader)
     FSSnowPass::instance().bindLight(shader);
 }
 // </FS:Trish>
-// <FS:Trish> Whether renderDeferredLighting blurs the light map after the sun pass (the same test)
-bool fs_light_map_blurred()
-{
-    const bool pcss_shadows = LLPipeline::RenderShadowPCSS && LLPipeline::RenderShadowDetail > 0;
-    return (pcss_shadows || LLPipeline::RenderDeferredSSAO) && LLPipeline::RenderShadowBlurSize != 0.f && !gCubeSnapshot;
-}
-
-// </FS:Trish>
-
 // <FS:Trish> Per frame uniforms of the extra sun shadow terms (fsShadowExtrasF.glsl, fsShadowFadeF.glsl).
 // Programs built without a feature have no such uniforms, and setting them is then a no-op.
 void fs_bind_sun_shadow_extras(LLGLSLShader& shader, const glm::mat4& modelview)

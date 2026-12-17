@@ -157,7 +157,6 @@
 #include "fsrender/environment/fswaterripples.h" // <FS:Trish/> FSRenderWaterRipples
 #include "fsrender/environment/fsshoreswells.h" // <FS:Trish/> FSRenderShoreSwells
 #include "fsrender/shadows/fsshadowdepthfit.h" // <FS:Trish/>
-#include "fsrender/shadows/fsshadowscreenfilter.h" // <FS:Trish/>
 #include "fsrender/shadows/fsshadowbias.h" // <FS:Trish/> FSRenderShadowBiasMetric, FSRenderShadowCascadeBand
 
 #include "llenvironment.h"
@@ -290,7 +289,6 @@ S32 fs_snow_units_needed(LLGLSLShader& shader); // <FS:Trish/> Weather: the snow
 bool fs_bind_rain_ground(LLGLSLShader& shader, S32 shelter_unit, bool snow_units, bool trail_units); // <FS:Trish/> Weather: true with the snow on (the weather pass: anything to draw)
 void fs_release_snow_textures(); // <FS:Trish/> Weather: lying snow
 S32 fs_weather_first_unit(LLGLSLShader& soften, bool clustered); // <FS:Trish/> Weather: the roof map's unit in a soften program
-bool fs_light_map_blurred();
 LLRenderTarget* fs_render_gtao_half(LLRenderTarget* light_map);
 LLRenderTarget* fs_render_indirect(LLRenderTarget* screen);
 LLRenderTarget* fs_render_gtao_from_indirect(LLRenderTarget* light_map, LLRenderTarget* screen, LLRenderTarget*& indirect);

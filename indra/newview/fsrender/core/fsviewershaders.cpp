@@ -209,14 +209,6 @@ static bool use_pcss_shadows()
     return gSavedSettings.getBOOL("RenderShadowPCSS") && gSavedSettings.getS32("RenderShadowDetail") > 0;
 }
 
-// FSRenderShadowScreenFilter: the PCSS sun program with its blocker search (GL 3.3),
-// its shadowUtil.glsl build and the light map blur filter the sun shadow over its penumbra on the
-// screen (fsshadowscreenfilter.cpp)
-static bool fs_shadow_screen_filter_built()
-{
-    return gSavedSettings.getBOOL("FSRenderShadowScreenFilter") && use_pcss_shadows() && gGLManager.mGLVersion >= 3.29f;
-}
-
 // FSRenderShadowSlopeBias: the deferred sun programs give the sun shadow lookup the
 // surface's normal from the depth buffer (fsShadowSlopeF.glsl)
 void fs_add_shadow_slope_bias(LLGLSLShader& shader)
@@ -813,11 +805,6 @@ std::string fsLoadPCSSShadowUtil(LLViewerShaderMgr& mgr, std::map<std::string, s
         {   // sampler objects (GL 3.3): plain depth reads for the blocker search; without
             // them the PCSS build is the fixed-radius rotated PCF
             pcss_attribs["PCSS_SHADOW_FETCH"] = "1";
-            // FSRenderShadowScreenFilter
-            if (fs_shadow_screen_filter_built())
-            {
-                pcss_attribs["FS_SHADOW_SCREEN_FILTER"] = "1";
-            }
         }
         S32 level = 1;
         const GLuint pcss = mgr.loadShaderFile(util, level, GL_FRAGMENT_SHADER, &pcss_attribs, -1);
@@ -1170,22 +1157,6 @@ void fs_add_sun_program_extras(LLViewerShaderMgr& mgr, bool use_ao)
     if (use_pcss_shadows())
     {
         gDeferredSunProgram.addPermutation("PCSS_SHADOW", "1");
-    }
-    // FSRenderShadowScreenFilter: writes the penumbra radius as a second output
-    if (fs_shadow_screen_filter_built())
-    {
-        gDeferredSunProgram.addPermutation("FS_SHADOW_SCREEN_FILTER", "1");
-    }
-}
-
-void fs_add_shadow_screen_filter_blur()
-{
-    // FSRenderShadowScreenFilter: the sun shadow blurred over its penumbra, and its history
-    if (fs_shadow_screen_filter_built())
-    {
-        gDeferredBlurLightProgram.mShaderFiles.push_back(make_pair("deferred/fsShadowScreenFilterF.glsl", GL_FRAGMENT_SHADER));
-        gDeferredBlurLightProgram.addPermutation("FS_SHADOW_SCREEN_FILTER", "1");
-        add_bicubic(&gDeferredBlurLightProgram); // its history fetch
     }
 }
 

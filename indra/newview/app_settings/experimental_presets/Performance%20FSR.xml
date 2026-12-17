@@ -702,10 +702,6 @@
       <real>150.0</real>
       <key>FSRenderShadowReduceWhileMoving</key>
       <boolean>1</boolean>
-      <key>FSRenderShadowScreenFilter</key>
-      <boolean>0</boolean>
-      <key>FSRenderShadowScreenFilterTemporal</key>
-      <boolean>0</boolean>
       <key>FSRenderShadowSlopeBias</key>
       <boolean>1</boolean>
       <key>FSRenderShadowSlopeBiasConstant</key>

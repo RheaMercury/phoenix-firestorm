@@ -1822,7 +1822,6 @@ void settings_setup_listeners()
     setting_setup_signal_listener(gSavedSettings, "RenderShadowDetail", handleSetShaderChanged);
     setting_setup_signal_listener(gSavedSettings, "RenderDeferredSSAO", handleSetShaderChanged);
     setting_setup_signal_listener(gSavedSettings, "RenderShadowPCSS", handleSetShaderChanged); // <FS:Trish/> Vulkanstorm ec84e25cfb9: PCSS
-    setting_setup_signal_listener(gSavedSettings, "FSRenderShadowScreenFilter", handleSetShaderChanged); // <FS:Trish/> shadowUtil.glsl, sun and blur permutation
     setting_setup_signal_listener(gSavedSettings, "FSRenderShadowSlopeBias", handleSetShaderChanged); // <FS:Trish/> sun program permutation
     setting_setup_signal_listener(gSavedSettings, "FSRenderSpecularAA", handleSetShaderChanged); // <FS:Trish/>
     setting_setup_signal_listener(gSavedSettings, "FSRenderMultiscatter", handleSetShaderChanged); // <FS:Trish/> FS_MULTISCATTER global define

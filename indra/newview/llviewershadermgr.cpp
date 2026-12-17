@@ -2026,7 +2026,7 @@ bool LLViewerShaderMgr::loadShadersDeferred()
         add_sun_shadow_extras(gDeferredSunProgram); // <FS:Trish/> cloud shadows
         fs_add_shadow_slope_bias(gDeferredSunProgram); // <FS:Trish/>
 
-        fs_add_sun_program_extras(*this, use_ao); // <FS:Trish/> GTAO, crease AO, PCSS, screen filter
+        fs_add_sun_program_extras(*this, use_ao); // <FS:Trish/> GTAO, crease AO, PCSS
 
         success = gDeferredSunProgram.createShader();
         llassert(success);
@@ -2062,7 +2062,6 @@ bool LLViewerShaderMgr::loadShadersDeferred()
         gDeferredBlurLightProgram.mShaderLevel = mShaderLevel[SHADER_DEFERRED];
 
         add_common_permutations(&gDeferredBlurLightProgram);
-        fs_add_shadow_screen_filter_blur(); // <FS:Trish/>
 
         success = gDeferredBlurLightProgram.createShader();
         llassert(success);

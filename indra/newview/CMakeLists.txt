@@ -1105,7 +1105,6 @@ set(viewer_FSRENDER_SOURCE_FILES
     fsrender/shadows/fsshadowcacheoffenders.cpp
     fsrender/shadows/fsshadowcasterculling.cpp
     fsrender/shadows/fsshadowdepthfit.cpp
-    fsrender/shadows/fsshadowscreenfilter.cpp
     fsrender/shadows/fsshadowsinglepass.cpp
     fsrender/shadows/pipeline_coloredshadows.cpp
     fsrender/shadows/pipeline_shadowrender.cpp
@@ -2158,7 +2157,6 @@ set(viewer_FSRENDER_HEADER_FILES
     fsrender/shadows/fsshadowcacheoffenders.h
     fsrender/shadows/fsshadowcasterculling.h
     fsrender/shadows/fsshadowdepthfit.h
-    fsrender/shadows/fsshadowscreenfilter.h
     fsrender/shadows/fsshadowsinglepass.h
     fsrender/shadows/pipeline_shadows_internal.h
     fsrender/textures/fsfetchedtexturemembers.h

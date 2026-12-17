@@ -102,7 +102,6 @@ void fs_add_alpha_split_permutations(LLGLSLShader* shader, bool rigged, bool hud
 void fs_add_alpha_pass_permutations(LLGLSLShader* shader, bool rigged, bool hud, bool no_discard, bool use_wboit);
 bool fs_no_discard_program_failed(LLGLSLShader* shader, bool no_discard); // FSRenderAlphaRiggedNoDiscard
 void fs_add_sun_program_extras(LLViewerShaderMgr& mgr, bool use_ao);
-void fs_add_shadow_screen_filter_blur();
 void fsLoadColoredShadowCasters(LLViewerShaderMgr& mgr, bool success);
 bool fsCreateSoftenProgram(LLViewerShaderMgr& mgr); // builds gDeferredSoftenProgram
 void fs_add_haze_extras();

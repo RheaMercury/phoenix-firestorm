@@ -411,7 +411,6 @@ void LLPipeline::fsReleaseGLStages()
     mFSSSRStage.release();
     FSShadowDepthFit::release();
     FSScreenSpaceShadows::release(); // FSRenderScreenSpaceShadows
-    FSShadowScreenFilter::release();
     FSJitter::release(); // FSRenderFSR's jitter
     FSPhotoShadows::release(); // FSRenderPhotoShadows
     FSRenderLifecycle::releaseGL(); // render-architecture: registered modules

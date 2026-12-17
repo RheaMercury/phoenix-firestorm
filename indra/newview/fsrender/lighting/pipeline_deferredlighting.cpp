@@ -239,12 +239,7 @@ void LLPipeline::fsLightSunShadowAndAO(FSLightingFrame& f)
                 }
             }
             // </FS:Trish>
-            // <FS:Trish> FSRenderShadowScreenFilter: the light map plus penumbra target pair, made
-            // before the program binds its textures
-            FSShadowScreenFilter::beginSunPass(sun_shader, *deferred_light_target, fs_light_map_blurred());
-            // </FS:Trish>
             bindDeferredShader(sun_shader, deferred_light_target);
-            FSShadowScreenFilter::bindSun(sun_shader); // <FS:Trish/>
 
             // A projector slot with no shadow-casting light is never read back (see
             // PROJECTOR_SHADOW_INDEX in setupSpotLight), so let the shader skip its PCF taps.
@@ -321,7 +316,6 @@ void LLPipeline::fsLightSunShadowAndAO(FSLightingFrame& f)
             fs_unbind_sun_shadow_extras(sun_shader);
             // </FS:Trish>
             unbindDeferredShader(sun_shader);
-            FSShadowScreenFilter::endSunPass(); // <FS:Trish/>
             // <FS:Trish> FSRenderScreenSpaceShadows: short contact shadows from the depth buffer, multiplied
             // into the light map's sun channel before its blur. The main view only.
             if (mRT == &mMainRT && !gCubeSnapshot)
@@ -392,7 +386,6 @@ void LLPipeline::fsLightBlurLightMap(FSLightingFrame& f)
         gDeferredBlurLightProgram.uniform1f(sDistFactor, dist_factor);
         gDeferredBlurLightProgram.uniform3fv(sKern, kern_length, gauss[0].mV);
         gDeferredBlurLightProgram.uniform1f(sKernScale, blur_size * (kern_length / 2.f - 0.5f));
-        FSShadowScreenFilter::bindBlur(gDeferredBlurLightProgram, false); // <FS:Trish/> sun shadow over its penumbra
 
         {
             LLGLDisable   blend(GL_BLEND);
@@ -402,7 +395,6 @@ void LLPipeline::fsLightBlurLightMap(FSLightingFrame& f)
         }
 
         screen_target->flush();
-        FSShadowScreenFilter::unbindBlur(); // <FS:Trish/>
         unbindDeferredShader(gDeferredBlurLightProgram);
 
         bindDeferredShader(gDeferredBlurLightProgram, screen_target);
@@ -410,11 +402,6 @@ void LLPipeline::fsLightBlurLightMap(FSLightingFrame& f)
         deferred_light_target->bindTarget();
 
         gDeferredBlurLightProgram.uniform2f(sDelta, 0.f, 1.f);
-        // <FS:Trish> FSRenderShadowScreenFilter: the second pass, and with the temporal option the
-        // light map plus history target pair
-        FSShadowScreenFilter::beginBlurSecond(*deferred_light_target);
-        FSShadowScreenFilter::bindBlur(gDeferredBlurLightProgram, true);
-        // </FS:Trish>
 
         {
             LLGLDisable   blend(GL_BLEND);
@@ -422,10 +409,6 @@ void LLPipeline::fsLightBlurLightMap(FSLightingFrame& f)
             mScreenTriangleVB->setBuffer();
             mScreenTriangleVB->drawArrays(LLRender::TRIANGLES, 0, 3);
         }
-        // <FS:Trish> FSRenderShadowScreenFilter
-        FSShadowScreenFilter::unbindBlur();
-        FSShadowScreenFilter::endBlurSecond();
-        // </FS:Trish>
         deferred_light_target->flush();
         unbindDeferredShader(gDeferredBlurLightProgram);
     }
