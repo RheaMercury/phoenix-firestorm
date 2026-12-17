@@ -8,6 +8,16 @@
 /*[EXTRA_CODE_HERE]*/
 
 // The grid's nodes on world-fixed lattices (FSDeepSnow::bindLattice), so walking does not resample the ground under them
+// The deep snow programs write gl_FragDepth with a conservative layout (fsDeepSnowF.glsl). Every fragment file linked
+// into a program has to declare the same layout or AMD's linker refuses it ("Contradictory depth layouts").
+#if defined(FS_DEEP_DEPTH_OUT) && defined(FRAGMENT_SHADER) && __VERSION__ >= 420
+#ifdef REVERSE_Z
+layout(depth_less) out float gl_FragDepth;
+#else
+layout(depth_greater) out float gl_FragDepth;
+#endif
+#endif
+
 uniform vec4 fs_deep_lattice;     // x: N/2, y, z: the centre's phase (its global fine cell index mod 256, per axis), w: fine cell (m)
 uniform vec2 fs_deep_extent;      // x: the extension nodes each side past N/2 (fsweather::deepSnowExtension), y: the far reach (m)
 

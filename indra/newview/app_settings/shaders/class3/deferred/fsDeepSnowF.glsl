@@ -66,9 +66,10 @@ float fs_deep_fade(vec2 uv, float dist_to_map_edge);
 float fs_deep_maps_dist(vec2 xy, vec4 near_maps);
 bool fs_deep_in_far(vec2 xy, vec4 near_maps);
 
-#if __VERSION__ >= 420
+#if defined(FS_DEEP_DEPTH_OUT) && __VERSION__ >= 420
 // the written depth (a carved print, a side face) is only ever farther than the mesh's: smaller under reverse-Z,
-// larger otherwise, so early depth rejection still works for what the mesh hides
+// larger otherwise, so early depth rejection still works for what the mesh hides. fsDeepSnowUtilF.glsl and fsShelterF.glsl,
+// linked in with it, declare the same (FS_DEEP_DEPTH_OUT): AMD will not link fragment files whose depth layouts differ
 #ifdef REVERSE_Z
 layout(depth_less) out float gl_FragDepth;
 #else

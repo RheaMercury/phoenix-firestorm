@@ -7,6 +7,16 @@
 
 /*[EXTRA_CODE_HERE]*/
 
+// The deep snow programs write gl_FragDepth with a conservative layout (fsDeepSnowF.glsl). Every fragment file linked
+// into a program has to declare the same layout or AMD's linker refuses it ("Contradictory depth layouts").
+#if defined(FS_DEEP_DEPTH_OUT) && defined(FRAGMENT_SHADER) && __VERSION__ >= 420
+#ifdef REVERSE_Z
+layout(depth_less) out float gl_FragDepth;
+#else
+layout(depth_greater) out float gl_FragDepth;
+#endif
+#endif
+
 uniform sampler2D fs_shelter_map;   // r: the solid surfaces' depth, 0 at the map's top, 1 for nothing; g: the foliage's top
                                     // over them (1: none); b: the foliage over a place, 0..1, blurred (fsShelterCombineF.glsl)
 uniform mat4 fs_shelter_mat;        // agent space -> map clip space (orthographic, looking down)

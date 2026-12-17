@@ -1911,6 +1911,7 @@ void fsLoadPostPrograms(LLViewerShaderMgr& mgr, bool success, bool use_wboit)
         gFSDeepSnowProgram.mShaderFiles.push_back(make_pair("deferred/fsShelterF.glsl", GL_FRAGMENT_SHADER)); // what stands above the layer
         gFSDeepSnowProgram.mShaderLevel = mgr.mShaderLevel[LLViewerShaderMgr::SHADER_DEFERRED];
         add_common_permutations(&gFSDeepSnowProgram); // HAS_EMISSIVE: the G-buffer's emissive attachment
+        gFSDeepSnowProgram.addPermutation("FS_DEEP_DEPTH_OUT", "1"); // the same gl_FragDepth layout in every fragment file (AMD)
 
         if (!gFSDeepSnowNodeProgram.createShader() || !gFSDeepSnowProgram.createShader())
         {
@@ -1931,6 +1932,7 @@ void fsLoadPostPrograms(LLViewerShaderMgr& mgr, bool success, bool use_wboit)
         gFSDeepSnowCarveProgram.mShaderFiles = gFSDeepSnowProgram.mShaderFiles;
         gFSDeepSnowCarveProgram.clearPermutations();
         gFSDeepSnowCarveProgram.addPermutation("FS_DEEP_CARVE", "1");
+        gFSDeepSnowCarveProgram.addPermutation("FS_DEEP_DEPTH_OUT", "1");
         gFSDeepSnowCarveProgram.mShaderLevel = mgr.mShaderLevel[LLViewerShaderMgr::SHADER_DEFERRED];
         add_common_permutations(&gFSDeepSnowCarveProgram); // HAS_EMISSIVE: the G-buffer's emissive attachment
         if (!gFSDeepSnowCarveProgram.createShader())
