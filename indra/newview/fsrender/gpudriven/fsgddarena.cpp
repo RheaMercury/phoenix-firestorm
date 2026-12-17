@@ -152,7 +152,7 @@ namespace
         return trim && LLViewerTexture::sFSBiasAtCap;
     }
 
-    // FSVertexMemory: every arena, for the breakdown. Arenas are statics of their passes that live as long as the
+    // FSVertexMemory and the arenas' shared size limit (limits): every arena. Arenas are statics of their passes that live as long as the
     // program, so they are never taken off.
     std::vector<FSGDDArena*>& fs_arenas()
     {
@@ -294,11 +294,25 @@ void FSGDDArena::limits(U32 frame, U32& max_verts, U32& max_indices)
         return;
     }
     mLimitsFrame = frame;
-    // The size limit follows the card's video memory: the full limit with 16 GB or more, less on smaller cards
-    // (down to 3/8 of it at 6 GB and below). The arenas grow and shrink with use below it (FSAutoSizeResources).
-    const F32 vram_mb = (F32)gGLManager.mVRAM;
-    const F32 vram_scale = vram_mb > 0.f ? llclamp(vram_mb / 16384.f, 0.375f, 1.f) : 0.5f;
-    const U64 bytes = (U64)llclamp((S32)((F32)mLimitMB * vram_scale), 16, 2048) << 20;
+    // The size limit follows the card's video memory, steeply below 16 GB: the full limit with 16 GB or more, times
+    // (video memory / 16 GB) squared below that, so a quarter at 8 GB and a sixteenth at 4 GB. All the arenas together
+    // also stay within 8% of the video memory: one may not grow past what the others leave of that (it keeps what it
+    // already has). The arenas copy vertex data that also stays in its own buffers, so on small cards this keeps them
+    // from taking room the textures need. Below the limit they grow and shrink with use (FSAutoSizeResources).
+    const F32 vram_mb = gGLManager.mVRAM > 0 ? (F32)gGLManager.mVRAM : 4096.f;
+    const F32 vram_share = llclamp(vram_mb / 16384.f, 0.f, 1.f);
+    U64 bytes = (U64)llclamp((S32)((F32)mLimitMB * vram_share * vram_share), 16, 2048) << 20;
+    U64 others_bytes = 0;
+    for (const FSGDDArena* arena : fs_arenas())
+    {
+        if (arena != this)
+        {
+            others_bytes += arena->mGLBytes;
+        }
+    }
+    const U64 total_bytes = (U64)(vram_mb * 0.08f) << 20;
+    const U64 left_bytes = total_bytes > others_bytes ? total_bytes - others_bytes : 0;
+    bytes = llmax(llmin(bytes, left_bytes), llmax(mGLBytes, (U64)16 << 20));
     // A fixed share ran out of indices first with half the vertex part still free (the shadow arena, whose
     // copies hold about half as many bytes of indices as of positions): split it as the copies held split it
     U64 index_bytes = bytes / mIndexShare;

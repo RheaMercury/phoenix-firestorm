@@ -575,7 +575,7 @@ bool FSGeometryStore::allocate(U32 mask, U32 verts, U32 indices, FSGeomSlice& ou
         }
     }
     // A group's chunks grow with it: the first is FS_GEOM_FIRST_CHUNK_MB, each next one as big as the group's
-    // chunks so far (its room doubles), up to the chunk size (256 MB on cards with 8 GB of video memory or more, else 128). Every group's first chunk at the full
+    // chunks so far (its room doubles), up to the chunk size (256 MB on cards with 12 GB of video memory or more, 128 MB from 8 GB, else 64). Every group's first chunk at the full
     // size held 7.9 GB of video memory for 1 GB of geometry with 29 vertex formats at 256 MB, most formats using
     // a few MB of theirs, and the texture bias went to its cap for the room.
     constexpr U64 FS_GEOM_FIRST_CHUNK_MB = 8;
