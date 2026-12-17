@@ -838,7 +838,7 @@ namespace
         { "FSPerfSinglePassDownsample", CS, VN },
         { "FSPerfTiledSoftenLight", CS, VN },
         { "FSRenderMergePostPasses", CS, VN },
-        { "FSRenderAerialPerspectiveLUT", CS, VN },
+        { "FSRenderAerialPerspectiveLUT", CL, VN },
         { "FSRenderThread", CS, VN },
         { "FSPerfParallelShaderCompile", CS, VN },
         { "FSRenderUICap", CS, VN },

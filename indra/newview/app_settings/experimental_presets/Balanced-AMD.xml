@@ -307,7 +307,7 @@
       <key>FSRenderAOFullRange</key>
       <real>0.05000000074505806</real>
       <key>FSRenderAerialPerspectiveLUT</key>
-      <boolean>1</boolean>
+      <boolean>0</boolean>
       <key>FSRenderAerialPerspectiveLUTResolution</key>
       <integer>96</integer>
       <key>FSRenderAerialPerspectiveLUTSlices</key>

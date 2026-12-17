@@ -33109,7 +33109,7 @@ Change of this parameter will affect the layout of buttons in notification toast
     <key>FSRenderAerialPerspectiveLUT</key>
     <map>
       <key>Comment</key>
-      <string>EXPERIMENTAL. Aerial perspective table (after Hillaire, EGSR 2020): once per frame the sky's haze between the camera and every point, Second Life's own sky model, is baked into a small table aligned to the view, and the haze pass and transparent objects read it with one lookup instead of working the model out per pixel. Close to the sun, where its glow in the haze is too sharp for the table, the model is still worked out per pixel. The picture stays the same to well under a percent. Saves a little GPU time in the haze pass; main view only. Needs OpenGL 4.3.</string>
+      <string>EXPERIMENTAL. Aerial perspective table (after Hillaire, EGSR 2020): once per frame the sky's haze between the camera and every point, Second Life's own sky model, is baked into a small table aligned to the view, and the haze pass and transparent objects read it with one lookup instead of working the model out per pixel. Close to the sun, where its glow in the haze is too sharp for the table, the model is still worked out per pixel. The picture stays the same to well under a percent. It only pays off at high resolutions: at 1080p the bake costs more than the lookups save (about 0.07 ms a frame lost), at 4K it saves a little. Main view only. Needs OpenGL 4.3. Off: the haze worked out per pixel, as in stock Firestorm.</string>
       <key>Persist</key>
       <integer>1</integer>
       <key>Type</key>
