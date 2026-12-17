@@ -97,6 +97,7 @@ private:
     void bindCarve(LLGLSLShader& shader) const;
 
     LLRenderTarget mNodes;
+    LLRenderTarget mVerts;     // each node's vertex, worked out once per bake (fsDeepSnowVertF.glsl, two RGBA32F attachments)
     LLRenderTarget mEnd;       // the edge field's mask, one texel per roof map texel (R16F, 1 where the layer ends)
     LLRenderTarget mEdge;      // the edge field, the signed distance (m) to the layer's end (R16F, read bilinearly)
     LLRenderTarget mBelow;     // the G-buffer's normal target before the grid draw: each pixel's flag below the layer

@@ -89,8 +89,9 @@ void FSDeepSnow::update()
     FSShelterMap& shelter = FSShelterMap::instance();
     FSSnowMemory& memory = FSSnowMemory::instance();
     LLGLSLShader& program = gFSDeepSnowNodeProgram;
+    LLGLSLShader& vert_program = gFSDeepSnowVertProgram;
     LLVertexBuffer* screen_tri = gPipeline.mScreenTriangleVB;
-    if (gCubeSnapshot || mFailed || !shelter.target() || !memory.current() || !program.isComplete()
+    if (gCubeSnapshot || mFailed || !shelter.target() || !memory.current() || !program.isComplete() || !vert_program.isComplete()
         || !gFSDeepSnowProgram.isComplete() || !screen_tri || !LLRender::sGBufferNormHDR
         || !isAgentAvatarValid() || !gAgent.getRegion() || gAgent.getTeleportState() != LLAgent::TELEPORT_NONE)
     {
@@ -113,11 +114,12 @@ void FSDeepSnow::update()
     const S32 cells = grid.n + 2 * extension; // per side
     const U32 res = (U32)cells + 1;
     const U32 map_res = shelter.target()->getWidth();
-    if (!mNodes.isComplete() || mNodes.getWidth() != res || !mVAO || mEdge.getWidth() != map_res)
+    if (!mNodes.isComplete() || mNodes.getWidth() != res || !mVerts.isComplete() || !mVAO || mEdge.getWidth() != map_res)
     {
         release();
         glGenVertexArrays(1, &mVAO);
-        if (!mVAO || !mNodes.allocate(res, res, GL_RGBA32F) || !mEnd.allocate(map_res, map_res, GL_R16F)
+        if (!mVAO || !mNodes.allocate(res, res, GL_RGBA32F) || !mVerts.allocate(res, res, GL_RGBA32F)
+            || !mVerts.addColorAttachment(GL_RGBA32F) || !mEnd.allocate(map_res, map_res, GL_R16F)
             || !mEdge.allocate(map_res, map_res, GL_R16F))
         {
             LL_WARNS("FSWeather") << "Could not allocate the " << res << "x" << res << " deep snow nodes or the "
@@ -322,6 +324,27 @@ void FSDeepSnow::update()
     gGL.getTexUnit(1)->unbind(LLTexUnit::TT_TEXTURE);
     gGL.getTexUnit(0)->unbind(LLTexUnit::TT_TEXTURE);
     program.unbind();
+    {
+        // each node's vertex, once per bake: its 5 x 5 block, the open edge test, the smoothed heights, the normal
+        // and the ring morph. The grid's vertex shader did all this for each of the up to six triangles at a node,
+        // every frame; now it reads the result (render()).
+        LL_PROFILE_GPU_ZONE("deep snow vertices");
+        static LLStaticHashedString s_nodes("fs_deep_nodes");
+        vert_program.bind();
+        LLTexUnit* node_unit = gGL.getTexUnit(0);
+        node_unit->bind(&mNodes);
+        node_unit->setTextureFilteringOption(LLTexUnit::TFO_POINT); // texelFetch only
+        node_unit->setTextureAddressMode(LLTexUnit::TAM_CLAMP);
+        vert_program.uniform1i(s_nodes, 0);
+        vert_program.uniform4f(s_grid, mCentre.mV[VX], mCentre.mV[VY], mOuter, (F32)cells);
+        bindLattice(vert_program);
+        screen_tri->setBuffer();
+        mVerts.bindTarget();
+        screen_tri->drawArrays(LLRender::TRIANGLES, 0, 3);
+        mVerts.flush();
+        node_unit->unbind(LLTexUnit::TT_TEXTURE);
+        vert_program.unbind();
+    }
 
     mNodesFrame = gFrameCount;
     fsweathersnap::note(fsweathersnap::DEEP_SNOW, "nodes drawn, layer not drawn yet", false);
@@ -331,7 +354,7 @@ void FSDeepSnow::render(LLCamera& camera)
 {
     // the carving program exactly when this frame's nodes left the near prints to it
     LLGLSLShader& program = mCarve && gFSDeepSnowCarveProgram.isComplete() ? gFSDeepSnowCarveProgram : gFSDeepSnowProgram;
-    if (mNodesFrame != gFrameCount || !mNodes.isComplete() || !mVAO || !program.isComplete()
+    if (mNodesFrame != gFrameCount || !mNodes.isComplete() || !mVerts.isComplete() || !mVAO || !program.isComplete()
         || &camera != LLViewerCamera::getInstance() || LLViewerCamera::sCurCameraID != LLViewerCamera::CAMERA_WORLD
         || gCubeSnapshot || LLPipeline::sShadowRender || LLPipeline::sShelterRender || LLPipeline::sReflectionRender
         || LLPipeline::sImpostorRender || LLPipeline::sRenderingHUDs)
@@ -372,6 +395,18 @@ void FSDeepSnow::render(LLCamera& camera)
     unit->setTextureFilteringOption(LLTexUnit::TFO_POINT); // texelFetch only
     unit->setTextureAddressMode(LLTexUnit::TAM_CLAMP);
     program.uniform1i(s_nodes, 0);
+    // each node's vertex (update(), fsDeepSnowVertF.glsl)
+    static LLStaticHashedString s_verts0("fs_deep_verts0");
+    static LLStaticHashedString s_verts1("fs_deep_verts1");
+    LLTexUnit* verts_units[2] = { gGL.getTexUnit(7), gGL.getTexUnit(8) };
+    for (U32 i = 0; i < 2; ++i)
+    {
+        verts_units[i]->bindManual(LLTexUnit::TT_TEXTURE, mVerts.getTexture(i));
+        verts_units[i]->setTextureFilteringOption(LLTexUnit::TFO_POINT); // texelFetch only
+        verts_units[i]->setTextureAddressMode(LLTexUnit::TAM_CLAMP);
+    }
+    program.uniform1i(s_verts0, 7);
+    program.uniform1i(s_verts1, 8);
     const S32 cells = mGrid.n + 2 * mExtension; // per side
     program.uniform4f(s_grid, mCentre.mV[VX], mCentre.mV[VY], mOuter, (F32)cells);
     bindLattice(program);
@@ -460,6 +495,8 @@ void FSDeepSnow::render(LLCamera& camera)
     {
         below_unit->unbind(LLTexUnit::TT_TEXTURE);
     }
+    verts_units[1]->unbind(LLTexUnit::TT_TEXTURE);
+    verts_units[0]->unbind(LLTexUnit::TT_TEXTURE);
     unit->unbind(LLTexUnit::TT_TEXTURE);
     program.unbind();
 
@@ -536,6 +573,7 @@ void FSDeepSnow::bindLattice(LLGLSLShader& shader) const
 void FSDeepSnow::release()
 {
     mNodes.release();
+    mVerts.release();
     mEnd.release();
     mEdge.release();
     mBelow.release();

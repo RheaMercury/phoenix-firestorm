@@ -53,6 +53,7 @@ extern LLGLSLShader         gFSShelterCombineProgram; // Weather: the roof map's
 extern LLGLSLShader         gFSShelterLeeProgram; // Weather: the roof map's lee pass
 extern LLGLSLShader         gFSSnowTrailProgram; // Weather: snow trails
 extern LLGLSLShader         gFSDeepSnowNodeProgram; // Weather: deep snow, the node pass
+extern LLGLSLShader         gFSDeepSnowVertProgram; // Weather: deep snow, the grid's per-node work
 extern LLGLSLShader         gFSDeepSnowProgram; // Weather: deep snow, the grid
 extern LLGLSLShader         gFSDeepSnowCarveProgram; // Weather: deep snow, the grid carving the prints per pixel (FSWeatherDeepSnowCarve)
 extern LLGLSLShader         gFSSnowPassProgram; // Weather: lying snow, the cover before the lighting

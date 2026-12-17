@@ -101,6 +101,7 @@ LLGLSLShader            gFSShelterCombineProgram; // Weather: the roof map's com
 LLGLSLShader            gFSShelterLeeProgram; // Weather: the roof map's lee pass
 LLGLSLShader            gFSSnowTrailProgram; // Weather: snow trails
 LLGLSLShader            gFSDeepSnowNodeProgram; // Weather: deep snow
+LLGLSLShader            gFSDeepSnowVertProgram; // Weather: deep snow, the grid's per-node work
 LLGLSLShader            gFSDeepSnowProgram; // Weather: deep snow
 LLGLSLShader            gFSDeepSnowCarveProgram; // Weather: deep snow, carving the prints per pixel
 LLGLSLShader            gFSSnowPassProgram; // Weather: lying snow, the cover before the lighting
@@ -993,6 +994,7 @@ void fsUnloadDeferredPrograms()
     gFSShelterLeeProgram.unload(); // Weather
     gFSSnowTrailProgram.unload(); // Weather: snow trails
     gFSDeepSnowNodeProgram.unload(); // Weather: deep snow
+    gFSDeepSnowVertProgram.unload(); // Weather: deep snow
     gFSDeepSnowProgram.unload(); // Weather: deep snow
     gFSDeepSnowCarveProgram.unload(); // Weather: deep snow carving
     gFSSnowPassProgram.unload(); // Weather: lying snow
@@ -1889,6 +1891,7 @@ void fsLoadPostPrograms(LLViewerShaderMgr& mgr, bool success, bool use_wboit)
     // Weather: deep snow, the node pass and the grid (fsdeepsnow.cpp). Optional: without either the layer
     // is not drawn and the flat cover shows.
     gFSDeepSnowNodeProgram.unload();
+    gFSDeepSnowVertProgram.unload();
     gFSDeepSnowProgram.unload();
     if (weather)
     {
@@ -1900,6 +1903,16 @@ void fsLoadPostPrograms(LLViewerShaderMgr& mgr, bool success, bool use_wboit)
         gFSDeepSnowNodeProgram.mShaderFiles.push_back(make_pair("deferred/fsDeepSnowUtilF.glsl", GL_FRAGMENT_SHADER));
         gFSDeepSnowNodeProgram.mShaderFiles.push_back(make_pair("deferred/fsShelterF.glsl", GL_FRAGMENT_SHADER));
         gFSDeepSnowNodeProgram.mShaderLevel = mgr.mShaderLevel[LLViewerShaderMgr::SHADER_DEFERRED];
+
+        // the grid's per-node work (the normal, the smoothed heights, the morph), once per node at each bake, so the
+        // grid's vertex shader only reads it
+        gFSDeepSnowVertProgram.mName = "FS Deep Snow Vertices";
+        gFSDeepSnowVertProgram.mShaderFiles.clear();
+        gFSDeepSnowVertProgram.clearPermutations();
+        gFSDeepSnowVertProgram.mShaderFiles.push_back(make_pair("deferred/postDeferredNoTCV.glsl", GL_VERTEX_SHADER));
+        gFSDeepSnowVertProgram.mShaderFiles.push_back(make_pair("deferred/fsDeepSnowVertF.glsl", GL_FRAGMENT_SHADER));
+        gFSDeepSnowVertProgram.mShaderFiles.push_back(make_pair("deferred/fsDeepSnowUtilF.glsl", GL_FRAGMENT_SHADER));
+        gFSDeepSnowVertProgram.mShaderLevel = mgr.mShaderLevel[LLViewerShaderMgr::SHADER_DEFERRED];
 
         gFSDeepSnowProgram.mName = "FS Deep Snow";
         gFSDeepSnowProgram.mShaderFiles.clear();
@@ -1913,10 +1926,12 @@ void fsLoadPostPrograms(LLViewerShaderMgr& mgr, bool success, bool use_wboit)
         add_common_permutations(&gFSDeepSnowProgram); // HAS_EMISSIVE: the G-buffer's emissive attachment
         gFSDeepSnowProgram.addPermutation("FS_DEEP_DEPTH_OUT", "1"); // the same gl_FragDepth layout in every fragment file (AMD)
 
-        if (!gFSDeepSnowNodeProgram.createShader() || !gFSDeepSnowProgram.createShader())
+        if (!gFSDeepSnowNodeProgram.createShader() || !gFSDeepSnowVertProgram.createShader()
+            || !gFSDeepSnowProgram.createShader())
         {
             LL_WARNS("ShaderLoading") << "FS Deep Snow failed to build, no deep snow" << LL_ENDL;
             gFSDeepSnowNodeProgram.unload();
+            gFSDeepSnowVertProgram.unload();
             gFSDeepSnowProgram.unload();
         }
     }
