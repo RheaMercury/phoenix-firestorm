@@ -14,6 +14,8 @@
 //  - What is in front of the hole is drawn as it is, pulled toward the hole and turned with it as the end nears
 //    (fs_bh_pull), with a hot rim where the horizon reaches it, and swallowed inside the horizon.
 //  - Gravitational waves: thin rings running out from the hole that bend the image they cross (fs_bh_wave).
+//  - Spaghettification: the world near the hole is stretched toward it and squeezed sideways, a little a few radii
+//    out and strongly by the shadow's edge (fs_bh_stretch, fs_bh_src).
 //  - fs_bh_params.w fades everything to black: the world gone at 0.
 
 /*[EXTRA_CODE_HERE]*/
@@ -35,6 +37,7 @@ uniform vec4 fs_bh_wave[3];     // x: radius (rad from the hole), y: width (rad)
 uniform vec4 fs_bh_rect;        // the copied box, uv: min xy, max zw
 uniform float fs_bh_far;        // metres the sky counts as
 uniform float fs_bh_box_fade;   // 1: the box is not the whole screen, and everything fades to the scene at its edge
+uniform float fs_bh_stretch;    // spaghettification: 0 none, under 1; the radial stretch at the shadow's edge is 1 / (1 - it)
 
 const float MARCH_R = 20.0;
 const float DISK_IN = 2.3;
@@ -193,9 +196,42 @@ vec3 fs_bh_space(vec3 d, vec3 dx, vec3 dy, vec3 axis, float px)
     return col * 0.6;
 }
 
+// ---- spaghettification ----
+// Every read of the scene, colour and depth, goes through fs_bh_src, so the world the rest of the pass sees (and bends)
+// is already stretched. The pixel r screen pixels from the hole shows the scene from r + A rh^3 / r^2, farther out: rh
+// is the shadow's radius on the screen, A half of fs_bh_stretch. Seen from the hole that is a radial stretch of
+// 1 / (1 - 2 A (rh / r)^3) and a sideways squeeze of r over the source's radius: falling off as a tide does (1 / r^3),
+// a few percent two shadow radii out, 1 / (1 - fs_bh_stretch) at the shadow's edge. Inside the shadow (x = r / rh under
+// 1) the push is A r x (5 - 4 x): none at the centre, and it meets the tide at the edge with the same slope, so what
+// is in front of the hole bends smoothly across the edge, with no crease. The stretch is at most 1 / (1 - 2 A)
+// anywhere and fs_bh_stretch stays under 1, so the map never folds over. A smooth map with no noise: steady from
+// frame to frame without any temporal filter. Set once in main.
+vec2 g_bh_hole_px = vec2(0.0);  // the hole's centre, screen pixels
+float g_bh_rh = 0.0;            // the shadow's radius, screen pixels
+float g_bh_a = 0.0;             // A; 0: no stretch, the scene read where asked
+
+vec2 fs_bh_src(vec2 uv)
+{
+    if (g_bh_a <= 0.0)
+    {
+        return uv;
+    }
+    vec2 rel = uv * screen_res - g_bh_hole_px;
+    float x = length(rel) / max(g_bh_rh, 1.0e-3);
+    float f = x < 1.0 ? x * (5.0 - 4.0 * x) : 1.0 / (x * x * x);
+    vec2 src = (g_bh_hole_px + rel * (1.0 + g_bh_a * f)) / screen_res;
+    return clamp(src, fs_bh_rect.xy, fs_bh_rect.zw);
+}
+
+vec3 fs_bh_scene(vec2 uv)
+{
+    return textureLod(diffuseRect, fs_bh_src(uv), 0.0).rgb;
+}
+
 // ---- the screen ----
 float fs_bh_scene_dist(vec2 uv, vec3 ray)
 {
+    uv = fs_bh_src(uv);
     float d = textureLod(depthMap, uv, 0.0).r;
 #ifdef REVERSE_Z
     if (d <= 0.0) return fs_bh_far;
@@ -304,7 +340,7 @@ vec3 fs_bh_background(vec3 d, vec3 axis, float hole_dist, float shadow_ang, vec3
             vec2 step_uv = uv - own_uv;
             float span_px = max(length(step_uv * screen_res), 1.0e-3);
             float inset = 1.5 / span_px;
-            vec3 near_col = textureLod(diffuseRect, mix(own_uv, uv, max(lo - inset, 0.0)), 0.0).rgb;
+            vec3 near_col = fs_bh_scene(mix(own_uv, uv, max(lo - inset, 0.0)));
             vec3 hidden = near_col;
             if (far_hi > 0.0)
             {
@@ -325,7 +361,7 @@ vec3 fs_bh_background(vec3 d, vec3 axis, float hole_dist, float shadow_ang, vec3
                 if (all(greaterThanEqual(far_uv, fs_bh_rect.xy)) && all(lessThanEqual(far_uv, fs_bh_rect.zw)))
                 {
                     float f = clamp((1.0 - lo) / max(far_hi - lo, 1.0e-3), 0.0, 1.0);
-                    hidden = mix(near_col, textureLod(diffuseRect, far_uv, 0.0).rgb, f);
+                    hidden = mix(near_col, fs_bh_scene(far_uv), f);
                 }
             }
             vec2 edge = min(uv - fs_bh_rect.xy, fs_bh_rect.zw - uv) / max(fs_bh_rect.zw - fs_bh_rect.xy, vec2(1.0e-4));
@@ -339,7 +375,7 @@ vec3 fs_bh_background(vec3 d, vec3 axis, float hole_dist, float shadow_ang, vec3
         }
         vec2 edge = min(uv - fs_bh_rect.xy, fs_bh_rect.zw - uv) / max(fs_bh_rect.zw - fs_bh_rect.xy, vec2(1.0e-4));
         float inside = smoothstep(0.0, 0.06, min(edge.x, edge.y));
-        scene = mix(own, textureLod(diffuseRect, uv, 0.0).rgb, behind * inside);
+        scene = mix(own, fs_bh_scene(uv), behind * inside);
     }
     if (share <= 1.0e-3)
     {
@@ -435,8 +471,16 @@ void main()
         ray = fs_bh_ray(wave_uv);
     }
 
+    // spaghettification, for every scene read from here on (fs_bh_src); none with the hole behind the camera
+    if (fs_bh_stretch > 0.0 && hole_uv.x > -0.5)
+    {
+        g_bh_hole_px = hole_uv * screen_res;
+        g_bh_rh = tan(min(shadow_ang, 1.4)) * 0.5 * screen_res.y * fs_proj[1][1];
+        g_bh_a = 0.5 * min(fs_bh_stretch, 0.95);
+    }
+
     float t_scene = fs_bh_scene_dist(wave_uv, ray);
-    vec3 own = textureLod(diffuseRect, wave_uv, 0.0).rgb;
+    vec3 own = fs_bh_scene(wave_uv);
     float t_ca = dot(ray, hc);                                // along the ray, the closest point to the hole
     vec3 col;
     // deep space's part, added after the branches (fs_bh_background returns the scene's part only): the direction it
@@ -567,9 +611,9 @@ void main()
             float k = float(i) / float(TAPS - 1);
             vec2 at = mix(src_uv, mix(src_uv, hole_uv, 0.25), k * pull);
             vec2 sep = (at - hole_uv) * pull * 0.03;
-            c.r += textureLod(diffuseRect, clamp(at + sep, fs_bh_rect.xy, fs_bh_rect.zw), 0.0).r;
-            c.g += textureLod(diffuseRect, clamp(at, fs_bh_rect.xy, fs_bh_rect.zw), 0.0).g;
-            c.b += textureLod(diffuseRect, clamp(at - sep, fs_bh_rect.xy, fs_bh_rect.zw), 0.0).b;
+            c.r += fs_bh_scene(clamp(at + sep, fs_bh_rect.xy, fs_bh_rect.zw)).r;
+            c.g += fs_bh_scene(clamp(at, fs_bh_rect.xy, fs_bh_rect.zw)).g;
+            c.b += fs_bh_scene(clamp(at - sep, fs_bh_rect.xy, fs_bh_rect.zw)).b;
         }
         col = c / float(TAPS);
         // light falling in: darker the deeper the pull, a hot rim just outside the horizon

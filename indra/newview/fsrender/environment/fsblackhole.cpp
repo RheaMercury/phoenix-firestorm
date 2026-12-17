@@ -216,6 +216,7 @@ namespace
         F32 end = 0.f;          // 0..1 over the last FINAL_S seconds
         F32 warp = 0.f;         // the sounds' warp 0..1 (FSWeatherBlackHoleSound)
         F32 beat = 0.f;         // the last heartbeat ripple, 1 as it starts, fading
+        F32 stretch = 0.f;      // spaghettification 0..0.95: the shader's fs_bh_stretch
     };
 
     // false: nothing to draw (and the hole forgotten once closed)
@@ -271,6 +272,8 @@ namespace
         look.black = (remaining <= 0.f ? 1.f : 1.f - smooth(0.f, 1.2f, remaining)) * open;
         // the sounds: a little as it grows, strongly as it swallows the world
         look.warp = llclamp(0.2f * before * before * birth + 0.8f * powf(end, 1.5f), 0.f, 1.f) * open;
+        // the world stretched toward the hole: gently as it grows, up to tearing apart at the shadow's edge at the end
+        look.stretch = llclamp(0.3f + 0.2f * before + 0.45f * end * end, 0.f, 0.95f) * open;
         const Wave& last = s.mWaves[(s.mNextWave + 2) % 3];
         look.beat = last.mStart >= 0.0 ? expf(-(F32)(now - last.mStart) * 4.f) * last.mStrength : 0.f;
 
@@ -526,6 +529,7 @@ namespace
         static LLStaticHashedString s_rect("fs_bh_rect");
         static LLStaticHashedString s_far("fs_bh_far");
         static LLStaticHashedString s_box_fade("fs_bh_box_fade");
+        static LLStaticHashedString s_stretch("fs_bh_stretch");
 
         LLGLDepthTest depth(GL_FALSE, GL_FALSE);
         LLGLDisable blend(GL_BLEND);
@@ -549,6 +553,7 @@ namespace
         sProgram.uniform4fv(s_rect, 1, rect);
         sProgram.uniform1f(s_far, LLViewerCamera::getInstance()->getFar());
         sProgram.uniform1f(s_box_fade, (x0 > 0 || y0 > 0 || x1 < (S32)width || y1 < (S32)height) ? 1.f : 0.f);
+        sProgram.uniform1f(s_stretch, look.stretch);
         fsDrawScreenTriangle(pipe.mScreenTriangleVB);
         sProgram.unbindTexture(LLShaderMgr::DEFERRED_DIFFUSE);
         sProgram.unbindTexture(LLShaderMgr::DEFERRED_DEPTH);
