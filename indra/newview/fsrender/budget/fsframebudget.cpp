@@ -29,6 +29,7 @@
 
 #include "fsrender/budget/fsframebudget.h"
 
+#include "fsrender/core/fsshaderprograms.h"
 #include "llviewercontrol.h"
 
 #include <cmath>
@@ -61,6 +62,7 @@ namespace
         { "spot volumetric steps", "FSRenderFrameBudgetSpotVolumetrics" },
         { "underwater ray steps", "FSRenderFrameBudgetUnderwaterRays" },
         { "sun ray steps", "FSRenderFrameBudgetSunRays" },
+        { "GI walk steps", "FSRenderFrameBudgetIndirect" },
         { "glow iterations", "FSRenderFrameBudgetGlow" },
         { "mirror updates", "FSRenderFrameBudgetMirrors" },
         { "SSR glossy samples", "FSRenderFrameBudgetSSRSamples" },
@@ -94,6 +96,8 @@ namespace
             static LLCachedControl<bool> temporal(gSavedSettings, "FSRenderSpotVolumetricTemporal", false);
             return (temporal ? (S32)steps / 2 : (S32)steps) > 4;
         }
+        case FSBudgetKnob::IndirectSteps:
+            return gFSIndirectHalfProgram.isComplete(); // FSRenderBentNormals or FSRenderSSGI, and it built
         default:
             return true;
         }

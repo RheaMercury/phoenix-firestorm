@@ -5673,7 +5673,7 @@
                              width="120">
                                 <button.commit_callback
                                  function="FSExperimental.ResetSection"
-                                 parameter="FSRenderFrameBudget,FSRenderFrameBudgetProbeRefresh,FSRenderFrameBudgetFarCascades,FSRenderFrameBudgetProjectorShadows,FSRenderFrameBudgetPointShadows,FSRenderFrameBudgetSpotVolumetrics,FSRenderFrameBudgetUnderwaterRays,FSRenderFrameBudgetSunRays,FSRenderFrameBudgetGlow,FSRenderFrameBudgetMirrors,FSRenderFrameBudgetSSRIterations" />
+                                 parameter="FSRenderFrameBudget,FSRenderFrameBudgetProbeRefresh,FSRenderFrameBudgetFarCascades,FSRenderFrameBudgetProjectorShadows,FSRenderFrameBudgetPointShadows,FSRenderFrameBudgetSpotVolumetrics,FSRenderFrameBudgetUnderwaterRays,FSRenderFrameBudgetSunRays,FSRenderFrameBudgetIndirect,FSRenderFrameBudgetGlow,FSRenderFrameBudgetMirrors,FSRenderFrameBudgetSSRIterations" />
                             </button>
                             <check_box
                              control_name="FSRenderFrameBudget"
@@ -5815,6 +5815,18 @@
                              name="fs_fsrenderframebudgetssriterations"
                              tool_tip="EXPERIMENTAL. With Frame budget on: Fewer screen-space reflection trace steps. Off: the frame budget leaves it alone."
                              top="515"
+                             width="220" />
+                            <check_box
+                             control_name="FSRenderFrameBudgetIndirect"
+                             enabled_control="FSRenderFrameBudget"
+                             follows="left|top"
+                             height="20"
+                             label="GI and bent normals"
+                             layout="topleft"
+                             left="260"
+                             name="fs_fsrenderframebudgetindirect"
+                             tool_tip="EXPERIMENTAL. With Frame budget on: Fewer samples for screen-space GI, bent normals and the ambient occlusion made with them: a little more noise in the bounced light and shading. Off: the frame budget leaves it alone."
+                             top="539"
                              width="220" />
                             <text
                              follows="left|top"

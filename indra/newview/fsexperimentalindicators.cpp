@@ -443,6 +443,7 @@ namespace
         { "FSRenderFrameBudgetSpotVolumetrics", CS, VN },
         { "FSRenderFrameBudgetUnderwaterRays", CS, VN },
         { "FSRenderFrameBudgetSunRays", CS, VN },
+        { "FSRenderFrameBudgetIndirect", CS, VN },
         { "FSRenderFrameBudgetGlow", CS, VN },
         { "FSRenderFrameBudgetMirrors", CS, VN },
         { "FSRenderFrameBudgetSSRIterations", CS, VN },

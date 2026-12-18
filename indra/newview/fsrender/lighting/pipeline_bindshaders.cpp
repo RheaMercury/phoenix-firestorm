@@ -1680,6 +1680,9 @@ LLRenderTarget* fs_render_indirect(LLRenderTarget* screen)
         const bool fixed_noise = !FSFSR::frameActive();
         shader.uniform4f(s_params, llclamp((F32)radius, 0.25f, 8.f), llmin((F32)full_y * 0.2f, 256.f),
                          fixed_noise ? 0.f : fmodf((F32)(frame % 4096) * 0.618034f, 1.f), fixed_noise ? 1.f : 0.f);
+        // FSRenderFrameBudget: the walk's 8 steps per direction, down to 3 when the graphics card can't hold the target
+        static LLStaticHashedString s_steps("fs_ind_steps");
+        shader.uniform1i(s_steps, FSFrameBudget::apply(FSBudgetKnob::IndirectSteps, 8, 3));
         if (ao_built)
         {
             // GTAO's own radius and exponent, as fs_render_gtao_half gives them (ssao_factor and ssao_max_radius came

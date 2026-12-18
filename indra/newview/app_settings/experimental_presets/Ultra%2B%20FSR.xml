@@ -434,6 +434,8 @@
       <boolean>1</boolean>
       <key>FSRenderFrameBudgetGlow</key>
       <boolean>1</boolean>
+      <key>FSRenderFrameBudgetIndirect</key>
+      <boolean>1</boolean>
       <key>FSRenderFrameBudgetMirrors</key>
       <boolean>1</boolean>
       <key>FSRenderFrameBudgetPointShadows</key>
