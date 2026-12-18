@@ -10,7 +10,8 @@
 // The grid's nodes on world-fixed lattices (FSDeepSnow::bindLattice), so walking does not resample the ground under them
 // The deep snow programs write gl_FragDepth with a conservative layout (fsDeepSnowF.glsl). Every fragment file linked
 // into a program has to declare the same layout or AMD's linker refuses it ("Contradictory depth layouts").
-#if defined(FS_DEEP_DEPTH_OUT) && defined(FRAGMENT_SHADER) && __VERSION__ >= 420
+// The carving program (FS_DEEP_CARVE) declares none: a rim it carves stands nearer than the mesh.
+#if defined(FS_DEEP_DEPTH_OUT) && !defined(FS_DEEP_CARVE) && defined(FRAGMENT_SHADER) && __VERSION__ >= 420
 #ifdef REVERSE_Z
 layout(depth_less) out float gl_FragDepth;
 #else

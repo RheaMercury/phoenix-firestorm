@@ -25,6 +25,10 @@ uniform vec4 fs_deep_grid;        // xy: the centre (agent space), z: the reach 
 uniform vec3 fs_deep_cam;         // the camera (agent space)
 uniform mat4 fs_deep_view_rot;    // agent axes to eye space, rotation only
 uniform mat4 fs_deep_proj;        // eye space to clip space, as rasterised
+// The carving split (FSDeepSnow::render): xy the carving's centre (the camera, agent xy), z the radius where its weight
+// reaches 0 (fs_deep_carve.w), w 0 every cell, 1 only the cells reaching inside it (the carving program), 2 only the
+// others (the plain program, which keeps its conservative depth and so early depth rejection)
+uniform vec4 fs_deep_split;
 
 out vec3 vary_normal;             // eye space
 out vec4 vary_below;              // the clip position of the surface under the vertex, where the layer's type is read
@@ -81,6 +85,26 @@ void main()
     int cell = gl_VertexID / 6;
     int corner = gl_VertexID - cell * 6;
     ivec2 c = ivec2(cell - (cell / n) * n, cell / n);
+    if (fs_deep_split.w > 0.5)
+    {
+        // the cell's square on the ground and its nearest point to the carving's centre: every vertex of the cell
+        // reads the same two nodes, so the whole cell goes one way
+        vec2 lo = texelFetch(fs_deep_verts1, c, 0).zw;
+        vec2 hi = texelFetch(fs_deep_verts1, c + ivec2(1, 1), 0).zw;
+        vec2 nearest = clamp(fs_deep_split.xy, min(lo, hi), max(lo, hi));
+        bool carved = length(nearest - fs_deep_split.xy) < fs_deep_split.z + 0.01;
+        if (carved != (fs_deep_split.w < 1.5))
+        {
+            gl_Position = vec4(2.0, 2.0, 2.0, 1.0); // zero area, outside the clip volume: drawn by the other program
+            vary_normal = vec3(0.0, 0.0, 1.0);
+            vary_below = vec4(0.0, 0.0, 0.0, 1.0);
+            vary_xy = vec2(0.0);
+            vary_top = 0.0;
+            vary_slope = 0.0;
+            vary_surface = 0.0;
+            return;
+        }
+    }
     corner += fs_deep_cell_flipped(c) ? 6 : 0; // the other diagonal's corners
     int first = corner - (corner % 3); // the triangle's first corner
 

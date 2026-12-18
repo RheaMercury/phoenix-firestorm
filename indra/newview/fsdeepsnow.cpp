@@ -344,9 +344,10 @@ void FSDeepSnow::update()
 
 void FSDeepSnow::render(LLCamera& camera)
 {
-    // the carving program exactly when this frame's nodes left the near prints to it
-    LLGLSLShader& program = mCarve && gFSDeepSnowCarveProgram.isComplete() ? gFSDeepSnowCarveProgram : gFSDeepSnowProgram;
-    if (mNodesFrame != gFrameCount || !mNodes.isComplete() || !mVerts.isComplete() || !mVAO || !program.isComplete()
+    // the carving program exactly when this frame's nodes left the near prints to it, and then only for the cells that
+    // reach into the carving: the plain program draws the rest, keeping its conservative depth (early depth rejection)
+    const bool split = mCarve && gFSDeepSnowCarveProgram.isComplete();
+    if (mNodesFrame != gFrameCount || !mNodes.isComplete() || !mVerts.isComplete() || !mVAO || !gFSDeepSnowProgram.isComplete()
         || &camera != LLViewerCamera::getInstance() || LLViewerCamera::sCurCameraID != LLViewerCamera::CAMERA_WORLD
         || gCubeSnapshot || LLPipeline::sShadowRender || LLPipeline::sShelterRender || LLPipeline::sReflectionRender
         || LLPipeline::sImpostorRender || LLPipeline::sRenderingHUDs || LLPipeline::isAvatarOnlyRender())
@@ -381,96 +382,112 @@ void FSDeepSnow::render(LLCamera& camera)
     LLGLDisable blend(GL_BLEND);
     gGL.setColorMask(true, true); // the G-buffer's alpha channels carry data (the normal's flag)
 
-    program.bind();
     LLTexUnit* unit = gGL.getTexUnit(0);
-    unit->bind(&mNodes);
-    unit->setTextureFilteringOption(LLTexUnit::TFO_POINT); // texelFetch only
-    unit->setTextureAddressMode(LLTexUnit::TAM_CLAMP);
-    program.uniform1i(s_nodes, 0);
-    // each node's vertex (update(), fsDeepSnowVertF.glsl)
-    static LLStaticHashedString s_verts0("fs_deep_verts0");
-    static LLStaticHashedString s_verts1("fs_deep_verts1");
     LLTexUnit* verts_units[2] = { gGL.getTexUnit(7), gGL.getTexUnit(8) };
-    for (U32 i = 0; i < 2; ++i)
-    {
-        verts_units[i]->bindManual(LLTexUnit::TT_TEXTURE, mVerts.getTexture(i));
-        verts_units[i]->setTextureFilteringOption(LLTexUnit::TFO_POINT); // texelFetch only
-        verts_units[i]->setTextureAddressMode(LLTexUnit::TAM_CLAMP);
-    }
-    program.uniform1i(s_verts0, 7);
-    program.uniform1i(s_verts1, 8);
-    const S32 cells = mGrid.n + 2 * mExtension; // per side
-    program.uniform4f(s_grid, mCentre.mV[VX], mCentre.mV[VY], mOuter, (F32)cells);
-    bindLattice(program);
-    program.uniform3fv(s_cam, 1, cam.mV);
-    program.uniformMatrix4fv(s_view_rot, 1, GL_FALSE, glm::value_ptr(view_rot));
-    program.uniformMatrix4fv(s_proj, 1, GL_FALSE, glm::value_ptr(proj));
-    // Each pixel is written as the surface below it writes itself, PBR or legacy, from the copied flag, so soften
-    // lights the layer as it lights the flat cover around it (a PBR floor on legacy terrain too). Where the copy holds
-    // no surface (or there is none) the terrain decides, PBR or legacy as LLDrawPoolTerrain::renderFullShader tests.
     LLTexUnit* below_unit = gGL.getTexUnit(1);
-    if (below)
-    {
-        below_unit->bind(&mBelow);
-        below_unit->setTextureFilteringOption(LLTexUnit::TFO_POINT); // texelFetch only
-        program.uniform1i(s_below, 1);
-    }
-    program.uniform1f(s_below_on, below ? 1.f : 0.f);
-    // the layer's end is cut per pixel on the memory's level, as soften reads it for the flat cover
-    FSSnowMemory::instance().bindUniforms(program, 2);
-    // and where something stands above it on the roof map (as the flat cover ends), and where the fade reaches 0
-    FSShelterMap::instance().bindUniforms(program, 3);
-    // the region's global origin, wrapped, for the world-fixed wobble of that test (fs_shelter_warp), as the flat
-    // cover takes it (fs_bind_rain_ground), so both end on the same line
-    static LLStaticHashedString s_rain_offset("fs_rain_offset");
-    const LLVector2 rain_offset = FSWeather::instance().rainOffset();
-    program.uniform2f(s_rain_offset, rain_offset.mV[VX], rain_offset.mV[VY]);
-    program.uniform4f(s_maps, mMaps.mV[VX], mMaps.mV[VY], mMaps.mV[VZ], mMaps.mV[VW]);
-    // carving: the trail map (its own unit) and the fade; the plain program declares neither
-    const bool carve = &program == &gFSDeepSnowCarveProgram;
-    if (carve)
-    {
-        FSSnowTrails::instance().bindUniforms(program, 5);
-        bindCarve(program);
-    }
-    // past the near map, the far map's square for the fade, and the far map itself: the fragments end the layer per
-    // pixel there too, where the ground is too steep for it and where it floats over the ground (fsDeepSnowF.glsl).
-    // Without the far map (none drawn, no unit) its sampler goes on the near map's unit and fs_shelter_far_range is 0.
-    static LLStaticHashedString s_far("fs_deep_far");
-    program.uniform4f(s_far, mFar.mV[VX], mFar.mV[VY], mFar.mV[VZ], mFar.mV[VW]);
-    const bool far_bound = FSShelterMap::instance().bindFarUniforms(program, 6, 3);
-    // and on the edge field's 0 contour (update())
     LLTexUnit* edge_unit = gGL.getTexUnit(4);
-    edge_unit->bind(&mEdge);
-    edge_unit->setTextureFilteringOption(LLTexUnit::TFO_BILINEAR);
-    edge_unit->setTextureAddressMode(LLTexUnit::TAM_CLAMP);
-    program.uniform1i(s_edge, 4);
-    LLViewerRegion* region = gAgent.getRegion();
-    LLVLComposition* comp = region ? region->getComposition() : nullptr;
-    const bool pbr_terrain = gLocalTerrainMaterials.makeMaterialsReady(false, false)
-        || (comp && comp->getMaterialType() != LLTerrainMaterials::Type::TEXTURE);
-    program.uniform1f(s_pbr, pbr_terrain ? 1.f : 0.f);
-    static S32 s_logged_pbr = -1;
-    if (s_logged_pbr != (S32)pbr_terrain)
+    const S32 cells = mGrid.n + 2 * mExtension; // per side
+    bool far_bound = false;
+    // one draw of the grid with one program; split: 0 every cell, 1 the carved cells, 2 the others (fsDeepSnowV.glsl)
+    auto draw_cells = [&](LLGLSLShader& program, S32 split_mode)
     {
-        s_logged_pbr = (S32)pbr_terrain;
-        LL_INFOS("FSWeather") << "Deep snow over no surface written as " << (pbr_terrain ? "PBR" : "legacy") << " terrain"
-                              << LL_ENDL;
-    }
+        program.bind();
+        unit->bind(&mNodes);
+        unit->setTextureFilteringOption(LLTexUnit::TFO_POINT); // texelFetch only
+        unit->setTextureAddressMode(LLTexUnit::TAM_CLAMP);
+        program.uniform1i(s_nodes, 0);
+        // each node's vertex (update(), fsDeepSnowVertF.glsl)
+        static LLStaticHashedString s_verts0("fs_deep_verts0");
+        static LLStaticHashedString s_verts1("fs_deep_verts1");
+        for (U32 i = 0; i < 2; ++i)
+        {
+            verts_units[i]->bindManual(LLTexUnit::TT_TEXTURE, mVerts.getTexture(i));
+            verts_units[i]->setTextureFilteringOption(LLTexUnit::TFO_POINT); // texelFetch only
+            verts_units[i]->setTextureAddressMode(LLTexUnit::TAM_CLAMP);
+        }
+        program.uniform1i(s_verts0, 7);
+        program.uniform1i(s_verts1, 8);
+        program.uniform4f(s_grid, mCentre.mV[VX], mCentre.mV[VY], mOuter, (F32)cells);
+        bindLattice(program);
+        program.uniform3fv(s_cam, 1, cam.mV);
+        program.uniformMatrix4fv(s_view_rot, 1, GL_FALSE, glm::value_ptr(view_rot));
+        program.uniformMatrix4fv(s_proj, 1, GL_FALSE, glm::value_ptr(proj));
+        // Each pixel is written as the surface below it writes itself, PBR or legacy, from the copied flag, so soften
+        // lights the layer as it lights the flat cover around it (a PBR floor on legacy terrain too). Where the copy holds
+        // no surface (or there is none) the terrain decides, PBR or legacy as LLDrawPoolTerrain::renderFullShader tests.
+        if (below)
+        {
+            below_unit->bind(&mBelow);
+            below_unit->setTextureFilteringOption(LLTexUnit::TFO_POINT); // texelFetch only
+            program.uniform1i(s_below, 1);
+        }
+        program.uniform1f(s_below_on, below ? 1.f : 0.f);
+        // the layer's end is cut per pixel on the memory's level, as soften reads it for the flat cover
+        FSSnowMemory::instance().bindUniforms(program, 2);
+        // and where something stands above it on the roof map (as the flat cover ends), and where the fade reaches 0
+        FSShelterMap::instance().bindUniforms(program, 3);
+        // the region's global origin, wrapped, for the world-fixed wobble of that test (fs_shelter_warp), as the flat
+        // cover takes it (fs_bind_rain_ground), so both end on the same line
+        static LLStaticHashedString s_rain_offset("fs_rain_offset");
+        const LLVector2 rain_offset = FSWeather::instance().rainOffset();
+        program.uniform2f(s_rain_offset, rain_offset.mV[VX], rain_offset.mV[VY]);
+        program.uniform4f(s_maps, mMaps.mV[VX], mMaps.mV[VY], mMaps.mV[VZ], mMaps.mV[VW]);
+        // carving: the trail map (its own unit) and the fade; the plain program declares neither
+        const bool carve = &program == &gFSDeepSnowCarveProgram;
+        if (carve)
+        {
+            FSSnowTrails::instance().bindUniforms(program, 5);
+            bindCarve(program);
+        }
+        static LLStaticHashedString s_split("fs_deep_split");
+        program.uniform4f(s_split, cam.mV[VX], cam.mV[VY], FSSnowTrails::range() + CARVE_FADE_M, (F32)split_mode);
+        // past the near map, the far map's square for the fade, and the far map itself: the fragments end the layer per
+        // pixel there too, where the ground is too steep for it and where it floats over the ground (fsDeepSnowF.glsl).
+        // Without the far map (none drawn, no unit) its sampler goes on the near map's unit and fs_shelter_far_range is 0.
+        static LLStaticHashedString s_far("fs_deep_far");
+        program.uniform4f(s_far, mFar.mV[VX], mFar.mV[VY], mFar.mV[VZ], mFar.mV[VW]);
+        far_bound = FSShelterMap::instance().bindFarUniforms(program, 6, 3);
+        // and on the edge field's 0 contour (update())
+        edge_unit->bind(&mEdge);
+        edge_unit->setTextureFilteringOption(LLTexUnit::TFO_BILINEAR);
+        edge_unit->setTextureAddressMode(LLTexUnit::TAM_CLAMP);
+        program.uniform1i(s_edge, 4);
+        LLViewerRegion* region = gAgent.getRegion();
+        LLVLComposition* comp = region ? region->getComposition() : nullptr;
+        const bool pbr_terrain = gLocalTerrainMaterials.makeMaterialsReady(false, false)
+            || (comp && comp->getMaterialType() != LLTerrainMaterials::Type::TEXTURE);
+        program.uniform1f(s_pbr, pbr_terrain ? 1.f : 0.f);
+        static S32 s_logged_pbr = -1;
+        if (s_logged_pbr != (S32)pbr_terrain)
+        {
+            s_logged_pbr = (S32)pbr_terrain;
+            LL_INFOS("FSWeather") << "Deep snow over no surface written as " << (pbr_terrain ? "PBR" : "legacy") << " terrain"
+                                  << LL_ENDL;
+        }
 
-    // An empty vertex array object of its own: the global one may hold enabled arrays of some other buffer.
-    // The global object goes back afterwards, known by name: asking GL for the binding stalls on the GL stream.
-    LLVertexBuffer::fsUseDefaultVAO(); // the trackers then agree with what is bound after the draw
-    glBindVertexArray(mVAO);
-    glDrawArrays(GL_TRIANGLES, 0, (GLsizei)(cells * cells * 6));
-    glBindVertexArray(LLVertexBuffer::fsDefaultVAO());
+        // An empty vertex array object of its own: the global one may hold enabled arrays of some other buffer.
+        // The global object goes back afterwards, known by name: asking GL for the binding stalls on the GL stream.
+        LLVertexBuffer::fsUseDefaultVAO(); // the trackers then agree with what is bound after the draw
+        glBindVertexArray(mVAO);
+        glDrawArrays(GL_TRIANGLES, 0, (GLsizei)(cells * cells * 6));
+        glBindVertexArray(LLVertexBuffer::fsDefaultVAO());
+    };
+    if (split)
+    {
+        draw_cells(gFSDeepSnowCarveProgram, 1); // near first: its depth then rejects the plain cells it hides
+        draw_cells(gFSDeepSnowProgram, 2);
+    }
+    else
+    {
+        draw_cells(gFSDeepSnowProgram, 0);
+    }
 
     edge_unit->unbind(LLTexUnit::TT_TEXTURE);
     if (far_bound)
     {
         gGL.getTexUnit(6)->unbind(LLTexUnit::TT_TEXTURE);
     }
-    if (carve)
+    if (split)
     {
         gGL.getTexUnit(5)->unbind(LLTexUnit::TT_TEXTURE);
     }
@@ -483,7 +500,7 @@ void FSDeepSnow::render(LLCamera& camera)
     verts_units[1]->unbind(LLTexUnit::TT_TEXTURE);
     verts_units[0]->unbind(LLTexUnit::TT_TEXTURE);
     unit->unbind(LLTexUnit::TT_TEXTURE);
-    program.unbind();
+    gFSDeepSnowProgram.unbind();
 
     mDrawnFrame = gFrameCount;
     fsweathersnap::note(fsweathersnap::DEEP_SNOW, "drawn", true);

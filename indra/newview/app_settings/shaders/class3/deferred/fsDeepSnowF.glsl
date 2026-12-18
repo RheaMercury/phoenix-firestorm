@@ -16,9 +16,8 @@
 // grid's nodes (which leave them out there, fsDeepSnowNodeF.glsl). From as high over the mesh's surface as the rim of
 // pushed-aside snow can stand, the view ray is marched down through the snow against the trail map's height (pressed
 // depth below the mesh, the rim above it), even steps about a trail texel apart then a few bisection steps (no jitter), and
-// the hit's depth written to gl_FragDepth (only ever farther than the mesh: a conservative depth layout where GLSL 4.20
-// has it, so early depth rejection still works for what the mesh hides; a rim's hit, over the mesh, keeps the mesh's
-// depth). The carved walls, floor and rims take their normal from the trail map's B-spline. Both trail levels are read
+// the hit's depth written to gl_FragDepth (a rim's hit, over the mesh, nearer than it: this program has no conservative
+// depth layout, so the passes that rebuild the position from depth find the rim where it stands). The carved walls, floor and rims take their normal from the trail map's B-spline. Both trail levels are read
 // (near and far, blended as the lighting does), so a print looks the same from 2 m and from 50 m: the nodes, whose
 // rings coarsen with distance, never draw a print (they did past a few metres, and a print sharpened in steps as it came
 // near). Past the trails' range (fs_deep_carve_weight) there is nothing to carve. Ideas from i-doll's weather work
@@ -66,10 +65,11 @@ float fs_deep_fade(vec2 uv, float dist_to_map_edge);
 float fs_deep_maps_dist(vec2 xy, vec4 near_maps);
 bool fs_deep_in_far(vec2 xy, vec4 near_maps);
 
-#if defined(FS_DEEP_DEPTH_OUT) && __VERSION__ >= 420
-// the written depth (a carved print, a side face) is only ever farther than the mesh's: smaller under reverse-Z,
-// larger otherwise, so early depth rejection still works for what the mesh hides. fsDeepSnowUtilF.glsl and fsShelterF.glsl,
-// linked in with it, declare the same (FS_DEEP_DEPTH_OUT): AMD will not link fragment files whose depth layouts differ
+#if defined(FS_DEEP_DEPTH_OUT) && !defined(FS_DEEP_CARVE) && __VERSION__ >= 420
+// the written depth (a side face) is only ever farther than the mesh's: smaller under reverse-Z, larger otherwise, so
+// early depth rejection still works for what the mesh hides. fsDeepSnowUtilF.glsl and fsShelterF.glsl, linked in with
+// it, declare the same (FS_DEEP_DEPTH_OUT): AMD will not link fragment files whose depth layouts differ. The carving
+// program declares none in any of the three: a carved rim stands nearer than the mesh and writes its own depth.
 #ifdef REVERSE_Z
 layout(depth_less) out float gl_FragDepth;
 #else
@@ -116,6 +116,17 @@ float fs_carve_depth(vec2 xy, float scale, float rim_scale)
     return (scale * pr - rim_scale * t.y * (1.0 - pr)) * fs_deep_carve_weight(xy);
 }
 
+// fs_carve_depth (x) and how much is carved or raised there at all (y, >= 0): the depth alone is 0 along the line where
+// a print's wall meets its rim, the press and the rim cancelling, so it cannot tell that line from untouched snow
+vec2 fs_carve_read(vec2 xy, float scale, float rim_scale)
+{
+    vec2 t = fs_trail_smooth_rg(xy);
+    float pr = clamp(t.x, 0.0, 1.0);
+    float w = fs_deep_carve_weight(xy);
+    float rim = rim_scale * max(t.y, 0.0) * (1.0 - pr);
+    return vec2((scale * pr - rim) * w, (scale * pr + rim) * w);
+}
+
 // The window depth of agent space point p, as the mesh is rasterised
 float fs_carve_window_depth(vec3 p)
 {
@@ -145,11 +156,6 @@ float fs_deep_carve_depth(inout vec3 n)
         return depth;
     }
     vec3 m = n * mat3(fs_deep_view_rot); // the mesh's normal in agent space (the rotation's transpose)
-    vec4 t0 = fs_trail_sample(vary_xy);
-    // only the prints made on the surface under this pixel; only on near-flat snow (the map is laid out in xy)
-    float on_level = fs_trail_level(vary_surface, t0.b + fs_trail_ref, 0.0) * smoothstep(0.7, 0.85, m.z);
-    float scale = thick * FS_CARVE_PRESS * on_level;
-    float rim_scale = thick * FS_CARVE_RIM * on_level;
     // The ray from above the mesh's surface p0, away from the camera; the mesh near p0 as its tangent plane. Along the
     // ray, f(t) = its height over the carved surface = t x rate + carved depth there (negative on a rim); the first t
     // where f falls to 0 is the hit. The ray starts where it is as high over the plane as the highest rim can stand
@@ -158,17 +164,40 @@ float fs_deep_carve_depth(inout vec3 n)
     vec3 p0 = vec3(vary_xy, vary_top);
     vec3 v = normalize(p0 - fs_deep_cam);
     float rate = dot(v, m) / max(m.z, 0.2); // the ray's descent against the plane, per metre (negative)
-    if (rate > -1.0e-3 || on_level <= 0.0)
+    if (rate > -1.0e-3)
     {
         return depth;
     }
+    // Only the prints made on the surface under this pixel; only on near-flat snow (the map is laid out in xy). The
+    // print's level is read where the ray runs, not only under the pixel: the map holds it only over each print's
+    // quad, a few centimetres past its rim, while at a low view a rim hides the snow a few decimetres behind it and a
+    // ray reaches a trench from as far in front. Read under the pixel alone, those pixels carved nothing, and the
+    // quads' straight edges cut the rims and walls into blocky, stacked slices.
+    float t_min_full = max(thick * FS_CARVE_RIM * FS_CARVE_RIM_MAX / rate, -FS_CARVE_REACH);
+    float t_max_full = min(thick * FS_CARVE_PRESS / -rate, FS_CARVE_REACH);
+    float level = 0.0;
+    for (int k = 0; k < 5; ++k)
+    {
+        float t = k < 2 ? t_min_full * (1.0 - 0.5 * float(k)) : t_max_full * 0.5 * float(k - 2);
+        level = max(level, fs_trail_level(vary_surface, fs_trail_sample(p0.xy + v.xy * t).b + fs_trail_ref, 0.0));
+    }
+    float on_level = level * smoothstep(0.7, 0.85, m.z);
+    if (on_level <= 0.0)
+    {
+        return depth;
+    }
+    float scale = thick * FS_CARVE_PRESS * on_level;
+    float rim_scale = thick * FS_CARVE_RIM * on_level;
     float rim_top = rim_scale * FS_CARVE_RIM_MAX;
     float t_min = max(rim_top / rate, -FS_CARVE_REACH);
     float t_max = min(scale / -rate, FS_CARVE_REACH);
-    // nothing to carve or raise along the ray: the pixel, the ray's start and its middle untouched (one bilinear tap each)
-    float d0 = fs_carve_depth(p0.xy, scale, rim_scale);
-    float d_start = fs_carve_depth(p0.xy + v.xy * t_min, scale, rim_scale);
-    if (abs(d0) <= 0.002 && abs(d_start) <= 0.002 && abs(fs_carve_depth(p0.xy + v.xy * (0.5 * t_min), scale, rim_scale)) <= 0.002)
+    // nothing to carve or raise along the ray: the pixel, the ray's start and its middle untouched. Tested on how much is
+    // carved or raised, not on the depth: on the line where a wall meets its rim the depth is 0 too, and a ring of
+    // pixels along it skipped the march and showed the flat snow.
+    vec2 r0 = fs_carve_read(p0.xy, scale, rim_scale);
+    vec2 r_start = fs_carve_read(p0.xy + v.xy * t_min, scale, rim_scale);
+    float d_start = r_start.x;
+    if (r0.y <= 0.002 && r_start.y <= 0.002 && fs_carve_read(p0.xy + v.xy * (0.5 * t_min), scale, rim_scale).y <= 0.002)
     {
         return depth;
     }
@@ -183,6 +212,13 @@ float fs_deep_carve_depth(inout vec3 n)
     // one step's length along t: about a texel of ground, kept between the span over the most and the fewest steps
     float dt_step = clamp(span * texel * FS_CARVE_STEP_TEXELS / max(ground, 1.0e-6),
                           span / float(FS_CARVE_STEPS_MAX), span / float(FS_CARVE_STEPS_MIN));
+    // A rim's crest is narrower than a step at a grazing view: the ray dips under it between two steps that both pass
+    // over. Which pixels' steps land on the crest changed from pixel to pixel, so a rim's outline against what lies
+    // behind it came out as a sawtooth. Where three steps in a row dip (the middle one lowest), a parabola through
+    // them gives the lowest point between; when that goes under the surface it is read there, and a hit there is
+    // refined like any other, so the crest is found wherever the steps fall. Only at such dips: a few reads a ray.
+    float t_prev = t_min;
+    float f_prev = f_lo;
     for (int i = 1; i <= FS_CARVE_STEPS_MAX; ++i)
     {
         float t = min(t_min + float(i) * dt_step, t_max);
@@ -194,6 +230,31 @@ float fs_deep_carve_depth(inout vec3 n)
             hit = true;
             break;
         }
+        if (i >= 2 && f_lo < f_prev && f_lo <= f)
+        {
+            float curve = f_prev - 2.0 * f_lo + f;
+            float lowest = f_lo - (f_prev - f) * (f_prev - f) / max(8.0 * curve, 1.0e-9);
+            if (curve > 1.0e-9 && lowest < 0.0)
+            {
+                float t_dip = clamp(t_lo + 0.5 * dt_step * (f_prev - f) / curve, t_prev, t);
+                float f_dip = t_dip * rate + fs_carve_depth(p0.xy + v.xy * t_dip, scale, rim_scale);
+                if (f_dip <= 0.0)
+                {
+                    // the last place over the surface before it: the step before the dip
+                    if (t_dip < t_lo)
+                    {
+                        t_lo = t_prev;
+                        f_lo = f_prev;
+                    }
+                    t_hi = t_dip;
+                    f_hi = f_dip;
+                    hit = true;
+                    break;
+                }
+            }
+        }
+        t_prev = t_lo;
+        f_prev = f_lo;
         t_lo = t;
         f_lo = f;
         if (t >= t_max)
@@ -233,15 +294,11 @@ float fs_deep_carve_depth(inout vec3 n)
     vec2 grad_d = (scale * tgrad.xy - rim_scale * (tgrad.zw * (1.0 - pq) - rg.y * tgrad.xy)) * fs_deep_carve_weight(q.xy);
     vec3 carved = normalize(vec3(m.xy / max(m.z, 0.2) + grad_d, 1.0));
     n = normalize(mat3(fs_deep_view_rot) * carved);
-    // A hit on a rim lies over the mesh, nearer than its depth: the conservative depth layout lets the depth only go
-    // farther, so the mesh's own depth is written there (below), a few centimetres behind the rim's crest; the rim still
-    // shows by its normal and by hiding the trench behind it.
-    float dq = fs_carve_window_depth(q);
-#ifdef REVERSE_Z
-    return min(depth, dq);
-#else
-    return max(depth, dq);
-#endif
+    // The hit's own depth, on a rim nearer than the mesh's. Kept at the mesh's depth there (to keep a conservative depth
+    // layout), the passes that rebuild the position from depth (the snow cover's texture, the grooves' occlusion and
+    // the print's shadow) read the trail map up to a few decimetres behind the rim at a low view: rims took the trench's
+    // look in jagged, stacked rows.
+    return fs_carve_window_depth(q);
 }
 #endif
 
