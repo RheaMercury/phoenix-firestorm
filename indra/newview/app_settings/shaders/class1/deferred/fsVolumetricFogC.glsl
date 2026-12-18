@@ -143,6 +143,43 @@ vec3 fsVFogRay(vec2 uv)
     return vec3((ndc.x + fs_vfog_proj.z) / fs_vfog_proj.x, (ndc.y + fs_vfog_proj.w) / fs_vfog_proj.y, -1.0);
 }
 
+// The sky ambient's shape along the column, once per column for the per froxel inject (its fsVFogSkyAmbient, the
+// same sums): x the strength (fs_vfog_inject.y, 0 for none), y the scattering's anisotropy g (fs_height_fog_scatter.x)
+uniform vec2 fs_vfog_sky;
+uniform mat3 fs_vfog_env_mat;                           // env_mat: view space to the probes' space
+layout(binding = 47) uniform sampler2D fs_vfog_sh;      // shCoeffs: the probes' SH, row 0 the default sky probe
+
+float fsVFogColumnSkyAmbient(vec3 view_dir)
+{
+    if (fs_vfog_sky.x <= 0.0)
+    {
+        return 1.0;
+    }
+    const vec3 lum = vec3(0.2126, 0.7152, 0.0722);
+    float avg = 0.282095 * dot(texelFetch(fs_vfog_sh, ivec2(0, 0), 0).rgb, lum);
+    if (avg <= 1e-6)
+    {
+        return 1.0;
+    }
+    float g = fs_vfog_sky.y;
+    vec3 n = normalize(fs_vfog_env_mat * view_dir);
+    float c1 = dot(texelFetch(fs_vfog_sh, ivec2(1, 0), 0).rgb, lum);
+    float c2 = dot(texelFetch(fs_vfog_sh, ivec2(2, 0), 0).rgb, lum);
+    float c3 = dot(texelFetch(fs_vfog_sh, ivec2(3, 0), 0).rgb, lum);
+    float c4 = dot(texelFetch(fs_vfog_sh, ivec2(4, 0), 0).rgb, lum);
+    float c5 = dot(texelFetch(fs_vfog_sh, ivec2(5, 0), 0).rgb, lum);
+    float c6 = dot(texelFetch(fs_vfog_sh, ivec2(6, 0), 0).rgb, lum);
+    float c7 = dot(texelFetch(fs_vfog_sh, ivec2(7, 0), 0).rgb, lum);
+    float c8 = dot(texelFetch(fs_vfog_sh, ivec2(8, 0), 0).rgb, lum);
+    float e = avg
+            + g * 0.488603 * (n.y * c1 + n.z * c2 + n.x * c3)
+            + g * g * (1.092548 * (n.x * n.y * c4 + n.y * n.z * c5 + n.x * n.z * c7)
+                     + 0.315392 * (3.0 * n.z * n.z - 1.0) * c6
+                     + 0.546274 * (n.x * n.x - n.y * n.y) * c8);
+    float ratio = clamp(max(e, 0.0) / avg, 0.0, 3.0);
+    return mix(1.0, ratio, clamp(fs_vfog_sky.x, 0.0, 1.0));
+}
+
 void main()
 {
     ivec2 col = ivec2(gl_GlobalInvocationID.xy);
@@ -233,7 +270,8 @@ void main()
         }
     }
 
-    imageStore(fs_vfog_columns_out, ivec3(col, 0), vec4(float(light_count), float(last), 0.0, 0.0));
+    // z: the sky ambient's shape along the column (the per froxel inject reads it instead of the SH)
+    imageStore(fs_vfog_columns_out, ivec3(col, 0), vec4(float(light_count), float(last), fsVFogColumnSkyAmbient(view_dir), 0.0));
     for (int j = 0; j < light_count; ++j)
     {
         imageStore(fs_vfog_columns_out, ivec3(col, j + 1), vec4(float(light_index[j]), light_span[j], 0.0));

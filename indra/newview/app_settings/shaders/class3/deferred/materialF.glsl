@@ -524,6 +524,43 @@ void main()
     vec4 diffcol = texture(diffuseMap, vary_texcoord0.xy);
     diffcol.rgb *= vertex_color.rgb;
 
+    // <FS:Trish> The hybrid OIT's depth pass (3), the core prepass (4) and the VBOIT splat use the coverage only.
+    // Unless glass-like fragments count as fringe (fs_glass bit 1, which needs the specular and normal), they return
+    // here, before the specular and normal fetches. Same tests as the full path below. Uniform branch.
+#if (DIFFUSE_ALPHA_MODE == DIFFUSE_ALPHA_MODE_BLEND) && defined(FS_HAIR)
+#ifdef FS_GLASS_SCATTER
+    bool fs_alpha_decides = (fs_glass & 1) == 0 || fs_hair_cut > 1.0;
+#else
+    bool fs_alpha_decides = true;
+#endif
+#ifndef FS_VBOIT_SPLAT
+    fs_alpha_decides = fs_hair_pass == 3 || (fs_alpha_decides && fs_hair_pass == 4);
+#endif
+    if (fs_alpha_decides)
+    {
+        mirrorClip(vary_position);
+        applyWaterClip();
+        alphaMask(diffcol.a);
+        float fs_a = diffcol.a * vertex_color.a;
+        bool fs_core = fs_a >= fs_hair_cut;
+        if ((fs_hair_pass == 1 && !fs_core) || (fs_hair_pass == 2 && fs_core) ||
+            (fs_hair_pass == 4 && (!fs_core || (fs_hair_opaque_at_cut == 0 && fs_a < 0.998))))
+        {
+            discard;
+        }
+#ifdef FS_VBOIT_SPLAT
+        if (fs_hair_pass < 3)
+        {
+            fsVBOITSplat(fs_a);
+        }
+        fs_wboit_weight = vec4(0.0);
+#endif
+        frag_color = vec4(0.0);
+        return;
+    }
+#endif
+    // </FS:Trish>
+
     // spec == specular map combined with specular color
     vec4 spec = getSpecular();
     float env = env_intensity * spec.a;

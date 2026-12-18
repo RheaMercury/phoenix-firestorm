@@ -218,5 +218,5 @@ void main()
         }
     }
     frag_data[0] = max(result, vec4(0.0));
-    frag_data[1] = vec4(z, 0.0, 0.0, 1.0);
+    frag_data[1] = vec4(min(z, 60000.0), 0.0, 0.0, 1.0); // a half float target: kept finite past its range
 }

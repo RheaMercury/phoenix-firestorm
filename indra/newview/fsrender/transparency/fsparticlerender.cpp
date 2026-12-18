@@ -29,6 +29,7 @@
 #include "llviewerprecompiledheaders.h"
 
 #include "fsrender/transparency/fsparticlerender.h"
+#include "fsrender/environment/fsvolumetricfog.h"
 
 #include "lldrawable.h"
 #include "llglslshader.h"
@@ -102,6 +103,10 @@ S32 FSParticleRender::flags(bool may_early_out)
 
 void FSParticleRender::apply(LLGLSLShader& shader, S32 flags)
 {
+    if (flags & CHEAP)
+    {
+        FSVolumetricFog::noteSurfaceWanted(); // the cheap tier reads the froxel grid's surface light
+    }
     auto it = std::find(sFlagged.begin(), sFlagged.end(), &shader);
     const bool flagged = it != sFlagged.end();
     if (!flags && !flagged)

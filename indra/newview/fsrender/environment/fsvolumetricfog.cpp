@@ -79,6 +79,7 @@
 #include "fsrender/core/fsshaderutil.h"
 
 #include "fsrender/environment/fsfoginterior.h"
+#include "fsrender/lighting/fsprobeblend.h" // FSProbeBlend::shCoeffs, for the column setup's sky ambient
 
 #include "fsglstream.h"
 #include "fsreversez.h"
@@ -146,6 +147,8 @@ namespace
         GLint mLights = -1;
         GLint mLightCount = -1;
         GLint mBlock = -1;
+        GLint mSky = -1;           // the column setup: the sky ambient's strength and the fog's anisotropy
+        GLint mEnvMat = -1;
     };
     ComputeProgram sCompute[STAGE_COUNT];
     bool sComputeTried = false;     // built, or failed, since the last shader load
@@ -168,6 +171,8 @@ namespace
     constexpr GLuint FS_VFOG_UNIT_SURFACE = 52;     // fsHeightFogF.glsl layout binding
     FSGPUTexture sSurface;
     U32 sSurfaceFrame = U32_MAX;    // the frame whose grid has it
+    U32 sSurfaceWantedFrame = 0;    // the last frame a draw could read it (FSVolumetricFog::noteSurfaceWanted)
+    constexpr U32 FS_VFOG_SURFACE_KEEP = 30; // frames the surface light stays on after the last such draw
 
     void release_surface()
     {
@@ -293,6 +298,8 @@ namespace
             program.mLights = glGetUniformLocation(id, "fs_vfog_lights");
             program.mLightCount = glGetUniformLocation(id, "fs_vfog_light_count");
             program.mBlock = glGetUniformLocation(id, "fs_vfog_block");
+            program.mSky = glGetUniformLocation(id, "fs_vfog_sky");
+            program.mEnvMat = glGetUniformLocation(id, "fs_vfog_env_mat");
         }
         return true;
     }
@@ -558,6 +565,11 @@ namespace
 
 namespace FSVolumetricFog
 {
+    void noteSurfaceWanted()
+    {
+        sSurfaceWantedFrame = LLFrameTimer::getFrameCount();
+    }
+
     bool wanted()
     {
         static LLCachedControl<bool> setting(gSavedSettings, "FSRenderVolumetricFog", false);
@@ -632,6 +644,11 @@ namespace FSVolumetricFog
         {
             release_surface();  // its memory back while the setting is off
         }
+        // The surface light only while a draw that may read it (the cheap alpha tier) was seen in the last
+        // FS_VFOG_SURFACE_KEEP frames: without one, the inject's surface work and the integration's fill are skipped.
+        // The first frame such a draw appears it lights as it does past the grid's range.
+        const bool surface_wanted = alpha_froxel && sSurfaceWantedFrame != 0 &&
+            LLFrameTimer::getFrameCount() - sSurfaceWantedFrame < FS_VFOG_SURFACE_KEEP;
 
         LL_PROFILE_GPU_ZONE("volumetric fog");
 
@@ -652,7 +669,7 @@ namespace FSVolumetricFog
         LLViewerCamera& camera = *LLViewerCamera::getInstance();
         const F32 light_strength = local_lights ? llclamp((F32)local_strength, 0.f, 8.f) : 0.f;
         // the surface light takes the local lights too, whatever the fog's own light strength
-        const U32 light_count = (light_strength > 0.f || alpha_froxel) ? collect_lights(camera, modelview, reach) : 0;
+        const U32 light_count = (light_strength > 0.f || surface_wanted) ? collect_lights(camera, modelview, reach) : 0;
 
         static LLStaticHashedString s_grid("fs_vfog_grid");
         static LLStaticHashedString s_proj("fs_vfog_proj");
@@ -726,6 +743,19 @@ namespace FSVolumetricFog
                 {
                     glUniform4fv(columns.mLights, (GLsizei)(light_count * 3), sLightData.data());
                 }
+                // the sky ambient's shape per column, for the per froxel inject (fsVFogSkyAmbient): the probes' SH as
+                // bindReflectionProbes binds it, env_mat as setEnvMat sets it, the anisotropy as the fog's uniforms
+                static LLCachedControl<F32> anisotropy(gSavedSettings, "FSRenderHeightFogAnisotropy", 0.6f);
+                LLRenderTarget& sh = FSProbeBlend::shCoeffs(gPipeline.mReflectionMapManager);
+                const bool sh_ok = sky > 0.f && sh.isComplete();
+                glUniform2f(columns.mSky, sh_ok ? sky : 0.f, llclamp((F32)anisotropy, 0.f, 0.95f));
+                const F32* m = gGLModelView;
+                const F32 env_mat[] = { m[0], m[1], m[2], m[4], m[5], m[6], m[8], m[9], m[10] };
+                glUniformMatrix3fv(columns.mEnvMat, 1, GL_TRUE, env_mat);
+                if (sh_ok)
+                {
+                    pass.texture(FS_VFOG_UNIT_COMPUTE, sh.getTexture());
+                }
                 pass.image(0, sFar.name(), GL_READ_ONLY, GL_R32F);
                 pass.image(1, sColumns.name(), GL_WRITE_ONLY, GL_RGBA32F, 0, true);
                 pass.dispatch2D(width, height, 8, 8);
@@ -734,7 +764,7 @@ namespace FSVolumetricFog
             }
 
             // FSRenderAlphaFroxelLighting: the surface light comes out of the same inject, on the same froxels
-            const bool surface = alpha_froxel && ensure_surface_texture();
+            const bool surface = surface_wanted && ensure_surface_texture();
             static LLStaticHashedString s_surface("fs_vfog_surface");
 
             // 2. Per froxel: its light and optical depth into the atlas

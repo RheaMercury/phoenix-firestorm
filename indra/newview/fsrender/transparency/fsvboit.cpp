@@ -54,6 +54,7 @@
 #include "fsrender/transparency/fsvboit.h"
 #include "fsrender/core/fsgpu.h"
 #include "fsrender/core/fsshaderutil.h" // render-architecture: shared compute program build
+#include "fsrender/environment/fsvolumetricfog.h"
 #include "fsrender/gpudriven/fsgddcommon.h"
 
 #include "fsglstream.h"
@@ -107,6 +108,7 @@ namespace
     F32 sLogNear = 0.f;
     F32 sVirtualPerLog = 1.f;
     U32 sVirtual = 0;
+    U32 sWarpUsed = 0;          // the physical slices the warp maps any depth to: 0 to this (the spare behind the last)
     std::vector<S32> sMarks;    // difference array of the marked ranges, sVirtual + 1
     std::vector<F32> sWarpData; // RG per entry
 
@@ -228,10 +230,15 @@ namespace
         }
     }
 
-    void dispatch_integration()
+    // walk_all: every slice (the clear after an allocation); otherwise only as deep as this frame's warp reaches. No
+    // splat lands deeper (the warp maps every depth to 0..sWarpUsed), and the transmittance reads reach 3 slices past a
+    // fragment's own (the B-spline and its linear taps), so 4 more cover them. Slices past that hold last frame's
+    // transmittance, which nothing reads, and an extinction that the walk that last reached them cleared.
+    void dispatch_integration(bool walk_all)
     {
         FSComputePass pass(sProgram);
-        glUniform3i(sSizeLocation, (GLint)sWidth, (GLint)sHeight, (GLint)sSlices);
+        const U32 walk = walk_all ? sSlices : llmin(sSlices, (sWarpUsed + 4 + 1) & ~1U); // even: two slices a word
+        glUniform3i(sSizeLocation, (GLint)sWidth, (GLint)sHeight, (GLint)walk);
         pass.image(0, sExtinction.name(), GL_READ_WRITE, GL_R32UI, 0, true);
         pass.image(1, sOverflow.name(), GL_READ_WRITE, GL_R32UI);
         pass.image(2, sTransmittance.name(), GL_WRITE_ONLY, GL_R16F, 0, true);
@@ -310,7 +317,7 @@ namespace
         sWarpFrame = U32_MAX;
 
         // the first dispatch clears the extinction and the overflow marks (the transmittance it writes is unused)
-        dispatch_integration();
+        dispatch_integration(true);
         LL_INFOS("Rendering") << "FSRenderAlphaVBOIT: " << width << "x" << height << " grid, " << slices << " slices" << LL_ENDL;
         return true;
     }
@@ -331,6 +338,13 @@ namespace
     void mark_groups(LLCullResult::sg_iterator begin, LLCullResult::sg_iterator end, const LLVector3& origin,
                      const LLVector3& at, F32 near_plane, F32 far_plane, U32 virtual_slices, U32& marked_groups)
     {
+        // FSRenderAlphaHybridOITDistance: groups farther than it are drawn sorted before these passes
+        // (LLDrawPoolAlpha::renderHybridOIT) and never splatted, so they get no slices. Same box and test as
+        // LLDrawPoolAlpha::fsOutsideDistanceSplit.
+        static LLCachedControl<F32> split_setting(gSavedSettings, "FSRenderAlphaHybridOITDistance", 32.f);
+        const F32 split = llmax((F32)split_setting, 0.f);
+        LLVector4a cam;
+        cam.load3(origin.mV);
         for (LLCullResult::sg_iterator i = begin; i != end; ++i)
         {
             LLSpatialGroup* group = *i;
@@ -340,6 +354,18 @@ namespace
             }
             LLSpatialBridge* bridge = group->getSpatialPartition()->asBridge();
             const LLVector4a* ext = bridge ? bridge->getSpatialExtents() : group->getExtents();
+            if (split > 0.f)
+            {
+                LLVector4a closest;
+                closest.setMax(ext[0], cam);
+                closest.setMin(closest, ext[1]);
+                LLVector4a delta;
+                delta.setSub(closest, cam);
+                if (delta.getLength3().getF32() > split)
+                {
+                    continue;
+                }
+            }
             F32 z0;
             F32 z1;
             depth_range(ext, origin, at, z0, z1);
@@ -431,6 +457,7 @@ namespace
             sWarpData[v * 2 + 1] = (F32)(here ? run_start : prefix);
             prefix += here ? 1 : 0;
         }
+        sWarpUsed = prefix;
     }
 }
 
@@ -514,6 +541,10 @@ namespace FSVBOIT
         sGridScaleY = (F32)screen->getHeight() / (F32)llmax(sHeight, 1u);
         sBias = llclamp((F32)bias, 0.f, 6.f);
         sCheapBelow = llclamp((F32)cheap_below, 0.f, 0.25f);
+        if (sCheapBelow > 0.f)
+        {
+            FSVolumetricFog::noteSurfaceWanted(); // hidden alpha takes the cheap tier, which reads the froxel grid
+        }
         sGPUDriven = fsGDDEnabled();
 
         bind_untracked(FS_VBOIT_UNIT_WARP, GL_TEXTURE_1D, sWarp);
@@ -535,7 +566,7 @@ namespace FSVBOIT
         glBindImageTexture(FS_VBOIT_IMAGE_EXTINCTION, 0, 0, GL_FALSE, 0, GL_READ_WRITE, GL_R32UI);
         glBindImageTexture(FS_VBOIT_IMAGE_OVERFLOW, 0, 0, GL_FALSE, 0, GL_READ_WRITE, GL_R32UI);
         FSGPU::barrier(FSGPU::IMAGE_WRITE, FSGPU::IMAGE_READ | FSGPU::IMAGE_WRITE);
-        dispatch_integration();
+        dispatch_integration(false);
         bind_untracked(FS_VBOIT_UNIT_TRANSMITTANCE, GL_TEXTURE_3D, sTransmittance.name());
     }
 

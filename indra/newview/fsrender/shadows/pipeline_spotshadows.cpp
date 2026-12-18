@@ -147,9 +147,10 @@ bool LLPipeline::fsEnsureExtraSpotShadowTarget(U32 slot)
         return false;
     }
 
-    // filtering and compare mode as allocateShadowBuffer sets them for the stock maps
+    // filtering and compare mode as allocateShadowBuffer sets them for the stock maps (bilinear: no mips, so
+    // anisotropic filtering only multiplied the PCF taps at grazing angles)
     gGL.getTexUnit(0)->bind(&target, true);
-    gGL.getTexUnit(0)->setTextureFilteringOption(LLTexUnit::TFO_ANISOTROPIC);
+    gGL.getTexUnit(0)->setTextureFilteringOption(LLTexUnit::TFO_BILINEAR);
     gGL.getTexUnit(0)->setTextureAddressMode(LLTexUnit::TAM_CLAMP);
     glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_COMPARE_MODE, GL_COMPARE_REF_TO_TEXTURE);
     glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_COMPARE_FUNC, GL_LEQUAL);

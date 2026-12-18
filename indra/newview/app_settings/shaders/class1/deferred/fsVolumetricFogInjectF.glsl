@@ -535,8 +535,8 @@ void main()
 
 #else // FS_VFOG_FROXEL
 
-// Per column (fsVolumetricFogC.glsl, FS_VFOG_STAGE_COLUMNS): layer 0 the number of its local lights and the
-// last slice to light; layers 1 to that number the lights: index into fs_vfog_lights, the stretch of the
+// Per column (fsVolumetricFogC.glsl, FS_VFOG_STAGE_COLUMNS): layer 0 the number of its local lights, the
+// last slice to light and the sky ambient's shape along it (fsVFogSkyAmbient, once per column); layers 1 to that number the lights: index into fs_vfog_lights, the stretch of the
 // column's ray inside the light's range. Texture unit 51 during this pass only.
 layout(binding = 51) uniform sampler3D fs_vfog_columns;
 uniform vec4 fs_vfog_atlas;     // a column's block of slices: across, down
@@ -747,7 +747,7 @@ void main()
         frag_color = vec4(fsHeightFogColor(blue_light, haze_light, cs, amb_plain, lobe, 1.0, 1.0), 0.0);
         return;
     }
-    amb *= fsVFogSkyAmbient(view_dir, g);
+    amb *= info.z; // fsVFogSkyAmbient(view_dir, g), taken once per column by the column setup
 
     float fog_vis = fog_shadow ? vis : 1.0;
     bool sheltered = t_mid < shelter;

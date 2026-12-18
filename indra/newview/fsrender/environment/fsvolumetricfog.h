@@ -66,6 +66,10 @@ namespace FSVolumetricFog
     // (FSFogInterior::uploadUniforms).
     void uploadUniforms(LLGLSLShader& shader);
 
+    // FSRenderAlphaFroxelLighting: a draw this frame may read the surface light (the cheap alpha tier: a cheap flag
+    // set, FSParticleRender::apply, or VBOIT's cheap threshold on). The grid builds it only for a few frames after.
+    void noteSurfaceWanted();
+
     void releaseTargets();      // the grid (sized from the logical view, so kept when the screen is reallocated)
     void releaseGL();           // the same (the GL context goes)
 }

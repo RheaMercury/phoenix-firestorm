@@ -134,7 +134,7 @@ bool FSTemporalFilter::apply(LLPipeline& pipe, U32 current, U32 width, U32 heigh
         release();
         for (LLRenderTarget& t : mHistory)
         {
-            if (!t.allocate(width, height, format, false) || !t.addColorAttachment(GL_R32F))
+            if (!t.allocate(width, height, format, false) || !t.addColorAttachment(GL_R16F)) // view depth in metres; its test is relative (3% and up), R16F keeps 0.05%
             {
                 release();
                 return false;

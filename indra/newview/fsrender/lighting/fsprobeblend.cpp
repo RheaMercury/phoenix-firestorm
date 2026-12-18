@@ -276,6 +276,11 @@ void FSProbeBlend::endRadianceCapture(LLReflectionMapManager& mgr, LLReflectionM
 }
 
 // static
+LLRenderTarget& FSProbeBlend::shCoeffs(LLReflectionMapManager& mgr)
+{
+    return mgr.mSHCoeffs;
+}
+
 void FSProbeBlend::step(LLReflectionMapManager& mgr)
 {
     if (!sRadiance.mActive && !sIrradiance.mActive)

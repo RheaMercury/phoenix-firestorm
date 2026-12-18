@@ -75,6 +75,9 @@ public:
     // drops every running blend (the maps were reset or reallocated)
     static void cancel();
 
+    // the probes' SH (shCoeffs), for passes that bind it themselves (FSVolumetricFog's column setup)
+    static LLRenderTarget& shCoeffs(LLReflectionMapManager& mgr);
+
     // shader reload: the programs are built again on first use
     static void loadShaders();
 
