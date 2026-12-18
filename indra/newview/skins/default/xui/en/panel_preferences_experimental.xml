@@ -6241,7 +6241,7 @@
                      bottom="-1">
                         <panel
                          follows="left|top"
-                         height="722"
+                         height="790"
                          layout="topleft"
                          left="0"
                          name="experimental_rendering_objects_settings"
@@ -6525,7 +6525,7 @@
                              left="370"
                              name="reset_fs_heading_mesh_detail"
                              tool_tip="Set every option in &quot;Mesh detail&quot; back to its default value."
-                             top="162"
+                             top="341"
                              width="120">
                                 <button.commit_callback
                                  function="FSExperimental.ResetSection"
@@ -6648,8 +6648,44 @@
                              height="18"
                              layout="topleft"
                              left="15"
-                             name="rendering_heading"
+                             name="fs_heading_moving_objects"
                              top="560"
+                             width="340">
+                                Moving objects
+                            </text>
+                            <button
+                             follows="left|top"
+                             height="19"
+                             label="Reset to default"
+                             layout="topleft"
+                             left="370"
+                             name="reset_fs_heading_moving_objects"
+                             tool_tip="Set every option in &quot;Moving objects&quot; back to its default value."
+                             top="559"
+                             width="120">
+                                <button.commit_callback
+                                 function="FSExperimental.ResetSection"
+                                 parameter="FSRenderObjectCorrectionBlend" />
+                            </button>
+                            <check_box
+                             control_name="FSRenderObjectCorrectionBlend"
+                             follows="left|top"
+                             height="20"
+                             label="Smooth out corrections to moving objects and vehicles"
+                             layout="topleft"
+                             left="15"
+                             name="fs_fsrenderobjectcorrectionblend"
+                             tool_tip="EXPERIMENTAL. When the region corrects where a moving object or vehicle is, it glides to the new place over a fraction of a second instead of jumping, which takes away much of the rubber band feel. Only what you see glides: sitting, clicking, physics and scripts use the corrected place at once. Corrections over 2 m still jump; avatars and attachments are unchanged. No measurable cost."
+                             top="586"
+                             width="475" />
+                            <text
+                             follows="left|top"
+                             font="SansSerifBold"
+                             height="18"
+                             layout="topleft"
+                             left="15"
+                             name="rendering_heading"
+                             top="628"
                              width="340">
                                 Rendering workarounds
                             </text>
@@ -6661,7 +6697,7 @@
                              left="370"
                              name="reset_rendering_heading"
                              tool_tip="Set every option in &quot;Rendering workarounds&quot; back to its default value."
-                             top="559"
+                             top="627"
                              width="120">
                                 <button.commit_callback
                                  function="FSExperimental.ResetSection"
@@ -6676,7 +6712,7 @@
                              left="15"
                              name="rlva_debug_sphere_opaque_depth"
                              tool_tip="Use a pre-alpha depth snapshot so alpha wearables do not punch through the RLVa sphere effect"
-                             top="586"
+                             top="654"
                              width="475" />
                             <check_box
                              control_name="RenderAMDDisableShaderCache"
@@ -6687,7 +6723,7 @@
                              left="15"
                              name="render_amd_disable_shader_cache"
                              tool_tip="On an AMD graphics card, compile every shader again at each load instead of using the saved ones. Changing a preset then freezes the viewer for seconds. Only for testing shader changes; restart required."
-                             top="612"
+                             top="680"
                              width="475" />
                             <check_box
                              control_name="RenderAMDDisableTextureThreading"
@@ -6698,7 +6734,7 @@
                              left="15"
                              name="render_amd_disable_texture_threading"
                              tool_tip="Force main-thread texture and media uploads on Windows AMD; restart required"
-                             top="638"
+                             top="706"
                              width="475" />
                             <check_box
                              control_name="RenderGLMultiThreadedTexturesNVIDIA"
@@ -6709,7 +6745,7 @@
                              left="15"
                              name="render_nvidia_threaded_textures"
                              tool_tip="Create textures on a background OpenGL context on NVIDIA GPUs, whatever threaded textures is set to; restart required"
-                             top="664"
+                             top="732"
                              width="475" />
                             <check_box
                              control_name="RenderRiggedPreciseMath"
@@ -6720,7 +6756,7 @@
                              left="15"
                              name="render_rigged_precise_math"
                              tool_tip="Test precise arithmetic and invariant positions in skinning shaders; restart required and may reduce performance"
-                             top="690"
+                             top="758"
                              width="475" />
                         </panel>
                     </scroll_container>
@@ -16496,7 +16532,7 @@
                      bottom="-1">
                         <panel
                          follows="left|top"
-                         height="171"
+                         height="223"
                          layout="topleft"
                          left="0"
                          name="experimental_performance_gpu_settings"
@@ -16573,7 +16609,7 @@
                              width="120">
                                 <button.commit_callback
                                  function="FSExperimental.ResetSection"
-                                 parameter="FSPerfGeometryStore,FSPerfGeometryStoreVerify" />
+                                 parameter="FSPerfGeometryStore,FSPerfGeometryStoreVerify,FSPerfGeometryStoreDrain,FSPerfPackedNormals" />
                             </button>
                             <check_box
                              control_name="FSPerfGeometryStore"
@@ -16597,6 +16633,30 @@
                              name="fs_fsperfgeometrystoreverify"
                              tool_tip="Debug. Checks that every draw from the geometry store stays within its own part of it and logs the first violations, and fills freed parts with a pattern so anything still drawing them shows as long spikes or missing triangles. Slows rendering down; for testing only."
                              top="141"
+                             width="455" />
+                            <check_box
+                             control_name="FSPerfGeometryStoreDrain"
+                             enabled_control="FSPerfGeometryStore"
+                             follows="left|top"
+                             height="20"
+                             label="Give back store memory left mostly empty"
+                             layout="topleft"
+                             left="35"
+                             name="fs_fsperfgeometrystoredrain"
+                             tool_tip="Once a busy moment is over, geometry is moved out of store buffers left mostly empty so they can be freed, instead of holding their video memory until every last mesh in them goes. Moves a few MB a second at most; groups still growing are left alone. No visible change. The FSGeometryStore log line shows the drains."
+                             top="167"
+                             width="455" />
+                            <check_box
+                             control_name="FSPerfPackedNormals"
+                             enabled_control="FSPerfGeometryStore"
+                             follows="left|top"
+                             height="20"
+                             label="Pack normals and tangents (saves video memory)"
+                             layout="topleft"
+                             left="35"
+                             name="fs_fsperfpackednormals"
+                             tool_tip="EXPERIMENTAL. Keeps the direction of each surface in 4 bytes instead of 12 to 16, about a quarter less video memory for geometry (100 to 600 MB depending on the region). Lighting looks the same. Worth it on cards with 8 GB of video memory or less; with more, the memory is rarely short. A change applies to geometry loaded after it; a teleport or relog applies it everywhere."
+                             top="193"
                              width="455" />
                         </panel>
                     </scroll_container>
