@@ -14701,7 +14701,7 @@ Change of this parameter will affect the layout of buttons in notification toast
     <key>RenderAMDDisableShaderCache</key>
     <map>
       <key>Comment</key>
-      <string>Bypass viewer shader binary caching on Windows AMD for shader experiments. Restart required. Disable to use RenderShaderCacheEnabled.</string>
+      <string>On Windows with an AMD graphics card, skip the shader binary cache, so every shader is compiled again at each load: a shader reload or preset change then freezes the viewer for several seconds on AMD's slow compiler. Only for testing shader changes. Off (default) uses the cache as RenderShaderCacheEnabled says, which is keyed on the driver version and the shader files, so a driver update or edited shader is compiled again anyway. Restart required.</string>
       <key>Persist</key>
       <integer>1</integer>
       <key>Type</key>

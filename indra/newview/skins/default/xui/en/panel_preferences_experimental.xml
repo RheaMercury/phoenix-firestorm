@@ -6674,7 +6674,7 @@
                              layout="topleft"
                              left="15"
                              name="render_amd_disable_shader_cache"
-                             tool_tip="Bypass viewer shader binary caching on Windows AMD; restart required"
+                             tool_tip="On an AMD graphics card, compile every shader again at each load instead of using the saved ones. Changing a preset then freezes the viewer for seconds. Only for testing shader changes; restart required."
                              top="612"
                              width="475" />
                             <check_box

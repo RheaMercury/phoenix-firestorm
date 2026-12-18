@@ -1018,7 +1018,7 @@
       <key>RLVaDebugSphereUseOpaqueDepth</key>
       <boolean>1</boolean>
       <key>RenderAMDDisableShaderCache</key>
-      <boolean>1</boolean>
+      <boolean>0</boolean>
       <key>RenderAMDDisableTextureThreading</key>
       <boolean>1</boolean>
       <key>RenderAlphaBlendShadows</key>
