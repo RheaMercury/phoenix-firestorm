@@ -241,6 +241,7 @@ set(viewer_SOURCE_FILES
     fsscriptlibrary.cpp
     fsscrolllistctrl.cpp
     fsslurlcommand.cpp
+    fssnapshotnames.cpp
     fstoolhudmove.cpp
     fstoolmeasure.cpp
     fsvirtualtrackpad.cpp
@@ -1306,6 +1307,7 @@ set(viewer_HEADER_FILES
     fsscrolllistctrl.h
     fsslurl.h
     fsslurlcommand.h
+    fssnapshotnames.h
     fstexturefetchretry.h
     fstoolhudmove.h
     fstoolmeasure.h

@@ -243,6 +243,7 @@
 #include "fsrender/budget/fsdynamicresolution.h" // <FS:Trish/> Dynamic resolution
 #include "fsrender/core/fsviewerwindow.h" // <FS:Trish/>
 #include "fsgamecontrolhold.h" // <FS:Trish/> Game control: hold to perform action
+#include "fssnapshotnames.h" // <FS:Trish/> fs_next_snapshot_path
 
 #include "lltracerecording.h"
 
@@ -6276,6 +6277,15 @@ void LLViewerWindow::saveImageLocal(LLImageFormatted *image, const snapshot_save
     auto err = 0;
     auto extension("." + image->getExtension());
     auto now = LLDate::now();
+    // <FS:Trish> one check, or one folder listing, instead of a disk check per snapshot already saved (fssnapshotnames.h)
+    if (is_snapshot_name_loc_set)
+    {
+        filepath = fs_next_snapshot_path(sSnapshotDir, sSnapshotBaseName,
+                                         gSavedSettings.getBOOL("FSSnapshotLocalNamesWithTimestamps") ? now.toLocalDateString("_%Y-%m-%d_%H%M%S") : std::string(),
+                                         extension);
+    }
+    else
+    // </FS:Trish>
     do
     {
         filepath = sSnapshotDir;
