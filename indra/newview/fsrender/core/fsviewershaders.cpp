@@ -1172,6 +1172,25 @@ void fsLoadColoredShadowCasters(LLViewerShaderMgr& mgr, bool success)
 
 bool fsCreateSoftenProgram(LLViewerShaderMgr& mgr)
 {
+    // FSDebugSoftenSkip: a timing tool. Each bit compiles one part of the sun lighting out of the soften program and
+    // its tiled copies, so the GPU timings show what that part costs. The picture is wrong while it is on.
+    static LLCachedControl<U32> soften_skip(gSavedSettings, "FSDebugSoftenSkip", 0);
+    const U32 skip = soften_skip;
+    if (skip)
+    {
+        static const char* const skip_defines[] = { "FS_SKIP_PROBES", "FS_SKIP_ATMOS", "FS_SKIP_GI", "FS_SKIP_WEATHER", "FS_SKIP_CLUSTERED" };
+        std::string names;
+        for (U32 i = 0; i < LL_ARRAY_SIZE(skip_defines); ++i)
+        {
+            if (skip & (1u << i))
+            {
+                gDeferredSoftenProgram.addPermutation(skip_defines[i], "1");
+                names += std::string(names.empty() ? "" : ", ") + skip_defines[i];
+            }
+        }
+        LL_INFOS("FSSoftenSkip") << "Sun lighting built without: " << names << " (FSDebugSoftenSkip " << skip << ")" << LL_ENDL;
+    }
+
     // Water caustics, linked in only when enabled
     static LLCachedControl<bool> water_caustics(gSavedSettings, "FSRenderWaterCaustics", false);
     if (water_caustics)

@@ -157,14 +157,18 @@ void LLPipeline::renderDeferredLighting()
         tc_moon = mat * tc_moon;
         mTransformedMoonDir.set(tc_moon);
 
-        // <FS:Trish> render-architecture 1c: the stages, in order (the code moved unchanged)
-        fsLightSunShadowAndAO(f);
-        fsLightBlurLightMap(f);
-        fsLightPhotoShadows(f);
-        FSSnowPass::instance().render(mScreenTriangleVB); // Weather: the rain and the lying cover on the ground, for the two below
-        fsLightSoften(f);
-        fsLightLocalLights(f);
-        FSSnowPass::instance().endLighting(); // Weather: this lighting pass's ground layer done
+        // <FS:Trish> render-architecture 1c: the stages, in order (the code moved unchanged). Their own GPU zone: the
+        // "renderDeferredLighting" zone also holds the forward pass (alpha, water, glow), about half its time
+        {
+            LL_PROFILE_GPU_ZONE("lighting stages");
+            fsLightSunShadowAndAO(f);
+            fsLightBlurLightMap(f);
+            fsLightPhotoShadows(f);
+            FSSnowPass::instance().render(mScreenTriangleVB); // Weather: the rain and the lying cover on the ground, for the two below
+            fsLightSoften(f);
+            fsLightLocalLights(f);
+            FSSnowPass::instance().endLighting(); // Weather: this lighting pass's ground layer done
+        }
         // </FS:Trish>
 
         gGL.setColorMask(true, true);
@@ -301,6 +305,7 @@ void LLPipeline::fsLightSunShadowAndAO(FSLightingFrame& f)
             // </Vulkanstorm>
 
             {
+                LL_PROFILE_GPU_ZONE("sun shadow shader"); // <FS:Trish/> the shadow and SSAO draw alone, without the GTAO and GI before it
                 LLGLDisable   blend(GL_BLEND);
                 LLGLDepthTest depth(GL_TRUE, GL_FALSE, GL_ALWAYS);
                 mScreenTriangleVB->drawArrays(LLRender::TRIANGLES, 0, 3);
@@ -620,9 +625,13 @@ void LLPipeline::fsLightSoften(FSLightingFrame& f)
             LLGLDepthTest depth(GL_FALSE);
             LLGLDisable   blend(GL_BLEND);
 
-            // <FS:Trish> FSPerfTiledSoftenLight: this class's tiles, one indirect draw
+            // <FS:Trish> FSPerfTiledSoftenLight: this class's tiles, one indirect draw, each class its own GPU zone
+            // inside "atmospherics" (FSRenderGPUTimings), so the log shows which kind of surface the time goes to
             if (fs_tile_shader)
             {
+                static const char* const fs_class_zones[FSTiledSoften::CLASS_COUNT] = {
+                    "atmospherics sky tiles", "atmospherics PBR tiles", "atmospherics legacy tiles", "atmospherics mixed tiles" };
+                LL_PROFILE_GPU_ZONE(fs_class_zones[llmin(fs_pass, (U32)FSTiledSoften::CLASS_COUNT - 1)]);
                 FSTiledSoften::draw(fs_pass);
             }
             else
@@ -1283,6 +1292,7 @@ void LLPipeline::fsLightForwardPass(FSLightingFrame& f)
 {
     {  // render non-deferred geometry (alpha, fullbright, glow)
         FS_RECORD_BLOCK_TIME(FTM_FS_POST_DEFERRED); // <FS:Trish/>
+        LL_PROFILE_GPU_ZONE("lighting forward pass"); // <FS:Trish/> the main view's alpha, water and glow inside "renderDeferredLighting"
         LLGLDisable blend(GL_BLEND);
 
         pushRenderTypeMask();

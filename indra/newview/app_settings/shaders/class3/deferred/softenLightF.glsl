@@ -481,7 +481,11 @@ void main()
     {
         // <FS:Trish> Weather: and the ambient before the normal, for the lying snow's own
         //calcAtmosphericVarsLinear(pos.xyz, gb.normal, light_dir, sunlit, amblit, additive, atten);
+#ifdef FS_SKIP_ATMOS
+        sunlit = vec3(1.0); amblit = vec3(0.3); fs_amb_srgb = vec3(0.5); // FSDebugSoftenSkip: timing only, fixed light
+#else
         fsCalcAtmosphericVarsLinear(pos.xyz, gb.normal, light_dir, sunlit, amblit, additive, atten, fs_amb_srgb);
+#endif
         // </FS:Trish>
 
         if (classic_mode > 0)
@@ -581,7 +585,7 @@ void main()
     bool fs_wx_any = false;
 #endif
 #ifndef FS_TILE_SKY
-#ifdef FS_WEATHER
+#if defined(FS_WEATHER) && !defined(FS_SKIP_WEATHER) // FSDebugSoftenSkip: timing only, no weather layer
     fs_wx_any = fs_wx_fetch(tc, fs_wx);
 #endif
     if (fs_flash.w > 0.0)
@@ -607,7 +611,7 @@ void main()
     vec3 fs_gi = vec3(0);
     if (needs_atmos)
     {
-#ifdef FS_INDIRECT
+#if defined(FS_INDIRECT) && !defined(FS_SKIP_GI) // <FS:Trish/> FSDebugSoftenSkip: timing only, no GI upsample
         vec3 fs_bend;
         fsIndirectUpsample(pos.xyz, fs_gi, fs_bend);
         // The bend was measured on the depth buffer's surface; added to the shading normal, it
@@ -683,7 +687,8 @@ void main()
         // PBR IBL
         float gloss      = 1.0 - perceptualRoughness;
 
-#ifdef FS_INDIRECT
+#ifdef FS_SKIP_PROBES // <FS:Trish/> FSDebugSoftenSkip: timing only, no probe walk
+#elif defined(FS_INDIRECT) // <FS:Trish/>
         sampleReflectionProbesFS(irradiance, radiance, tc, pos.xyz, gb.normal, fs_amb_norm, gloss, amblit_linear);
 #else
         sampleReflectionProbes(irradiance, radiance, tc, pos.xyz, gb.normal, gloss, false, amblit_linear);
@@ -900,7 +905,8 @@ void main()
             vec3 fs_w_leg = vec3(0.0);
             float fs_w_g = fs_cov ? 1.0 - fs_snow_rough : spec.a;
             float fs_w_env = fs_cov ? 0.0 : envIntensity;
-#ifdef FS_INDIRECT
+#ifdef FS_SKIP_PROBES // FSDebugSoftenSkip: timing only, no probe walk
+#elif defined(FS_INDIRECT)
             sampleReflectionProbesLegacyFS(fs_w_irr, fs_w_gloss, fs_w_leg, tc, pos.xyz, gb.normal, fs_amb_norm, fs_w_g, fs_w_env, amblit_linear);
 #else
             sampleReflectionProbesLegacy(fs_w_irr, fs_w_gloss, fs_w_leg, tc, pos.xyz, gb.normal, fs_w_g, fs_w_env, false, amblit_linear);
@@ -1141,7 +1147,7 @@ void main()
     // <FS:Trish> FSPerfTiledClusteredLights: the clustered point lights added to the sun light here, as the separate
     // pass would add them right after it (additive blend): the same g-buffer reads (gb, pos and tc are unchanged
     // above), the same maths and scale, nothing for the sky
-#ifdef FS_TILED_CLUSTERED
+#if defined(FS_TILED_CLUSTERED) && !defined(FS_SKIP_CLUSTERED) // FSDebugSoftenSkip: timing only, no merged lights
     frag_color.rgb += fsClusteredLightPixel(tc, depth, pos.xyz, fs_cl_gb, fs_cl_classic);
 #endif
     // </FS:Trish>

@@ -27686,6 +27686,17 @@ Change of this parameter will affect the layout of buttons in notification toast
       <key>Value</key>
       <integer>0</integer>
     </map>
+    <key>FSDebugSoftenSkip</key>
+    <map>
+      <key>Comment</key>
+      <string>Timing tool for the sun lighting pass, not for normal use: the picture is wrong while it is set. Each bit leaves one part out of the sun lighting shader, so the GPU timings (FSRenderGPUTimings, the "atmospherics" zones) show what that part costs. Add the bits: 1 reflection probes, 2 sky colour and haze (atmospherics), 4 screen-space GI and bent normals, 8 weather on the ground, 16 local lights merged into the pass. Changing it rebuilds the shaders and logs a FSSoftenSkip line. 0: as before. Not saved between sessions.</string>
+      <key>Persist</key>
+      <integer>0</integer>
+      <key>Type</key>
+      <string>U32</string>
+      <key>Value</key>
+      <integer>0</integer>
+    </map>
     <key>FSDebugReflectionProbeCulls</key>
     <map>
       <key>Comment</key>
