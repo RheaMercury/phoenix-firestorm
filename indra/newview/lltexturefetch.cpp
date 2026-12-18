@@ -2552,6 +2552,14 @@ bool LLTextureFetchWorker::doWork(S32 param)
             // Demand may have fallen while the network request was active.
             // Keep its bytes, but avoid decoding an unnecessarily large image.
             discard = llmax(discard, mDesiredDiscard);
+            // Never past the texture's own last level. Small textures (16x16 has 4 levels) and some upload tools
+            // have fewer than MAX_DISCARD_LEVEL; asked for more, OpenJPEG fails and the texture is marked missing
+            // for the session (as if the cache were damaged; Texture Refresh "fixed" it).
+            const LLImageJ2C* j2c = dynamic_cast<const LLImageJ2C*>(mFormattedImage.get());
+            if (j2c && j2c->getLayout().mHeaderLength > 0 && discard > j2c->getLayout().mLevels)
+            {
+                discard = j2c->getLayout().mLevels;
+            }
         }
         // </FS:Trish>
         if (discard > MAX_DISCARD_LEVEL) // only warn for j2c
