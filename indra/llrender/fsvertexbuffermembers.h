@@ -128,8 +128,9 @@ public:
         gl_buffer = mGLIndices;
         offset = mFSIndexByteBase;
     }
-    // Once a frame, main thread (llappviewer.cpp): the settings, then the store's fences and retired slices
-    static void fsStoreFrame(bool enabled, U32 chunk_mb, bool verify);
+    // Once a frame, main thread (llappviewer.cpp): the settings, then the store's fences and retired slices, then
+    // FSPerfGeometryStoreDrain's moves (drain). packed: FSPerfPackedNormals, for the chunks made from now on
+    static void fsStoreFrame(bool enabled, U32 chunk_mb, bool verify, bool drain, bool packed);
     // Starts loading the fields an arena lookup reads (spread over a few cache lines) into the
     // cache, a few draws ahead of the lookup, so walking a long draw list doesn't wait on each buffer
     void fsPrefetchArenaFields(U32 slot) const
@@ -148,6 +149,8 @@ protected:
     U32     mFSIndexByteBase = 0;
     S32     fsStoreAllocate(U32 nverts, U32 nindices);  // 1 done, 0 failed, -1 not for the store: the stock path
     void    fsStoreFree();
+    bool    fsStoreMove();              // FSPerfGeometryStoreDrain: into another chunk of its group, false when none has room
+    static void fsStoreDrain(bool enabled);
     void    fsStoreEvict(U32 reason);   // back to the pool with its contents (FSGeometryStore::EStock reason)
     void    fsStoreFlush(U32 target, U32 start, U32 end, const void* data, U8* dst);
     void    fsSetupStoreAttributes(U32 data_mask);

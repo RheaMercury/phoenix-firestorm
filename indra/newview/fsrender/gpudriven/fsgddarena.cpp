@@ -1444,7 +1444,7 @@ void FSGDDArena::pointAttributes(const FSGeomChunk* chunk, U32 attrib_mask)
         {
             continue;
         }
-        const GLsizei stride = LLVertexBuffer::sTypeSize[type];
+        const GLsizei stride = (GLsizei)FSGeometryStore::typeSize(chunk, type); // FSPerfPackedNormals: the chunk's own
         glBindBuffer(GL_ARRAY_BUFFER, chunk ? FSGeometryStore::attributeBuffer(chunk, type) : mVBs[i]);
         if (type == LLVertexBuffer::TYPE_VERTEX && (attrib_mask & LLVertexBuffer::MAP_TEXTURE_INDEX))
         {   // the texture index is the w of the position, as setupVertexBuffer reads it
@@ -1452,11 +1452,13 @@ void FSGDDArena::pointAttributes(const FSGeomChunk* chunk, U32 attrib_mask)
         }
         switch (type)
         {   // as LLVertexBuffer::setupVertexBuffer
-        case LLVertexBuffer::TYPE_VERTEX:
         case LLVertexBuffer::TYPE_NORMAL:
+        case LLVertexBuffer::TYPE_TANGENT:
+            FSGeometryStore::pointAttribute(chunk, type, nullptr); // packed in a chunk with FSPerfPackedNormals
+            break;
+        case LLVertexBuffer::TYPE_VERTEX:
             glVertexAttribPointer(type, 3, GL_FLOAT, GL_FALSE, stride, nullptr);
             break;
-        case LLVertexBuffer::TYPE_TANGENT:
         case LLVertexBuffer::TYPE_WEIGHT4:  // the rigged arenas
             glVertexAttribPointer(type, 4, GL_FLOAT, GL_FALSE, stride, nullptr);
             break;
@@ -1568,10 +1570,16 @@ bool FSGDDArena::verifyEntry(const LLVertexBuffer* vb, FSGDDArenaEntry& entry)
         {
             continue;
         }
-        const U32 size = LLVertexBuffer::sTypeSize[type];
+        const U32 size = FSGeometryStore::typeSize(chunk, type);
         std::vector<U8> src((size_t)entry.mNumVerts * size);
         std::vector<U8> dst(src.size());
-        if (chunk)
+        if (chunk && FSGeometryStore::packedType(chunk, type))
+        {   // FSPerfPackedNormals: the CPU copy packed as fsStoreFlush packs it
+            FSGeometryStore::packVectors(vb->getMappedData() + vb->getOffset(type), LLVertexBuffer::sTypeSize[type],
+                                         (U32*)src.data(), entry.mNumVerts);
+            glBindBuffer(GL_COPY_READ_BUFFER, FSGeometryStore::attributeBuffer(chunk, type));
+        }
+        else if (chunk)
         {
             memcpy(src.data(), vb->getMappedData() + vb->getOffset(type), src.size());
             glBindBuffer(GL_COPY_READ_BUFFER, FSGeometryStore::attributeBuffer(chunk, type));

@@ -43,6 +43,10 @@
 #include <unordered_map>
 #include <vector>
 
+#ifndef GL_INT_2_10_10_10_REV
+#define GL_INT_2_10_10_10_REV 0x8D9F
+#endif
+
 static_assert(FS_GEOM_TYPES == LLVertexBuffer::TYPE_MAX, "FS_GEOM_TYPES must match LLVertexBuffer::TYPE_MAX");
 
 //-----------------------------------------------------------------------------
@@ -152,6 +156,7 @@ namespace
 
     bool sAccepting = false;
     bool sVerify = false;
+    bool sPacked = false;   // FSPerfPackedNormals: new chunks hold normals and tangents packed
     U32 sChunkMB = 128;
     U32 sFrame = 0;
     U32 sNextId = 1;
@@ -262,6 +267,27 @@ namespace
     U32 sStoreAllocations = 0;
     U32 sChunksMade = 0;
     U32 sChunksDeleted = 0;
+    U32 sDrainsStarted = 0;     // FSPerfGeometryStoreDrain
+    U32 sDrainsDone = 0;
+    U32 sDrainsStopped = 0;
+    U32 sDrainMoves = 0;
+    U64 sDrainMovedBytes = 0;
+    U64 sDrainFreedBytes = 0;
+
+    // FSPerfGeometryStoreDrain: the chunk being drained (by id: a chunk can go meanwhile), the frame of the next look
+    // for one. A group is drained while under this full, and a chunk only when its contents take at most this
+    // share of the free room in the group's other chunks (room to spare for their fragmentation).
+    U32 sDrainingId = 0;
+    U32 sNextDrainLook = 0;
+    constexpr F32 FS_GEOM_DRAIN_GROUP_FULL = 0.5f;
+    constexpr F32 FS_GEOM_DRAIN_ROOM_SHARE = 0.5f;
+    constexpr U32 FS_GEOM_DRAIN_LOOK_FRAMES = 60;
+    // Without these, camming drained a chunk and made a new one moments later, again and again (26 drains and 23
+    // new chunks in 30 s, with 1.1 GB in the store): a group that made a chunk lately is still growing and is left
+    // alone, and a drain must leave the group's other chunks at most this full, so the next busy moment fits.
+    constexpr U32 FS_GEOM_DRAIN_QUIET_FRAMES = 1800; // about 30 s
+    constexpr F32 FS_GEOM_DRAIN_AFTER_FULL = 0.6f;
+    std::unordered_map<U32, U32> sGroupGrewFrame; // mask -> frame its last shared chunk was made
     U32 sGivenBack = 0;
     U32 sGivenBackEarly = 0;
     U32 sViolations = 0;
@@ -322,14 +348,20 @@ namespace
         store_done((U32)serial);
     }
 
-    U32 vertex_size(U32 mask)
+    bool packs(U32 type)
+    {
+        return type == LLVertexBuffer::TYPE_NORMAL || type == LLVertexBuffer::TYPE_TANGENT;
+    }
+
+    // a vertex's bytes in a chunk of mask, packed (FSPerfPackedNormals) or not
+    U32 vertex_size(U32 mask, bool packed)
     {
         U32 size = 0;
         for (U32 type = 0; type < LLVertexBuffer::TYPE_TEXTURE_INDEX; ++type)
         {
             if (mask & (1u << type))
             {
-                size += LLVertexBuffer::sTypeSize[type];
+                size += packed && packs(type) ? (U32)sizeof(U32) : LLVertexBuffer::sTypeSize[type];
             }
         }
         return size;
@@ -340,6 +372,10 @@ namespace
     // bound to the copy-write target so no vertex array object or tracked binding changes.
     FSGeomChunk* make_chunk(U32 mask, U32 vert_cap, U32 index_cap, bool dedicated)
     {
+        if (!dedicated)
+        {
+            sGroupGrewFrame[mask] = sFrame;
+        }
         U32 types[FS_GEOM_TYPES];
         U32 count = 0;
         for (U32 type = 0; type < LLVertexBuffer::TYPE_TEXTURE_INDEX; ++type)
@@ -369,10 +405,11 @@ namespace
         chunk->mVertCap = vert_cap;
         chunk->mIndexCap = index_cap;
         chunk->mDedicated = dedicated;
+        chunk->mPacked = sPacked;
         chunk->mEmptySince = sFrame;
         for (U32 i = 0; i < count; ++i)
         {
-            const U64 bytes = (U64)vert_cap * LLVertexBuffer::sTypeSize[types[i]];
+            const U64 bytes = (U64)vert_cap * FSGeometryStore::typeSize(chunk, types[i]);
             chunk->mVB[types[i]] = names[i];
             glBindBuffer(GL_COPY_WRITE_BUFFER, names[i]);
             glBufferData(GL_COPY_WRITE_BUFFER, (GLsizeiptr)bytes, nullptr, GL_DYNAMIC_DRAW);
@@ -436,6 +473,12 @@ namespace
             }
         }
         ++sChunksDeleted;
+        if (chunk->mId == sDrainingId)
+        {
+            sDrainingId = 0;
+            ++sDrainsDone;
+            sDrainFreedBytes += chunk->mBytes;
+        }
         delete chunk;
     }
 
@@ -480,7 +523,7 @@ namespace
         {
             if (chunk->mVB[type])
             {   // every attribute size is a multiple of 4 bytes
-                const U32 size = LLVertexBuffer::sTypeSize[type];
+                const U32 size = FSGeometryStore::typeSize(chunk, type);
                 glBindBuffer(GL_COPY_WRITE_BUFFER, chunk->mVB[type]);
                 glClearBufferSubData(GL_COPY_WRITE_BUFFER, GL_R32UI, (GLintptr)slice.mVertex * size, (GLsizeiptr)slice.mVerts * size,
                                      GL_RED_INTEGER, GL_UNSIGNED_INT, &garbage);
@@ -539,12 +582,19 @@ namespace
     }
 }
 
-void FSGeometryStore::configure(bool enabled, U32 chunk_mb, bool verify)
+void FSGeometryStore::configure(bool enabled, U32 chunk_mb, bool verify, bool packed)
 {
     // Not on Apple, where the pool doesn't keep GL buffers (unmapping replaces them); nor before the GL is up
     sAccepting = enabled && gGLManager.mInited && !gGLManager.mIsApple && glFenceSync && glClientWaitSync;
     sChunkMB = llclamp(chunk_mb, 16u, 1024u);
     sVerify = verify;
+    if (packed != sPacked)
+    {   // FSPerfPackedNormals switched: the chunks made before take no new slices, so their buffers move into chunks
+        // of the new format as they are reallocated (each chunk draws in its own format meanwhile)
+        sPacked = packed;
+        U64 bytes = 0;
+        sealChunks(bytes);
+    }
 }
 
 bool FSGeometryStore::accepting()
@@ -557,7 +607,7 @@ bool FSGeometryStore::verify()
     return sVerify;
 }
 
-bool FSGeometryStore::allocate(U32 mask, U32 verts, U32 indices, FSGeomSlice& out)
+bool FSGeometryStore::allocate(U32 mask, U32 verts, U32 indices, FSGeomSlice& out, bool may_grow)
 {
     llassert(on_main_thread());
     out = FSGeomSlice();
@@ -570,11 +620,16 @@ bool FSGeometryStore::allocate(U32 mask, U32 verts, U32 indices, FSGeomSlice& ou
     {
         for (FSGeomChunk* chunk : group->second)
         {
-            if (!chunk->mDedicated && !chunk->mSealed && take_slice(chunk, verts, indices, out))
+            if (!chunk->mDedicated && !chunk->mSealed && !chunk->mDraining && chunk->mPacked == sPacked &&
+                take_slice(chunk, verts, indices, out))
             {
                 return true;
             }
         }
+    }
+    if (!may_grow)
+    {
+        return false;
     }
     // A group's chunks grow with it: the first is FS_GEOM_FIRST_CHUNK_MB, each next one as big as the group's
     // chunks so far (its room doubles), up to the chunk size (256 MB on cards with 12 GB of video memory or more, 128 MB from 8 GB, else 64). Every group's first chunk at the full
@@ -586,13 +641,13 @@ bool FSGeometryStore::allocate(U32 mask, U32 verts, U32 indices, FSGeomSlice& ou
     {
         for (const FSGeomChunk* existing : group->second)
         {
-            if (!existing->mDedicated)
+            if (!existing->mDedicated && existing->mPacked == sPacked)
             {
                 group_bytes += existing->mBytes;
             }
         }
     }
-    const U32 vsize = llmax(vertex_size(mask), 1u);
+    const U32 vsize = llmax(vertex_size(mask, sPacked), 1u);
     const U64 max_bytes = (U64)sChunkMB << 20;
     const U64 bytes_per_vertex = (U64)vsize + (U64)FS_GEOM_INDICES_PER_VERTEX * sizeof(U16);
     const auto caps = [bytes_per_vertex](U64 bytes, U32& vert_cap, U32& index_cap)
@@ -649,6 +704,48 @@ const FSGeomChunk* FSGeometryStore::chunk(U32 id)
 {
     auto it = sChunks.find(id);
     return it != sChunks.end() ? it->second : nullptr;
+}
+
+bool FSGeometryStore::packedType(const FSGeomChunk* chunk, U32 type)
+{
+    return chunk && chunk->mPacked && packs(type);
+}
+
+U32 FSGeometryStore::typeSize(const FSGeomChunk* chunk, U32 type)
+{
+    return packedType(chunk, type) ? (U32)sizeof(U32) : LLVertexBuffer::sTypeSize[type];
+}
+
+void FSGeometryStore::packVectors(const U8* src, U32 src_stride, U32* dst, U32 count)
+{
+    for (U32 i = 0; i < count; ++i, src += src_stride)
+    {
+        F32 v[4];
+        memcpy(v, src, sizeof(v));
+        // a component out of -1..1 (a normal not quite unit length): the vector scaled down whole, keeping its direction
+        const F32 big = llmax(fabsf(v[0]), llmax(fabsf(v[1]), fabsf(v[2])));
+        const F32 scale = big > 1.f ? 1.f / big : 1.f;
+        S32 c[4];
+        for (U32 k = 0; k < 3; ++k)
+        {
+            c[k] = llclamp((S32)lrintf(v[k] * scale * 511.f), -511, 511);
+        }
+        c[3] = llclamp((S32)lrintf(v[3]), -1, 1);
+        dst[i] = ((U32)c[0] & 0x3ffu) | (((U32)c[1] & 0x3ffu) << 10) | (((U32)c[2] & 0x3ffu) << 20) | (((U32)c[3] & 0x3u) << 30);
+    }
+}
+
+void FSGeometryStore::pointAttribute(const FSGeomChunk* chunk, U32 type, const void* offset)
+{
+    if (packedType(chunk, type))
+    {   // four components: the only size GL takes for the packed type; a vec3 attribute reads x, y and z
+        glVertexAttribPointer(type, 4, GL_INT_2_10_10_10_REV, GL_TRUE, sizeof(U32), offset);
+    }
+    else
+    {
+        glVertexAttribPointer(type, type == LLVertexBuffer::TYPE_TANGENT ? 4 : 3, GL_FLOAT, GL_FALSE,
+                              LLVertexBuffer::sTypeSize[type], offset);
+    }
 }
 
 U32 FSGeometryStore::attributeBuffer(const FSGeomChunk* chunk, U32 type)
@@ -711,7 +808,8 @@ void FSGeometryStore::frame()
     for (auto& entry : sChunks)
     {
         FSGeomChunk* chunk = entry.second;
-        if (!chunk->mSlices && (chunk->mDedicated || chunk->mSealed || !sAccepting || sFrame - chunk->mEmptySince >= FS_GEOM_EMPTY_FRAMES))
+        if (!chunk->mSlices && (chunk->mDedicated || chunk->mSealed || chunk->mDraining || !sAccepting ||
+                                sFrame - chunk->mEmptySince >= FS_GEOM_EMPTY_FRAMES))
         {
             dead.push_back(chunk);
         }
@@ -722,14 +820,111 @@ void FSGeometryStore::frame()
     }
 }
 
+const FSGeomChunk* FSGeometryStore::drainTarget(bool enabled)
+{
+    if (sDrainingId)
+    {
+        auto it = sChunks.find(sDrainingId);
+        if (it != sChunks.end() && enabled && sAccepting && !it->second->mSealed)
+        {
+            return it->second;
+        }
+        if (it != sChunks.end())
+        {   // turned off, or sealed meanwhile (that deletes it once empty anyway)
+            it->second->mDraining = false;
+        }
+        sDrainingId = 0;
+    }
+    if (!enabled || !sAccepting || (S32)(sFrame - sNextDrainLook) < 0)
+    {
+        return nullptr;
+    }
+    sNextDrainLook = sFrame + FS_GEOM_DRAIN_LOOK_FRAMES;
+    // the biggest chunk that can go: in a group under half full, its contents a small share of the others' free room
+    FSGeomChunk* best = nullptr;
+    for (auto& group : sGroups)
+    {
+        U64 cap = 0;
+        U64 used = 0;
+        U64 free_verts = 0;
+        U64 free_indices = 0;
+        U32 count = 0;
+        for (const FSGeomChunk* chunk : group.second)
+        {
+            if (chunk->mDedicated || chunk->mSealed)
+            {
+                continue;
+            }
+            cap += chunk->mVerts.capacity();
+            used += chunk->mVerts.used();
+            free_verts += chunk->mVerts.capacity() - chunk->mVerts.used();
+            free_indices += chunk->mIndices.capacity() - chunk->mIndices.used();
+            ++count;
+        }
+        if (count < 2 || (F32)used > (F32)cap * FS_GEOM_DRAIN_GROUP_FULL)
+        {
+            continue;
+        }
+        const auto grew = sGroupGrewFrame.find(group.first);
+        if (grew != sGroupGrewFrame.end() && sFrame - grew->second < FS_GEOM_DRAIN_QUIET_FRAMES)
+        {
+            continue;
+        }
+        for (FSGeomChunk* chunk : group.second)
+        {
+            if (chunk->mDedicated || chunk->mSealed || (best && chunk->mBytes <= best->mBytes))
+            {
+                continue;
+            }
+            const U64 other_verts = free_verts - (chunk->mVerts.capacity() - chunk->mVerts.used());
+            const U64 other_indices = free_indices - (chunk->mIndices.capacity() - chunk->mIndices.used());
+            const U64 other_cap = cap - chunk->mVerts.capacity();
+            if ((F32)chunk->mVerts.used() <= (F32)other_verts * FS_GEOM_DRAIN_ROOM_SHARE &&
+                (F32)chunk->mIndices.used() <= (F32)other_indices * FS_GEOM_DRAIN_ROOM_SHARE &&
+                (F32)used <= (F32)other_cap * FS_GEOM_DRAIN_AFTER_FULL)
+            {
+                best = chunk;
+            }
+        }
+    }
+    if (best)
+    {
+        best->mDraining = true;
+        sDrainingId = best->mId;
+        ++sDrainsStarted;
+    }
+    return best;
+}
+
+void FSGeometryStore::stopDrain(const FSGeomChunk* chunk)
+{
+    auto it = chunk ? sChunks.find(chunk->mId) : sChunks.end();
+    if (it != sChunks.end())
+    {
+        it->second->mDraining = false;
+    }
+    if (chunk && chunk->mId == sDrainingId)
+    {
+        sDrainingId = 0;
+        ++sDrainsStopped;
+        sNextDrainLook = sFrame + FS_GEOM_DRAIN_LOOK_FRAMES * 30; // the room wasn't there: look again in about 30 s
+    }
+}
+
+void FSGeometryStore::noteDrainMove(U64 bytes)
+{
+    ++sDrainMoves;
+    sDrainMovedBytes += bytes;
+}
+
 U64 FSGeometryStore::bytesInUse()
 {
     U64 used = 0;
     for (auto& group : sGroups)
     {
-        const U32 vsize = vertex_size(group.first);
         for (const FSGeomChunk* chunk : group.second)
         {
+            const U32 vsize = vertex_size(group.first, chunk->mPacked);
             used += (U64)chunk->mVerts.used() * vsize + (U64)chunk->mIndices.used() * sizeof(U16);
         }
     }
@@ -839,7 +1034,6 @@ std::string FSGeometryStore::summary(U64& allocated, U64& used)
     std::string groups;
     for (auto& group : sGroups)
     {
-        const U32 vsize = vertex_size(group.first);
         U64 g_alloc = 0;
         U64 g_used = 0;
         U64 v_cap = 0;
@@ -854,6 +1048,7 @@ std::string FSGeometryStore::summary(U64& allocated, U64& used)
             ++chunks;
             slices += chunk->mSlices;
             g_alloc += chunk->mBytes;
+            const U32 vsize = vertex_size(group.first, chunk->mPacked);
             g_used += (U64)chunk->mVerts.used() * vsize + (U64)chunk->mIndices.used() * sizeof(U16);
             if (chunk->mDedicated)
             {
@@ -885,16 +1080,20 @@ std::string FSGeometryStore::summary(U64& allocated, U64& used)
                                 "%u retired waiting for their fence; last 30 s: %u buffers into the store, %u slices given back "
                                 "(%u without their fence after %u frames), %u chunks made, %u deleted; kept stock: %u store off, "
                                 "%u dynamic (no indices), %u too many vertices, %u off the main thread, %u format, %u left for 32 bit "
-                                "indices, %u had pool storage, %u no chunk; %u verify violations; groups: %s",
+                                "indices, %u had pool storage, %u no chunk; %u verify violations; drains (FSPerfGeometryStoreDrain): %u started, "
+                                "%u done freeing %u MB, %u stopped for want of room, %u buffers moved (%u MB uploaded again); groups: %s",
                                 sAccepting ? "on" : "off (draining)", (U32)sGroups.size(), chunks, dedicated, (U32)(sBytes >> 20),
                                 (U32)(used >> 20), slices, (U32)sRetired.size(), sStoreAllocations, sGivenBack, sGivenBackEarly,
                                 FS_GEOM_MAX_WAIT_FRAMES, sChunksMade, sChunksDeleted, stock[STOCK_OFF], stock[STOCK_DYNAMIC],
                                 stock[STOCK_VERTS], stock[STOCK_THREAD], stock[STOCK_FORMAT], stock[STOCK_INDEX32], stock[STOCK_HELD],
-                                stock[STOCK_FAILED], sViolations, groups.empty() ? "none" : groups.c_str());
+                                stock[STOCK_FAILED], sViolations, sDrainsStarted, sDrainsDone, (U32)(sDrainFreedBytes >> 20), sDrainsStopped,
+                                sDrainMoves, (U32)(sDrainMovedBytes >> 20), groups.empty() ? "none" : groups.c_str());
     sStoreAllocations = 0;
     sGivenBack = 0;
     sGivenBackEarly = 0;
     sChunksMade = 0;
     sChunksDeleted = 0;
+    sDrainsStarted = sDrainsDone = sDrainsStopped = sDrainMoves = 0;
+    sDrainMovedBytes = sDrainFreedBytes = 0;
     return line;
 }

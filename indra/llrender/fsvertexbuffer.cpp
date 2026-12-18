@@ -49,6 +49,7 @@
 #include <memory>
 #include <mutex>
 #include <string>
+#include <unordered_set>
 #include <vector>
 
 // FSPerfPooledAllocator: the CPU copies freed or allocated here are llvertexbuffer.cpp's, which come from the block
@@ -279,6 +280,17 @@ void LLVertexBuffer::fsDeleteDeadVAOs()
 std::atomic<U32> sFSNextContentSerial{ 0 };
 U32 LLVertexBuffer::sFSInstanceCount = 0; // FSPerfShadowSinglePass
 
+// FSPerfGeometryStoreDrain: every buffer with a slice, so a drained chunk's buffers can be found. Recursive: a move
+// runs fsStoreAllocate with it held. A buffer freed off the main thread waits for a move in progress.
+namespace
+{
+    std::recursive_mutex sFSStoreBuffersMutex;
+    std::unordered_set<LLVertexBuffer*> sFSStoreBuffers;
+    bool sFSStoreMoving = false;    // fsStoreMove: fsStoreAllocate takes no new chunk and keeps the buffer on failure
+    // uploads a frame at most: a 4 MB glBufferSubData is well under a millisecond
+    constexpr U64 FS_STORE_DRAIN_BYTES_PER_FRAME = 4ull << 20;
+}
+
 // FSPerfGeometryStore (fsgeometrystore.h)
 //
 // Which buffers go in the store. LLVertexBuffer has no usage hint any more (LL dropped it), so this goes by
@@ -345,16 +357,22 @@ S32 LLVertexBuffer::fsStoreAllocate(U32 nverts, U32 nindices)
     U32 offsets[TYPE_MAX] = {};
     const U32 size = calcOffsets(mTypeMask, offsets, nverts);
     const U32 index_size = nindices * (U32)sizeof(U16);
-    if (in_store && nverts == mFSStore.mVerts && nindices == mFSStore.mIndices && !mFSStore.mChunk->mSealed)
-    {   // the same shape: the slice and the contents stay (not in a chunk FSVRAMPagingRecovery sealed: it moves out)
+    if (in_store && nverts == mFSStore.mVerts && nindices == mFSStore.mIndices && !mFSStore.mChunk->mSealed &&
+        !mFSStore.mChunk->mDraining)
+    {   // the same shape: the slice and the contents stay (not in a chunk FSVRAMPagingRecovery sealed or
+        // FSPerfGeometryStoreDrain drains: it moves out)
         mNumVerts = nverts;
         mNumIndices = nindices;
         return 1;
     }
 
     FSGeomSlice slice;
-    if (!FSGeometryStore::allocate(mTypeMask, nverts, nindices, slice))
+    if (!FSGeometryStore::allocate(mTypeMask, nverts, nindices, slice, !sFSStoreMoving))
     {
+        if (sFSStoreMoving)
+        {   // fsStoreMove: no room in the group's other chunks, the buffer stays where it is
+            return -2;
+        }
         if (in_store)
         {
             fsStoreEvict(FSGeometryStore::STOCK_FAILED);
@@ -375,6 +393,8 @@ S32 LLVertexBuffer::fsStoreAllocate(U32 nverts, U32 nindices)
     else
     {
         FSGeometryStore::noteStoreAllocation();
+        std::lock_guard<std::recursive_mutex> lock(sFSStoreBuffersMutex);
+        sFSStoreBuffers.insert(this);
     }
     if (!keep_verts)
     {
@@ -430,6 +450,10 @@ void LLVertexBuffer::fsStoreFree()
     {
         return;
     }
+    {
+        std::lock_guard<std::recursive_mutex> lock(sFSStoreBuffersMutex);
+        sFSStoreBuffers.erase(this);
+    }
     FSGeometryStore::release(mFSStore); // queued for the main thread when this isn't it
     mFSStore = FSGeomSlice();
     mFSIndexByteBase = 0;
@@ -462,6 +486,10 @@ void LLVertexBuffer::fsStoreEvict(U32 reason)
         return;
     }
     FSGeometryStore::noteStock(reason);
+    {
+        std::lock_guard<std::recursive_mutex> lock(sFSStoreBuffersMutex);
+        sFSStoreBuffers.erase(this);
+    }
     U8* vertex_data = mMappedData;
     U8* index_data = mMappedIndexData;
     const U32 vertex_size = mSize;
@@ -579,6 +607,29 @@ void LLVertexBuffer::fsStoreFlush(U32 target, U32 start, U32 end, const void* da
             {
                 glBindBuffer(GL_COPY_WRITE_BUFFER, chunk->mVB[type]);
             }
+            if (FSGeometryStore::packedType(chunk, type))
+            {   // FSPerfPackedNormals: the whole vertices the range touches, packed from the CPU copy (whole, updated
+                // above); without one, from the caller's array, whole vertices inside the range only
+                const U32 size = sTypeSize[type];
+                const U8* from = dst ? dst + region : nullptr;
+                U32 first = (lo - region) / size;
+                U32 last = (hi - region + size - 1) / size; // one past
+                if (!from)
+                {
+                    first = (lo - region + size - 1) / size;
+                    last = (hi - region) / size;
+                    from = src + (region - start); // vertex 0 of the region, relative to the caller's array
+                }
+                if (first < last)
+                {
+                    static thread_local std::vector<U32> packed;
+                    packed.resize(last - first);
+                    FSGeometryStore::packVectors(from + (size_t)first * size, size, packed.data(), last - first);
+                    upload(chunk->mVB[type], (mFSStore.mVertex + first) * (U32)sizeof(U32), (last - first) * (U32)sizeof(U32),
+                           (const U8*)packed.data());
+                }
+                continue;
+            }
             upload(chunk->mVB[type], mFSStore.mVertex * sTypeSize[type] + (lo - region), hi - lo, src + (lo - start));
         }
     }
@@ -594,7 +645,7 @@ void LLVertexBuffer::fsAttributeLocation(AttributeType type, U32& gl_buffer, U32
     {
         const AttributeType held = type == TYPE_TEXTURE_INDEX ? TYPE_VERTEX : type; // the w of the position
         gl_buffer = mFSStore.mChunk->mVB[held];
-        offset = mFSStore.mVertex * sTypeSize[held] + (type == TYPE_TEXTURE_INDEX ? 12 : 0);
+        offset = mFSStore.mVertex * FSGeometryStore::typeSize(mFSStore.mChunk, held) + (type == TYPE_TEXTURE_INDEX ? 12 : 0);
         return;
     }
     gl_buffer = mGLBuffer;
@@ -645,10 +696,59 @@ void LLVertexBuffer::fsStoreCheckDraw(U32 start, U32 end, U32 count, U32 indices
 }
 
 // static
-void LLVertexBuffer::fsStoreFrame(bool enabled, U32 chunk_mb, bool verify)
+void LLVertexBuffer::fsStoreFrame(bool enabled, U32 chunk_mb, bool verify, bool drain, bool packed)
 {
-    FSGeometryStore::configure(enabled, chunk_mb, verify);
+    FSGeometryStore::configure(enabled, chunk_mb, verify, packed);
     FSGeometryStore::frame();
+    fsStoreDrain(drain);
+}
+
+// static
+void LLVertexBuffer::fsStoreDrain(bool enabled)
+{
+    const FSGeomChunk* chunk = FSGeometryStore::drainTarget(enabled);
+    if (!chunk)
+    {
+        return;
+    }
+    LL_PROFILE_ZONE_SCOPED_CATEGORY_VERTEX;
+    std::lock_guard<std::recursive_mutex> lock(sFSStoreBuffersMutex);
+    std::vector<LLVertexBuffer*> movers;
+    for (LLVertexBuffer* buffer : sFSStoreBuffers)
+    {
+        // a buffer being filled (mapped, or with ranges still to upload) moves on a later frame
+        if (buffer->mFSStore.mChunk == chunk && !buffer->mMapped && buffer->mMappedVertexRegions.empty() &&
+            buffer->mMappedIndexRegions.empty() && buffer->mMappedData && buffer->mMappedIndexData)
+        {
+            movers.push_back(buffer);
+        }
+    }
+    U64 bytes = 0;
+    for (LLVertexBuffer* buffer : movers)
+    {
+        const U64 size = (U64)buffer->mSize + buffer->mIndicesSize;
+        if (!buffer->fsStoreMove())
+        {
+            FSGeometryStore::stopDrain(chunk);
+            return;
+        }
+        FSGeometryStore::noteDrainMove(size);
+        bytes += size;
+        if (bytes >= FS_STORE_DRAIN_BYTES_PER_FRAME)
+        {
+            break;
+        }
+    }
+}
+
+// FSPerfGeometryStoreDrain: a slice of the same size in another chunk of its group, filled from the CPU copy (the
+// reallocation path of fsStoreAllocate, which a draining chunk doesn't short cut)
+bool LLVertexBuffer::fsStoreMove()
+{
+    sFSStoreMoving = true;
+    const S32 result = fsStoreAllocate(mNumVerts, mNumIndices);
+    sFSStoreMoving = false;
+    return result == 1;
 }
 
 // Parallel geometry: see FSMapRecorder in llvertexbuffer.h
@@ -748,12 +848,12 @@ void LLVertexBuffer::fsSetupStoreAttributes(U32 data_mask)
             glBindBuffer(GL_ARRAY_BUFFER, buffer);
             bound = buffer;
         }
-        return (void*)(first * sTypeSize[type]);
+        return (void*)(first * FSGeometryStore::typeSize(chunk, type));
     };
 
     if (data_mask & MAP_NORMAL)
-    {
-        glVertexAttribPointer(TYPE_NORMAL, 3, GL_FLOAT, GL_FALSE, sTypeSize[TYPE_NORMAL], at(TYPE_NORMAL));
+    {   // FSPerfPackedNormals: in the chunk's format
+        FSGeometryStore::pointAttribute(chunk, TYPE_NORMAL, at(TYPE_NORMAL));
     }
     if (data_mask & MAP_TEXCOORD3)
     {
@@ -769,7 +869,7 @@ void LLVertexBuffer::fsSetupStoreAttributes(U32 data_mask)
     }
     if (data_mask & MAP_TANGENT)
     {
-        glVertexAttribPointer(TYPE_TANGENT, 4, GL_FLOAT, GL_FALSE, sTypeSize[TYPE_TANGENT], at(TYPE_TANGENT));
+        FSGeometryStore::pointAttribute(chunk, TYPE_TANGENT, at(TYPE_TANGENT));
     }
     if (data_mask & MAP_TEXCOORD0)
     {

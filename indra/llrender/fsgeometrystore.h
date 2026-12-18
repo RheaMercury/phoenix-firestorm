@@ -49,7 +49,19 @@
 //  - A freed slice is retired: it goes back to its chunk's allocator only once a fence recorded after
 //    the frame it was freed in has signalled (in stream order with the render thread, never waited on). An
 //    empty chunk is deleted the same way. Freed off the main thread, a slice is queued for the main thread.
-// No compaction in this version: FSGeometryStore's log line says how fragmented the chunks are.
+//  - FSPerfGeometryStoreDrain: a group's chunks grow for its busiest moment (a login, a teleport) and were only
+//    deleted once empty, which a few long-lived buffers prevented: 4.7 GB of chunks held 2.1 GB of geometry. A
+//    group under half full now drains one chunk whose contents fit easily in its others: no new slices go there,
+//    and its buffers move out a few MB a frame (LLVertexBuffer::fsStoreDrain), each uploaded again from its CPU
+//    copy into a slice of another chunk, as a reallocation of the same size does. The chunk is deleted once empty.
+//    A move that would need a new chunk stops the drain instead.
+//  - FSPerfPackedNormals: a chunk made with it holds normals and tangents as signed normalized 10:10:10:2 words
+//    (GL_INT_2_10_10_10_REV), 4 bytes a vertex instead of 16: a quarter of the store's vertex memory. The buffers'
+//    CPU copies keep the stock layout (four floats), so nothing that fills them changes: fsStoreFlush packs as it
+//    uploads, and the attribute pointers of a chunk say which it holds. The shaders read the same values (to 1/511).
+//    Each chunk keeps the format it was made with; switching the setting seals the chunks, so buffers move to
+//    chunks of the new format as they are reallocated.
+// No compaction inside a chunk: FSGeometryStore's log line says how fragmented the chunks are.
 
 // LLVertexBuffer::TYPE_MAX (fsgeometrystore.cpp checks it)
 constexpr U32 FS_GEOM_TYPES = 14;
@@ -69,6 +81,8 @@ struct FSGeomChunk
     U32 mEmptySince = 0;            // store frame it became empty
     bool mDedicated = false;        // made for one buffer too big for a chunk
     bool mSealed = false;           // sealChunks: no new slices, deleted once empty
+    bool mDraining = false;         // FSPerfGeometryStoreDrain: no new slices, its buffers moved out, deleted once empty
+    bool mPacked = false;           // FSPerfPackedNormals: normals and tangents held as 10:10:10:2 (FSGeometryStore::typeSize)
 };
 
 struct FSGeomSlice
@@ -85,13 +99,20 @@ namespace FSGeometryStore
     // Once a frame, main thread: FSPerfGeometryStore, the chunk size, FSPerfGeometryStoreVerify.
     // Turning the store off only stops new buffers going in: buffers in it stay there until freed, and its
     // chunks go once empty.
-    void configure(bool enabled, U32 chunk_mb, bool verify);
+    void configure(bool enabled, U32 chunk_mb, bool verify, bool packed);
     bool accepting();               // new buffers go to the store
     bool verify();                  // FSPerfGeometryStoreVerify
 
     // Main thread. A slice of verts vertices and indices indices in the group of mask; false when the GL
-    // couldn't give a chunk (the buffer then stays stock).
-    bool allocate(U32 mask, U32 verts, U32 indices, FSGeomSlice& out);
+    // couldn't give a chunk (the buffer then stays stock), or when it would need a new chunk and may_grow is false.
+    bool allocate(U32 mask, U32 verts, U32 indices, FSGeomSlice& out, bool may_grow = true);
+    // FSPerfGeometryStoreDrain, main thread, once a frame: the chunk being drained, nullptr when none. Picks a new
+    // one about once a second while none is.
+    const FSGeomChunk* drainTarget(bool enabled);
+    // Main thread: a buffer of the drained chunk found no room in the group's other chunks: the chunk takes slices again
+    void stopDrain(const FSGeomChunk* chunk);
+    // Main thread: a buffer moved out of the drained chunk, its bytes
+    void noteDrainMove(U64 bytes);
     // Any thread: retires the slice (see above)
     void release(const FSGeomSlice& slice);
     // Moves on with every release, and when chunks are sealed or all deleted: while it hasn't, every slice
@@ -101,6 +122,16 @@ namespace FSGeometryStore
     const FSGeomChunk* chunk(U32 id);
     // A chunk's buffer for type (an attribute it lacks reads its positions instead: in range, never used)
     U32 attributeBuffer(const FSGeomChunk* chunk, U32 type);
+    // FSPerfPackedNormals: whether chunk holds type packed, and the bytes a vertex's value of type takes in it
+    bool packedType(const FSGeomChunk* chunk, U32 type);
+    U32 typeSize(const FSGeomChunk* chunk, U32 type);
+    // Packs count four float vectors, src_stride bytes apart, into signed normalized 10:10:10:2 words: x, y and z to
+    // 1/511 (scaled into -1..1 first when a component is out of it, keeping the direction), w to -1, 0 or 1 (a
+    // tangent's handedness)
+    void packVectors(const U8* src, U32 src_stride, U32* dst, U32 count);
+    // TYPE_NORMAL or TYPE_TANGENT: points the attribute at the buffer bound to GL_ARRAY_BUFFER, at byte offset, in
+    // chunk's format (the stock floats, or packed)
+    void pointAttribute(const FSGeomChunk* chunk, U32 type, const void* offset);
 
     // Once a frame, main thread: fences, retired slices given back, empty chunks deleted
     void frame();
