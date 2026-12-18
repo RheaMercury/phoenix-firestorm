@@ -41,6 +41,7 @@
 #include "fsrender/budget/fsvrampaging.h" // FSVRAMSupersampleGuard
 #include "fsrender/gbuffer/fstagdepth.h" // Name tags through alpha
 #include "fsrender/post/fsuicap.h" // FSRenderUICap: fs_release_ui_buffer
+#include "fsrender/geometry/fsspatialpartition.h" // fs_terrain_catch_up
 
 // ---- pipeline.cpp: the fork's cached settings and static members ----
 bool LLPipeline::RenderShadowPCSS;          // Vulkanstorm ec84e25cfb9: PCSS
@@ -195,6 +196,7 @@ void fs_update_camera_motion()
     // once the camera is still
     FSMoving::updateTier(speed, turn_rate, sFSCameraMovingFast, dt);
     FSMoving::catchUpLOD();
+    fs_terrain_catch_up(); // terrain detail held while moving (FSRenderMovingLODKeepDetail)
 }
 
 // ---- LLPipeline::cleanup ----

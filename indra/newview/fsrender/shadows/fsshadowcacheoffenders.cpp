@@ -49,7 +49,7 @@ namespace
 {
     using namespace FSShadowCacheOffenders;
 
-    const char* const KIND_NAMES[KIND_COUNT] = { "changed", "added", "removed", "rebuilt", "recoloured", "regrouped" };
+    const char* const KIND_NAMES[KIND_COUNT] = { "changed", "added", "removed", "rebuilt", "recoloured", "regrouped", "re-filed" };
 
     // Why an object was demoted
     enum EWhy : U8 { WHY_REPEATED = 0, WHY_OMEGA, WHY_FLEXIBLE, WHY_TEXTURE_ANIM };

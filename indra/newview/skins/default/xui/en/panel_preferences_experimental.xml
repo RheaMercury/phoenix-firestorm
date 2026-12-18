@@ -15486,7 +15486,7 @@
                      bottom="-1">
                         <panel
                          follows="left|top"
-                         height="1040"
+                         height="1066"
                          layout="topleft"
                          left="0"
                          name="experimental_performance_scene_settings"
@@ -15817,7 +15817,7 @@
                              width="120">
                                 <button.commit_callback
                                  function="FSExperimental.ResetSection"
-                                 parameter="FSRenderLighterWhileMoving,FSRenderMovingRebuildBudget,FSRenderMovingLODHold,FSRenderMovingShadowReduce,FSRenderMovingTextureBiasHold,FSRenderMovingShadowHold,FSRenderMovingShadowCache,FSRenderMovingProbeHold,FSPerfGroupRebuildBudgetMs" />
+                                 parameter="FSRenderLighterWhileMoving,FSRenderMovingRebuildBudget,FSRenderMovingLODHold,FSRenderMovingLODKeepDetail,FSRenderMovingShadowReduce,FSRenderMovingTextureBiasHold,FSRenderMovingShadowHold,FSRenderMovingShadowCache,FSRenderMovingProbeHold,FSPerfGroupRebuildBudgetMs" />
                             </button>
                             <check_box
                              control_name="FSRenderLighterWhileMoving"
@@ -15855,6 +15855,18 @@
                              top="698"
                              width="455" />
                             <check_box
+                             control_name="FSRenderMovingLODKeepDetail"
+                             enabled_control="FSRenderLighterWhileMoving"
+                             follows="left|top"
+                             height="20"
+                             label="Keep object detail while moving"
+                             layout="topleft"
+                             left="35"
+                             name="fs_fsrendermovinglodkeepdetail"
+                             tool_tip="While moving, objects, avatars' attachments and terrain keep their level of detail instead of dropping to a lower one, and catch up 2 seconds after you stop. Nothing looks worse: objects that come nearer still sharpen at once. Orbiting the camera around a point used to drop and raise the detail of objects as they went away and came back, rebuilding them and redrawing the far shadows each time. 'Hold level of detail changes while moving', when on, holds both ways instead."
+                             top="724"
+                             width="455" />
+                            <check_box
                              control_name="FSRenderMovingShadowReduce"
                              enabled_control="FSRenderLighterWhileMoving"
                              follows="left|top"
@@ -15864,7 +15876,7 @@
                              left="35"
                              name="fs_fsrendermovingshadowreduce"
                              tool_tip="EXPERIMENTAL. Needs 'Fewer small shadows while the camera moves fast' (Shadows &gt; Performance). While walking, running or turning gently, the far sun shadow maps leave out objects twice as small as they otherwise would. Small distant shadows may pop back in when you stop."
-                             top="724"
+                             top="750"
                              width="455" />
                             <check_box
                              control_name="FSRenderMovingTextureBiasHold"
@@ -15876,7 +15888,7 @@
                              left="35"
                              name="fs_fsrendermovingtexturebiashold"
                              tool_tip="EXPERIMENTAL. While moving, texture memory nearing its limit doesn't raise the discard bias and loaded textures aren't shrunk (each shrunk texture is a new texture, thousands of them mid-walk). The bias carries on once you stop. Running out of memory still lowers texture resolution at once."
-                             top="750"
+                             top="776"
                              width="455" />
                             <check_box
                              control_name="FSRenderMovingShadowHold"
@@ -15888,7 +15900,7 @@
                              left="35"
                              name="fs_fsrendermovingshadowhold"
                              tool_tip="EXPERIMENTAL. Needs 'Update far sun shadows every N frames' above 1 (Shadows &gt; Performance). Moving 2% of the shadow range or turning 3 degrees used to render every far shadow map, every frame while walking. Now a far map keeps its interval while what the view needs from it (the visible surfaces in its range, with a few texels to spare, and its depth range) still fits inside it; when it doesn't, all are rendered at once as before. Distant moving objects' shadows follow at the interval, as when still."
-                             top="776"
+                             top="802"
                              width="455" />
                             <check_box
                              control_name="FSRenderMovingShadowCache"
@@ -15900,7 +15912,7 @@
                              left="35"
                              name="fs_fsrendermovingshadowcache"
                              tool_tip="EXPERIMENTAL. Needs 'Cache static far shadows' (Shadows &gt; Performance). The cache ignores changes of objects too small to cast into it, lets level of detail changes wait while the camera moves (2 seconds at most, or until it stops), keeps its map from shrinking while moving, and is stored while moving. A distant object's shadow may show its previous level of detail for up to 2 seconds."
-                             top="802"
+                             top="828"
                              width="455" />
                             <check_box
                              control_name="FSRenderMovingProbeHold"
@@ -15912,7 +15924,7 @@
                              left="35"
                              name="fs_fsrendermovingprobehold"
                              tool_tip="EXPERIMENTAL. While moving, reflection probes that already have a picture aren't refreshed; they are once you stop. New probes and probes a sky change needs are still captured. Reflections of things that changed while you walked update when you stop."
-                             top="828"
+                             top="854"
                              width="455" />
                             <text
                              follows="left|top"
@@ -15921,7 +15933,7 @@
                              left="35"
                              name="fs_fsperfgrouprebuildbudgetms_label"
                              tool_tip="While the camera turns or travels fast: when rebuilding objects in view took longer than this many milliseconds a frame, apply fewer detail changes in the next frames so they spread out. Detail catches up once the camera settles. 0 turns this off."
-                             top="856"
+                             top="882"
                              width="285">
                                 Spread detail changes above (ms per frame)
                             </text>
@@ -15937,7 +15949,7 @@
                              min_val="0"
                              name="fs_fsperfgrouprebuildbudgetms"
                              tool_tip="While the camera turns or travels fast: when rebuilding objects in view took longer than this many milliseconds a frame, apply fewer detail changes in the next frames so they spread out. Detail catches up once the camera settles. 0 turns this off."
-                             top="854"
+                             top="880"
                              width="100" />
                             <text
                              follows="left|top"
@@ -15946,7 +15958,7 @@
                              layout="topleft"
                              left="15"
                              name="perf_heading_scene_impostors"
-                             top="894"
+                             top="920"
                              width="340">
                                 Scene impostors
                             </text>
@@ -15959,7 +15971,7 @@
                              left="15"
                              name="fs_fsrendersceneimpostors"
                              tool_tip="EXPERIMENTAL. Far groups of static objects are drawn as pictures (impostors) made from the camera, the way far avatars are, instead of their full geometry. The pictures keep their depth and materials, so sun, shadows, lights and haze still light them. Each is remade when you have moved enough to see it from another angle. Groups with transparency, glow or full bright faces keep their geometry. Saves the most with a long draw distance over busy regions."
-                             top="920"
+                             top="946"
                              width="475" />
                             <text
                              enabled_control="FSRenderSceneImpostors"
@@ -15969,7 +15981,7 @@
                              left="35"
                              name="fs_fsrendersceneimpostordistance_label"
                              tool_tip="EXPERIMENTAL. Objects whose nearest point is further away than this, in metres, can be drawn as impostors."
-                             top="948"
+                             top="974"
                              width="285">
                                 From distance (m)
                             </text>
@@ -15986,7 +15998,7 @@
                              min_val="64"
                              name="fs_fsrendersceneimpostordistance"
                              tool_tip="EXPERIMENTAL. Objects whose nearest point is further away than this, in metres, can be drawn as impostors."
-                             top="946"
+                             top="972"
                              width="100" />
                             <text
                              enabled_control="FSRenderSceneImpostors"
@@ -15996,7 +16008,7 @@
                              left="35"
                              name="fs_fsrendersceneimpostorangle_label"
                              tool_tip="EXPERIMENTAL. How far, in degrees, the direction to an impostor may turn as you move before it is remade. Smaller is more accurate and remakes more often."
-                             top="976"
+                             top="1002"
                              width="285">
                                 Remake after turning (degrees)
                             </text>
@@ -16013,7 +16025,7 @@
                              min_val="0.5"
                              name="fs_fsrendersceneimpostorangle"
                              tool_tip="EXPERIMENTAL. How far, in degrees, the direction to an impostor may turn as you move before it is remade. Smaller is more accurate and remakes more often."
-                             top="974"
+                             top="1000"
                              width="100" />
                             <text
                              enabled_control="FSRenderSceneImpostors"
@@ -16023,7 +16035,7 @@
                              left="35"
                              name="fs_fsrendersceneimpostorupdates_label"
                              tool_tip="EXPERIMENTAL. How many impostors may be made each frame. More catches up faster after a teleport, at a frame time cost."
-                             top="1004"
+                             top="1030"
                              width="285">
                                 Impostors made per frame
                             </text>
@@ -16040,7 +16052,7 @@
                              min_val="1"
                              name="fs_fsrendersceneimpostorupdates"
                              tool_tip="EXPERIMENTAL. How many impostors may be made each frame. More catches up faster after a teleport, at a frame time cost."
-                             top="1002"
+                             top="1028"
                              width="100" />
                         </panel>
                     </scroll_container>

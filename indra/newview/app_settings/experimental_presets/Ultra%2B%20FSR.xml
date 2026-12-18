@@ -567,7 +567,7 @@
       <key>FSRenderMovingRebuildBudget</key>
       <boolean>0</boolean>
       <key>FSRenderMovingShadowCache</key>
-      <boolean>0</boolean>
+      <boolean>1</boolean>
       <key>FSRenderMovingShadowHold</key>
       <boolean>1</boolean>
       <key>FSRenderMovingShadowReduce</key>

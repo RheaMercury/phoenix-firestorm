@@ -965,10 +965,21 @@ void LLPipeline::fsShadowCacheBeginFrame(bool texel_snap)
     if (!sFSDeferredShadowDirty.empty())
     {
         const bool all_due = !fs_defer || sFSDeferredShadowDirty.size() >= FS_SC_DEFER_MAX;
+        // Once one change of a cascade is due, all of that cascade's waiting changes go with it: due one by one,
+        // continuous camming redrew the cascade at a different update for each (20 to 30 full and 50 partial
+        // redraws in 10 s). Together, it is one redraw per cascade every FS_SC_DEFER_SECONDS at most.
+        bool cache_due[2] = { all_due, all_due };
+        for (const FSDeferredShadowDirty& dirty : sFSDeferredShadowDirty)
+        {
+            if (gFrameTimeSeconds - dirty.mTime > FS_SC_DEFER_SECONDS || gFrameTimeSeconds < dirty.mTime)
+            {
+                cache_due[llmin(dirty.mCache, 1U)] = true;
+            }
+        }
         size_t keep = 0;
         for (const FSDeferredShadowDirty& dirty : sFSDeferredShadowDirty)
         {
-            if (all_due || gFrameTimeSeconds - dirty.mTime > FS_SC_DEFER_SECONDS || gFrameTimeSeconds < dirty.mTime)
+            if (cache_due[llmin(dirty.mCache, 1U)])
             {
                 FSShadowCache& cache = mFSShadowCache[llmin(dirty.mCache, 1U)];
                 if (cache.mValid &&
@@ -1110,13 +1121,19 @@ void LLPipeline::fsShadowCacheSnapDepth(S32 cascade, F32 grid_z, F32& znear, F32
     const F32 range = world_far - world_near;
     // FSRenderMovingShadowCache: the range doesn't shrink while moving, only once the camera is still
     const bool keep_range = FSMoving::shadowCacheEnabled() && FSMoving::moving();
+    // A new range gets a quarter of its size spare on each side. With one step (1/32) only, turning the camera
+    // pushed the casters' depth past the edge again and again, and each time the cached cascade was drawn again:
+    // about 90 far cascade redraws in 10 s of camming, 2 to 3 ms of GPU a frame. The spare costs a little depth
+    // precision in the far cascades. It shrinks once the range needed is under half the stored one (a stored
+    // range is 1.5 times the one it was made for, so the old 0.8 would shrink it straight away).
     if (!cache.mDepthSet || world_near < cache.mDepthNear || world_far > cache.mDepthFar ||
-        (range < (cache.mDepthFar - cache.mDepthNear) * 0.8f && !keep_range))
+        (range < (cache.mDepthFar - cache.mDepthNear) * 0.5f && !keep_range))
     {
         const F32 step = powf(2.f, ceilf(log2f(llmax(range / 32.f, 0.001f))));
+        const F32 spare = llmax(range * 0.25f, step);
         cache.mChanges |= cache.mDepthSet ? FS_SC_DEPTH : 0U;
-        cache.mDepthNear = floorf(world_near / step) * step - step;
-        cache.mDepthFar = ceilf(world_far / step) * step + step;
+        cache.mDepthNear = floorf((world_near - spare) / step) * step;
+        cache.mDepthFar = ceilf((world_far + spare) / step) * step;
         cache.mDepthSet = true;
     }
     znear = cache.mDepthNear - grid_z;

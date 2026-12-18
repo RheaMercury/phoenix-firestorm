@@ -1982,6 +1982,7 @@ bool LLVOVolume::calcLOD()
 
     if (cur_detail != mLOD)
     {
+        if (fs_lod_dead_band(this, cur_detail, mLOD, distance, [&](F32 d) { return llmax(computeLODDetail(ll_round(d, 0.01f), ll_round(radius, 0.01f), lod_factor) - mFSLODBias, 0); })) return false; // <FS:Trish/> a 5% dead band on the detail thresholds (fsvovolume.h)
         // <FS:Trish> FSRenderMovingLODHold: while the camera moves, detail is not lowered (a held decrease drops one
         // level after a few seconds, FSMoving::lodDecreaseDue) and is raised only once clear of the threshold by a margin,
         // so walking doesn't rebuild groups every few steps. The rest catches up when the camera stops
@@ -2002,6 +2003,24 @@ bool LLVOVolume::calcLOD()
                 fs_hold = false;
             }
             if (fs_hold && FSMoving::noteLODHeld(getID(), cur_detail < mLOD))
+            {
+                return false;
+            }
+        }
+        // FSRenderMovingLODKeepDetail: only the decreases are held, so nothing looks worse. Orbiting a point takes
+        // objects away and back again, and each drop and rise rebuilt their groups. A drop of one level is held until
+        // the camera stops (an orbit outlasts any wait); two or more drop after 3 seconds, straight to the detail
+        // wanted (one rebuild, where a level at a time rebuilt the group for each), so an object left far behind
+        // doesn't keep its full detail. Avatars' attachments are held too (a drop re-uploads a rigged mesh), unless
+        // FSRenderAvatarTriangleBudget is taking levels off them: those drops go through.
+        else if (FSMoving::lodKeepDetail() && cur_detail < mLOD && mDrawable->isState(LLDrawable::BUILT) &&
+                 !isHUDAttachment() && !isSelected() && (!getAvatar() || mFSLODBias == 0))
+        {
+            if (mLOD - cur_detail >= 2 && FSMoving::lodDecreaseDue(getID()))
+            {
+                // due: the whole drop now
+            }
+            else if (FSMoving::noteLODHeld(getID(), true))
             {
                 return false;
             }
@@ -2548,8 +2567,11 @@ bool LLVOVolume::updateGeometry(LLDrawable *drawable)
 
     // <FS:Trish> FSRenderMovingShadowCache: whether this update is a detail change and nothing else, for the far
     // shadow cache, which lets those wait while the camera moves (see fs_group_lod_only)
-    FSMoving::noteVolumeUpdate(mDrawable.get(), mLODChanged && !mVolumeChanged && !mSculptChanged && !mFaceMappingChanged &&
-                                                !mColorChanged && !mDrawable->isState(LLDrawable::REBUILD_POSITION));
+    // It also lets the detail change keep its octree group while it still roughly fits (fs_keep_in_group_for_lod).
+    const bool fs_lod_only = mLODChanged && !mVolumeChanged && !mSculptChanged && !mFaceMappingChanged &&
+                             !mColorChanged && !mDrawable->isState(LLDrawable::REBUILD_POSITION);
+    FSMoving::noteVolumeUpdate(mDrawable.get(), fs_lod_only);
+    FSLODMoveScope fs_lod_move(fs_lod_only);
     // </FS:Trish>
 
     bool compiled = false;

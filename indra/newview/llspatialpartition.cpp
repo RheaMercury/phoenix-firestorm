@@ -1085,9 +1085,11 @@ void LLSpatialPartition::move(LLDrawable *drawablep, LLSpatialGroup *curp, bool 
         assert_octree_valid(mOctree);
         return;
     }
+    if (curp && fs_keep_in_group_for_lod(curp, drawablep)) return; // <FS:Trish/> a detail change keeps its group when it still roughly fits
 
     //keep drawable from being garbage collected
     LLPointer<LLDrawable> ptr = drawablep;
+    FSRefileScope fs_refile; // <FS:Trish/> the shadow cache notes below are a re-filing, not an add and a remove
     if (curp && !remove(drawablep, curp))
     {
         OCT_ERRS << "Move couldn't find existing spatial group!" << LL_ENDL;

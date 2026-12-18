@@ -43,6 +43,8 @@ class LLUUID;
 //  - FSRenderMovingRebuildBudget: the group rebuild throttle (FSPerfGroupRebuildBudgetMs) also while walking,
 //    with a budget that follows what the frame has left of the target frame time;
 //  - FSRenderMovingLODHold: no detail decreases while moving, increases need a margin; caught up once still;
+//  - FSRenderMovingLODKeepDetail: only the first half of that, no decreases while moving, so nothing looks worse;
+//    orbiting a point took objects away and back, and each drop and rise rebuilt their groups;
 //  - FSRenderMovingShadowReduce: FSRenderShadowReduceWhileMoving also while walking (gentler);
 //  - FSRenderMovingTextureBiasHold: the texture discard bias doesn't step up from the soft zone while moving;
 //  - FSRenderMovingShadowHold: the far sun cascades are held while the view still fits their maps;
@@ -74,6 +76,7 @@ namespace FSMoving
     bool rebuildBudget();           // FSRenderMovingRebuildBudget, while moving
     bool rebuildSettling();         // FSRenderMovingRebuildBudget, the first seconds still after moving
     bool lodHold();                 // FSRenderMovingLODHold, while moving
+    bool lodKeepDetail();           // FSRenderMovingLODKeepDetail, while moving and 2 s after
     bool shadowReduce();            // FSRenderMovingShadowReduce with FSRenderShadowReduceWhileMoving, while walking
     bool textureBiasHold();         // FSRenderMovingTextureBiasHold, while moving
     bool shadowHoldEnabled();       // FSRenderMovingShadowHold, moving or not

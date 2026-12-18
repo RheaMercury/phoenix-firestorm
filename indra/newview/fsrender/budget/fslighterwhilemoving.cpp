@@ -54,6 +54,12 @@ namespace
     std::unordered_map<LLUUID, F64> sHeldLOD;
     F32 sLastGroupMs = 0.f;
 
+    // FSRenderMovingLODKeepDetail: the held drops catch up once the camera has been still this long. Caught up half
+    // a second after a stop, a short pause between camera moves dropped thousands of objects, and moving on raised
+    // them again: two rebuilds each for nothing seen
+    constexpr F32 KEEP_DETAIL_STILL_SECONDS = 2.f;
+    LLFrameTimer sSinceMoving; // reset each frame the camera moves
+
     // FSRenderMovingRebuildBudget: how long the budget stays on after the camera settles, so what the walk held
     // back is spread over a few frames instead of all landing in the first still one
     constexpr F32 REBUILD_SETTLE_SECONDS = 2.f;
@@ -136,6 +142,7 @@ namespace FSMoving
         if (sTier != TIER_STILL)
         {
             sSettling = false;
+            sSinceMoving.reset();
         }
         else if (last_tier != TIER_STILL && master())
         {
@@ -196,6 +203,12 @@ namespace FSMoving
     {
         static LLCachedControl<bool> option(gSavedSettings, "FSRenderMovingLODHold", false);
         return option && moving();
+    }
+
+    bool lodKeepDetail()
+    {
+        static LLCachedControl<bool> option(gSavedSettings, "FSRenderMovingLODKeepDetail", true);
+        return option && master() && (moving() || sSinceMoving.getElapsedTimeF32() < KEEP_DETAIL_STILL_SECONDS);
     }
 
     bool shadowReduce()
@@ -309,7 +322,7 @@ namespace FSMoving
 
     void catchUpLOD()
     {
-        if (sHeldLOD.empty() || lodHold())
+        if (sHeldLOD.empty() || lodHold() || lodKeepDetail())
         {
             return;
         }

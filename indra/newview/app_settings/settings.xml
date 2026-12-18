@@ -33788,6 +33788,17 @@ Change of this parameter will affect the layout of buttons in notification toast
       <key>Value</key>
       <integer>0</integer>
     </map>
+    <key>FSRenderMovingLODKeepDetail</key>
+    <map>
+      <key>Comment</key>
+      <string>With FSRenderLighterWhileMoving: while moving, objects keep their level of detail instead of dropping to a lower one, and catch up once the camera has been still for 2 seconds (a short pause between camera moves doesn't drop and raise them all again). A drop of one level waits until then; an object two or more levels too detailed drops after 3 seconds, straight to the detail it needs (one rebuild). Avatars' attachments are held too, except while FSRenderAvatarTriangleBudget is lowering their detail. Terrain patches keep their finer detail the same way. Going up is not held, so nothing looks worse. Orbiting the camera around a point takes objects away and back again, and each drop and rise rebuilt their groups and their far shadows. Costs a few more triangles while moving. FSRenderMovingLODHold, when on, holds both ways instead. Off: as before.</string>
+      <key>Persist</key>
+      <integer>1</integer>
+      <key>Type</key>
+      <string>Boolean</string>
+      <key>Value</key>
+      <integer>1</integer>
+    </map>
     <key>FSRenderMovingShadowReduce</key>
     <map>
       <key>Comment</key>

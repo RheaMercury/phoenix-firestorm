@@ -671,6 +671,7 @@ void LLPipeline::markPartitionMove(LLDrawable* drawable)
 void LLPipeline::processPartitionQ()
 {
     LL_PROFILE_ZONE_SCOPED_CATEGORY_PIPELINE;
+    FSLODMoveScope fs_size_moves(true); // <FS:Trish/> only size changes come here (after a detail switch, a shrink wrap): they keep their group when it still roughly fits
 
     // <FS:ND> A vector is much better suited for the use case of mPartitionQ
     // for (LLDrawable::drawable_list_t::iterator iter = mPartitionQ.begin(); iter != mPartitionQ.end(); ++iter)

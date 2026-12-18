@@ -642,3 +642,60 @@ void fs_flush_distance_cull()
         gPipeline.markRebuild(group);
     }
 }
+
+namespace
+{
+    U32 sFSLODSwitched = 0;     // switches that went ahead (another hold can still keep them)
+    U32 sFSLODDeadBand = 0;     // switches that waited in the dead band
+    U32 sFSLODMoves[FS_LOD_MOVE_COUNT] = {}; // octree moves for a size or detail change, by outcome
+
+    void fs_lod_log_stats()
+    {
+        static LLFrameTimer s_timer;
+        if (s_timer.getElapsedTimeF32() < 10.f)
+        {
+            return;
+        }
+        s_timer.reset();
+        U32 moves = 0;
+        for (U32 m : sFSLODMoves)
+        {
+            moves += m;
+        }
+        if (sFSLODSwitched || sFSLODDeadBand || moves)
+        {
+            LL_INFOS("FSLODDeadBand") << "Detail level changes asked for, last 10 s (an object counts again each frame it "
+                                      << "waits): " << sFSLODSwitched << " went ahead, " << sFSLODDeadBand
+                                      << " waited in the 5% dead band; octree moves for a size or detail change: " << moves
+                                      << ", " << sFSLODMoves[FS_LOD_MOVE_KEPT] << " kept their group, moved as before: "
+                                      << sFSLODMoves[FS_LOD_MOVE_OUTSIDE] << " centre outside the node, "
+                                      << sFSLODMoves[FS_LOD_MOVE_TOO_BIG] << " over 4 times the node's size, "
+                                      << sFSLODMoves[FS_LOD_MOVE_ROOT] << " in the root" << LL_ENDL;
+        }
+        sFSLODSwitched = 0;
+        sFSLODDeadBand = 0;
+        for (U32& m : sFSLODMoves)
+        {
+            m = 0;
+        }
+    }
+}
+
+bool fs_lod_dead_band_applies(LLVOVolume* vol)
+{
+    return vol && vol->mDrawable.notNull() && vol->mDrawable->isState(LLDrawable::BUILT) && !vol->isHUDAttachment() &&
+           !vol->isSelected() && !vol->getAvatar();
+}
+
+bool fs_lod_dead_band_result(bool waits)
+{
+    ++(waits ? sFSLODDeadBand : sFSLODSwitched);
+    fs_lod_log_stats();
+    return waits;
+}
+
+void fs_note_lod_group_move(EFSLODMove outcome)
+{
+    ++sFSLODMoves[llmin((U32)outcome, (U32)FS_LOD_MOVE_COUNT - 1)];
+    fs_lod_log_stats();
+}

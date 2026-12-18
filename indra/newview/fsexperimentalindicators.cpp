@@ -791,6 +791,7 @@ namespace
         { "FSRenderLighterWhileMoving", CS, VN },
         { "FSRenderMovingRebuildBudget", CS, VN },
         { "FSRenderMovingLODHold", CS, VM },
+        { "FSRenderMovingLODKeepDetail", CS, VN },
         { "FSRenderMovingShadowReduce", CS, VN },
         { "FSRenderMovingTextureBiasHold", CS, VN },
         { "FSRenderMovingShadowHold", CS, VN },

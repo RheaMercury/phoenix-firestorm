@@ -42,6 +42,7 @@
 #include "llvlcomposition.h"
 #include "lldrawpool.h"
 #include "noise.h"
+#include "fsrender/geometry/fsspatialpartition.h" // <FS:Trish/> fs_note_terrain_stride, fs_terrain_keep_detail
 
 extern bool gShiftFrame;
 extern U64MicrosecondsImplicit gFrameTime;
@@ -1218,6 +1219,13 @@ void LLSurfacePatch::updateVisibility()
         // the render_level and corresponding render_stride
         new_render_level = mVisInfo.mRenderLevel = mSurfacep->getRenderLevel(max_render_stride);
         mVisInfo.mRenderStride = mSurfacep->getRenderStride(new_render_level);
+        // <FS:Trish> FSRenderMovingLODKeepDetail: while moving, a patch doesn't get coarser (finer goes ahead)
+        if (fs_terrain_keep_detail(old_render_stride, mVisInfo.mRenderStride))
+        {
+            mVisInfo.mRenderStride = old_render_stride;
+            mVisInfo.mRenderLevel = mSurfacep->getRenderLevel(old_render_stride);
+        }
+        // </FS:Trish>
 
         if ((mVisInfo.mRenderStride != old_render_stride))
             // The reason we check !mbIsVisible is because non-visible patches normals
@@ -1226,6 +1234,12 @@ void LLSurfacePatch::updateVisibility()
         {
             if (mVObjp)
             {
+                // <FS:Trish> a detail change for the far shadow cache: this patch and the neighbours it stitches to (below)
+                for (LLSurfacePatch* fs_patch : { this, getNeighborPatch(WEST), getNeighborPatch(SOUTH) })
+                {
+                    fs_note_terrain_stride(fs_patch && fs_patch->mVObjp.notNull() ? fs_patch->mVObjp->mDrawable.get() : nullptr);
+                }
+                // </FS:Trish>
                 mVObjp->dirtyGeom();
                 // <FS:Ansariel> FIRE-19720: Crash when teleporting on Littlefield grid - LLVOSurfacePatch::dirtyGeom()
                 //if (getNeighborPatch(WEST))

@@ -40,6 +40,7 @@
 #include "fsrender/budget/fslighterwhilemoving.h" // FSRenderLighterWhileMoving
 #include "fsriggedpick.h" // FSPerfFastRiggedPick
 #include "fsrender/shadows/fspointlightshadows.h" // FSRenderLocalLightShadows: detail of the casters
+#include "fsrender/geometry/fsspatialpartition.h" // FSLODMoveScope
 
 class LLDrawable;
 class LLGLTFMaterial;
@@ -80,5 +81,31 @@ void fs_retake_skin_info(LLVOVolume* vol, const LLUUID& mesh_id, LLConstPointer<
 void fs_update_distance_cull(LLVOVolume* vol);
 // LLPipeline::updateGeom: the groups of the objects whose verdict changed are marked for a rebuild
 void fs_flush_distance_cull();
+
+// LLVOVolume::calcLOD: a dead band on the detail thresholds. Once an object has switched level, it switches again only
+// when the level still differs 5% further along the distance (nearer for a rise, farther for a drop). An object right at
+// a threshold flipped level every time the camera bobbed in and out, and every flip rebuilt its whole group, moved it
+// in the octree and redrew the far shadows. A switch happens a few percent of the distance later, nothing waits for
+// the camera to stop. HUDs, selected objects, avatars' objects and objects not built yet switch as before.
+constexpr F32 FS_LOD_DEAD_BAND = 1.05f;
+bool fs_lod_dead_band_applies(LLVOVolume* vol);
+// Counts the outcome (logged as FSLODDeadBand every 10 s) and returns waits
+bool fs_lod_dead_band_result(bool waits);
+// detail_at(distance): the level the object would take at that distance, with its bias applied
+template <typename DetailAt>
+bool fs_lod_dead_band(LLVOVolume* vol, S32 new_detail, S32 cur_detail, F32 distance, DetailAt detail_at)
+{
+    if (new_detail == cur_detail || !fs_lod_dead_band_applies(vol))
+    {
+        return false;
+    }
+    const bool rise = new_detail > cur_detail;
+    const S32 margin = detail_at(rise ? distance * FS_LOD_DEAD_BAND : distance / FS_LOD_DEAD_BAND);
+    return fs_lod_dead_band_result(rise ? margin <= cur_detail : margin >= cur_detail);
+}
+// fs_keep_in_group_for_lod (fsspatialpartition.cpp), for the same log line: what became of an octree move for a size or
+// detail change
+enum EFSLODMove : U32 { FS_LOD_MOVE_KEPT = 0, FS_LOD_MOVE_ROOT, FS_LOD_MOVE_OUTSIDE, FS_LOD_MOVE_TOO_BIG, FS_LOD_MOVE_COUNT };
+void fs_note_lod_group_move(EFSLODMove outcome);
 
 #endif // FS_VOVOLUME_H

@@ -61,6 +61,8 @@ namespace FSShadowCacheOffenders
         KIND_REBUILT,       // its shape, detail or vertex positions were rebuilt
         KIND_RECOLOURED,    // rebuilt without moving a vertex (colour, texture, material)
         KIND_REGROUPED,     // the group was rebuilt with no object of it changed (objects joined or left it)
+        KIND_REFILED,       // taken out of a static group and put back in the octree because its bounds changed
+                            // (a detail switch, an edit), not added or removed (fs_note_static_shadow_change)
         KIND_COUNT
     };
 

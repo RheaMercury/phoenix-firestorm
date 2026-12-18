@@ -40,8 +40,46 @@ class LLSpatialGroup;
 void fs_note_static_shadow_change(LLSpatialGroup* group, const LLVector4a* extents, bool no_depth_change = false,
                                   bool lod_only = false, const LLDrawable* who = nullptr,
                                   FSShadowCacheOffenders::EKind kind = FSShadowCacheOffenders::KIND_UNKNOWN);
+// LLSpatialPartition::move, around its remove and put: while one lives, the notes of drawables leaving and joining
+// static groups are re-filings (KIND_REFILED), not objects added or removed. They wait while the camera moves,
+// like a detail change (FSRenderMovingShadowCache): most come from detail switches, whose new bounds no longer fit
+// the octree node.
+struct FSRefileScope
+{
+    FSRefileScope();
+    ~FSRefileScope();
+};
+
+// LLVOVolume::updateGeometry, for the rest of the update: whether it is a detail change and nothing else. And
+// LLPipeline::processPartitionQ, whose moves are all size changes: the bin radius changed after a detail switch (queued
+// by LLVOVolume::updateLOD a frame later, where most of the moves came from) or a shrink wrap.
+struct FSLODMoveScope
+{
+    explicit FSLODMoveScope(bool lod_only);
+    ~FSLODMoveScope();
+    bool mSaved;
+};
+// LLSpatialPartition::move, once the drawable no longer fits its group the stock way: a detail change keeps its group
+// while its centre is still inside the group's node and its size is at most 4 times the node's (smaller is fine). A
+// detail level's bounding box differs from the last one, often enough to move the object to another group:
+// both groups were rebuilt and the far shadows told an object left and joined. The group's bounds grow or shrink to
+// what its objects cover, so culling stays right. True when it was kept (the group is marked as the stock keep does).
+bool fs_keep_in_group_for_lod(LLSpatialGroup* group, LLDrawable* drawablep);
+
 const LLDrawable* fs_group_culprit(LLSpatialGroup* group, FSShadowCacheOffenders::EKind& kind);
 bool fs_group_lod_only(LLSpatialGroup* group);
+// LLSurfacePatch::updateVisibility: a terrain patch whose detail (render stride) changed while the camera moved, it and
+// the neighbours it stitches to. Patches change detail only while in view, so orbiting brought patches with an old
+// detail into view and each rebuilt at once, positions and all, redrawing the far shadows. Their rebuilds now count as
+// detail changes for FSRenderMovingShadowCache (fs_group_lod_only).
+void fs_note_terrain_stride(const LLDrawable* drawablep);
+// LLSurfacePatch::updateVisibility, FSRenderMovingLODKeepDetail: whether a patch keeps its finer detail (render stride)
+// instead of getting coarser while the camera moves. Orbiting swept every patch's distance and switched its detail back
+// and forth, each switch rebuilding it and its neighbours and redrawing the far shadows.
+bool fs_terrain_keep_detail(U32 old_stride, U32 new_stride);
+// fs_update_camera_motion, once a frame: once still, patches held above make terrain visibility update again, as the
+// update is skipped while the camera and the terrain are unchanged
+void fs_terrain_catch_up();
 bool fs_extents_close(const LLVector4a* before, const LLVector4a* after);
 bool fs_group_moves_vertices(LLSpatialGroup* group);
 
