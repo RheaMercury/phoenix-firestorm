@@ -1138,6 +1138,8 @@ public:
     LLViewerPartSourceScript* getPartSourceScript() { return mPartSourcep.get(); }
     bool getPhysicsShapeUnknown () { return mPhysicsShapeUnknown; }
     // </FS:Techwolf Lupindo>
+
+#include "fsrender/geometry/fsviewerobjectmembers.h" // <FS:Trish/> the fork's LLViewerObject members, inside the class
 };
 
 ///////////////////

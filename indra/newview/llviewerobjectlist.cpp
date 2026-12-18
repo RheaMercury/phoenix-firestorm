@@ -1346,8 +1346,13 @@ void LLViewerObjectList::update(LLAgent &agent)
         interp_time = 3.0f;
         phase_out_time = 1.0f;
     }
-    LLViewerObject::setPhaseOutUpdateInterpolationTime( interp_time );
-    LLViewerObject::setMaxUpdateInterpolationTime( phase_out_time );
+    // <FS:Trish> the two were passed the wrong way round: InterpolationPhaseOut is when a lagging object starts
+    // slowing down and InterpolationTime is when it stops, as the check above and llviewerobject.cpp expect
+    //LLViewerObject::setPhaseOutUpdateInterpolationTime( interp_time );
+    //LLViewerObject::setMaxUpdateInterpolationTime( phase_out_time );
+    LLViewerObject::setPhaseOutUpdateInterpolationTime( phase_out_time );
+    LLViewerObject::setMaxUpdateInterpolationTime( interp_time );
+    // </FS:Trish>
     LLViewerObject::setMaxRegionCrossingInterpolationTime(region_interp_time);
 
     // <FS:Ansariel> Speed up debug settings

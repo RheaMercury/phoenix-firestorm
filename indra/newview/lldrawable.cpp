@@ -35,6 +35,7 @@
 // <FS:Trish> Weather
 #include "fsweathermath.h" // SHELTER_RIDDEN_MOVING_MPS
 // </FS:Trish>
+#include "fsrender/geometry/fsobjectmotion.h" // <FS:Trish/> FSRenderObjectCorrectionBlend
 #include "llagent.h"
 #include "llagentcamera.h"
 #include "llcriticaldamp.h"
@@ -696,6 +697,8 @@ F32 LLDrawable::updateXform(bool undamped)
         //dist_squared += (1.f - dot(old_rot, target_rot)) * 10.f;
         //dist_squared += dist_vec_squared(old_scale, target_scale);
     }
+
+    fsCorrectionApply(mVObjp, undamped, mXform.isRoot(), target_pos, target_rot); // <FS:Trish/> FSRenderObjectCorrectionBlend
 
     const LLVector3 vec = mCurrentScale-target_scale;
 

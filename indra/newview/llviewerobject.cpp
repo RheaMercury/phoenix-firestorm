@@ -115,6 +115,7 @@
 // [/RLVa:KB]
 #include "fsassetblacklist.h"
 #include "fslinknumbers.h" // <FS:Trish/>
+#include "fsrender/geometry/fsobjectmotion.h" // <FS:Trish/> FSRenderObjectCorrectionBlend
 
 // <FS:Ansariel> [Legacy Bake]
 #ifdef OPENSIM
@@ -2434,6 +2435,8 @@ U32 LLViewerObject::processUpdateMessage(LLMessageSystem *mesgsys,
 
     // first, let's see if the new position is actually a change
 
+    const FSCorrectionBefore fs_corr_before = fsCorrectionBefore(this, fs_first_update); // <FS:Trish/> FSRenderObjectCorrectionBlend
+
     //static S32 counter = 0;
 
     F32 vel_mag_sq = getVelocity().magVecSquared();
@@ -2534,6 +2537,8 @@ U32 LLViewerObject::processUpdateMessage(LLMessageSystem *mesgsys,
         }
         setChanged(ROTATED | SILHOUETTE);
     }
+
+    fsCorrectionAfter(this, fs_corr_before); // <FS:Trish/> FSRenderObjectCorrectionBlend: start the drawn glide
 
     if ( gShowObjectUpdates )
     {
