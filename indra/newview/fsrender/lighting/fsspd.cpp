@@ -223,7 +223,8 @@ namespace
             return true;
         }
         release_hiz();
-        FSGLStream::DirectScope direct;
+        // No direct GL scope: making the texture is recorded like any other (pausing the render thread to take the
+        // context back stalled hundreds of milliseconds at a resize on an NVIDIA driver).
         // stored by the downsampler, sampled by it for the next group and by the SSR
         FSGPUTextureDesc desc;
         desc.mWidth = width;

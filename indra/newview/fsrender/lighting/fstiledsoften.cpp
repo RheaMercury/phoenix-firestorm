@@ -595,7 +595,8 @@ namespace
             return false;
         }
 
-        FSGLStream::DirectScope direct;
+        // No direct GL scope: the stream answers this limit from its cache, and the rest is recorded. Pausing the render
+        // thread here took the context back with wglMakeCurrent, which stalled 370 ms on an NVIDIA driver at a resize.
         GLint max_texels = 0;
         glGetIntegerv(GL_MAX_TEXTURE_BUFFER_SIZE, &max_texels);
         if ((U64)stride * FS_LIST_COUNT > (U64)llmax(max_texels, 0))
