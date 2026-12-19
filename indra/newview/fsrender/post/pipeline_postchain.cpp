@@ -984,12 +984,15 @@ void LLPipeline::renderDoF(LLRenderTarget* src, LLRenderTarget* dst)
 
                 gDeferredDoFCombineProgram.bind();
                 // <FS> 2026-12-19: interpolate the reduced blur and fractional transition taps.
+                // The third argument is the depth flag, so the filter goes fourth: TFO_BILINEAR (1) in third place
+                // bound the targets' depth buffers (none for src, so texture 0) and the frame went black. The stock
+                // TFO_POINT (0) there meant colour, filtered with the default, bilinear.
                 // gDeferredDoFCombineProgram.bindTexture(LLShaderMgr::DEFERRED_DIFFUSE, src, LLTexUnit::TFO_POINT);
-                gDeferredDoFCombineProgram.bindTexture(LLShaderMgr::DEFERRED_DIFFUSE, src, LLTexUnit::TFO_BILINEAR);
+                gDeferredDoFCombineProgram.bindTexture(LLShaderMgr::DEFERRED_DIFFUSE, src, false, LLTexUnit::TFO_BILINEAR);
                 // </FS>
                 // <FS> 2026-12-19: interpolate the reduced blur and fractional transition taps.
                 // gDeferredDoFCombineProgram.bindTexture(LLShaderMgr::DEFERRED_LIGHT, &mRT->deferredLight, LLTexUnit::TFO_POINT);
-                gDeferredDoFCombineProgram.bindTexture(LLShaderMgr::DEFERRED_LIGHT, &mRT->deferredLight, LLTexUnit::TFO_BILINEAR);
+                gDeferredDoFCombineProgram.bindTexture(LLShaderMgr::DEFERRED_LIGHT, &mRT->deferredLight, false, LLTexUnit::TFO_BILINEAR);
                 // </FS>
 
                 gDeferredDoFCombineProgram.uniform2f(LLShaderMgr::DEFERRED_SCREEN_RES, (GLfloat)dst->getWidth(), (GLfloat)dst->getHeight());
