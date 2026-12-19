@@ -135,7 +135,7 @@ vec3 fsDepthSlopeNormal(vec2 tc, vec3 pos, vec3 fallback, out float radius)
     vec3 dy = eu < ed ? pu - pos : pos - pd;
     vec3 n = cross(dx, dy);
     float len = length(n);
-    if (!(len >= 1.0e-12) || isinf(len))
+    if (!(len >= 1.0e-12 && len < 1.0e30)) // also NaN and Inf, without isinf (AMD may compile it out)
     {
         return fallback;
     }
@@ -171,12 +171,18 @@ vec3 fsDepthSlopeNormal(vec2 tc, vec3 pos, vec3 fallback, out float radius)
             // while its extrapolated slope rises through a nearby blocker.
             // Test a longer chord towards the light. A point below the
             // tangent plane bounds the radius even on a flat-shaded facet.
-            if (t2 > 0.25 && -pos.z < 8.0 && -pos.z > 0.05)
+            // 2026-12-19: the point towards the light is often hidden from the camera (behind the curve,
+            // or behind the hat brim casting the shadow), so whether the curvature was found, and the
+            // shadow held, changed with the camera angle. When that probe cannot be used, the same chord
+            // away from the light measures it instead: a convex surface drops below its tangent plane on
+            // both sides. A usable probe towards the light that finds the surface planar is kept as is.
+            for (int fs_side = 0; fs_side < 2 && t2 > 0.25 && -pos.z < 8.0 && -pos.z > 0.05; ++fs_side)
             {
                 const float span = 0.030; // metres along the tangent
+                float dir = fs_side == 0 ? 1.0 : -1.0;
                 // Invert the local screen basis and account for perspective.
-                vec2 steps = vec2(dot(dy, side), -dot(dx, side)) *
-                             (span * pos.z / ((pos.z + span * tangent.z) * dot(cross(dx, dy), n)));
+                vec2 steps = dir * vec2(dot(dy, side), -dot(dx, side)) *
+                             (span * pos.z / ((pos.z + dir * span * tangent.z) * dot(cross(dx, dy), n)));
                 vec2 probe = tc + round(steps) * px;
                 if (dot(steps, steps) > 4.0 && all(greaterThan(probe, vec2(0.0))) &&
                     all(lessThan(probe, vec2(1.0))))
@@ -185,14 +191,24 @@ vec3 fsDepthSlopeNormal(vec2 tc, vec3 pos, vec3 fallback, out float radius)
                     vec3 delta = fsSlopeNeighbour(probe, sky) - pos;
                     float drop = -dot(delta, n);
                     float chord2 = dot(delta, delta);
-                    if (!sky && drop > 0.001 && chord2 < 0.01)
+                    // The same surface, planar or gently concave on that side: nothing to bound. A point
+                    // well past the chord's length or far above the plane is something else in front (a brim).
+                    // The smallest drop told apart from depth noise: a millimetre at 2 m and beyond, less nearer
+                    // (a fixed millimetre cut a head's curvature to a third when seen from 1 m, varying with
+                    // the angle, and the shadow of a hat brim came and went as the camera moved)
+                    float min_drop = 0.001 * clamp(-pos.z * 0.5, 0.25, 1.0);
+                    if (!sky && chord2 < 4.0 * span * span && drop <= min_drop && drop > -0.5 * span)
+                    {
+                        break;
+                    }
+                    if (!sky && drop > min_drop && chord2 < 0.01)
                     {
                         // Fade the extra curvature out as the probe loses
                         // support. Switching the cap abruptly causes pops.
                         float support = smoothstep(0.25, 0.36, t2) *
                                         (1.0 - smoothstep(6.0, 8.0, -pos.z)) *
                                         smoothstep(4.0, 16.0, dot(steps, steps)) *
-                                        smoothstep(0.001, 0.002, drop) *
+                                        smoothstep(min_drop, 2.0 * min_drop, drop) *
                                         (1.0 - smoothstep(0.0036, 0.01, chord2));
                         float bend_probe = (2.0 * drop / chord2) * support;
                         if (bend_probe > 1.0 / FS_SLOPE_CURVE_RANGE)
@@ -200,6 +216,7 @@ vec3 fsDepthSlopeNormal(vec2 tc, vec3 pos, vec3 fallback, out float radius)
                             float r = max(0.01, 1.0 / bend_probe);
                             radius = radius > 0.0 ? min(radius, r) : r;
                         }
+                        break; // measured: the side away from the light is only for when this one is hidden
                     }
                 }
             }
