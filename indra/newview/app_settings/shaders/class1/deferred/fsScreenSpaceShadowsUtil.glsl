@@ -122,20 +122,22 @@ vec3 fsSSSNormal(ivec2 px, vec3 pos, float dist)
     return dot(n, pos) > 0.0 ? -n : n;
 }
 
-// The pixel's shadow ray in clip space: from its surface (lifted off it by the bias along the normal, so the
-// steps of a surface's own depth seen at a glancing angle don't shadow it) toward the light. False when there is
-// no ray: the sky, or a ray that would pass the camera's near plane at once.
-bool fsSSSRay(ivec2 px, float dist, out vec4 clip_start, out vec4 clip_end)
+// A shadow ray in clip space: from a point of pixel px's surface (lifted off it by the bias along the normal, so
+// the steps of a surface's own depth seen at a glancing angle don't shadow it) toward the light. False when there
+// is no ray: the sky, or a ray that would pass the camera's near plane at once. The point is at screen position
+// frag (pixels) and view distance dist: the compute pass starts the ray on its screen line, which passes through
+// the pixel but rarely through its centre. The normal is pixel px's, from px_dist, its distance at the centre.
+bool fsSSSRayFrom(ivec2 px, float px_dist, vec2 frag, float dist, out vec4 clip_start, out vec4 clip_end)
 {
     clip_start = vec4(0.0);
     clip_end = vec4(0.0);
-    if (dist >= FS_SSS_NONE * 0.5)
+    if (dist >= FS_SSS_NONE * 0.5 || px_dist >= FS_SSS_NONE * 0.5)
     {
         return false;
     }
-    vec3 pos = fsSSSViewPos(vec2(px) + 0.5, dist);
+    vec3 pos = fsSSSViewPos(frag, dist);
     float foot = dist * fs_sss_pixel_angle;     // the pixel's size there
-    vec3 start = pos + fsSSSNormal(px, pos, dist) * (foot * fs_sss_params.w);
+    vec3 start = pos + fsSSSNormal(px, fsSSSViewPos(vec2(px) + 0.5, px_dist), px_dist) * (foot * fs_sss_params.w);
     float len = fs_sss_params.x;
     if (fs_sss_light_dir.z > 0.0)
     {
@@ -149,6 +151,42 @@ bool fsSSSRay(ivec2 px, float dist, out vec4 clip_start, out vec4 clip_end)
     clip_start = fs_sss_proj * vec4(start, 1.0);
     clip_end = fs_sss_proj * vec4(start + fs_sss_light_dir * len, 1.0);
     return clip_start.w > 0.0 && clip_end.w > 0.0;
+}
+
+// The ray from pixel px's centre, at its view distance dist (the fragment march)
+bool fsSSSRay(ivec2 px, float dist, out vec4 clip_start, out vec4 clip_end)
+{
+    return fsSSSRayFrom(px, dist, vec2(px) + 0.5, dist, clip_start, clip_end);
+}
+
+// Two neighbouring distances count as one surface (and so are interpolated between) within this share of the
+// nearer: a ground seen down to about 3 degrees above its horizon at 1080p, while a step to a separate surface
+// (an arm a few centimetres before the body two metres away) still mostly falls outside
+#define FS_SSS_SAME_SURFACE 0.05
+
+// The view distance at screen position p (pixels) on a line whose major axis is major (0 x, 1 y), p's major
+// coordinate on a pixel centre. The line passes between two pixel centres along the minor axis; the distance is
+// interpolated between them at p (as 1 / distance, which a plane has linear on screen) when they are one surface,
+// else it is the distance of the pixel p lies in. Reading that pixel alone put the sample up to a pixel beside
+// the line, and on a surface seen at an angle the pixel beside it is nearer by more than the bias: the ground
+// shadowed itself in thin arcs, a pattern from where the line's rounding changes row.
+float fsSSSDistanceOnLine(vec2 p, int major)
+{
+    int minor = 1 - major;
+    float m = p[minor] - 0.5;
+    float lo = floor(m);
+    float t = m - lo;
+    ivec2 a = ivec2(floor(p));
+    a[minor] = int(lo);
+    ivec2 b = a;
+    b[minor] += 1;
+    float da = fsSSSDistanceAt(a);
+    float db = fsSSSDistanceAt(b);
+    if (max(da, db) >= FS_SSS_NONE * 0.5 || abs(da - db) > FS_SSS_SAME_SURFACE * min(da, db))
+    {
+        return t < 0.5 ? da : db;
+    }
+    return 1.0 / mix(1.0 / da, 1.0 / db, t);
 }
 
 // How much a scene sample hides the ray at one of its points, 0 to 1. ray and scene are view distances there;

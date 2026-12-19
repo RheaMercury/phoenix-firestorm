@@ -74,7 +74,8 @@ uniform int fs_sss_bands;       // the sector's band count
 uniform ivec4 fs_sss_band_start[FS_SSS_BAND_VEC4];  // band b's first group at [b / 4][b % 4]; [fs_sss_bands] is the total
 
 float fsSSSDistanceAt(ivec2 p);                                          // fsScreenSpaceShadowsUtil.glsl
-bool fsSSSRay(ivec2 px, float dist, out vec4 clip_start, out vec4 clip_end);
+float fsSSSDistanceOnLine(vec2 p, int major);
+bool fsSSSRayFrom(ivec2 px, float px_dist, vec2 frag, float dist, out vec4 clip_start, out vec4 clip_end);
 
 shared float fs_sss_line[FS_SSS_LINE];
 
@@ -83,12 +84,17 @@ int fsSSSBandStart(int b)
     return fs_sss_band_start[b >> 2][b & 3];
 }
 
+// The screen position (pixels) at major offset m on the line of slope q
+vec2 fsSSSPoint(float m, float q)
+{
+    return fs_sss_axis.x == 0 ? vec2(fs_sss_light.x + float(fs_sss_axis.y) * m, fs_sss_light.y + q * m)
+                              : vec2(fs_sss_light.x + q * m, fs_sss_light.y + float(fs_sss_axis.y) * m);
+}
+
 // The pixel at major offset m on the line of slope q
 ivec2 fsSSSPixel(float m, float q)
 {
-    vec2 p = fs_sss_axis.x == 0 ? vec2(fs_sss_light.x + float(fs_sss_axis.y) * m, fs_sss_light.y + q * m)
-                                : vec2(fs_sss_light.x + q * m, fs_sss_light.y + float(fs_sss_axis.y) * m);
-    return ivec2(floor(p));
+    return ivec2(floor(fsSSSPoint(m, q)));
 }
 
 // The major offset of a screen position (pixels)
@@ -145,8 +151,8 @@ void main()
     bool group_live = group_in && q_lo <= q_hi && j <= ceil(q_hi * ray_scale);   // the same for the whole group
     float q = j / ray_scale;
 
-    // The depth along the line: toward the light, the 64 samples before the band's first pixel come first;
-    // away from it, they follow its last
+    // The depth along the line, read on the line itself (fsSSSDistanceOnLine): toward the light, the 64 samples
+    // before the band's first pixel come first; away from it, they follow its last
     float base_m = toward ? lead_m - float(FS_SSS_SAMPLES) : lead_m;
     if (group_live)
     {
@@ -154,7 +160,7 @@ void main()
         {
             float m = base_m + float(i);
             // past the light's point the line has left the light (toward it only)
-            fs_sss_line[i] = m >= 0.0 ? fsSSSDistanceAt(fsSSSPixel(m, q)) : FS_SSS_NONE;
+            fs_sss_line[i] = m >= 0.0 ? fsSSSDistanceOnLine(fsSSSPoint(m, q), fs_sss_axis.x) : FS_SSS_NONE;
         }
     }
     memoryBarrierShared();
@@ -195,10 +201,13 @@ void main()
         return;
     }
 
+    // The ray starts where the line crosses this pixel, at the line's distance there, so it runs along the line
+    // and meets the samples on it: from the pixel's centre, up to half a pixel beside the line, it missed them by
+    // that much and a surface seen at an angle shadowed itself
     float visibility = 1.0;
     vec4 c0;
     vec4 c1;
-    if (fsSSSRay(px, fs_sss_line[pix_i], c0, c1))
+    if (fsSSSRayFrom(px, fsSSSDistanceAt(px), fsSSSPoint(m_px, q), fs_sss_line[pix_i], c0, c1))
     {
         float inv_w0 = 1.0 / c0.w;
         float inv_w1 = 1.0 / c1.w;
