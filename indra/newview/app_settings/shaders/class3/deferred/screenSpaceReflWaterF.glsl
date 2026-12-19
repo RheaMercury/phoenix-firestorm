@@ -138,6 +138,9 @@ bool fsPPRReflection(vec3 viewPos, vec3 waveNormal, out vec4 result)
         vec2 b = vec2(best);
         best_len2 = dot(b, b);
     }
+    // 2026-12-19: compare every candidate with the original centre. Applying the
+    // 0.75 threshold again after a replacement made holes depend on scan direction.
+    float limit2 = have ? 0.5625 * best_len2 : best_len2;
     for (int y = -1; y <= 1; ++y)
     {
         for (int x = -1; x <= 1; ++x)
@@ -147,14 +150,11 @@ bool fsPPRReflection(vec3 viewPos, vec3 waveNormal, out vec4 result)
             {
                 vec2 o = vec2(off);
                 float len2 = dot(o, o);
-                if (len2 < (have ? 0.5625 : 1.0) * best_len2)
+                if (len2 < min(limit2, best_len2))
                 {
                     best = off;
                     best_len2 = len2;
-                    if (!have)
-                    {
-                        have = true;
-                    }
+                    have = true;
                 }
             }
         }

@@ -33,7 +33,7 @@
 layout(local_size_x = 8, local_size_y = 8) in;
 
 layout(binding = 0, r8) uniform writeonly image2D fs_rx_out;
-layout(binding = 1, r16f) uniform writeonly image2D fs_rx_contrib_out;  // this frame's alpha contribution, for the next
+layout(binding = 1, rgba8) uniform writeonly image2D fs_rx_contrib_out;  // this frame's alpha contribution, for the next
 uniform sampler2D fs_rx_pre;    // the HDR scene before blended alpha
 uniform sampler2D fs_rx_post;   // and after it
 uniform sampler2D fs_rx_prev;   // last frame's alpha contribution (fs_rx_contrib_out then)
@@ -59,22 +59,53 @@ vec3 tonemap(vec3 c)
     return c / (1.0 + max(max(c.r, c.g), c.b));
 }
 
+// 2026-12-19: keep the signed colour change as well as its magnitude. A red
+// particle turning green can have exactly the same peak contribution.
+// Each 8x8 group shares the one-pixel border needed by both neighbourhood tests.
+shared vec4 fs_delta[100];
+shared vec2 fs_motion[100];
+
+vec4 fsContribution(ivec2 q)
+{
+    vec3 a = tonemap(texelFetch(fs_rx_pre, q, 0).rgb);
+    vec3 b = tonemap(texelFetch(fs_rx_post, q, 0).rgb);
+    vec3 delta = b - a;
+    if (any(isnan(delta)) || any(isinf(delta)))
+    {
+        return vec4(0.0);
+    }
+    vec3 d = abs(delta);
+    return vec4(delta, max(max(d.r, d.g), d.b));
+}
+
 void main()
 {
     ivec2 p = ivec2(gl_GlobalInvocationID.xy);
-    if (p.x >= fs_rx_size.x || p.y >= fs_rx_size.y)
+    bool reproject = fs_rx_history > 0.5 && fs_rx_use_motion > 0.5;
+    bool compare = fs_rx_still > 0.5 || reproject;
+    int centre = int(gl_LocalInvocationID.y) * 10 + int(gl_LocalInvocationID.x) + 11;
+    if (compare)
+    {
+        ivec2 origin = ivec2(gl_WorkGroupID.xy) * 8 - 1;
+        for (int i = int(gl_LocalInvocationIndex); i < 100; i += 64)
+        {
+            ivec2 q = clamp(origin + ivec2(i % 10, i / 10), ivec2(0), fs_rx_size - 1);
+            fs_delta[i] = fsContribution(q);
+            if (fs_rx_use_motion > 0.5)
+            {
+                fs_motion[i] = texelFetch(fs_rx_motion, q, 0).rg * vec2(fs_rx_size);
+            }
+        }
+    }
+    // Partial groups must finish filling the border before any invocation exits.
+    barrier();
+    if (any(greaterThanEqual(p, fs_rx_size)))
     {
         return;
     }
-    vec3 a = tonemap(texelFetch(fs_rx_pre, p, 0).rgb);
-    vec3 b = tonemap(texelFetch(fs_rx_post, p, 0).rgb);
-    vec3 d = abs(a - b);
-    float contrib = max(max(d.r, d.g), d.b);
-    if (isnan(contrib))
-    {
-        contrib = 0.0;
-    }
-    imageStore(fs_rx_contrib_out, p, vec4(contrib));
+    vec4 change = compare ? fs_delta[centre] : fsContribution(p);
+    float contrib = change.a;
+    imageStore(fs_rx_contrib_out, p, vec4(change.rgb * 0.5 + 0.5, contrib));
     // Only as far as the contribution changed since last frame, where last frame's is found: a pane of glass
     // or still water that stays put is part of the picture FSR can accumulate, and marking it let the raw jittered
     // scene behind it through every frame. Particles, moving alpha and animated water still change it.
@@ -83,58 +114,56 @@ void main()
     // blended pixel fully reactive instead, and FSR showed trees and hair from the raw jittered frame: they jumped by
     // the jitter every frame the camera moved.
     float r = contrib;
-    bool reproject = fs_rx_history > 0.5 && fs_rx_use_motion > 0.5;   // a still camera's pixels have no motion
-    if (fs_rx_still > 0.5 || reproject)
+    if (compare)
     {
         // A change counts only past what the jitter alone moves it by: alpha over alpha (leaves, hair cards, a pane in
         // front of foliage) has fine detail each jitter position samples differently, so its contribution changes a
         // little every frame. That is bounded by its range over the 3x3 neighbourhood (each neighbour is a sample a
         // pixel away; the jitter moves samples by less), so only a change beyond that range is a real one.
-        float lo = contrib;
-        float hi = contrib;
+        vec4 lo = change;
+        vec4 hi = change;
         for (int i = 0; i < 9; ++i)
         {
-            ivec2 q = clamp(p + ivec2(i % 3, i / 3) - 1, ivec2(0), fs_rx_size - 1);
-            vec3 qa = tonemap(texelFetch(fs_rx_pre, q, 0).rgb);
-            vec3 qb = tonemap(texelFetch(fs_rx_post, q, 0).rgb);
-            vec3 qd = abs(qa - qb);
-            float qc = max(max(qd.r, qd.g), qd.b);
-            if (!isnan(qc))
-            {
-                lo = min(lo, qc);
-                hi = max(hi, qc);
-            }
+            vec4 neighbour = fs_delta[centre + (i / 3 - 1) * 10 + i % 3 - 1];
+            lo = min(lo, neighbour);
+            hi = max(hi, neighbour);
         }
-        float prev = -1.0;
+        vec4 history = vec4(-1.0);
         if (!reproject)
         {
-            prev = texelFetch(fs_rx_prev, p, 0).r;
+            history = texelFetch(fs_rx_prev, p, 0);
         }
         else
         {
             // where this pixel was last frame (the vectors: previous UV - current UV), bilinear over the texels
-            vec2 mv = texelFetch(fs_rx_motion, p, 0).rg * vec2(fs_rx_size);
+            vec2 mv = fs_motion[centre];
             vec2 q = vec2(p) + mv;
             if (all(greaterThanEqual(q, vec2(0.0))) && all(lessThanEqual(q, vec2(fs_rx_size - 1))))
             {
                 ivec2 t = ivec2(floor(q));
                 vec2 w = q - vec2(t);
                 ivec2 t1 = min(t + 1, fs_rx_size - 1);
-                float c00 = texelFetch(fs_rx_prev, t, 0).r;
-                float c10 = texelFetch(fs_rx_prev, ivec2(t1.x, t.y), 0).r;
-                float c01 = texelFetch(fs_rx_prev, ivec2(t.x, t1.y), 0).r;
-                float c11 = texelFetch(fs_rx_prev, t1, 0).r;
-                prev = mix(mix(c00, c10, w.x), mix(c01, c11, w.x), w.y);
+                vec4 c00 = texelFetch(fs_rx_prev, t, 0);
+                vec4 c10 = texelFetch(fs_rx_prev, ivec2(t1.x, t.y), 0);
+                vec4 c01 = texelFetch(fs_rx_prev, ivec2(t.x, t1.y), 0);
+                vec4 c11 = texelFetch(fs_rx_prev, t1, 0);
+                history = mix(mix(c00, c10, w.x), mix(c01, c11, w.x), w.y);
             }
         }
+        float prev = history.a;
         if (prev >= 0.0)
         {
             // A rise is capped by this frame's contribution, a fall by last frame's: smoke or a moving pane that
             // just left the pixel has none now, and taking the smaller of that and the change left the pixel it
             // vacated unmarked, where FSR's history still held it
-            float rise = max(lo - prev, 0.0);
-            float fall = max(prev - hi, 0.0);
+            float rise = max(lo.a - prev - 0.5 / 255.0, 0.0);
+            float fall = max(prev - hi.a - 0.5 / 255.0, 0.0);
             r = max(min(contrib, rise * 4.0), min(prev, fall * 4.0));
+            // Ignore one rounding interval when decoding the signed channels.
+            vec3 old = history.rgb * 2.0 - 1.0;
+            vec3 outside = max(lo.rgb - old, old - hi.rgb);
+            float shift = max(max(outside.r, outside.g), outside.b) - 1.0 / 255.0;
+            r = max(r, min(max(contrib, prev), shift * 4.0));
         }
         // Where the motion differs across the pixel's neighbours (the outline of something moving otherwise than what
         // is behind it: an avatar turning, its blended hair, a leaf against the sky while walking): fully reactive as
@@ -146,14 +175,14 @@ void main()
         // behind it, and a whole tree of leaf outlines went fully reactive and shook; an avatar turning is pixels apart.
         if (fs_rx_use_motion > 0.5)
         {
-            vec2 centre_mv = texelFetch(fs_rx_motion, p, 0).rg * vec2(fs_rx_size);
-            float spread = 0.0;
+            vec2 centre_mv = fs_motion[centre];
+            float spread2 = 0.0;
             for (int i = 0; i < 9; ++i)
             {
-                ivec2 q = clamp(p + ivec2(i % 3, i / 3) - 1, ivec2(0), fs_rx_size - 1);
-                vec2 mv = texelFetch(fs_rx_motion, q, 0).rg * vec2(fs_rx_size);
-                spread = max(spread, length(mv - centre_mv));
+                vec2 diff = fs_motion[centre + (i / 3 - 1) * 10 + i % 3 - 1] - centre_mv;
+                spread2 = max(spread2, dot(diff, diff));
             }
+            float spread = sqrt(spread2);
             r = max(r, max(contrib, prev) * smoothstep(0.5, 2.0, spread)); // last frame's too: what moved away
         }
     }
@@ -176,6 +205,7 @@ void main()
     // Falling rain and snow: each drop is somewhere else every frame, which no history follows
     if (fs_rx_use_weather > 0.5)
     {
+        vec3 b = tonemap(texelFetch(fs_rx_post, p, 0).rgb);
         vec3 dw = abs(tonemap(texelFetch(fs_rx_pre_weather, p, 0).rgb) - b);
         r = max(r, max(max(dw.r, dw.g), dw.b) * FS_RX_WEATHER_GAIN);
     }

@@ -36,38 +36,41 @@ uniform float res_scale;
 
 in vec2 vary_fragcoord;
 
-void dofSample(inout vec4 diff, inout float w, float min_sc, vec2 tc)
-{
-    vec4 s = texture(diffuseRect, tc);
-
-    float sc = abs(s.a*2.0-1.0)*max_cof;
-
-    if (sc > min_sc) //sampled pixel is more "out of focus" than current sample radius
-    {
-        float wg = 0.25;
-
-        // de-weight dull areas to make highlights 'pop'
-        wg += s.r+s.g+s.b;
-
-        diff += wg*s;
-
-        w += wg;
-    }
-}
-
-void dofSampleNear(inout vec4 diff, inout float w, float min_sc, vec2 tc)
-{
-    vec4 s = texture(diffuseRect, tc);
-
-    float wg = 0.25;
-
-    // de-weight dull areas to make highlights 'pop'
-    wg += s.r+s.g+s.b;
-
-    diff += wg*s;
-
-    w += wg;
-}
+// <FS> 2026-12-19: shared near/far sampling loop below.
+// void dofSample(inout vec4 diff, inout float w, float min_sc, vec2 tc)
+// {
+//     vec4 s = texture(diffuseRect, tc);
+//
+//     float sc = abs(s.a*2.0-1.0)*max_cof;
+//
+//     if (sc > min_sc) //sampled pixel is more "out of focus" than current sample radius
+//     {
+//         float wg = 0.25;
+//
+//         // de-weight dull areas to make highlights 'pop'
+//         wg += s.r+s.g+s.b;
+//
+//         diff += wg*s;
+//
+//         w += wg;
+//     }
+// }
+//
+// void dofSampleNear(inout vec4 diff, inout float w, float min_sc, vec2 tc)
+// {
+//     vec4 s = texture(diffuseRect, tc);
+//
+//     float wg = 0.25;
+//
+//     // de-weight dull areas to make highlights 'pop'
+//     wg += s.r+s.g+s.b;
+//
+//     diff += wg*s;
+//
+//     w += wg;
+// }
+//
+// </FS>
 
 vec3 clampHDRRange(vec3 color);
 
@@ -77,84 +80,123 @@ void main()
 
     vec4 diff = texture(diffuseRect, vary_fragcoord.xy);
 
+    // <FS> 2026-12-19: stable paired defocus samples.
+//     {
+//         float w = 1.0;
+//
+//         float sc = (diff.a*2.0-1.0)*max_cof;
+//
+//         float PI = 3.14159265358979323846264;
+//
+//         // sample quite uniformly spaced points within a circle, for a circular 'bokeh'
+//         if (abs(sc) > 8.0)
+//         {
+//             // Bound large CoC/snapshot kernels without shrinking the bokeh radius.
+//             // Small kernels retain the existing ring samples below.
+//             const int SAMPLE_COUNT = 128;
+//             float radius = abs(sc);
+//             float centerWeight = min(1.0, float(SAMPLE_COUNT) / (1.85 * radius * (radius + 1.0)));
+//             diff *= centerWeight;
+//             w = centerWeight;
+//             // Golden-angle spiral. The angle advances by a constant, so rotate a unit vector
+//             // rather than paying a sin and cos per tap.
+//             const vec2 goldenRot = vec2(-0.73736887, 0.67549029); // (cos, sin) of 2.39996322973
+//             vec2 spiral = vec2(1.0, 0.0);
+//             for (int i = 0; i < SAMPLE_COUNT; ++i)
+//             {
+//                 float r = radius * sqrt((float(i) + 0.5) / float(SAMPLE_COUNT));
+//                 vec2 sampleCoord = tc + r * spiral / screen_res;
+//                 spiral = vec2(spiral.x * goldenRot.x - spiral.y * goldenRot.y, spiral.x * goldenRot.y + spiral.y * goldenRot.x);
+//                 if (sc > 0.0)
+//                 {
+//                     dofSampleNear(diff, w, r, sampleCoord);
+//                 }
+//                 else
+//                 {
+//                     dofSample(diff, w, r, sampleCoord);
+//                 }
+//             }
+//         }
+//         else if (sc > 0.5)
+//         {
+//             while (sc > 0.5)
+//             {
+//                 int its = int(max(1.0,(sc*3.7)));
+//                 // Walk the ring by rotating a unit vector through a fixed step instead of a sin and
+//                 // cos per tap; sc is the starting angle for rotary perturbance, as before.
+//                 vec2 ring = vec2(sin(sc), cos(sc));
+//                 float stepAng = 2*PI/its;
+//                 vec2 rot = vec2(sin(stepAng), cos(stepAng));
+//                 for (int i=0; i<its; ++i)
+//                 {
+//                     // you could test sample coords against an interesting non-circular aperture shape here, if desired.
+//                     dofSampleNear(diff, w, sc, vary_fragcoord.xy + (sc * ring / screen_res));
+//                     ring = vec2(ring.x * rot.y + ring.y * rot.x, ring.y * rot.y - ring.x * rot.x);
+//                 }
+//                 sc -= 1.0;
+//             }
+//         }
+//         else if (sc < -0.5)
+//         {
+//             sc = abs(sc);
+//             while (sc > 0.5)
+//             {
+//                 int its = int(max(1.0,(sc*3.7)));
+//                 // Walk the ring by rotating a unit vector through a fixed step instead of a sin and
+//                 // cos per tap; sc is the starting angle for rotary perturbance, as before.
+//                 vec2 ring = vec2(sin(sc), cos(sc));
+//                 float stepAng = 2*PI/its;
+//                 vec2 rot = vec2(sin(stepAng), cos(stepAng));
+//                 for (int i=0; i<its; ++i)
+//                 {
+//                     // you could test sample coords against an interesting non-circular aperture shape here, if desired.
+//                     dofSample(diff, w, sc, vary_fragcoord.xy + (sc * ring / screen_res));
+//                     ring = vec2(ring.x * rot.y + ring.y * rot.x, ring.y * rot.y - ring.x * rot.x);
+//                 }
+//                 sc -= 1.0;
+//             }
+//         }
+//
+//         diff /= w;
+//     }
+    // The disc grows over fixed taps. Scaling or rotating every ring on
+    // a focus change made small highlights flash, especially where the
+    // old ring kernel switched to the large-radius spiral at eight pixels.
+    float sc = (diff.a * 2.0 - 1.0) * max_cof;
+    float radius = abs(sc);
+    if (radius > 0.5)
     {
-        float w = 1.0;
-
-        float sc = (diff.a*2.0-1.0)*max_cof;
-
-        float PI = 3.14159265358979323846264;
-
-        // sample quite uniformly spaced points within a circle, for a circular 'bokeh'
-        if (abs(sc) > 8.0)
+        const int SAMPLE_COUNT = 128;
+        const vec2 goldenRot = vec2(0.36237489, 0.93203242);
+        float extent = max(8.0, radius);
+        float step2 = extent * extent / float(SAMPLE_COUNT / 2);
+        float w = min(1.0, float(SAMPLE_COUNT) / (1.85 * radius * (radius + 1.0)));
+        diff *= w;
+        vec2 spiral = vec2(0.70710678);
+        for (int i = 0; i < SAMPLE_COUNT / 2; ++i)
         {
-            // Bound large CoC/snapshot kernels without shrinking the bokeh radius.
-            // Small kernels retain the existing ring samples below.
-            const int SAMPLE_COUNT = 128;
-            float radius = abs(sc);
-            float centerWeight = min(1.0, float(SAMPLE_COUNT) / (1.85 * radius * (radius + 1.0)));
-            diff *= centerWeight;
-            w = centerWeight;
-            // Golden-angle spiral. The angle advances by a constant, so rotate a unit vector
-            // rather than paying a sin and cos per tap.
-            const vec2 goldenRot = vec2(-0.73736887, 0.67549029); // (cos, sin) of 2.39996322973
-            vec2 spiral = vec2(1.0, 0.0);
-            for (int i = 0; i < SAMPLE_COUNT; ++i)
+            float r = sqrt((float(i) + 1.0) * step2);
+            if (r >= radius + 0.5)
             {
-                float r = radius * sqrt((float(i) + 0.5) / float(SAMPLE_COUNT));
-                vec2 sampleCoord = tc + r * spiral / screen_res;
-                spiral = vec2(spiral.x * goldenRot.x - spiral.y * goldenRot.y, spiral.x * goldenRot.y + spiral.y * goldenRot.x);
-                if (sc > 0.0)
-                {
-                    dofSampleNear(diff, w, r, sampleCoord);
-                }
-                else
-                {
-                    dofSample(diff, w, r, sampleCoord);
-                }
+                break;
             }
-        }
-        else if (sc > 0.5)
-        {
-            while (sc > 0.5)
+            // Opposite pairs keep a highlight centred even with very few taps.
+            vec2 offset = r * spiral / screen_res;
+            for (int side = -1; side <= 1; side += 2)
             {
-                int its = int(max(1.0,(sc*3.7)));
-                // Walk the ring by rotating a unit vector through a fixed step instead of a sin and
-                // cos per tap; sc is the starting angle for rotary perturbance, as before.
-                vec2 ring = vec2(sin(sc), cos(sc));
-                float stepAng = 2*PI/its;
-                vec2 rot = vec2(sin(stepAng), cos(stepAng));
-                for (int i=0; i<its; ++i)
-                {
-                    // you could test sample coords against an interesting non-circular aperture shape here, if desired.
-                    dofSampleNear(diff, w, sc, vary_fragcoord.xy + (sc * ring / screen_res));
-                    ring = vec2(ring.x * rot.y + ring.y * rot.x, ring.y * rot.y - ring.x * rot.x);
-                }
-                sc -= 1.0;
+                vec4 s = textureLod(diffuseRect, tc + float(side) * offset, 0.0);
+                // A far blur must not pull a sharp foreground into its disc.
+                float reach = sc < 0.0 ? min(radius, abs(s.a * 2.0 - 1.0) * max_cof) : radius;
+                float weight = smoothstep(r - 0.5, r + 0.5, reach) * (0.25 + s.r + s.g + s.b);
+                diff += weight * s;
+                w += weight;
             }
+            spiral = vec2(spiral.x * goldenRot.x - spiral.y * goldenRot.y,
+                          spiral.x * goldenRot.y + spiral.y * goldenRot.x);
         }
-        else if (sc < -0.5)
-        {
-            sc = abs(sc);
-            while (sc > 0.5)
-            {
-                int its = int(max(1.0,(sc*3.7)));
-                // Walk the ring by rotating a unit vector through a fixed step instead of a sin and
-                // cos per tap; sc is the starting angle for rotary perturbance, as before.
-                vec2 ring = vec2(sin(sc), cos(sc));
-                float stepAng = 2*PI/its;
-                vec2 rot = vec2(sin(stepAng), cos(stepAng));
-                for (int i=0; i<its; ++i)
-                {
-                    // you could test sample coords against an interesting non-circular aperture shape here, if desired.
-                    dofSample(diff, w, sc, vary_fragcoord.xy + (sc * ring / screen_res));
-                    ring = vec2(ring.x * rot.y + ring.y * rot.x, ring.y * rot.y - ring.x * rot.x);
-                }
-                sc -= 1.0;
-            }
-        }
-
         diff /= w;
     }
+    // </FS>
 
     diff.rgb = clampHDRRange(diff.rgb);
     frag_color = diff;

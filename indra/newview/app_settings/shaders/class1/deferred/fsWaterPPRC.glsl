@@ -136,7 +136,7 @@ void main()
         }
     }
     else if (imageLoad(fs_ppr_key, target).r == key)
-    {   // ties (two pixels at the same depth) leave either: they are neighbours
-        imageStore(fs_ppr_source, target, uvec4(uint(px.x) | (uint(px.y) << 16)));
+    {   // 2026-12-19: tied depths can have different colours. Make their winner stable.
+        imageAtomicMin(fs_ppr_source, target, uint(px.x) | (uint(px.y) << 16));
     }
 }

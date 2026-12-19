@@ -157,6 +157,13 @@ void main()
                         color * calcLegacyDistanceAttenuation(length(lv) / size, falloff);
             if (dot(fs_t, fs_t) > 0.0)
             {
+#ifdef FS_POINT_SHADOW_MAP
+                // 2026-12-19: transmitted light still has to reach the far side of the skin.
+                if (fs_lls_slot >= 0)
+                {
+                    fs_t *= fsPointShadowMap(fs_lls_slot, pos, -n, trans_center.xyz);
+                }
+#endif
                 frag_color = vec4(max(fs_t * (classic_mode > 0 ? 0.9 : 1.0), vec3(0.0)), 0.0);
                 return;
             }

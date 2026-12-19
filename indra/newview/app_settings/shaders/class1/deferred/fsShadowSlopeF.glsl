@@ -38,6 +38,7 @@ float getDepth(vec2 pos_screen);
 bool isFarDepth(float d);
 vec4 getPositionWithDepth(vec2 pos_screen, float depth);
 vec3 getGeoNorm(vec2 pos_screen);
+vec3 fsShadowLightDir(); // shadowUtil.glsl
 
 #define FS_SLOPE_CURVE_RANGE 50.0   // metres from the camera: past this the depth buffer is too coarse to tell
 
@@ -49,23 +50,51 @@ vec3 fsSlopeNeighbour(vec2 tc, out bool sky)
     return getPositionWithDepth(tc, d).xyz;
 }
 
-// Radius of curvature of the surface along one screen axis, from the pixel (pos, normal n facing the
-// camera) and its neighbours pa at ta and pb at tb on either side. Convex surfaces only: a concave one
-// rises toward the light faster than its plane, and keeps the plane bias (a huge radius back). Two
-// readings, the depth's bulge over the chord and the turn of the geometric normal, and the larger
-// radius is kept: the depth's rounding reads a flat surface as gently curved, and a normal map turns
-// the normal of a flat one, but neither makes the other curve too.
-float fsSlopeRadius(vec3 pos, vec3 n, vec3 pa, vec3 pb, vec2 ta, vec2 tb)
+// 2026-12-19: a cylinder curves across its axis but not along it. Measure the
+// normal turn along the light tangent, requiring convex depth as well. Limit
+// the normal turn to the bend supported by the depth chord (legacy shading
+// normals may contain a normal map). Planar chords need no normal reads.
+float fsSlopeTurn(vec3 pos, vec3 n, vec3 tangent, vec3 pa, vec3 pb, vec2 ta, vec2 tb)
 {
-    vec3 dp = pb - pa;
     float h = dot(pos - 0.5 * (pa + pb), n);
-    float k = dot(getGeoNorm(tb) - getGeoNorm(ta), dp);
-    if (!(h > 0.0) || !(k > 0.0))
+    if (!(h > 0.0))
     {
-        return 1.0e20;
+        return 0.0;
     }
-    float dp2 = dot(dp, dp);
-    return max(0.125 * dp2 / h, dp2 / k);
+    vec3 dp = pb - pa;
+    vec3 dn = getGeoNorm(tb) - getGeoNorm(ta);
+    float turn = dot(dn, dp);
+    if (!(turn > 0.0))
+    {
+        return 0.0;
+    }
+    return dot(dn, tangent) * min(1.0, 8.0 * h / turn);
+}
+
+// At a silhouette one neighbour is sky or another surface. Use the next
+// point inward so the last pixel measures curvature along the same axis.
+float fsSlopeAxis(vec2 tc, vec2 step_uv, vec3 pos, vec3 n, vec3 tangent,
+                  vec3 a, vec3 b, float ea, float eb, float limit, out vec3 chord)
+{
+    if (max(ea, eb) <= limit)
+    {
+        chord = b - a;
+        return fsSlopeTurn(pos, n, tangent, a, b, tc - step_uv, tc + step_uv);
+    }
+    bool forward = eb < ea;
+    vec3 mid = forward ? b : a;
+    chord = forward ? 2.0 * (b - pos) : 2.0 * (pos - a);
+    vec2 far_uv = tc + (forward ? 2.0 : -2.0) * step_uv;
+    bool sky;
+    vec3 other = fsSlopeNeighbour(far_uv, sky);
+    if (sky || abs(other.z - mid.z) > limit || any(lessThan(far_uv, vec2(0.0))) ||
+        any(greaterThanEqual(far_uv, vec2(1.0))))
+    {
+        return 0.0;
+    }
+    chord = forward ? other - pos : pos - other;
+    float turn = fsSlopeTurn(mid, n, tangent, pos, other, tc, far_uv);
+    return forward ? turn : -turn;
 }
 
 // Geometric normal (view space, facing the camera) of the surface at tc, view space position pos.
@@ -73,7 +102,7 @@ float fsSlopeRadius(vec3 pos, vec3 n, vec3 pa, vec3 pb, vec2 ta, vec2 tb)
 // is used, so a pixel at an object's edge takes the slope of its own surface. A pixel with no
 // such neighbour on an axis (a sliver one pixel wide, sky around) keeps fallback.
 // radius: the surface's radius of curvature in metres for the sun shadow's bias
-// (fsSampleDirectionalShadowCurved), the tighter of the two axes that have both neighbours on the
+// (fsSampleDirectionalShadowCurved), along the light tangent on the
 // surface; 0 where flat, concave or unknown.
 vec3 fsDepthSlopeNormal(vec2 tc, vec3 pos, vec3 fallback, out float radius)
 {
@@ -106,25 +135,39 @@ vec3 fsDepthSlopeNormal(vec2 tc, vec3 pos, vec3 fallback, out float radius)
     vec3 dy = eu < ed ? pu - pos : pos - pd;
     vec3 n = cross(dx, dy);
     float len = length(n);
-    if (len < 1.0e-12)
+    if (!(len >= 1.0e-12) || isinf(len))
     {
         return fallback;
     }
     n /= len;
     n = dot(n, pos) > 0.0 ? -n : n;
 
+#ifndef PCSS_SHADOW
     if (-pos.z < FS_SLOPE_CURVE_RANGE)
     {
-        float r = 1.0e20;
-        if (max(el, er) <= limit)
+        vec3 light = fsShadowLightDir();
+        float nl = dot(n, light);
+        vec3 tangent = light - nl * n;
+        // Express the unit tangent in the two screen chords. Their lengths
+        // and skew change with perspective. Never span a silhouette or use
+        // a missing chord to extrapolate the perpendicular curvature.
+        float t2 = dot(tangent, tangent);
+        if (t2 > 1.0e-4)
         {
-            r = min(r, fsSlopeRadius(pos, n, pl, pr, tc - vec2(px.x, 0.0), tc + vec2(px.x, 0.0)));
+            tangent *= inversesqrt(t2);
+            vec3 side = cross(n, tangent);
+            vec3 u, v;
+            float ku = fsSlopeAxis(tc, vec2(px.x, 0.0), pos, n, tangent, pl, pr, el, er, limit, u);
+            float kv = fsSlopeAxis(tc, vec2(0.0, px.y), pos, n, tangent, pd, pu, ed, eu, limit, v);
+            float det = dot(cross(u, v), n);
+            float bend = dot(v, side) * ku - dot(u, side) * kv;
+            // Extremely large radii are indistinguishable from a plane here.
+            if (det > 1.0e-12 && bend > det / FS_SLOPE_CURVE_RANGE)
+            {
+                radius = max(det / bend, 0.01);
+            }
         }
-        if (max(ed, eu) <= limit)
-        {
-            r = min(r, fsSlopeRadius(pos, n, pd, pu, tc - vec2(0.0, px.y), tc + vec2(0.0, px.y)));
-        }
-        radius = r < 1.0e19 ? max(r, 0.01) : 0.0;
     }
+#endif
     return n;
 }

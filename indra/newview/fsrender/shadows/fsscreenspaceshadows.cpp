@@ -374,7 +374,7 @@ namespace
             {
                 continue;   // no lines: the band's first group is the next's
             }
-            const F64 scale = llmax(tail * 1.01 + 1.0, 1.0);   // as fsScreenSpaceShadowsC.glsl's ray_scale
+            const F64 scale = llmax(tail * llmax(1.01, 1.0 + tail * 2.4e-7) + 1.0, 1.0);   // as fsScreenSpaceShadowsC.glsl's ray_scale
             groups += (U32)(ceil(q_hi * scale) - floor(q_lo * scale) + 1.0) + 1;
         }
         if (!groups)
@@ -450,6 +450,11 @@ namespace
                 ly = cy + dy * (FS_SSS_MAX_REACH / reach);
             }
         }
+
+        // 2026-12-19: use the same projected point as glUniform3f. Rounding
+        // across a pixel centre can otherwise send it to an empty sector.
+        lx = (F32)lx;
+        ly = (F32)ly;
 
         // Sectors without a pixel on screen are left out
         Sector sectors[4];

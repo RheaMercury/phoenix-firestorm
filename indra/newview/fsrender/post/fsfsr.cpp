@@ -105,7 +105,7 @@ namespace
 
     // ---- reactive mask (FSRenderFSRReactive) ----
     LLRenderTarget* sReactive = nullptr;    // R8, render resolution
-    LLRenderTarget* sContrib[2] = { nullptr, nullptr };    // R16F: the alpha contribution, this frame's and last frame's
+    LLRenderTarget* sContrib[2] = { nullptr, nullptr };    // RGBA8: signed RGB change and peak alpha contribution, this frame's and last frame's
     U32 sContribIndex = 0;                  // the one written last
     U32 sContribFrame = 0;                  // FSFrameData::mFrame it was written in
     GLint sRxLocPrev = -1;
@@ -730,7 +730,7 @@ namespace
         bool fresh = false;
         for (LLRenderTarget*& c : sContrib)
         {
-            const FSTargetResult made = fsEnsureTarget(c, w, h, GL_R16F);
+            const FSTargetResult made = fsEnsureTarget(c, w, h, GL_RGBA8);
             if (made == FSTargetResult::Failed)
             {
                 return;
@@ -788,7 +788,7 @@ namespace
         glUniform1i(sRxLocPreWeather, unit_weather);
         glUniform1f(sRxLocUseWeather, use_weather ? 1.f : 0.f);
         pass.image(0, sReactive->getTexture(), GL_WRITE_ONLY, GL_R8);
-        pass.image(1, next->getTexture(), GL_WRITE_ONLY, GL_R16F);
+        pass.image(1, next->getTexture(), GL_WRITE_ONLY, GL_RGBA8);
         pass.dispatch2D(w, h, 8, 8);
         // fsr3gl samples the mask, and the next frame's pass samples the contribution (and writes the other one)
         pass.end(FSGPU::IMAGE_WRITE, FSGPU::SAMPLED_READ | FSGPU::IMAGE_WRITE);

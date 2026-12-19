@@ -10,7 +10,7 @@
 // jitter, which otherwise only the light-map blur removes (and that blur can be turned off). A
 // texel from the other side of a silhouette or a crease carries almost no weight, so occlusion
 // does not bleed across edges. If none of them matches (a thin feature that fell between the
-// half-resolution samples), the closest match is taken alone.
+// half-resolution samples), fade to unoccluded rather than copying an unrelated surface.
 
 uniform sampler2D occlusionMap; // half-resolution GTAO: r visibility, g view depth, ba normal
 uniform float fs_gtao_up_phase;   // full pixel offset of each texel's sample in its block: 1 GTAO pass, 0.5 indirect walk
@@ -56,8 +56,6 @@ float fsCalcGTAO(vec3 pos, vec3 norm, vec2 pos_screen)
 
     float sum_w = 0.0;
     float sum_ao = 0.0;
-    float best_score = 1e30;
-    float best_ao = 1.0;
 
     for (int i = 0; i < 16; ++i)
     {
@@ -74,17 +72,14 @@ float fsCalcGTAO(vec3 pos, vec3 norm, vec2 pos_screen)
         w_n *= w_n; // nd^4: legacy surfaces' normal carries their normal map, so not stricter
 
         vec2 tent = max(vec2(1.0) - abs(vec2(o) - f) * 0.5, vec2(0.0));
-        float w = tent.x * tent.y * w_n / (1.0 + rel * rel);
+        // 2026-12-19: normalization gave a distant wall full weight when a
+        // thin foreground feature missed every sample. Reject unrelated depths.
+        float support = 1.0 - smoothstep(3.0, 6.0, rel);
+        float w = tent.x * tent.y * w_n * support / (1.0 + rel * rel);
         sum_w += w;
         sum_ao += w * s.r;
-
-        float score = rel + 4.0 * (1.0 - nd);
-        if (score < best_score)
-        {
-            best_score = score;
-            best_ao = s.r;
-        }
     }
 
-    return sum_w > 1e-4 ? sum_ao / sum_w : best_ao;
+    // Ease out the last weak tap without a jump at zero weight.
+    return mix(1.0, sum_ao / max(sum_w, 1e-5), smoothstep(0.0, 0.02, sum_w));
 }

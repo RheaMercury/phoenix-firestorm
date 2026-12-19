@@ -133,16 +133,14 @@ float fsShadowCascadeBand()
 // head turned side on to the sun the plane is nearly parallel to the light, so the slope cap lowered
 // the reference depth by up to 30 times the reach (over a metre in cascade 0): shadows of anything
 // that close above the receiver were ignored, and the head's rim came out sunlit inside a shadow.
-// A convex surface of radius r rises at most sqrt(2 r d) toward the light over a distance d across
-// it, whatever its slope, so the bias is held to that where the deferred sun pass measured the
-// receiver's curvature (fsSampleDirectionalShadowCurved, fsShadowSlopeF.glsl). Flat and unknown
+// 2026-12-19: bound the rise by a circular arc in the direction of the light
+// where the deferred sun pass measured the receiver's curvature (fsSampleDirectionalShadowCurved, fsShadowSlopeF.glsl). Flat and unknown
 // receivers keep the plane bias as before.
 //#define PCF_RPDB_STEP 0.05      // metres
 //#define PCF_RPDB_MAX  0.004     // cap per tap, shadow depth units
 //#define PCF_RPDB_MAX  1.0       // a whole depth range: only a guard, the slope cap below does the work
 #define PCF_RPDB_MAX  fs_rpdb_max // pcfShadow's cap: a whole depth range (only a guard), or the curved receiver's
 #define FS_RPDB_SLOPE_MAX 30.0  // metres along the light per metre across it: lit ground down to a 2 degree sun
-#define FS_RPDB_CURVE_TEXELS 3.0 // texels: the farthest a tap's 2x2 comparison reads from the receiver point
 float fs_rpdb_radius = 0.0;     // metres: the receiver's radius of curvature, 0 for flat or unknown
 //vec2 pcfDepthGradient(mat4 m, vec3 pos, vec3 norm, vec3 c)
 //{
@@ -202,8 +200,18 @@ float pcfShadow(sampler2DShadow shadowMap, vec3 norm, vec4 stc, float bias_mul, 
         vec4 fs_dl = m * vec4(light_dir, 0.0);
         float fs_zm = abs(fs_dl.z * fs_w - stc.z * fs_dl.w) / (fs_w * fs_w);                // depth units per metre along the light
         float fs_mu = abs(fs_w) / max(length(vec3(m[0][0], m[1][0], m[2][0])), 1.0e-12); // metres across per uv
-        float fs_reach = FS_RPDB_CURVE_TEXELS * fs_mu / float(textureSize(shadowMap, 0).x);
-        fs_rpdb_max = min(sqrt(max(2.0 * fs_rpdb_radius * fs_reach, 0.0)) * fs_zm, 1.0);
+        // A grazing tangent starts at the rim. Elsewhere the surface has
+        // already risen r*cos(theta) toward the light. Measure only the
+        // remaining rise, stopping at the top of the arc. A three-texel
+        // reach includes the outer bilinear footprint in either PCF kernel.
+        float reach = 3.0 * fs_mu / float(textureSize(shadowMap, 0).x);
+        float cosine = min(abs(dot(norm, light_dir)), 1.0);
+        float height = fs_rpdb_radius * cosine;
+        float across = fs_rpdb_radius * sqrt(max(1.0 - cosine * cosine, 0.0));
+        float d = min(across, reach);
+        float rise2 = d * (2.0 * across - d);
+        float rise = rise2 / max(sqrt(height * height + rise2) + height, 1.0e-8);
+        fs_rpdb_max = min(rise * fs_zm, 1.0);
     }
     // </FS:Trish>
     stc.xyz /= stc.w;
