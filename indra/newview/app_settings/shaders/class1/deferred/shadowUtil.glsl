@@ -566,13 +566,25 @@ float pcssPoissonPCF(sampler2DShadow shadowMap, mat4 pm, vec4 stc, vec3 pos, vec
 // A variable search disk can extend past the top of the receiver's arc.
 // Even there the surface can only rise by the remaining height of the cap.
 // Use the same bound for blocker classification and final comparison.
-float fsSunPcssLimit(mat4 m, vec4 stc, vec3 norm, vec3 light_dir)
+// 2026-12-19: the bound is the rise within the taps' reach (reach_uv, in the map's uv, footprint
+// included), as pcfShadow measures it, not the whole cap. With the whole cap a head under a hat brim
+// let a few centimetre wide kernel look up to a head's radius toward the light, past the brim, and
+// its taps came out lit: bright patches inside the brim's shadow.
+float fsSunPcssLimit(mat4 m, vec4 stc, vec3 norm, vec3 light_dir, float reach_uv)
 {
     if (fs_rpdb_radius <= 0.0)
     {
         return PCSS_RPDB_MAX;
     }
-    float rise = fs_rpdb_radius * (1.0 - min(abs(dot(norm, light_dir)), 1.0));
+    //float rise = fs_rpdb_radius * (1.0 - min(abs(dot(norm, light_dir)), 1.0));
+    float w = abs(stc.w) > 1.0e-6 ? stc.w : 1.0e-6;
+    float reach = reach_uv * abs(w) / max(length(vec3(m[0][0], m[1][0], m[2][0])), 1.0e-12); // metres across
+    float cosine = min(abs(dot(norm, light_dir)), 1.0);
+    float height = fs_rpdb_radius * cosine;
+    float across = fs_rpdb_radius * sqrt(max(1.0 - cosine * cosine, 0.0));
+    float d = min(across, reach);
+    float rise2 = d * (2.0 * across - d);
+    float rise = rise2 / max(sqrt(height * height + rise2) + height, 1.0e-8); // amd-ok: rise2 >= 0 as d <= across. r (1 - cos) once the reach passes the top
     return min(-fsShadowBiasDepth(rise, 0.0, m, stc, light_dir), PCSS_RPDB_MAX);
 }
 // </FS>
@@ -670,7 +682,7 @@ float pcssBlockerDepth(sampler2D depthMap, vec3 c, float z_bias, vec2 grad, vec2
 float pcssSunContactShadow(sampler2DShadow shadowMap, sampler2D depthMap, mat4 m, vec4 stc, vec3 pos, vec3 norm, vec3 light_dir, float d_max, float bias_m, mat4 pm)
 // </FS:Trish>
 {
-    float bias_limit = fsSunPcssLimit(m, stc, norm, light_dir); // <FS/>
+    //float bias_limit = fsSunPcssLimit(m, stc, norm, light_dir); // <FS/>
     vec3 c = stc.xyz / stc.w;
     //vec2 grad = abs(pcssDepthGradient(m, pos, norm, c));
     vec2 grad = abs(pcssDepthGradient(pm, pos, norm)); // <FS:Trish/>
@@ -687,19 +699,22 @@ float pcssSunContactShadow(sampler2DShadow shadowMap, sampler2D depthMap, mat4 m
 
     vec2 search = pcssClampExtent(s_uv * shadow_light_size * d_max, texel, PCSS_SEARCH_RADIUS_MIN, r_max);
     search *= pcssEdgeScale(c.xy, search, texel);
+    float bias_limit = fsSunPcssLimit(m, stc, norm, light_dir, max(search.x, search.y) + 0.5 * texel.x); // <FS:Trish/> the search's reach
     float z_blocker = pcssBlockerDepth(depthMap, c, z_bias, grad, search, rot, bias_limit);
     if (z_blocker < 0.0)
     {
         // no blocker in the search: one comparison tap at the centre still catches a caster
         // thinner than the search taps' spacing inside the bilinear footprint
         //return texture(shadowMap, vec3(c.xy, c.z + z_bias));
-        return texture(shadowMap, vec3(c.xy, c.z + z_bias - min(dot(grad, texel), bias_limit))); // <FS:Trish/> its 2x2 footprint
+        //return texture(shadowMap, vec3(c.xy, c.z + z_bias - min(dot(grad, texel), bias_limit))); // <FS:Trish/> its 2x2 footprint
+        return texture(shadowMap, vec3(c.xy, c.z + z_bias - min(dot(grad, texel), fsSunPcssLimit(m, stc, norm, light_dir, texel.x)))); // <FS:Trish/> its 2x2 footprint, and the rise within it
     }
 
     float w_world = max(c.z - z_blocker, 0.0) / max(s_z, 1.0e-8) * shadow_light_size;
     vec2 extent = pcssClampExtent(0.5 * w_world * s_uv, texel, PCSS_PCF_RADIUS_MIN, r_max);
     extent *= pcssEdgeScale(c.xy, extent, texel);
-    return pcssPCF(shadowMap, vec3(c.xy, c.z + z_bias), grad, extent, rot, bias_limit);
+    //return pcssPCF(shadowMap, vec3(c.xy, c.z + z_bias), grad, extent, rot, bias_limit);
+    return pcssPCF(shadowMap, vec3(c.xy, c.z + z_bias), grad, extent, rot, fsSunPcssLimit(m, stc, norm, light_dir, max(extent.x, extent.y) + texel.x)); // <FS:Trish/> the filter's reach
 }
 
 // a projector's position in view space: the point its matrix maps to x = y = w = 0
@@ -778,7 +793,8 @@ float pcssShadow(sampler2DShadow shadowMap, int index, vec4 stc, vec3 pos, vec3 
     //return pcssPoissonPCF(shadowMap, shadow_matrix[index], stc, pos, norm, shadow_bias * 2.0, vec2(textureSize(shadowMap, 0)));
     float z_bias = fsShadowBiasDepth(fs_shadow_bias_metres[index], shadow_bias * 2.0, shadow_matrix[index], stc, fsShadowLightDir());
     //return pcssPoissonPCF(shadowMap, shadow_matrix[index], stc, pos, norm, z_bias, vec2(textureSize(shadowMap, 0)));
-    float bias_limit = fsSunPcssLimit(shadow_matrix[index], stc, norm, fsShadowLightDir());
+    //float bias_limit = fsSunPcssLimit(shadow_matrix[index], stc, norm, fsShadowLightDir());
+    float bias_limit = fsSunPcssLimit(shadow_matrix[index], stc, norm, fsShadowLightDir(), (PCSS_PCF_RADIUS + 1.0) / float(textureSize(shadowMap, 0).x)); // the filter's reach and its 2x2 footprint
     return pcssPoissonPCF(shadowMap, fs_shadow_plane_matrix[index], stc, pos, norm, z_bias, vec2(textureSize(shadowMap, 0)), bias_limit);
     // </FS:Trish>
 }
