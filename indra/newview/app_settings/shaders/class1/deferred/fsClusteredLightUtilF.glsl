@@ -68,6 +68,7 @@ float blinnPhongLobe(float nh, float glossiness);
 void calcDiffuseSpecular(vec3 baseColor, float metallic, inout vec3 diffuseColor, inout vec3 specularColor);
 vec3 clampRadiance(vec3 c);
 float fsMicroShadow(float nl, float ao); // deferredUtil.glsl: normal-map micro-shadows, 1 when off
+float fsGeoHorizon(vec3 geo, vec3 l); // deferredUtil.glsl: no light from below the surface's own plane, part of the micro-shadows
 float unpackRoughness(vec2 p);
 float calcLegacyDistanceAttenuation(float distance, float falloff);
 bool isFarDepth(float d);
@@ -231,6 +232,7 @@ vec3 fsClusteredLightSum(vec2 tc, vec3 pos, GBufferInfo gb, int first, int count
                 }
 #endif
                 intensity *= fsMicroShadow(nl, orm.r);
+                intensity *= fsGeoHorizon(gb.geoNormal, lv); // the bumps of a surface facing away from the light stay dark
 #ifdef FS_POINT_SHADOW_MAP
                 intensity *= fsLocalShadow(idx, fs_pos_agent, fs_n_agent, light.xyz);
 #endif

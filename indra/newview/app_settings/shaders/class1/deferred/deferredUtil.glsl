@@ -821,6 +821,25 @@ float fsMicroShadow(float nl, float ao)
     return mix(1.0, micro, min(fs_micro_shadow, 1.0));
 }
 
+// <FS:Trish> The geometric horizon of a light (local lights and the sun), part of the normal-map micro-shadows (fs_micro_shadow, 1 when
+// off). The light passes test and light against the normal map's normal, so the bumps of a surface whose own normal
+// faces away from the light still lit up: the far side of a normal mapped wall or floor sparkled with a lamp behind
+// it, single bumps up to 3 times as bright as the lit side (scripts/testing/render_light_leak_gl.py). The bumps are
+// what blocks that light, as the micro-shadows say: light from below the surface's own plane is cut, faded over the
+// last 9 degrees below it so the terminator keeps no line. geo: the geometric normal (GBufferInfo.geoNormal; legacy
+// surfaces store none and give the shading normal back, which every pass has already tested facing the light, so
+// this is 1 for them), l: toward the light, unit.
+float fsGeoHorizon(vec3 geo, vec3 l)
+{
+    if (fs_micro_shadow <= 0.0)
+    {
+        return 1.0;
+    }
+    float s = clamp(1.0 + dot(geo, l) * (1.0 / 0.15), 0.0, 1.0);
+    return mix(1.0, s * s * (3.0 - 2.0 * s), min(fs_micro_shadow, 1.0));
+}
+// </FS:Trish>
+
 // <FS:Trish> FSRenderMultiscatter (off by default): multiple-scattering energy compensation.
 //
 // Single-scatter GGX returns only the light that leaves the microsurface after one bounce; the
@@ -1670,9 +1689,9 @@ void calcDiffuseSpecular(vec3 baseColor, float metallic, inout vec3 diffuseColor
 // long tail rather than the sun's own sharp edged disc. Here the lobe is lit from the point of
 // the disc closest to the mirror direction: wherever the mirror direction falls inside the disc
 // the highlight is at its peak, so a polished floor shows a disc of the sun's size with a crisp
-// edge. The peak is scaled by (alpha / alpha')^2, alpha' = alpha + half the disc's angular radius,
-// the width the disc adds in half vector space, so the highlight carries the energy of the sun
-// and no more: no blown out pixel to flicker from frame to frame. Diffuse and N.L stay
+// edge. The peak is scaled by (alpha / alpha')^2, alpha' = alpha + the width the disc adds in half
+// vector space, which grows toward grazing (see below), so the highlight carries the energy of the
+// sun and no more: no blown out pixel to flicker from frame to frame. Diffuse and N.L stay
 // those of the sun's centre. 1 when on (LLViewerShaderMgr::uploadValueUniforms), 0 leaves
 // pbrBaseLight exactly as it was.
 uniform float fs_sun_disc_spec;
@@ -1699,7 +1718,13 @@ void fsSunDiscPunctual(vec3 diffuseColor, vec3 specularColor, float perceptualRo
 
     float alpha = max(perceptualRoughness, MIN_PBR_ROUGHNESS);
     alpha *= alpha;
-    float keep = alpha / (alpha + 0.5 * SIN_R);
+    // The representative point holds the lobe's peak over the disc's whole reflection, and that peak grows with
+    // 1 / N.L toward grazing while the true disc's reflection stays as bright, so the widening goes with
+    // 1 / sqrt(N.L) (fitted against a true disc,
+    // scripts/testing/render_sun_disc_gl.py: within 15% of its energy for the sun up to 85 degrees from the normal;
+    // the half disc width alone gave up to 4.4 times it on a polished floor at sunset)
+    //float keep = alpha / (alpha + 0.5 * SIN_R);
+    float keep = alpha / (alpha + 0.45 * SIN_R * inversesqrt(max(nl, 1e-4)));
     spec *= keep * keep;
 }
 // </FS:Trish>

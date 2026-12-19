@@ -346,6 +346,7 @@ GBufferInfo getGBuffer(vec2 screenpos);
 float horizonOcclusion(vec3 r, vec3 geometricNormal);
 float fsHorizonOcclusion(vec3 r, vec3 n_m, vec3 n_v, float perceptual_roughness); // <FS:Trish/> Horizon cone (deferredUtil.glsl)
 float fsMicroShadow(float nl, float ao);
+float fsGeoHorizon(vec3 geo, vec3 l); // <FS:Trish/> deferredUtil.glsl
 vec3 clampHDRRange(vec3 color);
 
 void adjustIrradiance(inout vec3 irradiance, float ambocc)
@@ -724,6 +725,7 @@ void main()
         // Normal-map micro-shadows, 1 when off. The cone comes from the normal map's own
         // occlusion; SSAO measures larger scale geometry, not the bumps the normal map draws.
         float micro = fsMicroShadow(dot(gb.normal, light_dir), ao);
+        micro *= fsGeoHorizon(gb.geoNormal, normalize(light_dir)); // <FS:Trish/> the bumps of a surface facing away from the sun stay dark, also where the shadow map misses it
         // <FS:Trish> The reflection takes the material's own occlusion alone: the screen-space and
         // avatar terms are what the camera sees around this point, not what its reflection sees,
         // and drew a shadow into reflections that moved with the camera
@@ -935,6 +937,7 @@ void main()
             vec3 fs_sc = vec3(0.0);
             calcDiffuseSpecular(baseColor.rgb, 0.0, fs_dc, fs_sc);
             float fs_micro = fsMicroShadow(dot(gb.normal, light_dir), 1.0);
+            fs_micro *= fsGeoHorizon(gb.geoNormal, normalize(light_dir)); // as the ground under it, above
             fs_snow_lit = pbrBaseLight(fs_dc, fs_sc, 0.0, -normalize(pos.xyz), gb.normal, fs_snow_rough, light_dir, sunlit_linear,
                                        scol, fs_rad, fs_irr, vec3(0.0), fs_vis, additive, atten, fs_micro, 1.0)
                         + fs_gi * fs_dc;

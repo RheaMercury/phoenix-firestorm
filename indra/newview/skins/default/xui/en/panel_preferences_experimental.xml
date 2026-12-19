@@ -2586,7 +2586,7 @@
                              layout="topleft"
                              left="15"
                              name="fs_fsrendermicroshadows"
-                             tool_tip="EXPERIMENTAL. Lets the fine detail of normal maps (brick, fabric, bark) shadow itself when the sun or a local light comes in at a low angle, for more depth. Needs ambient occlusion: from Ambient Occlusion or a PBR material's occlusion map. Almost no GPU cost."
+                             tool_tip="EXPERIMENTAL. Lets the fine detail of normal maps (brick, fabric, bark) shadow itself when the sun or a local light comes in at a low angle, for more depth, and keeps the far side of a normal mapped wall dark when a light is behind it. Needs ambient occlusion: from Ambient Occlusion or a PBR material's occlusion map. Almost no GPU cost."
                              top="184"
                              width="475" />
                             <text

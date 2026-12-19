@@ -68,6 +68,7 @@ void calcDiffuseSpecular(vec3 baseColor, float metallic, inout vec3 diffuseColor
 vec3 pbrEnergyCompensation(vec3 specularColor, float perceptualRoughness, float nv);
 vec3 clampRadiance(vec3 c);
 float fsMicroShadow(float nl, float ao); // deferredUtil.glsl: normal-map micro-shadows, 1 when off
+float fsGeoHorizon(vec3 geo, vec3 l); // <FS:Trish/> deferredUtil.glsl: no light from below the surface's own plane, part of the micro-shadows
 float unpackRoughness(vec2 p);
 float calcLegacyDistanceAttenuation(float distance, float falloff);
 bool clipProjectedLightVars(vec3 center, vec3 pos, out float dist, out float l_dist, out vec3 lv, out vec4 proj_tc );
@@ -271,6 +272,7 @@ void main()
 
                 vec3 intensity = dist_atten * dlit * PUNCTUAL_LIGHT_SCALE * shadow;
                 intensity *= fsMicroShadow(nl, orm.r);
+                intensity *= fsGeoHorizon(gb.geoNormal, lv); // <FS:Trish/> the bumps of a surface facing away from the light stay dark
 
                 final_color += intensity * clampRadiance(nl * (diffPunc + specPunc));
                 lit = clamp(nl * dist_atten, 0.0, 1.0);

@@ -61,6 +61,7 @@ float blinnPhongLobe(float nh, float glossiness);
 void calcDiffuseSpecular(vec3 baseColor, float metallic, inout vec3 diffuseColor, inout vec3 specularColor);
 vec3 clampRadiance(vec3 c);
 float fsMicroShadow(float nl, float ao); // deferredUtil.glsl: normal-map micro-shadows, 1 when off
+float fsGeoHorizon(vec3 geo, vec3 l); // deferredUtil.glsl: no light from below the surface's own plane, part of the micro-shadows
 float unpackRoughness(vec2 p);
 float calcLegacyDistanceAttenuation(float distance, float falloff);
 vec2 getScreenCoord(vec4 clip);
@@ -334,6 +335,7 @@ void main()
 
                 vec3 intensity = dist_atten * dlit * PUNCTUAL_LIGHT_SCALE;
                 intensity *= fsMicroShadow(nl, orm.r);
+                intensity *= fsGeoHorizon(gb.geoNormal, lv); // the bumps of a surface facing away from the light stay dark
 
                 final_color += intensity * clampRadiance(nl * (diffPunc + specPunc));
                 lit = clamp(nl * dist_atten, 0.0, 1.0);
