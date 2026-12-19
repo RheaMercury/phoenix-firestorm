@@ -1110,7 +1110,10 @@ vec3 fsDiffuseContrib(PBRInfo pbrInputs, vec3 F, float VdotL)
     float f1 = (1.0 - 0.75 * nl2 * nl2 * nl) * (1.0 - 0.75 * nv2 * nv2 * nv);
 
     float fd = mix(f0, f1, clamp(2.2 * g - 0.5, 0.0, 1.0));
-    float fb = ((34.5 * g - 59.0) * g + 24.5) * LdotH * exp2(-max(73.2 * g - 21.2, 8.9) * sqrt(pbrInputs.NdotH));
+    // The fit's weight (34.5 g^2 - 59 g + 24.5) dips below zero for glossy surfaces (g between 0.71 and 1). With
+    // the half vector near the surface (grazing views, a normal map turned away from the eye) the bump then took
+    // light away, and a light pass's negative result darkens what the other lights added to the pixel: held at 0.
+    float fb = max((34.5 * g - 59.0) * g + 24.5, 0.0) * LdotH * exp2(-max(73.2 * g - 21.2, 8.9) * sqrt(pbrInputs.NdotH)); // amd-ok NdotH: clamped to 0..1 by every caller
 
     vec3 chan = pbrInputs.diffuseColor / M_PI * (fd + fb);
     // at full strength the base below would be mixed away entirely: not evaluated (with FSRenderDiffuseAA, Proxima)
@@ -1381,7 +1384,12 @@ void fsPbrPunctualSphere(vec3 diffuseColor, vec3 specularColor,
 #ifdef FS_MULTISCATTER
     spec *= ms_comp;
 #endif
-    spec *= spec_norm * (NdotLs / max(NdotL, 1e-4));
+    // The highlight sets with the sphere: it fades out over the light's angular radius as the centre reaches the
+    // horizon. Without the fade, nl * spec kept the representative point's full value until the centre crossed
+    // it and then dropped to nothing within half a degree, a hard line across glossy surfaces at the terminator.
+    float sin_size = clamp(0.05 * light_radius, 0.02, 0.25) / max(length(lv), 1e-4); // fsSphereLight's src_radius
+    float set_fade = clamp(NdotL / max(sin_size, 1e-4), 0.0, 1.0);
+    spec *= spec_norm * set_fade * (NdotLs / max(NdotL, 1e-4));
 
     nl = NdotL;
 }
