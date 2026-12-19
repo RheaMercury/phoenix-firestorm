@@ -149,6 +149,9 @@ void main()
                 fragColor = texture(diffuseRect, fragTC).rgb;
             }
             break;
+        default:    // any other mode (the viewer clamps to 0..5, one past the last): the scene as it is, not an unset colour
+            fragColor = texture(diffuseRect, fragTC).rgb;
+            break;
     }
 
     frag_color.rgb = fragColor;
