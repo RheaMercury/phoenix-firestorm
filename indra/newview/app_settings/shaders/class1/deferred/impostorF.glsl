@@ -116,7 +116,7 @@ void main()
     vec4 spec = texture(specularMap, vary_texcoord0.xy);
 
     // <FS:Trish> FSRenderSceneImpostors: the captured G-buffer as it was: the albedo's alpha (legacy materials' emissive
-    // mask), the material flags, and the normals turned into this view
+    // mask), the material flags, and the normals turned into this view. Avatars: PBR pixels stay PBR (below)
     //frag_data[0] = vec4(col.rgb, 0.0);
     //frag_data[1] = spec;
     //frag_data[2] = vec4(norm.xyz, GBUFFER_FLAG_HAS_ATMOS);
@@ -134,7 +134,22 @@ void main()
     else
     {
         frag_data[0] = vec4(col.rgb, 0.0);
-        frag_data[2] = vec4(norm.xyz, GBUFFER_FLAG_HAS_ATMOS);
+        // An avatar's PBR pixels keep the PBR flag: their albedo is linear and their specular texel holds occlusion,
+        // roughness (green and alpha) and metal. Read as legacy they were lit darker (the albedo taken as sRGB), with
+        // noise for glossiness and environment intensity and no metal. The avatar's card samples its capture
+        // bilinearly, so the flag comes from the nearest texel (a blend of two flags means neither), and a PBR pixel's
+        // geometric normal is its shading normal: the packed one in blue does not survive blending, and the shading
+        // normal is what a legacy pixel reports there too, which leaves the horizon tests that read it a no-op.
+        ivec2 fs_size = textureSize(normalMap, 0);
+        float fs_flag = texelFetch(normalMap, clamp(ivec2(vary_texcoord0.xy * vec2(fs_size)), ivec2(0), fs_size - 1), 0).w;
+        if (GET_GBUFFER_FLAG(fs_flag, GBUFFER_FLAG_HAS_PBR))
+        {
+            frag_data[2] = vec4(norm.xy, packGeoNormal(octDecode(norm.xy)), GBUFFER_FLAG_HAS_PBR);
+        }
+        else
+        {
+            frag_data[2] = vec4(norm.xyz, GBUFFER_FLAG_HAS_ATMOS);
+        }
     }
     // </FS:Trish>
 

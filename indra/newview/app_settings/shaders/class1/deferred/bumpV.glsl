@@ -63,6 +63,8 @@ vec4 skinTransformH(mat3x4 b, vec3 pos, mat4 m);
 uniform mat4 projection_matrix;
 #endif
 
+vec3 fsSafeTangent(vec3 t, vec3 n); // <FS:Trish/> textureUtilV.glsl
+
 void main()
 {
     //transform vertex
@@ -73,12 +75,19 @@ void main()
     gl_Position = projection_matrix*vec4(pos, 1.0);
 
     vec3 n = normalize(skinNormal(skin, position.xyz, normal.xyz, modelview_matrix));
-    vec3 t = normalize(skinNormal(skin, position.xyz, tangent.xyz, modelview_matrix));
+    // <FS:Trish> never NaN for a zero tangent (a mesh without UVs, or with collapsed ones): a NaN here made every
+    // fragment of the triangles round the vertex NaN, stored as a wrong normal (textureUtilV.glsl)
+    //vec3 t = normalize(skinNormal(skin, position.xyz, tangent.xyz, modelview_matrix));
+    vec3 t = fsSafeTangent(skinNormal(skin, position.xyz, tangent.xyz, modelview_matrix), n);
+    // </FS:Trish>
 #else
     vary_position = (modelview_matrix*vec4(position.xyz, 1.0)).xyz;
     gl_Position = modelview_projection_matrix * vec4(position.xyz, 1.0);
     vec3 n = normalize(normal_matrix * normal);
-    vec3 t = normalize(normal_matrix * tangent.xyz);
+    // <FS:Trish> never NaN for a zero tangent, as above
+    //vec3 t = normalize(normal_matrix * tangent.xyz);
+    vec3 t = fsSafeTangent(normal_matrix * tangent.xyz, n);
+    // </FS:Trish>
 #endif
 
     vec3 b = cross(n, t) * tangent.w;
