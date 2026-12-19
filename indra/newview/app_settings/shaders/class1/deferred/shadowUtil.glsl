@@ -246,20 +246,28 @@ float pcfShadow(sampler2DShadow shadowMap, vec3 norm, vec4 stc, float bias_mul, 
     float centre = dot(slope, corner - f);
     // Never push a tap behind the receiver on an uncertain normal.
 #define FS_PCF_REF(b) (stc.z - clamp((b), 0.0, PCF_RPDB_MAX))
+    // 2026-12-19: At texel centres the diagonal probes have zero weight
+    // on the axes. Even off-centre, sloped taps use different references.
+    // Only combine taps with a common reference. Group the separable tent
+    // weights (1-f, 2-f, 1+f, f) in pairs for four bilinear comparisons.
+#if defined(FS_SHADOW_SMOOTH_PCF) && defined(FS_SHADOW_FAST_PCF)
+    if (all(equal(slope, vec2(0.0))))
+    {
+        vec2 lo = 3.0 - 2.0 * f;
+        vec2 hi = 1.0 + 2.0 * f;
+        vec2 a = stc.xy - (f + (1.0 - f) / lo) * texel;
+        vec2 b = stc.xy + (1.0 - f + f / hi) * texel;
+        return (lo.x * lo.y * texture(shadowMap, vec3(a, stc.z))
+              + hi.x * lo.y * texture(shadowMap, vec3(b.x, a.y, stc.z))
+              + lo.x * hi.y * texture(shadowMap, vec3(a.x, b.y, stc.z))
+              + hi.x * hi.y * texture(shadowMap, vec3(b, stc.z))) * 0.0625;
+    }
+#endif
     float cs = texture(shadowMap, vec3(stc.xy, FS_PCF_REF(centre)));
 #ifdef FS_SHADOW_SMOOTH_PCF
 #define FS_PCF_TAP(o) texture(shadowMap, vec3(stc.xy + (o) * texel, FS_PCF_REF(centre + dot(slope, o))))
-    // Test both diagonals. A single diagonal missed an entire wire or
-    // shadow boundary running parallel to it. Together the four corners
-    // cover every texel of the tent, including the centre footprint.
     float corners = FS_PCF_TAP(vec2(1.0, 1.0)) + FS_PCF_TAP(vec2(-1.0, -1.0))
                   + FS_PCF_TAP(vec2(1.0, -1.0)) + FS_PCF_TAP(vec2(-1.0, 1.0));
-#ifdef FS_SHADOW_FAST_PCF
-    if ((cs == 0.0 && corners == 0.0) || (cs == 1.0 && corners == 4.0))
-    {
-        return cs;
-    }
-#endif
     float tent = cs * 4.0 + corners
                + 2.0 * (FS_PCF_TAP(vec2(1.0, 0.0)) + FS_PCF_TAP(vec2(-1.0, 0.0)) +
                         FS_PCF_TAP(vec2(0.0, 1.0)) + FS_PCF_TAP(vec2(0.0, -1.0)));
@@ -430,7 +438,7 @@ vec2 pcssRotation()
 // 12 rotated Poisson taps through the compare sampler (each tap a hardware 2x2 PCF) over an
 // ellipse of half axes extent (uv). c: divided position with the constant bias already added
 // to its depth; grad: |receiver plane gradient|.
-float pcssPCF(sampler2DShadow shadowMap, vec3 c, vec2 grad, vec2 extent, vec2 rot)
+float pcssPCF(sampler2DShadow shadowMap, vec3 c, vec2 grad, vec2 extent, vec2 rot, float bias_limit)
 {
     float shadow = 0.0;
     // <FS:Trish> Each tap is a hardware 2x2 comparison, whose farthest texel centre is up to a texel away on each axis:
@@ -442,7 +450,7 @@ float pcssPCF(sampler2DShadow shadowMap, vec3 c, vec2 grad, vec2 extent, vec2 ro
         vec2 p = pcss_poisson12[i];
         vec2 off = vec2(rot.x * p.x - rot.y * p.y, rot.y * p.x + rot.x * p.y) * extent;
         //float rpdb = min(dot(grad, abs(off)), PCSS_RPDB_MAX);
-        float rpdb = min(dot(grad, abs(off) + fs_fp), PCSS_RPDB_MAX); // <FS:Trish/> the 2x2 footprint
+        float rpdb = min(dot(grad, abs(off) + fs_fp), bias_limit); // <FS:Trish/> the 2x2 footprint
         shadow += texture(shadowMap, vec3(c.xy + off, c.z - rpdb));
     }
     return shadow * (1.0 / float(PCSS_PCF_TAPS));
@@ -452,7 +460,7 @@ float pcssPCF(sampler2DShadow shadowMap, vec3 c, vec2 grad, vec2 extent, vec2 ro
 // stc: projected, not yet divided; z_bias: the constant bias added to the reference depth.
 // <FS:Trish> pm: the map's fs_shadow_plane_matrix, all the gradient needs of the matrix now
 //float pcssPoissonPCF(sampler2DShadow shadowMap, mat4 m, vec4 stc, vec3 pos, vec3 norm, float z_bias, vec2 res)
-float pcssPoissonPCF(sampler2DShadow shadowMap, mat4 pm, vec4 stc, vec3 pos, vec3 norm, float z_bias, vec2 res)
+float pcssPoissonPCF(sampler2DShadow shadowMap, mat4 pm, vec4 stc, vec3 pos, vec3 norm, float z_bias, vec2 res, float bias_limit)
 // </FS:Trish>
 {
     if (stc.w <= 0.0)
@@ -468,8 +476,28 @@ float pcssPoissonPCF(sampler2DShadow shadowMap, mat4 pm, vec4 stc, vec3 pos, vec
     vec2 extent = PCSS_PCF_RADIUS * texel;
     extent *= pcssEdgeScale(stc.xy, extent, texel);
 
-    return pcssPCF(shadowMap, stc.xyz, grad, extent, pcssRotation());
+    return pcssPCF(shadowMap, stc.xyz, grad, extent, pcssRotation(), bias_limit);
 }
+
+// <FS> 2026-12-19: Keep the projector entry point and its plane bias.
+float pcssPoissonPCF(sampler2DShadow shadowMap, mat4 pm, vec4 stc, vec3 pos, vec3 norm, float z_bias, vec2 res)
+{
+    return pcssPoissonPCF(shadowMap, pm, stc, pos, norm, z_bias, res, PCSS_RPDB_MAX);
+}
+
+// A variable search disk can extend past the top of the receiver's arc.
+// Even there the surface can only rise by the remaining height of the cap.
+// Use the same bound for blocker classification and final comparison.
+float fsSunPcssLimit(mat4 m, vec4 stc, vec3 norm, vec3 light_dir)
+{
+    if (fs_rpdb_radius <= 0.0)
+    {
+        return PCSS_RPDB_MAX;
+    }
+    float rise = fs_rpdb_radius * (1.0 - min(abs(dot(norm, light_dir)), 1.0));
+    return min(-fsShadowBiasDepth(rise, 0.0, m, stc, light_dir), PCSS_RPDB_MAX);
+}
+// </FS>
 
 #if defined(PCSS_SHADOW_FETCH)
 // Stage 2, contact hardening (sun cascades 0-1 and the spot shadows): a blocker search through a
@@ -526,7 +554,7 @@ vec2 pcssClampExtent(vec2 extent, vec2 texel, float lo, float hi)
 
 // mean raw depth of the blockers within the search ellipse (half axes extent, uv), -1 if none:
 // texels nearer the light than the receiver plane at the tap, less the bias
-float pcssBlockerDepth(sampler2D depthMap, vec3 c, float z_bias, vec2 grad, vec2 extent, vec2 rot)
+float pcssBlockerDepth(sampler2D depthMap, vec3 c, float z_bias, vec2 grad, vec2 extent, vec2 rot, float bias_limit)
 {
     // the centre first: the disk has no tap there, and a thin caster right under the
     // receiver would otherwise slip between the taps of a wide search and read as lit
@@ -535,7 +563,7 @@ float pcssBlockerDepth(sampler2D depthMap, vec3 c, float z_bias, vec2 grad, vec2
     vec2 fs_fp = 0.5 / vec2(textureSize(depthMap, 0)); // <FS:Trish/> the nearest texel centre, up to half a texel away
     float centre = texture(depthMap, c.xy).r;
     //if (centre < c.z + z_bias)
-    if (centre < c.z + z_bias - min(dot(grad, fs_fp), PCSS_RPDB_MAX)) // <FS:Trish/>
+    if (centre < c.z + z_bias - min(dot(grad, fs_fp), bias_limit)) // <FS:Trish/>
     {
         sum += centre;
         count += 1.0;
@@ -546,7 +574,7 @@ float pcssBlockerDepth(sampler2D depthMap, vec3 c, float z_bias, vec2 grad, vec2
         vec2 off = vec2(rot.x * p.x - rot.y * p.y, rot.y * p.x + rot.x * p.y) * extent;
         float d = texture(depthMap, c.xy + off).r;
         //if (d < c.z + z_bias - min(dot(grad, abs(off)), PCSS_RPDB_MAX))
-        if (d < c.z + z_bias - min(dot(grad, abs(off) + fs_fp), PCSS_RPDB_MAX)) // <FS:Trish/>
+        if (d < c.z + z_bias - min(dot(grad, abs(off) + fs_fp), bias_limit)) // <FS:Trish/>
         {
             sum += d;
             count += 1.0;
@@ -564,6 +592,7 @@ float pcssBlockerDepth(sampler2D depthMap, vec3 c, float z_bias, vec2 grad, vec2
 float pcssSunContactShadow(sampler2DShadow shadowMap, sampler2D depthMap, mat4 m, vec4 stc, vec3 pos, vec3 norm, vec3 light_dir, float d_max, float bias_m, mat4 pm)
 // </FS:Trish>
 {
+    float bias_limit = fsSunPcssLimit(m, stc, norm, light_dir); // <FS/>
     vec3 c = stc.xyz / stc.w;
     //vec2 grad = abs(pcssDepthGradient(m, pos, norm, c));
     vec2 grad = abs(pcssDepthGradient(pm, pos, norm)); // <FS:Trish/>
@@ -580,19 +609,19 @@ float pcssSunContactShadow(sampler2DShadow shadowMap, sampler2D depthMap, mat4 m
 
     vec2 search = pcssClampExtent(s_uv * shadow_light_size * d_max, texel, PCSS_SEARCH_RADIUS_MIN, r_max);
     search *= pcssEdgeScale(c.xy, search, texel);
-    float z_blocker = pcssBlockerDepth(depthMap, c, z_bias, grad, search, rot);
+    float z_blocker = pcssBlockerDepth(depthMap, c, z_bias, grad, search, rot, bias_limit);
     if (z_blocker < 0.0)
     {
         // no blocker in the search: one comparison tap at the centre still catches a caster
         // thinner than the search taps' spacing inside the bilinear footprint
         //return texture(shadowMap, vec3(c.xy, c.z + z_bias));
-        return texture(shadowMap, vec3(c.xy, c.z + z_bias - min(dot(grad, texel), PCSS_RPDB_MAX))); // <FS:Trish/> its 2x2 footprint
+        return texture(shadowMap, vec3(c.xy, c.z + z_bias - min(dot(grad, texel), bias_limit))); // <FS:Trish/> its 2x2 footprint
     }
 
     float w_world = max(c.z - z_blocker, 0.0) / max(s_z, 1.0e-8) * shadow_light_size;
     vec2 extent = pcssClampExtent(0.5 * w_world * s_uv, texel, PCSS_PCF_RADIUS_MIN, r_max);
     extent *= pcssEdgeScale(c.xy, extent, texel);
-    return pcssPCF(shadowMap, vec3(c.xy, c.z + z_bias), grad, extent, rot);
+    return pcssPCF(shadowMap, vec3(c.xy, c.z + z_bias), grad, extent, rot, bias_limit);
 }
 
 // a projector's position in view space: the point its matrix maps to x = y = w = 0
@@ -642,7 +671,7 @@ float pcssSpotContactShadow(sampler2DShadow shadowMap, sampler2D depthMap, mat4 
     float d_near = max(d_r - PCSS_BLOCKER_DIST_SPOT, 0.25 * d_r);
     vec2 search = pcssClampExtent(s_uv * PCSS_SPOT_LIGHT_SIZE * (d_r - d_near) / d_near, texel, PCSS_SEARCH_RADIUS_MIN, r_max);
     search *= pcssEdgeScale(c.xy, search, texel);
-    float z_blocker = pcssBlockerDepth(depthMap, c, z_bias, grad, search, rot);
+    float z_blocker = pcssBlockerDepth(depthMap, c, z_bias, grad, search, rot, PCSS_RPDB_MAX);
     if (z_blocker < 0.0)
     {
         // no blocker in the search: one comparison tap at the centre still catches a caster
@@ -658,7 +687,7 @@ float pcssSpotContactShadow(sampler2DShadow shadowMap, sampler2D depthMap, mat4 
     float w_world = PCSS_SPOT_LIGHT_SIZE * (d_r - d_b) / d_b;
     vec2 extent = pcssClampExtent(0.5 * w_world * s_uv, texel, PCSS_PCF_RADIUS_MIN, r_max);
     extent *= pcssEdgeScale(c.xy, extent, texel);
-    return pcssPCF(shadowMap, vec3(c.xy, c.z + z_bias), grad, extent, rot);
+    return pcssPCF(shadowMap, vec3(c.xy, c.z + z_bias), grad, extent, rot, PCSS_RPDB_MAX);
 }
 #endif // PCSS_SHADOW_FETCH
 
@@ -670,7 +699,8 @@ float pcssShadow(sampler2DShadow shadowMap, int index, vec4 stc, vec3 pos, vec3 
     //return pcssPoissonPCF(shadowMap, shadow_matrix[index], stc, pos, norm, shadow_bias * 2.0, vec2(textureSize(shadowMap, 0)));
     float z_bias = fsShadowBiasDepth(fs_shadow_bias_metres[index], shadow_bias * 2.0, shadow_matrix[index], stc, fsShadowLightDir());
     //return pcssPoissonPCF(shadowMap, shadow_matrix[index], stc, pos, norm, z_bias, vec2(textureSize(shadowMap, 0)));
-    return pcssPoissonPCF(shadowMap, fs_shadow_plane_matrix[index], stc, pos, norm, z_bias, vec2(textureSize(shadowMap, 0)));
+    float bias_limit = fsSunPcssLimit(shadow_matrix[index], stc, norm, fsShadowLightDir());
+    return pcssPoissonPCF(shadowMap, fs_shadow_plane_matrix[index], stc, pos, norm, z_bias, vec2(textureSize(shadowMap, 0)), bias_limit);
     // </FS:Trish>
 }
 
@@ -701,6 +731,23 @@ float fsShadowEdgeFade(float shadow, float z);
 #define FS_CASCADE_FADE_OUT(t) (t)
 #define FS_CASCADE_FADE_IN(f) (f)
 #endif
+
+// <FS> 2026-12-19: Fade normalized visibility toward full light only once.
+// Adding the ramp before normalization could nearly double direct sunlight.
+#if defined(SUN_SHADOW) && !defined(FS_SHADOW_EDGE_FADE)
+float fsShadowLinearFade(float shadow, float z)
+{
+    //shadow += max((pos.z+shadow_clip.z)/(shadow_clip.z-shadow_clip.w)*2.0-1.0, 0.0);
+    if (fs_shadow_no_fade != 0)
+    {
+        return shadow;
+    }
+    float span = max(shadow_clip.w - shadow_clip.z, 1.0e-6);
+    float fade = clamp(1.0 - 2.0 * (z + shadow_clip.w) / span, 0.0, 1.0);
+    return mix(shadow, 1.0, fade);
+}
+#endif
+// </FS>
 
 float sampleDirectionalShadow(vec3 pos, vec3 norm, vec2 pos_screen)
 {
@@ -757,15 +804,6 @@ float sampleDirectionalShadow(vec3 pos, vec3 norm, vec2 pos_screen)
                 }
             }
             // </FS:Trish>
-#if !defined(FS_SHADOW_EDGE_FADE)
-            // <FS:Trish> FSRenderShadowFitDepth
-            //shadow += max((pos.z+shadow_clip.z)/(shadow_clip.z-shadow_clip.w)*2.0-1.0, 0.0);
-            if (fs_shadow_no_fade == 0)
-            {
-                shadow += max((pos.z+shadow_clip.z)/(shadow_clip.z-shadow_clip.w)*2.0-1.0, 0.0);
-            }
-            // </FS:Trish>
-#endif
         }
 
         if (spos.z < near_split.y && spos.z > far_split.z)
@@ -863,6 +901,8 @@ float sampleDirectionalShadow(vec3 pos, vec3 norm, vec2 pos_screen)
         // few frames old ended the shadows at a hard line across the ground.
         shadow = fsShadowEdgeFade(shadow, spos.z); // replaces the linear ramp over the far half of cascade 3
         // </FS:Trish>
+#else
+        shadow = fsShadowLinearFade(shadow, spos.z); // <FS/>
 #endif
     }
     else
@@ -877,7 +917,7 @@ float sampleDirectionalShadow(vec3 pos, vec3 norm, vec2 pos_screen)
 }
 
 // <FS:Trish> sampleDirectionalShadow for a receiver of known curvature: radius in metres, 0 for flat or
-// unknown (fsDepthSlopeNormal measures it). Only the PCF path uses it; PCSS keeps the plane bias.
+// unknown (fsDepthSlopeNormal measures it). Both PCF and PCSS limit the bias on curved sun receivers.
 float fsSampleDirectionalShadowCurved(vec3 pos, vec3 norm, vec2 pos_screen, float radius)
 {
     fs_rpdb_radius = radius;
@@ -929,15 +969,11 @@ float fsSampleDirectionalShadowCheap(vec3 pos, vec3 norm)
         lpos = shadow_matrix[3] * spos;
         shadow = texture(shadowMap3, vec3(lpos.xy / lpos.w, lpos.z / lpos.w
                          + fsShadowBiasDepth(fs_shadow_bias_metres[3], shadow_bias * 2.0, shadow_matrix[3], lpos, light_dir)));
-#if !defined(FS_SHADOW_EDGE_FADE)
-        if (fs_shadow_no_fade == 0)
-        {
-            shadow += max((pos.z+shadow_clip.z)/(shadow_clip.z-shadow_clip.w)*2.0-1.0, 0.0);
-        }
-#endif
     }
 #if defined(FS_SHADOW_EDGE_FADE)
     shadow = fsShadowEdgeFade(shadow, spos.z); // kept while the fit cuts the range, as there
+#else
+    shadow = fsShadowLinearFade(shadow, spos.z);
 #endif
     return clamp(shadow, 0.0, 1.0);
 #else
