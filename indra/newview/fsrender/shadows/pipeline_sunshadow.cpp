@@ -1401,7 +1401,7 @@ void LLPipeline::fsShadowCascade(FSSunShadowFrame& f, S32 j)
         // biased comparison. Otherwise a roof clamped to depth zero passes
         // LEQUAL as lit when a change in the view moves the reference to zero.
         // Only metric bias is independent of the expanded depth range.
-        static LLCachedControl<bool> metric_bias(gSavedSettings, "FSRenderShadowBiasMetric", false);
+        static LLCachedControl<bool> metric_bias(gSavedSettings, "FSRenderShadowBiasMetric", true);
         if (metric_bias && j < 2)
         {
             static LLCachedControl<F32> bias_metres(gSavedSettings, "FSRenderShadowBiasMetres", 0.05f);

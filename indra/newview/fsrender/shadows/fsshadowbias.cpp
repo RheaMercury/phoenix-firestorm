@@ -73,7 +73,7 @@ void FSShadowBias::bind(LLGLSLShader& shader, const glm::mat4* sun_matrix, const
 
     shader.uniform1f(s_band, cascadeBand());
 
-    static LLCachedControl<bool> metric(gSavedSettings, "FSRenderShadowBiasMetric", false);
+    static LLCachedControl<bool> metric(gSavedSettings, "FSRenderShadowBiasMetric", true);
     F32 bias[4] = { 0.f, 0.f, 0.f, 0.f };
     if (metric && !gCubeSnapshot)
     {
