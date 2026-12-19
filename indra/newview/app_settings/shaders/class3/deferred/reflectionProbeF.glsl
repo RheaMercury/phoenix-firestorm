@@ -1390,13 +1390,17 @@ void tapHeroProbe(inout vec3 glossenv, vec3 pos, vec3 norm, float glossiness)
 #endif
     // </FS:Trish>
     // <FS:Trish> heroMipCount is the mip chain's length, log2(res); mip i was filtered for roughness
-    // i / (heroMipCount - 1) (LLHeroProbeManager::generateRadiance), so that is the scale. Every mip
-    // down to heroMipCount - 1 is written (the first quarter GGX filtered, the rest box filtered) and
-    // GL_TEXTURE_MAX_LEVEL stops the sampler there, before the never written 1x1 (uninitialised
-    // memory, NaN on some AMD drivers). (A clamp to the first quarter read mip 0 only at a
-    // resolution of 128, and made glossy surfaces in mirrors sharper than before.)
+    // i / (heroMipCount - 1) (LLHeroProbeManager::generateRadiance), so that is the scale. But only the
+    // first quarter of the chain, heroMipCount / 4 mips (2 of 10 at 1024 px, only mip 0 at 128), is ever
+    // written to the mirror's cube: generateRadiance filters those and nothing writes the rest, which stay
+    // as allocated (0 on NVIDIA, anything on AMD). Reading them mixed black (or garbage) into the mirror's
+    // share of the reflection on surfaces of glossiness 0.75 to 0.9, up to 80 % of that share at 0.8. So
+    // the lookup stops at the last written mip: a surface
+    // rougher than that reads it a little sharp, and the ordinary probes it is blended with (by w, which
+    // falls to 0 at glossiness 0.75) carry the rest of the blur.
     //glossenv = mix(glossenv, textureLod(heroProbes, vec4(env_mat * refnormpersp, 0), (1.0-glossiness)*heroMipCount).xyz, w);
     float fs_hero_lod = clamp(1.0 - glossiness, 0.0, 1.0) * float(max(heroMipCount - 1, 0));
+    fs_hero_lod = min(fs_hero_lod, float(max(heroMipCount / 4 - 1, 0)));
     glossenv = mix(glossenv, textureLod(heroProbes, vec4(env_mat * refnormpersp, 0), fs_hero_lod).xyz, w);
     // </FS:Trish>
 }
