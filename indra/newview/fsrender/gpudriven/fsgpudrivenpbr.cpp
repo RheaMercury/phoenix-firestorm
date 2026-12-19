@@ -148,6 +148,9 @@ namespace
     constexpr U32 FS_GDD_HANDLE_DROP_FRAMES = 1800;     // and before it is deleted
     constexpr U32 FS_GDD_HANDLE_RETRY_FRAMES = 60;      // frames before a texture/sampler pair that got no handle is tried again
     constexpr U32 FS_GDD_HANDLE_REFRESH_FRAMES = 32;    // frames a texture's cached handle stands before the table is asked again
+    // frames after a texture last had a handle of its own (asked again every FS_GDD_HANDLE_REFRESH_FRAMES) that its
+    // previous texture's handle may stand in while the new one is made (a frame or two)
+    constexpr U32 FS_GDD_PREVIOUS_HANDLE_FRAMES = FS_GDD_HANDLE_REFRESH_FRAMES + 8;
     static_assert(FS_GDD_HANDLE_REFRESH_FRAMES < FS_GDD_HANDLE_IDLE_FRAMES / 4, "a handle in use must never look idle to the sweep");
 
     // everything pbropaqueV.glsl reads, an eighth of the arena's size limit for indices
@@ -978,6 +981,14 @@ namespace
     {
         const U32 previous = tex->mFSGDDCacheName;
         if (!previous || previous == name || memcmp(tex->mFSGDDCacheState, &state, sizeof(state)))
+        {
+            return 0;
+        }
+        // Only in the frames right after the texture last had a handle of its own, and only while that texture is
+        // still there (locked: not yet deleted, so its name can't belong to another texture). The remembered name
+        // doesn't move on while this stands in, so without these a handle of a texture long since replaced could
+        // stand in for as long as the new one went without a handle.
+        if (frame - tex->mFSGDDCacheFrame > FS_GDD_PREVIOUS_HANDLE_FRAMES || !LLImageGL::fsIsTextureLocked(previous))
         {
             return 0;
         }

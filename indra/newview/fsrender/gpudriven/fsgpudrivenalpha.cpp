@@ -141,6 +141,11 @@ namespace
     // stock draws they replace
     constexpr U32 FS_GDD_ALPHA_MIN_RUN = 3;
     constexpr U32 FS_GDD_ALPHA_MAX_TEXTURES = 16;       // a legacy draw's texture list, as many as TexSetup binds
+    // Draws batching several textures (a texture list, picked per face by the vertex's texture index) go the stock
+    // way. Multi-drawn, some of their faces drew nothing: XyzzyText boards lost letters, with the handles, the texture
+    // list on the GPU, the face's index and the texture matrix all checked and right. Cause not found yet; the code
+    // for them is kept for when it is.
+    constexpr bool FS_GDD_ALPHA_TEXTURE_LISTS = false;
     // the attributes the arenas can feed; a program wanting any other is not used (the weights only the rigged
     // arena has; the texture index is the w of the positions)
     constexpr U32 FS_GDD_ALPHA_ATTRIBS = LLVertexBuffer::MAP_VERTEX | LLVertexBuffer::MAP_NORMAL | LLVertexBuffer::MAP_TEXCOORD0 |
@@ -329,6 +334,7 @@ namespace
         R_SHORT_RUN,        // its run is shorter than FS_GDD_ALPHA_MIN_RUN
         R_PALETTES,         // rigged: the palettes couldn't be placed
         R_PARTICLES,        // particle groups are never taken
+        R_TEXTURE_LIST,     // a texture list (FS_GDD_ALPHA_TEXTURE_LISTS)
         R_COUNT
     };
     const char* reason_name(U32 reason)
@@ -336,7 +342,7 @@ namespace
         static const char* names[R_COUNT] =
         {
             "pbr", "empty", "custom blend", "material not blend mode", "no program", "not hair split",
-            "textures", "arena", "no palette yet", "short run", "palettes", "particles"
+            "textures", "arena", "no palette yet", "short run", "palettes", "particles", "texture list"
         };
         return reason < R_COUNT ? names[reason] : "?";
     }
@@ -860,6 +866,11 @@ namespace
         }
         else if (params.mTextureList.size() > 1)
         {
+            if (!FS_GDD_ALPHA_TEXTURE_LISTS)
+            {
+                c.mReason = R_TEXTURE_LIST;
+                return;
+            }
             // every texture of the list on its unit, the texture matrix untouched (identity); picked by the
             // vertex's texture index, which buffers without it don't have
             if (params.mTextureList.size() > FS_GDD_ALPHA_MAX_TEXTURES ||
