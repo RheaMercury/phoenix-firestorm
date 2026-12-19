@@ -379,7 +379,12 @@ void main()
                 vec3 speccol = dlit*scol*spec.rgb*shadow;
 #endif
                 // </FS:Trish>
-                speccol = clamp(speccol, vec3(0), vec3(1));
+                // <FS:Trish> Bounded without changing colour, as the point lights' legacy specular is: clamping each
+                // channel at 1 turned a warm highlight white (and capped it far below what the same light gives as a
+                // point light), while clampRadiance only keeps it inside half float
+                //speccol = clamp(speccol, vec3(0), vec3(1));
+                speccol = clampRadiance(speccol);
+                // </FS:Trish>
                 final_color += speccol;
             }
         }

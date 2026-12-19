@@ -434,7 +434,9 @@ void main()
 #else
                 vec3 speccol = dlit*scol*spec.rgb;
 #endif
-                speccol = clamp(speccol, vec3(0), vec3(1));
+                // Bounded without changing colour, as the point lights' legacy specular is (a clamp of each channel at 1
+                // turned a warm highlight white)
+                speccol = clampRadiance(speccol);
                 final_color += speccol;
             }
         }
