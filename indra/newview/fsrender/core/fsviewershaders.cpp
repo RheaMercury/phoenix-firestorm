@@ -2066,7 +2066,7 @@ static void fs_upload_shading_occlusion(LLGLSLShader& shader)
     static LLCachedControl<bool> spec_occ(gSavedSettings, "FSRenderSpecularOcclusion", false);
     static LLCachedControl<F32> spec_occ_strength(gSavedSettings, "FSRenderSpecularOcclusionStrength", 1.f);
     static LLCachedControl<bool> micro(gSavedSettings, "FSRenderMicroShadows", false);
-    static LLCachedControl<F32> micro_strength(gSavedSettings, "FSRenderMicroShadowsStrength", 1.f);
+    static LLCachedControl<F32> micro_strength(gSavedSettings, "FSRenderMicroShadowsStrength", 0.1f);
     static LLStaticHashedString sSpecularOcclusion("fs_specular_occlusion");
     static LLStaticHashedString sMicroShadow("fs_micro_shadow");
 

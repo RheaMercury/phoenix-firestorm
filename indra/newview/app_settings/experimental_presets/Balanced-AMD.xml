@@ -545,7 +545,7 @@
       <key>FSRenderMicroShadows</key>
       <boolean>1</boolean>
       <key>FSRenderMicroShadowsStrength</key>
-      <real>1.0</real>
+      <real>0.1</real>
       <key>FSRenderMirrorAvatars</key>
       <boolean>0</boolean>
       <key>FSRenderMirrorDrawDistance</key>
