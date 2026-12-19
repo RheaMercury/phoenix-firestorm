@@ -42,7 +42,8 @@ vec4 getNorm(vec2 pos_screen);
 float sampleDirectionalShadow(vec3 shadow_pos, vec3 norm, vec2 pos_screen);
 // <FS:Trish> FSRenderShadowSlopeBias: the surface's normal from the depth buffer (fsShadowSlopeF.glsl)
 #if defined(FS_SHADOW_DEPTH_SLOPE)
-vec3 fsDepthSlopeNormal(vec2 tc, vec3 pos, vec3 fallback);
+vec3 fsDepthSlopeNormal(vec2 tc, vec3 pos, vec3 fallback, out float radius);
+float fsSampleDirectionalShadowCurved(vec3 pos, vec3 norm, vec2 pos_screen, float radius); // shadowUtil.glsl
 #endif
 // </FS:Trish>
 // <FS:Trish> Shared receiver offset and distance fade for the two projector slots.
@@ -114,7 +115,10 @@ void main()
     else
     {
 #if defined(FS_SHADOW_DEPTH_SLOPE)
-    col.r = sampleDirectionalShadow(pos.xyz, fsDepthSlopeNormal(pos_screen, pos.xyz, norm.xyz), pos_screen);
+    // and its curvature, so a curved receiver's bias stays within how far it can rise toward the sun
+    float fs_radius;
+    vec3 fs_slope_norm = fsDepthSlopeNormal(pos_screen, pos.xyz, norm.xyz, fs_radius);
+    col.r = fsSampleDirectionalShadowCurved(pos.xyz, fs_slope_norm, pos_screen, fs_radius);
 #else
     col.r = sampleDirectionalShadow(pos.xyz, norm.xyz, pos_screen);
 #endif

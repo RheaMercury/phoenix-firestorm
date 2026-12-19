@@ -129,10 +129,21 @@ float fsShadowCascadeBand()
 // its depth range, read off the plane matrix (row 0 of the map's matrix is the light's right axis
 // over the width, row 2 the light's axis over the depth range; the plane matrix's rows are their
 // inverses' columns).
+// A plane is the wrong model where the receiver curves away within the taps' reach. At the edge of a
+// head turned side on to the sun the plane is nearly parallel to the light, so the slope cap lowered
+// the reference depth by up to 30 times the reach (over a metre in cascade 0): shadows of anything
+// that close above the receiver were ignored, and the head's rim came out sunlit inside a shadow.
+// A convex surface of radius r rises at most sqrt(2 r d) toward the light over a distance d across
+// it, whatever its slope, so the bias is held to that where the deferred sun pass measured the
+// receiver's curvature (fsSampleDirectionalShadowCurved, fsShadowSlopeF.glsl). Flat and unknown
+// receivers keep the plane bias as before.
 //#define PCF_RPDB_STEP 0.05      // metres
 //#define PCF_RPDB_MAX  0.004     // cap per tap, shadow depth units
-#define PCF_RPDB_MAX  1.0       // a whole depth range: only a guard, the slope cap below does the work
+//#define PCF_RPDB_MAX  1.0       // a whole depth range: only a guard, the slope cap below does the work
+#define PCF_RPDB_MAX  fs_rpdb_max // pcfShadow's cap: a whole depth range (only a guard), or the curved receiver's
 #define FS_RPDB_SLOPE_MAX 30.0  // metres along the light per metre across it: lit ground down to a 2 degree sun
+#define FS_RPDB_CURVE_TEXELS 3.0 // texels: the farthest a tap's 2x2 comparison reads from the receiver point
+float fs_rpdb_radius = 0.0;     // metres: the receiver's radius of curvature, 0 for flat or unknown
 //vec2 pcfDepthGradient(mat4 m, vec3 pos, vec3 norm, vec3 c)
 //{
 //    if (dot(norm, norm) < 1.0e-8)
@@ -182,6 +193,19 @@ float pcfShadow(sampler2DShadow shadowMap, vec3 norm, vec4 stc, float bias_mul, 
 #if defined(SUN_SHADOW)
     float offset = shadow_bias * bias_mul;
     float fs_z_offset = fsShadowBiasDepth(bias_m, offset * 2.0, m, stc, light_dir); // <FS:Trish/> FSRenderShadowBiasMetric
+    // <FS:Trish> The receiver plane bias of a curved receiver is held to how far the surface can rise toward the
+    // light within the taps' reach (see fs_rpdb_radius)
+    float fs_rpdb_max = 1.0;
+    if (fs_rpdb_radius > 0.0)
+    {
+        float fs_w = abs(stc.w) > 1.0e-6 ? stc.w : 1.0e-6;
+        vec4 fs_dl = m * vec4(light_dir, 0.0);
+        float fs_zm = abs(fs_dl.z * fs_w - stc.z * fs_dl.w) / (fs_w * fs_w);                // depth units per metre along the light
+        float fs_mu = abs(fs_w) / max(length(vec3(m[0][0], m[1][0], m[2][0])), 1.0e-12); // metres across per uv
+        float fs_reach = FS_RPDB_CURVE_TEXELS * fs_mu / float(textureSize(shadowMap, 0).x);
+        fs_rpdb_max = min(sqrt(max(2.0 * fs_rpdb_radius * fs_reach, 0.0)) * fs_zm, 1.0);
+    }
+    // </FS:Trish>
     stc.xyz /= stc.w;
     if (cube_snapshot != 0)
     {
@@ -861,6 +885,17 @@ float sampleDirectionalShadow(vec3 pos, vec3 norm, vec2 pos_screen)
     return 1.0;
 #endif
 }
+
+// <FS:Trish> sampleDirectionalShadow for a receiver of known curvature: radius in metres, 0 for flat or
+// unknown (fsDepthSlopeNormal measures it). Only the PCF path uses it; PCSS keeps the plane bias.
+float fsSampleDirectionalShadowCurved(vec3 pos, vec3 norm, vec2 pos_screen, float radius)
+{
+    fs_rpdb_radius = radius;
+    float shadow = sampleDirectionalShadow(pos, norm, pos_screen);
+    fs_rpdb_radius = 0.0;
+    return shadow;
+}
+// </FS:Trish>
 
 // <FS:Trish> Cheap particles (FSRenderCheapParticles, alphaF.glsl): the sun shadow of a particle from
 // one hardware filtered tap (2x2 compare) of the cascade the point lies in, instead of the PCF taps

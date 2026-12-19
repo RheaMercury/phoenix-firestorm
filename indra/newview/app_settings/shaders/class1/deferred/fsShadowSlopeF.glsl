@@ -37,6 +37,9 @@ uniform int cube_snapshot;
 float getDepth(vec2 pos_screen);
 bool isFarDepth(float d);
 vec4 getPositionWithDepth(vec2 pos_screen, float depth);
+vec3 getGeoNorm(vec2 pos_screen);
+
+#define FS_SLOPE_CURVE_RANGE 50.0   // metres from the camera: past this the depth buffer is too coarse to tell
 
 // view space position of the pixel at tc, and whether it is sky
 vec3 fsSlopeNeighbour(vec2 tc, out bool sky)
@@ -46,12 +49,35 @@ vec3 fsSlopeNeighbour(vec2 tc, out bool sky)
     return getPositionWithDepth(tc, d).xyz;
 }
 
+// Radius of curvature of the surface along one screen axis, from the pixel (pos, normal n facing the
+// camera) and its neighbours pa at ta and pb at tb on either side. Convex surfaces only: a concave one
+// rises toward the light faster than its plane, and keeps the plane bias (a huge radius back). Two
+// readings, the depth's bulge over the chord and the turn of the geometric normal, and the larger
+// radius is kept: the depth's rounding reads a flat surface as gently curved, and a normal map turns
+// the normal of a flat one, but neither makes the other curve too.
+float fsSlopeRadius(vec3 pos, vec3 n, vec3 pa, vec3 pb, vec2 ta, vec2 tb)
+{
+    vec3 dp = pb - pa;
+    float h = dot(pos - 0.5 * (pa + pb), n);
+    float k = dot(getGeoNorm(tb) - getGeoNorm(ta), dp);
+    if (!(h > 0.0) || !(k > 0.0))
+    {
+        return 1.0e20;
+    }
+    float dp2 = dot(dp, dp);
+    return max(0.125 * dp2 / h, dp2 / k);
+}
+
 // Geometric normal (view space, facing the camera) of the surface at tc, view space position pos.
 // Of the two neighbours along each screen axis, the one whose depth continues this pixel's better
 // is used, so a pixel at an object's edge takes the slope of its own surface. A pixel with no
 // such neighbour on an axis (a sliver one pixel wide, sky around) keeps fallback.
-vec3 fsDepthSlopeNormal(vec2 tc, vec3 pos, vec3 fallback)
+// radius: the surface's radius of curvature in metres for the sun shadow's bias
+// (fsSampleDirectionalShadowCurved), the tighter of the two axes that have both neighbours on the
+// surface; 0 where flat, concave or unknown.
+vec3 fsDepthSlopeNormal(vec2 tc, vec3 pos, vec3 fallback, out float radius)
 {
+    radius = 0.0;
     if (cube_snapshot != 0)
     {
         return fallback;
@@ -85,5 +111,20 @@ vec3 fsDepthSlopeNormal(vec2 tc, vec3 pos, vec3 fallback)
         return fallback;
     }
     n /= len;
-    return dot(n, pos) > 0.0 ? -n : n;
+    n = dot(n, pos) > 0.0 ? -n : n;
+
+    if (-pos.z < FS_SLOPE_CURVE_RANGE)
+    {
+        float r = 1.0e20;
+        if (max(el, er) <= limit)
+        {
+            r = min(r, fsSlopeRadius(pos, n, pl, pr, tc - vec2(px.x, 0.0), tc + vec2(px.x, 0.0)));
+        }
+        if (max(ed, eu) <= limit)
+        {
+            r = min(r, fsSlopeRadius(pos, n, pd, pu, tc - vec2(0.0, px.y), tc + vec2(0.0, px.y)));
+        }
+        radius = r < 1.0e19 ? max(r, 0.01) : 0.0;
+    }
+    return n;
 }
