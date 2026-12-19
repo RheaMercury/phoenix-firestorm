@@ -25,6 +25,8 @@ uniform float shadow_fade;              // 1 - the slot's fade in, as the shadow
 // The projector's transmittance (linear rgb, 1 = unfiltered) at view space position pos, normal
 // norm: the same normal offset and camera distance fade as the projector's shadow, and its fade
 // in and out as the light enters or leaves a shadow slot.
+float fsSpotNormalOffset(mat4 m, vec3 pos); // shadowUtil.glsl
+
 vec3 fsSpotColoredTransmittance(vec3 pos, vec3 norm)
 {
     if (fs_spot_colored_valid < 0.5)
@@ -32,7 +34,9 @@ vec3 fsSpotColoredTransmittance(vec3 pos, vec3 norm)
         return vec3(1.0);
     }
 
-    pos += norm * spot_shadow_offset;
+    // the projector shadow's own offset (shadowUtil.glsl): at most 1.5 of its texels, so the tint stays on the
+    // shadow instead of up to 4 cm beside it
+    pos += norm * fsSpotNormalOffset(fs_spot_colored_matrix, pos);
 
     float reach = spot_shadow_reach > 1.0 ? spot_shadow_reach : 128.0;
     float fade = clamp((reach - length(pos)) / (0.2 * reach), 0.0, 1.0);

@@ -147,7 +147,8 @@ void main()
     col.ba = vec2(1.0);
     if (spot_shadow_inactive.x == 0 || spot_shadow_inactive.y == 0)
     {
-        vec3 spot_pos = pos.xyz + norm.xyz * spot_shadow_offset;
+        //vec3 spot_pos = pos.xyz + norm.xyz * spot_shadow_offset;
+        vec3 spot_pos = pos.xyz; // sampleSpotShadow adds each projector's normal offset, sized to its texels
         float spot_fade = fsSpotShadowFade(spot_pos);
         if (spot_fade > 0.0)
         {

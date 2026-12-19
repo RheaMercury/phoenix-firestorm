@@ -12579,7 +12579,7 @@ Change of this parameter will affect the layout of buttons in notification toast
   <key>RenderSpotShadowBias</key>
   <map>
     <key>Comment</key>
-    <string>Bias value for shadows (prevent shadow acne).</string>
+    <string>Depth bias of projector shadows seen in the air (light volumes, dust motes). Surfaces lit by a projector use a bias of one shadow map texel worked out for each pixel instead, so their shadows keep contact at any distance.</string>
     <key>Persist</key>
     <integer>1</integer>
     <key>Type</key>
@@ -12614,7 +12614,7 @@ Change of this parameter will affect the layout of buttons in notification toast
   <key>RenderSpotShadowOffset</key>
   <map>
     <key>Comment</key>
-    <string>Offset value for shadows (prevent shadow acne).</string>
+    <string>Offset value for shadows (prevent shadow acne). For projectors it is capped at 1.5 of the projector's shadow map texels, so close shadow edges don't move by the full offset.</string>
     <key>Persist</key>
     <integer>1</integer>
     <key>Type</key>

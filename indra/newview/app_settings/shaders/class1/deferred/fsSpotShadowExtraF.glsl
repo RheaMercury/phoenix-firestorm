@@ -34,8 +34,17 @@ uniform mat4 fs_spot_shadow_matrix;     // view space to this light's shadow map
 uniform float spot_shadow_offset;
 uniform float spot_shadow_reach;        // metres: projector shadows fade out towards this camera distance
 
-float pcfSpotShadow(sampler2DShadow shadowMap, vec4 stc, float bias_scale, vec2 pos_screen);
+// shadowUtil.glsl: the projector PCF with its bias in metres along the receiver's plane, the normal offset
+// sized to the map's texels at the receiver, and the constant bias's parts
+float pcfSpotShadow(sampler2DShadow shadowMap, mat4 m, mat4 pm, vec4 stc, vec3 pos, vec3 norm);
+float fsSpotNormalOffset(mat4 m, vec3 pos);
+float fsSpotTexelMetres(mat4 m, vec4 stc, vec2 res);
+float fsSpotDepthPerMetre(mat4 m, vec4 stc);
 bool fsOutsideSpotMap(vec4 stc); // shadowUtil.glsl: behind the projector or outside its map
+uniform vec2 proj_shadow_res;
+// transpose(inverse(fs_spot_shadow_matrix)), for the receiver plane depth gradient in closed form
+// (shadowUtil.glsl pcfDepthGradient), set with the matrix
+uniform mat4 fs_spot_shadow_plane_matrix;
 
 // PCSS (RenderShadowPCSS): the program also gets PCSS_SHADOW, which links the PCSS build of
 // shadowUtil.glsl, and on GL 3.3 FS_SPOT_PCSS_FETCH, which matches that build's
@@ -43,11 +52,6 @@ bool fsOutsideSpotMap(vec4 stc); // shadowUtil.glsl: behind the projector or out
 // fs_spot_shadow_depth, bound to the same texture as fs_spot_shadow_map on a second extra unit
 // with the depth fetch sampler object (compare mode off), rebound per light like the map.
 #if defined(PCSS_SHADOW)
-uniform float spot_shadow_bias;
-uniform vec2 proj_shadow_res;
-// transpose(inverse(fs_spot_shadow_matrix)), for the receiver plane depth gradient in closed form
-// (shadowUtil.glsl pcfDepthGradient), set with the matrix
-uniform mat4 fs_spot_shadow_plane_matrix;
 float pcssPoissonPCF(sampler2DShadow shadowMap, mat4 pm, vec4 stc, vec3 pos, vec3 norm, float z_bias, vec2 res);
 #if defined(FS_SPOT_PCSS_FETCH)
 uniform sampler2D fs_spot_shadow_depth;
@@ -56,12 +60,12 @@ float pcssSpotContactShadow(sampler2DShadow shadowMap, sampler2D depthMap, mat4 
 #endif
 #endif
 
-// The same as sampleSpotShadow (shadowUtil.glsl) does for the first two: normal offset, the
-// distance fade over the last 20 % of spot_shadow_reach, then the five tap spot PCF, or with
-// PCSS the same filter the first two get in the sun light pass.
+// The same as sampleSpotShadow (shadowUtil.glsl) does for the first two: normal offset (sized to
+// the map's texels), the distance fade over the last 20 % of spot_shadow_reach, then the five tap
+// spot PCF, or with PCSS the same filter the first two get in the sun light pass.
 float fsSampleSpotShadowExtra(vec3 pos, vec3 norm)
 {
-    pos += norm * spot_shadow_offset;
+    pos += norm * fsSpotNormalOffset(fs_spot_shadow_matrix, pos);
 
     float reach = spot_shadow_reach > 1.0 ? spot_shadow_reach : 128.0;
     float fade = clamp((reach - length(pos)) / (0.2 * reach), 0.0, 1.0);
@@ -82,9 +86,10 @@ float fsSampleSpotShadowExtra(vec3 pos, vec3 norm)
 #if defined(PCSS_SHADOW) && defined(FS_SPOT_PCSS_FETCH)
     float shadow = pcssSpotContactShadow(fs_spot_shadow_map, fs_spot_shadow_depth, fs_spot_shadow_matrix, lpos, pos, norm, 0.8, fs_spot_shadow_eye_extra, fs_spot_shadow_plane_matrix);
 #elif defined(PCSS_SHADOW)
-    float shadow = pcssPoissonPCF(fs_spot_shadow_map, fs_spot_shadow_plane_matrix, lpos, pos, norm, spot_shadow_bias * 0.8, proj_shadow_res);
+    float z_bias = -fsSpotTexelMetres(fs_spot_shadow_matrix, lpos, proj_shadow_res) * fsSpotDepthPerMetre(fs_spot_shadow_matrix, lpos);
+    float shadow = pcssPoissonPCF(fs_spot_shadow_map, fs_spot_shadow_plane_matrix, lpos, pos, norm, z_bias, proj_shadow_res);
 #else
-    float shadow = pcfSpotShadow(fs_spot_shadow_map, lpos, 0.8, gl_FragCoord.xy); // the jitter is per screen row
+    float shadow = pcfSpotShadow(fs_spot_shadow_map, fs_spot_shadow_matrix, fs_spot_shadow_plane_matrix, lpos, pos, norm);
 #endif
     return mix(1.0, shadow, fade);
 }
