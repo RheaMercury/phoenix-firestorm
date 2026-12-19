@@ -177,9 +177,15 @@ uniform vec3 fs_weather_sun_dim;
 // </FS:Trish>
 // <FS:Trish> Weather: light bounced off lying snow, as irradiance on a surface of normal n at pos (both eye space): the
 // share of its view the ground fills, (1 - n.up) / 2 (none facing up, all facing straight down), times the light on the
-// snow (the sun on it at its height, sun_scale as this pass's model scales the sun, and the sky's ambient), times the
-// cover around the camera and its albedo (fs_snow_bounce, 0 with no snow: nothing is read). Under a roof (the roof map, a
-// point half a metre out from the surface) none. No extra pass: one roof map test on the pixels it reaches.
+// snow (the sun on it at its height, and the sky's ambient), times the cover around the camera and its albedo
+// (fs_snow_bounce, 0 with no snow: nothing is read). Under a roof (the roof map, a point half a metre out from the
+// surface) none. No extra pass: one roof map test on the pixels it reaches.
+// The result is added to the irradiance, which this pass turns into light as irradiance x the diffuse colour, so the
+// snow's light goes in as the brightness the snow itself shows per unit of albedo. sun_scale: that brightness per unit
+// of sunlit x N.L in the caller's lighting model: PUNCTUAL_LIGHT_SCALE / pi where the sun is lit as PBR (pbrBaseLight's
+// sun times the Lambert term, diffuseColor / pi), 1 in the legacy branch (sunlit x N.L times the albedo). With
+// PUNCTUAL_LIGHT_SCALE alone the PBR side took pi times the snow's own sunlight: undersides and shaded walls over a
+// sunny snowfield came out brighter than the snow, and about three times brighter than a legacy surface beside them.
 #ifdef FS_WEATHER
 vec3 fs_snow_bounce_light(vec3 pos, vec3 n, vec3 light_dir, vec3 sunlit, float sun_scale, vec3 amblit)
 {
@@ -726,7 +732,7 @@ void main()
         radiance *= fsHorizonOcclusion(reflect(normalize(pos.xyz), gb.normal), gb.normal, gb.geoNormal, perceptualRoughness);
         // </FS:Trish>
 #ifdef FS_WEATHER
-        irradiance += fs_snow_bounce_light(pos.xyz, gb.normal, light_dir, sunlit_linear, PUNCTUAL_LIGHT_SCALE, amblit_linear); // <FS:Trish/> Weather: light bounced off snow
+        irradiance += fs_snow_bounce_light(pos.xyz, gb.normal, light_dir, sunlit_linear, PUNCTUAL_LIGHT_SCALE / M_PI, amblit_linear); // <FS:Trish/> Weather: light bounced off snow, the sun as the PBR sun lights the snow
 #endif
 
         // One ambient visibility for the whole shading model, rather than adjustIrradiance
@@ -952,7 +958,7 @@ void main()
         {
             fs_rad *= fsHorizonOcclusion(reflect(normalize(pos.xyz), gb.normal), gb.normal, gb.geoNormal, fs_snow_rough);
 #ifdef FS_WEATHER
-            fs_irr += fs_snow_bounce_light(pos.xyz, gb.normal, light_dir, sunlit_linear, PUNCTUAL_LIGHT_SCALE, amblit_linear); // light bounced off snow
+            fs_irr += fs_snow_bounce_light(pos.xyz, gb.normal, light_dir, sunlit_linear, PUNCTUAL_LIGHT_SCALE / M_PI, amblit_linear); // light bounced off snow, lit as PBR
 #endif
             float fs_vis = ssaoVisibility(ambocc);
             vec3 fs_dc = vec3(0.0);
