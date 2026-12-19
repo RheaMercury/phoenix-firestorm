@@ -165,7 +165,7 @@ float drop_shape(vec2 q, vec4 shape, out vec2 qn)
     }
 
     // the outline's wobble: low harmonics with the drop's own phases and sizes
-    float a = atan(q.y, q.x);
+    float a = atan(q.y, q.x + 1e-7); // atan(0, 0) is undefined, and AMD gives NaN at the drop's centre
     float wob = (0.04 + 0.05 * drop_rand(seed, 3.0)) * cos(2.0 * a + TAU * drop_rand(seed, 4.0))
               + (0.03 + 0.04 * drop_rand(seed, 5.0)) * cos(3.0 * a + TAU * drop_rand(seed, 6.0))
               + (0.01 + 0.02 * drop_rand(seed, 7.0)) * cos(5.0 * a + TAU * drop_rand(seed, 8.0));
