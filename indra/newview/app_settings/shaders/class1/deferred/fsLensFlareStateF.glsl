@@ -27,6 +27,8 @@ uniform vec2 screen_res;
 uniform vec4 fs_flare_sun;      // xy sun in uv, z disc radius in screen heights, w fade at the frame edge
 uniform vec2 fs_flare_rate;     // how far toward the new value to move this frame: x rising, y falling (1 resets)
 
+bool fsIsNaN(float v); bvec2 fsIsNaN(vec2 v); bvec3 fsIsNaN(vec3 v); bvec4 fsIsNaN(vec4 v); // globalF.glsl: isnan that AMD keeps
+
 const vec3 LUMA = vec3(0.2126, 0.7152, 0.0722);
 const int TAPS = 64;
 const float GOLDEN_ANGLE = 2.39996323;
@@ -44,6 +46,8 @@ float isSky(float d)
 void main()
 {
     vec4 prev = texelFetch(sceneMap, ivec2(0, 0), 0);
+    // A history that went bad never recovers (mix keeps a NaN even at rate 1): start it again from 0
+    prev.r = fsIsNaN(prev.r) ? 0.0 : prev.r;
     float scale = max(exposure * texture(exposureMap, vec2(0.5)).r, 1e-4);
 
     vec2 sun = fs_flare_sun.xy;
@@ -72,7 +76,9 @@ void main()
             // Exposed brightness past what the screen shows: a bright cloud or haze near the sun
             // that tone mapping still holds below white does not count
             float lum = dot(textureLod(diffuseRect, tc, 0.0).rgb, LUMA) * scale;
-            lum = (lum == lum) ? min(lum, 65000.0) : 0.0; // a NaN from the scene would stick in the history
+            // a NaN from the scene would stick in the history; fsIsNaN tests the bits, as AMD may compile
+            // lum == lum to true
+            lum = fsIsNaN(lum) ? 0.0 : min(lum, 65000.0);
             sky_sum += w;
             over_sum += w * max(lum - 1.0, 0.0);
         }

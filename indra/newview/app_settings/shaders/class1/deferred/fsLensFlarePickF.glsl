@@ -22,6 +22,8 @@ uniform vec4 fs_flare_sun;      // xy sun in uv, z disc radius in screen heights
 uniform vec2 screen_res;
 uniform float fs_pick_area;     // full resolution pixels in one texel of the coarse level
 
+bool fsIsNaN(float v); bvec2 fsIsNaN(vec2 v); bvec3 fsIsNaN(vec3 v); bvec4 fsIsNaN(vec4 v); // globalF.glsl: isnan that AMD keeps
+
 const vec3 LUMA = vec3(0.2126, 0.7152, 0.0722);
 const int TILES_X = 8;
 const int TILES_Y = 4;
@@ -39,7 +41,8 @@ float lumAt(sampler2D tex, ivec2 p, ivec2 size)
 {
     vec3 c = texelFetch(tex, clamp(p, ivec2(0), size - 1), 0).rgb;
     float l = dot(c, LUMA);
-    return (l == l) ? clamp(l, 0.0, 65000.0) : 0.0;
+    // fsIsNaN tests the bits: AMD may compile l == l to true, and a NaN then reached clamp()
+    return fsIsNaN(l) ? 0.0 : clamp(l, 0.0, 65000.0);
 }
 
 // The brightest texel within r of the given uv, then the brightness weighted centre of its 3 x 3

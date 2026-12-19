@@ -2216,13 +2216,22 @@ A_STATIC void CasSetup(
    // lobe takes the dark side of a bright edge to black (0.1 on screen became 0, a dark outline), and
    // brightens past the brightest neighbour. Keep each channel above 0.7 of its darkest 3x3
    // neighbour (at most 30% darker in linear light, about half a stop) and below its brightest one plus 0.1 of the
-   // headroom; texture detail between keeps most of its sharpening
+   // headroom; texture detail between keeps most of its sharpening.
+   // The tone mapper has dithered this 8 bit image by about one step (FSRenderDeband), so a 3x3 whose
+   // values span only a couple of steps holds that dither and no detail; sharpening it made the dither's
+   // grain 2.6 times stronger on smooth skies. Each channel's sharpening fades in over 2 to 4 steps of
+   // its 3x3 range, measured on screen (display encoded); edges and texture detail are untouched.
    #ifdef CAS_BETTER_DIAGONALS
    if (fs_cas_srgb != 0)
    {
     pixR=clamp(pixR,mnR2*0.7,mxR2+(1.0-mxR2)*0.1);
     pixG=clamp(pixG,mnG2*0.7,mxG2+(1.0-mxG2)*0.1);
     pixB=clamp(pixB,mnB2*0.7,mxB2+(1.0-mxB2)*0.1);
+    vec3 fs_range=(linear_to_srgb(vec3(mxR2,mxG2,mxB2))-linear_to_srgb(vec3(mnR2,mnG2,mnB2)))*255.0;
+    vec3 fs_keep=smoothstep(vec3(2.0),vec3(4.0),fs_range);
+    pixR=mix(e.r,pixR,fs_keep.r);
+    pixG=mix(e.g,pixG,fs_keep.g);
+    pixB=mix(e.b,pixB,fs_keep.b);
    }
    #endif
    // </FS:Trish>

@@ -1507,7 +1507,8 @@ void fsLoadPostPrograms(LLViewerShaderMgr& mgr, bool success, bool use_wboit)
             }
             post.mShader->mShaderFiles.push_back(make_pair(vertex_file, GL_VERTEX_SHADER));
             post.mShader->mShaderFiles.push_back(make_pair(post.mFile, GL_FRAGMENT_SHADER));
-            if (post.mShader == &gFSDynResUpscaleProgram)
+            // The lens effects dither the light they add to an 8 bit image
+            if (post.mShader == &gFSDynResUpscaleProgram || post.mShader == &gFSLensEffectsProgram)
             {
                 post.mShader->mShaderFiles.push_back(make_pair("deferred/fsDebandF.glsl", GL_FRAGMENT_SHADER)); // Debanding dither
             }

@@ -59,6 +59,10 @@ uniform float grain_seed;       // changes every frame
 uniform vec3 vignette;
 uniform vec2 vignette_quantize;
 
+// Debanding dither (fsDebandF.glsl): one output step when this pass writes an 8 bit target, 0 otherwise
+uniform float fs_deband;
+vec3 fsDeband(vec3 c);
+
 float viewDepth(vec2 tc)
 {
 #ifdef REVERSE_Z
@@ -367,6 +371,17 @@ void main()
     if (grain_strength > 0.0)
     {
         c = filmGrain(tc, c);
+    }
+
+    // The image arrives already dithered and rounded to 8 bits, so the soft light this pass adds (the
+    // flare's glare and ghosts) was rounded again with no dither: rings of whole steps around the sun.
+    // Dither where this pass changed the colour by more than an eighth of a step; elsewhere the pixel
+    // stays exactly as it came, so the dither is not doubled.
+    if (fs_deband > 0.0)
+    {
+        vec3 change = abs(c - diff.rgb) * 255.0;
+        float changed = clamp(max(change.r, max(change.g, change.b)) * 8.0, 0.0, 1.0);
+        c = mix(c, fsDeband(clamp(c, 0.0, 1.0)), changed);
     }
 
     vec4 result = vec4(clamp(c, 0.0, 1.0), diff.a);

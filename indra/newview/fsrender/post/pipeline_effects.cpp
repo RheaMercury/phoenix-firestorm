@@ -1914,6 +1914,8 @@ bool LLPipeline::renderLensEffects(LLRenderTarget* src, LLRenderTarget* dst)
     // grain size is set in screen pixels, the shader works in target pixels
     shader.uniform1f(s_grain_size, llmax(llclamp((F32)grain_size, 1.f, 8.f) * target_scale, 0.25f));
     shader.uniform1f(s_grain_seed, (F32)(LLFrameTimer::getFrameCount() % 4096) * 0.6180339f);
+    // Debanding dither of the light this pass adds, when it writes the 8 bit post chain (not FSR's half float pair)
+    fs_set_deband(shader, (dst == &mPostPingMap || dst == &mPostPongMap) && fs_post_chain_8bit());
 
     // FSRenderMergePostPasses: the vignette too, as renderVignette would draw it next (renderFinalize decides)
     static LLStaticHashedString s_vignette("vignette");
