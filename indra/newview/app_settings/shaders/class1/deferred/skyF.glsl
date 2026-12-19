@@ -139,6 +139,49 @@ vec3 fsNorthernLights(vec3 dir)
              fsNorthernCurtain(dir, 5.0, 4.4, a) * 0.6;
     return c * (0.15 * fs_nl.x * smoothstep(0.0, 0.05, dir.y));
 }
+// Weather: shooting stars (fsprecipitation.cpp FSPrecipitation::bindMeteors): fs_meteor holds three vec4 a meteor,
+// (tail, intensity), (head, half width in radians), (tint, 0); fs_meteor_info x the count (0 none), y a pixel's angle
+// in radians, z the strength. Each is a short arc of a great circle found in closed form per pixel (no steps), at least
+// two pixels wide with a soft edge so it never breaks into dots, brightening from its tail to its head.
+#ifdef FS_WEATHER
+uniform vec4 fs_meteor[24];
+uniform vec4 fs_meteor_info;
+vec3 fsMeteors(vec3 dir)
+{
+    vec3 c = vec3(0.0);
+    int n = int(fs_meteor_info.x + 0.5);
+    float pix = max(fs_meteor_info.y, 1.0e-5);
+    for (int i = 0; i < 8; ++i)
+    {
+        if (i >= n)
+        {
+            break;
+        }
+        vec4 ta = fs_meteor[i * 3];
+        vec4 hb = fs_meteor[i * 3 + 1];
+        vec3 t = ta.xyz;
+        vec3 h = hb.xyz;
+        vec3 th = h - t;
+        float len2 = max(dot(th, th), 1.0e-12);
+        // onto the arc's plane, then where that lies along the chord from the tail (0) to the head (1)
+        vec3 nrm = cross(t, h);
+        float nl = length(nrm);
+        vec3 q = nl > 1.0e-6 ? dir - nrm * (dot(dir, nrm) / (nl * nl)) : dir;
+        float s = clamp(dot(q - t, th) / len2, 0.0, 1.0);
+        float ql = length(q);
+        vec3 p = (s > 0.0 && s < 1.0 && ql > 1.0e-6 && dot(q, t + h) > 0.0) ? q / ql : normalize(mix(t, h, s));
+        float w = max(hb.w, 0.7 * pix) + 1.5 * pix; // under this it beads against the pixel grid where nearly level
+        float cover = 1.0 - smoothstep(0.0, w, length(dir - p));
+        float k = length(dir - h) / (2.0 * w);
+        float head = exp(-k * k);
+        c += fs_meteor[i * 3 + 2].rgb * (ta.w * (cover * s * s + 0.6 * head));
+    }
+    return c * (fs_meteor_info.z * smoothstep(0.0, 0.1, dir.y));
+}
+#else
+#define fs_meteor_info vec4(0.0)
+#define fsMeteors(dir) vec3(0.0)
+#endif
 // </FS:Trish>
 
 vec3 srgb_to_linear(vec3 c);
@@ -344,6 +387,11 @@ void main()
         if (fs_nl.x > 0.0)
         {
             color.rgb += fsNorthernLights(rel_pos_norm);
+        }
+        // Weather: shooting stars, behind the clouds too
+        if (fs_meteor_info.x > 0.0)
+        {
+            color.rgb += fsMeteors(rel_pos_norm);
         }
         // </FS:Trish>
         color.rgb = clamp(color.rgb, vec3(0), vec3(5));

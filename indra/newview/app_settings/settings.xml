@@ -26357,6 +26357,39 @@ Change of this parameter will affect the layout of buttons in notification toast
       <key>Value</key>
       <real>1.0</real>
       </map>
+    <key>FSWeatherMeteors</key>
+      <map>
+      <key>Comment</key>
+      <string>EXPERIMENTAL. Shooting stars while the weather shows: thin bright streaks that cross the night sky in under a second, some tinted yellow or blue-green, and now and then a slower, brighter green fireball, only at night and behind the clouds. 0 off; 1 only while the weather's sky is clear (they fade out under cloud, with anything falling and in fog); 2 at night whatever the weather. A script's "meteors" word overrides this. Drawn in the sky's own pass, a little extra work per sky pixel at night only; not in reflection probes. 0: the sky as before.</string>
+      <key>Persist</key>
+      <integer>1</integer>
+      <key>Type</key>
+      <string>U32</string>
+      <key>Value</key>
+      <integer>0</integer>
+      </map>
+    <key>FSWeatherMeteorRate</key>
+      <map>
+      <key>Comment</key>
+      <string>EXPERIMENTAL. How many shooting stars cross the sky an hour, from 0 to 600 (10 is a quiet night, 100 a strong shower); about one in sixty is a fireball. Needs FSWeatherMeteors. Costs nothing more.</string>
+      <key>Persist</key>
+      <integer>1</integer>
+      <key>Type</key>
+      <string>F32</string>
+      <key>Value</key>
+      <real>10.0</real>
+      </map>
+    <key>FSWeatherMeteorStrength</key>
+      <map>
+      <key>Comment</key>
+      <string>EXPERIMENTAL. How bright the shooting stars are, from 0 to 2 (1 is the default). Needs FSWeatherMeteors. Costs nothing more.</string>
+      <key>Persist</key>
+      <integer>1</integer>
+      <key>Type</key>
+      <string>F32</string>
+      <key>Value</key>
+      <real>1.0</real>
+      </map>
     <key>FSWeatherDebris</key>
       <map>
       <key>Comment</key>

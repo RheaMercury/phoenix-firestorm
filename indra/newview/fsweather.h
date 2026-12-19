@@ -168,17 +168,32 @@ public:
     // sets them ("northernlights N" is mode 2 at N / 100 of the default strength, 0 off), else the settings.
     U32 northernLightsMode() const;
     F32 northernLightsUserStrength() const;
-    // Weather: debris, falling leaves and tumbleweeds (FSWeatherDebris, FSWeatherDebrisAmount 0..1)
+    // Weather: debris, falling leaves and tumbleweeds (FSWeatherDebris, FSWeatherDebrisAmount 0..1). A script's
+    // "leaves N" shows them at N / 100 whatever the setting ("leaves 0" none).
     bool debris() const;
     F32 debrisAmount() const;
+    // Weather: shooting stars. The mode (0 off, 1 at night under a clear weather sky, 2 at night whatever the weather)
+    // and strength (0..2) before the night and sky fade, as for the northern lights: the script's while it sets
+    // "meteors N" (mode 2, N an hour, 0 off), else FSWeatherMeteors and FSWeatherMeteorStrength. The shower is the
+    // rate (FSWeatherMeteorRate or the script's), the script's fireballs, radiant and seed; without a seed a random one
+    // for the session, so two viewers see the same sky only when a script names one.
+    U32 meteorMode() const;
+    F32 meteorUserStrength() const;
+    fsweather::MeteorShower meteorShower() const;
+    // Weather: the script's rainbow (0..1), shown whenever the sun is low and up whatever falls; -1 when it names none
+    F32 scriptRainbow() const { return mOverride.has_rainbow ? mOverride.rainbow : -1.f; }
+    // Weather: how high the fog reaches, metres: the script's "fogheight" or fsweather::FOG_HEIGHT_M
+    F32 fogHeight() const { return mOverride.has_fog_height ? mOverride.fog_height : fsweather::FOG_HEIGHT_M; }
 
     // Script-triggered weather: keys precipitation ("rain"/"snow"/"dust"/"sleet"/"hail"/"drizzle"), amount, wind_min, wind_max, wind_from,
     // off (bool: the script says off, nothing falls: rain at amount 0, never the user's own kind or amount; while held
     // nothing shows), thunder (bool), strikes (0..1), fog (0..1), tint (an array of three sRGB values 0..1),
     // tint_strength (0..1), fall_speed (times the natural fall), flutter (0..1), northern_lights (0..1 of the default
     // strength, 0 off), snow_depth and puddles (0..1: the lying cover's level and the ground's wetness and puddles held
-    // there, see holdLevels), fog_tint (an array of three sRGB values 0..1) and fog_tint_strength (0..1). Off with fog
-    // above 0 shows the fog alone.
+    // there, see holdLevels), fog_tint (an array of three sRGB values 0..1) and fog_tint_strength (0..1), meteors and
+    // fireballs (an hour), radiant (an array: azimuth and elevation in degrees), seed (a real holding a whole number),
+    // leaves (0..1), rainbow (0..1) and fog_height (metres). Off with fog, northern lights, shooting stars, leaves or a
+    // rainbow shows those alone.
     // Missing keys fall back to the settings. A "wind_from" key also turns off following the region wind.
     // An override shows weather only while RLV holds it (setHold) or the user's weather is on.
     void setOverride(const LLSD& state);
@@ -246,6 +261,20 @@ private:
         bool has_fog_tint = false;
         LLVector3 fog_tint{ 1.f, 1.f, 1.f };
         F32 fog_tint_strength = 0.f;
+        bool has_meteors = false;
+        F32 meteors = 0.f;
+        F32 fireballs = 0.f;
+        bool has_radiant = false;
+        F32 radiant_az = 0.f;
+        F32 radiant_el = 0.f;
+        bool has_seed = false;
+        U32 seed = 0;
+        bool has_leaves = false;
+        F32 leaves = 0.f;
+        bool has_rainbow = false;
+        F32 rainbow = 0.f;
+        bool has_fog_height = false;
+        F32 fog_height = 25.f;
     };
 
     fsweather::WindState mWind;

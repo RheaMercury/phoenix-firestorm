@@ -4,7 +4,7 @@
  name="fs_weather"
  title="Weather"
  can_resize="false"
- height="476"
+ height="551"
  width="340"
  layout="topleft"
  save_rect="true"
@@ -52,7 +52,7 @@
      layout="topleft"
      left="5"
      top="50"
-     height="420"
+     height="495"
      width="330"
      tab_min_width="70"
      tab_position="top">
@@ -539,7 +539,7 @@
              top_pad="4"
              height="16"
              width="280" />
-            <!-- Tint, fall speed, flutter, northern lights and debris: ideas from i-doll's weather work (https://github.com/i-doll/phoenix-firestorm, feat/weather) -->
+            <!-- Tint, fall speed, flutter, northern lights and debris (shooting stars our own): ideas from i-doll's weather work (https://github.com/i-doll/phoenix-firestorm, feat/weather) -->
             <text
              name="look_heading"
              font="SansSerifBold"
@@ -668,6 +668,75 @@
              label="Brightness"
              label_width="130"
              tool_tip="How bright the northern lights are, 1 is the default."
+             min_val="0"
+             max_val="2"
+             increment="0.05"
+             decimal_digits="2"
+             show_text="true"
+             text_width="32"
+             layout="topleft"
+             follows="left|top|right"
+             left="10"
+             top_pad="8"
+             height="16"
+             width="300" />
+            <text
+             name="meteors_label"
+             layout="topleft"
+             follows="left|top"
+             left="10"
+             top_pad="12"
+             height="16"
+             width="130">
+                Shooting stars
+            </text>
+            <combo_box
+             name="meteors_combo"
+             control_name="FSWeatherMeteors"
+             tool_tip="EXPERIMENTAL. Thin bright streaks crossing the night sky in under a second, some tinted yellow or blue-green, and now and then a slower, brighter green fireball, behind the clouds. When the sky is clear: they fade out under cloud, with anything falling and in fog. Every night: whatever the weather."
+             layout="topleft"
+             follows="left|top"
+             left_pad="0"
+             top_delta="-4"
+             height="22"
+             width="150">
+                <combo_box.item
+                 label="Off"
+                 name="off"
+                 value="0" />
+                <combo_box.item
+                 label="When the sky is clear"
+                 name="clear"
+                 value="1" />
+                <combo_box.item
+                 label="Every night"
+                 name="always"
+                 value="2" />
+            </combo_box>
+            <slider
+             name="meteor_rate_slider"
+             control_name="FSWeatherMeteorRate"
+             label="Shooting stars an hour"
+             label_width="130"
+             tool_tip="How many shooting stars cross the sky an hour: 10 is a quiet night, 100 a strong shower. About one in sixty is a fireball."
+             min_val="0"
+             max_val="600"
+             increment="1"
+             decimal_digits="0"
+             show_text="true"
+             text_width="32"
+             layout="topleft"
+             follows="left|top|right"
+             left="10"
+             top_pad="8"
+             height="16"
+             width="300" />
+            <slider
+             name="meteor_strength_slider"
+             control_name="FSWeatherMeteorStrength"
+             label="Brightness"
+             label_width="130"
+             tool_tip="How bright the shooting stars are, 1 is the default."
              min_val="0"
              max_val="2"
              increment="0.05"

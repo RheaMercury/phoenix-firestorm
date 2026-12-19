@@ -68,6 +68,9 @@ public:
     // (LLDrawPoolWLSky::renderSkyHazeDeferred): their strength (0 off, in probe captures and for the environment map)
     // and their clock. Without FS_WEATHER the program has no such uniform and this sets nothing.
     static void bindNorthernLights(LLGLSLShader& shader);
+    // Weather: the shooting stars' uniforms on the sky program (skyF.glsl fsMeteors), set with the northern lights':
+    // none where those are none. Without FS_WEATHER the program has no such uniforms and this sets nothing.
+    static void bindMeteors(LLGLSLShader& shader);
 
     // The quad's and the lightning bolts' vertex buffers (context loss, LLPipeline::releaseGLBuffers); made again when next drawn.
     static void release();

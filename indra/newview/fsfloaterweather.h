@@ -57,6 +57,8 @@ private:
     LLUICtrl* mFlakeSize = nullptr;
     LLUICtrl* mNorthernLightsStrength = nullptr; // FSWeatherNorthernLightsStrength, greyed with the northern lights off
     LLUICtrl* mDebrisAmount = nullptr;           // FSWeatherDebrisAmount, greyed with the debris off
+    LLUICtrl* mMeteorRate = nullptr;             // FSWeatherMeteorRate, greyed with the shooting stars off
+    LLUICtrl* mMeteorStrength = nullptr;         // FSWeatherMeteorStrength, greyed with the shooting stars off
     LLButton* mFillSnow = nullptr;
     LLButton* mClearSnow = nullptr;
     LLButton* mFillPuddles = nullptr;

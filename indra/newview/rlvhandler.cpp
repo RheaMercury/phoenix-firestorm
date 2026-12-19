@@ -3448,7 +3448,7 @@ void RlvHandler::onForceWearCallback(const uuid_vec_t& idItems, U32 nFlags) cons
     }
 }
 
-// Handles: @setweather:<rain|snow|dust|sleet|hail|drizzle|off [amount] [wind <lull> <gust>] [from <deg>] [thunder <1-3>] [fog <0-100>] [fogtint <r> <g> <b>|#rrggbb] [fogtintstrength <0-100>] [tint <r> <g> <b>|#rrggbb] [tintstrength <0-100>] [fallspeed <25-400>] [flutter <0-100>] [look <normal|blood|ash|acid|autumn>] [northernlights <0-100>] [snowdepth <0-100>] [puddles <0-100>]|clear|clearsnow|fillsnow|fillpuddles|clearpuddles>=force
+// Handles: @setweather:<rain|snow|dust|sleet|hail|drizzle|off [amount] [wind <lull> <gust>] [from <deg>] [thunder <1-3>] [fog <0-100>] [fogtint <r> <g> <b>|#rrggbb] [fogtintstrength <0-100>] [tint <r> <g> <b>|#rrggbb] [tintstrength <0-100>] [fallspeed <25-400>] [flutter <0-100>] [look <normal|blood|ash|acid|autumn>] [northernlights <0-100>] [snowdepth <0-100>] [puddles <0-100>] [meteors <0-3600>] [fireballs <0-60>] [radiant <az> <el>] [seed <n>] [leaves <0-100>] [rainbow <0-100>] [fogheight <1-100>]|clear|clearsnow|fillsnow|fillpuddles|clearpuddles>=force
 template<> template<>
 ERlvCmdRet RlvForceHandler<RLV_BHVR_SETWEATHER>::onCommand(const RlvCommand& rlvCmd)
 {

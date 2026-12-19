@@ -72,6 +72,8 @@ bool FSFloaterWeather::postBuild()
     mFlakeSize = getChild<LLUICtrl>("flake_size_slider");
     mNorthernLightsStrength = getChild<LLUICtrl>("northern_lights_strength_slider");
     mDebrisAmount = getChild<LLUICtrl>("debris_amount_slider");
+    mMeteorRate = getChild<LLUICtrl>("meteor_rate_slider");
+    mMeteorStrength = getChild<LLUICtrl>("meteor_strength_slider");
 
     // Ground buttons: at once, the weather itself unchanged (they do nothing while the weather is not showing)
     mFillSnow = getChild<LLButton>("fill_snow_btn");
@@ -120,6 +122,9 @@ void FSFloaterWeather::updateEnables()
     static LLCachedControl<bool> debris(gSavedSettings, "FSWeatherDebris", false);
     mNorthernLightsStrength->setEnabled(northern_lights != 0);
     mDebrisAmount->setEnabled(debris);
+    static LLCachedControl<U32> meteors(gSavedSettings, "FSWeatherMeteors", 0);
+    mMeteorRate->setEnabled(meteors != 0);
+    mMeteorStrength->setEnabled(meteors != 0);
 
     // the ground actions act only while the weather shows (FSWeather::active)
     const bool active = weather.active();

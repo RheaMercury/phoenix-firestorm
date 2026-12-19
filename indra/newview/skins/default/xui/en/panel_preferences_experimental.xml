@@ -26,7 +26,7 @@
     <string name="indicator_visual_none">none</string>
     <string name="indicator_tooltip">Performance cost: [COST]. Visual impact: [VISUAL].</string>
     <!-- Settings on the preset tabs that presets leave alone: driver workarounds and skinning tests that need a restart, video memory and cache settings that depend on the graphics card, and what a snapshot or paper cutout contains -->
-    <string name="preset_excluded_settings">FSDecodedTextureCacheMode,FSDecodedTextureCacheRegions,FSDecodedTextureCacheSizeMB,FSDecodedTextureCacheMinSize,FSDecodedTextureCacheUncompressed,FSLowPriorityTextureThreads,FSPerfWorkersNormalPriority,FSTextureUseLiveVRAM,FSTextureBiasSoftZone,FSTextureVRAMTargetFraction,RenderTextureMemoryUsageBias,TextureFetchPipelineDiagnostics,FSTextureFetchSelfHeal,FSExperimentalRepairAnimations,FSExperimentalSyncAnimationClock,FSAvatarDropStaleAppearance,FSSnapshotAvatarsOnlyAnimesh,FSSnapshotAvatarsOnlySitObjects,FSSnapshotAvatarsOnlyParticles,FSSnapshotAvatarsOnlySelectedObjects,FSCutoutThickness,FSCutoutMarginPercent,FSCutoutSimplifyPx,FSCutoutCutHoles,FSCutoutMinHolePercent,FSCutoutPaperColor,FSCutoutEdgeTileM,FSCutoutEdgeMaterial,FSCutoutPaperNormal,FSCutoutPaperORM,FSDecodedTextureCacheSkipAvatars,FSTextureUseDXGIVRAM,FSTextureVRAMReserveMB,FSTextureVRAMPagingFloorMB,FSWeatherEnabled,FSWeatherPrecipitation,FSWeatherAmount,FSWeatherFog,FSWeatherThunder,FSWeatherThunderStrikes,FSWeatherThunderShake,FSWeatherWindMin,FSWeatherWindMax,FSWeatherWindFollowRegion,FSWeatherWindFrom,FSWeatherSound,FSWeatherQuality,FSWeatherFlakeSize,FSWeatherKeepReady,FSWeatherWetGround,FSWeatherPuddles,FSWeatherPuddleIce,FSWeatherSplashes,FSWeatherLyingSnow,FSWeatherSnowLightMelt,FSWeatherOnAvatars,FSWeatherBreath,FSWeatherRainbow,FSWeatherMistAfterRain,FSWeatherStormWind,FSWeatherLensDrops,FSWeatherTint,FSWeatherTintStrength,FSWeatherFallSpeed,FSWeatherFlutter,FSWeatherNorthernLights,FSWeatherNorthernLightsStrength,FSWeatherDebris,FSWeatherDebrisAmount,FSWeatherBlackHole,FSWeatherBlackHoleSound</string>
+    <string name="preset_excluded_settings">FSDecodedTextureCacheMode,FSDecodedTextureCacheRegions,FSDecodedTextureCacheSizeMB,FSDecodedTextureCacheMinSize,FSDecodedTextureCacheUncompressed,FSLowPriorityTextureThreads,FSPerfWorkersNormalPriority,FSTextureUseLiveVRAM,FSTextureBiasSoftZone,FSTextureVRAMTargetFraction,RenderTextureMemoryUsageBias,TextureFetchPipelineDiagnostics,FSTextureFetchSelfHeal,FSExperimentalRepairAnimations,FSExperimentalSyncAnimationClock,FSAvatarDropStaleAppearance,FSSnapshotAvatarsOnlyAnimesh,FSSnapshotAvatarsOnlySitObjects,FSSnapshotAvatarsOnlyParticles,FSSnapshotAvatarsOnlySelectedObjects,FSCutoutThickness,FSCutoutMarginPercent,FSCutoutSimplifyPx,FSCutoutCutHoles,FSCutoutMinHolePercent,FSCutoutPaperColor,FSCutoutEdgeTileM,FSCutoutEdgeMaterial,FSCutoutPaperNormal,FSCutoutPaperORM,FSDecodedTextureCacheSkipAvatars,FSTextureUseDXGIVRAM,FSTextureVRAMReserveMB,FSTextureVRAMPagingFloorMB,FSWeatherEnabled,FSWeatherPrecipitation,FSWeatherAmount,FSWeatherFog,FSWeatherThunder,FSWeatherThunderStrikes,FSWeatherThunderShake,FSWeatherWindMin,FSWeatherWindMax,FSWeatherWindFollowRegion,FSWeatherWindFrom,FSWeatherSound,FSWeatherQuality,FSWeatherFlakeSize,FSWeatherKeepReady,FSWeatherWetGround,FSWeatherPuddles,FSWeatherPuddleIce,FSWeatherSplashes,FSWeatherLyingSnow,FSWeatherSnowLightMelt,FSWeatherOnAvatars,FSWeatherBreath,FSWeatherRainbow,FSWeatherMistAfterRain,FSWeatherStormWind,FSWeatherLensDrops,FSWeatherTint,FSWeatherTintStrength,FSWeatherFallSpeed,FSWeatherFlutter,FSWeatherNorthernLights,FSWeatherNorthernLightsStrength,FSWeatherMeteors,FSWeatherMeteorRate,FSWeatherMeteorStrength,FSWeatherDebris,FSWeatherDebrisAmount,FSWeatherBlackHole,FSWeatherBlackHoleSound</string>
     <!-- Settings that only show with the Debug view checkbox on: diagnostics, logging, driver workarounds, buffer sizes and fine tuning. Rows holding only these are hidden in the normal view and the rows below move up (fsexperimentaldebugview.cpp) -->
     <string name="debug_view_settings">FSAvatarPositionRefreshIntervalSeconds,FSBuildUndoDepth,FSCutoutEdgeMaterial,FSCutoutEdgeTileM,FSCutoutMinHolePercent,FSCutoutPaperNormal,FSCutoutPaperORM,FSCutoutSimplifyPx,FSDebugDcThreshold,FSDebugDuplicateSeedCaps,FSDebugReflectionProbeCulls,FSDecodedTextureCache,FSDecodedTextureCacheMinSize,FSDecodedTextureCacheMode,FSDecodedTextureCacheRegions,FSDecodedTextureCacheSizeMB,FSDecodedTextureCacheSkipAvatars,FSDecodedTextureCacheUncompressed,FSDiagnosticsGPUWork,FSExperimentalReleaseNonAdjacentRegions,FSGameControlSlowUsesStop,FSGroupChatCloseGracePeriod,FSHitchLogThresholdMs,FSHitchStackMs,FSImpostorMinInterval,FSImpostorUpdateBudget,FSLogNewObjectJumps,FSMassObjectEditInventoryWorkers,FSMediaBrowserExtraSwitches,FSMediaHalfSizeLowPriority,FSMediaLowPriorityFrameRate,FSMediaLowPriorityUpdateRate,FSMediaLowPriorityUpdatesPerFrame,FSMediaUnloadHiddenDelay,FSMenuFPSLimit,FSMeshLODRebuildCacheMB,FSMeshLODRebuildDebug,FSMeshLODRebuildMinRatio,FSNameTagDistanceMinScale,FSNameTagPictureOnlyDistance,FSOfflineIMFetchIntervalSeconds,FSPasteNoCopyAsLink,FSPerfAnimationLODMaxPeriod,FSPerfAnimationLODMinPoseRate,FSPerfAnimationLODScreenSize,FSPerfDiskThread,FSPerfGPUDrivenAlphaStats,FSPerfGPUDrivenDrawsVerify,FSPerfGPUDrivenLegacyStats,FSPerfGPUDrivenLegacyVerify,FSPerfGPUDrivenMaterialsStats,FSPerfGPUDrivenMaterialsVerify,FSPerfGPUDrivenPBRStats,FSPerfGPUDrivenPBRVerify,FSPerfGeometryStoreVerify,FSPerfGroupRebuildBudgetMs,FSPerfImageBufferPoolMB,FSPerfOpenJPEGBufferCacheMB,FSPerfParallelAvatarUpdateVerify,FSPerfParallelGeometryMinVerts,FSPerfParallelGeometryVerify,FSPerfParallelMainCullVerify,FSPerfParallelPostSortMinGroups,FSPerfParallelPostSortVerify,FSPerfParallelShadowCullVerify,FSPerfParallelTexturePriorityVerify,FSPerfPooledAllocatorMB,FSPerfProbeIrradianceMaxAge,FSPerfProbeMaxStaleSeconds,FSPerfProbeRelightMinHitRate,FSPerfProbeRelightReach,FSPerfProbeSkyUnchangedPeriod,FSPerfProbeSunAngleThreshold,FSPerfProfileLogInterval,FSPerfRegionTeardownBudgetMs,FSPerfShadowBatchStats,FSPerfShadowStaticCacheSunAngle,FSPerfTextureSweepSeconds,FSPerfTextureThreadUploadRate,FSPerfTextureUpdateSlicePasses,FSPerfTextureUploadFullRoomMB,FSPerfTextureUploadRingMB,FSRegionUpdateBudgetMs,FSRenderAlphaCorePrepass,FSRenderAlphaGlassDiffusion,FSRenderAlphaGlassRefraction,FSRenderAlphaHybridOITDistance,FSRenderAutoMaskRiggedAlpha,FSRenderAvatarShadowCascades,FSRenderAvatarShadowDistance,FSRenderBloomLensDirtStrength,FSRenderBloomLevels,FSRenderBloomThreshold,FSRenderCloudShadowSoftness,FSRenderCloudShadowStrength,FSRenderCloudSilverLining,FSRenderClusteredLightsDebug,FSRenderColoredShadowAbsorption,FSRenderColoredShadowsProjectors,FSRenderCreaseAORadius,FSRenderCreaseAOStrength,FSRenderDustMotesBrightness,FSRenderDustMotesDensity,FSRenderDustMotesRange,FSRenderDustMotesSize,FSRenderDustMotesTurbulence,FSRenderDynamicResolutionMinScale,FSRenderEffectiveDrawDistanceScale,FSRenderExposureCenterWeight,FSRenderExposureLogMetering,FSRenderExposureRangeLimit,FSRenderExposureSpeedToBright,FSRenderExposureSpeedToDark,FSRenderFSRAccumulationPerFrame,FSRenderFSRDebug,FSRenderFSRFrameGenNativeFraction,FSRenderFSRReactiveScale,FSRenderFSRShadingChangeScale,FSRenderFSRVelocityFactor,FSRenderFilmGrain,FSRenderFilmGrainSize,FSRenderFoliageStrength,FSRenderGPUTimings,FSRenderGPUTimingsInterval,FSRenderHeightFogAnisotropy,FSRenderHeightFogBaseAbsolute,FSRenderHeightFogBaseHeight,FSRenderHeightFogDensity,FSRenderHeightFogFalloff,FSRenderHeightFogMaxOpacity,FSRenderHeightFogTint,FSRenderHorizonConeStrength,FSRenderJitterDebug,FSRenderLensFlareBlades,FSRenderLensFlareLights,FSRenderLensFlareMoon,FSRenderLensFlareStarburst,FSRenderLightCausticsDistance,FSRenderLightCausticsRoughness,FSRenderLightCausticsSteps,FSRenderLightCausticsStrength,FSRenderLocalLightShadowAvatarDistance,FSRenderLocalLightShadowDebug,FSRenderLocalLightShadowDistance,FSRenderLocalLightShadowFacesPerFrame,FSRenderLocalLightShadowNearClip,FSRenderLocalLightShadowResolution,FSRenderLocalLightShadowRiggedLOD,FSRenderLocalLightShadowStrength,FSRenderLowResParticlesDivisor,FSRenderMaxFramesQueued,FSRenderMicroShadowsStrength,FSRenderMirrorDrawDistance,FSRenderMirrorPlanarMaxResolution,FSRenderMirrorPlanarScale,FSRenderMoonCorona,FSRenderMoonGlade,FSRenderMotionStats,FSRenderMotionVectorsDebug,FSRenderMotionVectorsDebugScale,FSRenderMotionVectorsMinPixels,FSRenderMultiscatterDiffuseStrength,FSRenderNeighborAdjacentOnly,FSRenderNormalMapAOStrength,FSRenderPhotoShadowsFrames,FSRenderPhotoShadowsSnapshotFrames,FSRenderPhotoShadowsSoftness,FSRenderPointLightScatterAnisotropy,FSRenderPointLightScatterCoreSoftness,FSRenderPointLightScatterDensity,FSRenderPointLightScatterMaxLights,FSRenderPointLightScatterStrength,FSRenderPointLightScatterVariation,FSRenderProbeFilterQuality,FSRenderProbeInteriorMaskStrength,FSRenderProbeNewFacesPerFrame,FSRenderProbeOcclusionKeepDistance,FSRenderProbeRefreshBlendTime,FSRenderProbeSHBoostStrength,FSRenderProjectorShadowAvatarDistance,FSRenderProjectorShadowAvatarInterval,FSRenderProjectorShadowAvatarNearCamera,FSRenderSSGIDisocclusionSlices,FSRenderSSGIRadius,FSRenderSSGIStrength,FSRenderSSRThicknessFraction,FSRenderSceneImpostorAngle,FSRenderSceneImpostorDistance,FSRenderSceneImpostorUpdates,FSRenderScreenSpaceShadowsBias,FSRenderScreenSpaceShadowsLength,FSRenderScreenSpaceShadowsStrength,FSRenderScreenSpaceShadowsThickness,FSRenderShadowAlphaCascades,FSRenderShadowBiasMetres,FSRenderShadowBiasTexels,FSRenderShadowCascadeBand,FSRenderShadowFadeLength,FSRenderShadowFarCascadeMinCasterScale,FSRenderShadowFarCascadeResolution,FSRenderShadowSlopeBiasConstant,FSRenderShadowSplitsFullRange,FSRenderShoreSwellsReach,FSRenderShoreSwellsSpeed,FSRenderShoreSwellsStrength,FSRenderShoreSwellsTranslucency,FSRenderShoreSwellsWavelength,FSRenderSkinAlbedoSplitAmount,FSRenderSkinDebug,FSRenderSkinHairFilter,FSRenderSkinSSSRadius,FSRenderSkinSSSStrength,FSRenderSkinSSSTint,FSRenderSkinSSSToneMatch,FSRenderSkinSSSTranslucency,FSRenderSkinSheenStrength,FSRenderSkinSpecularMix,FSRenderSkinToneRange,FSRenderSkinWarmShadowStrength,FSRenderSmoothTerminatorLength,FSRenderSmoothTerminatorStrength,FSRenderSnellsWindow,FSRenderSoftParticlesDistance,FSRenderSpecularAAStrength,FSRenderSpecularAAThreshold,FSRenderSpecularOcclusionStrength,FSRenderSpotShadowUpdateInterval,FSRenderSpotVolumetricAnisotropy,FSRenderSpotVolumetricDensity,FSRenderSpotVolumetricNearRange,FSRenderSpotVolumetricStrength,FSRenderSunGlintsDensity,FSRenderSunGlintsIntensity,FSRenderSunRaysAnisotropy,FSRenderSunRaysDensity,FSRenderSunRaysDistance,FSRenderSunRaysHeightFalloff,FSRenderSunRaysStrength,FSRenderSunRaysTint,FSRenderTemporalFilter,FSRenderTemporalFilterCaustics,FSRenderTemporalFilterContactShadows,FSRenderTemporalFilterSSR,FSRenderTextureCompressMinSize,FSRenderTextureCompressPerFrame,FSRenderThread,FSRenderThreadCallStats,FSRenderThreadCheck,FSRenderTwilightBands,FSRenderUICapStats,FSRenderUIIdleRate,FSRenderUnderwaterRaysClarity,FSRenderUnderwaterRaysDensity,FSRenderUnderwaterRaysDistance,FSRenderUnderwaterRaysShafts,FSRenderUnderwaterRaysSteps,FSRenderUnderwaterRaysStrength,FSRenderVisibilityBitmaskThickness,FSRenderVolumetricFogLocalLightStrength,FSRenderVolumetricFogRange,FSRenderVolumetricFogResolution,FSRenderVolumetricFogSkyAmbient,FSRenderVolumetricFogSlices,FSRenderWaterCausticsScale,FSRenderWaterCausticsSpeed,FSRenderWaterCausticsStrength,FSRenderWaterFoamStrength,FSRenderWaterFoamWidth,FSRenderWaterFogPatchSize,FSRenderWaterFogVariation,FSRenderWaterRippleStats,FSRenderWaterRippleWaterlineStrength,FSRenderWaterRipplesDamping,FSRenderWaterRipplesGridSize,FSRenderWaterRipplesMaxSources,FSRenderWaterRipplesResolution,FSRenderWaterRipplesSpeed,FSRenderWaterRipplesSplash,FSRenderWaterRipplesStrength,FSRenderWaterWindStrength,FSRenderWetShoreHeight,FSRenderWetShoreStrength,FSRenderWetShoreSwell,FSRenderWindEffectsStats,FSRenderWindEffectsStrength,FSReportCameraAtAvatar,FSSnapshotTextureWaitTimeout,FSTextureAvatarSmallPartsSize,FSTextureBiasDistanceScale,FSTextureBiasHoldSeconds,FSTextureCameraBoostMaxLevels,FSTextureDownscalesPerFrame,FSTextureMaterialMapDistance,FSTextureMaxDiscardBias,FSTexturePriorityHiddenGrace,FSTextureReleaseFacelessDelay,FSTextureVRAMPagingFloorMB,FSTextureVRAMReserveMB,FSTextureVRAMTargetFraction,FSTextureVisibleFirstMax,FSVBOPoolTightKeepSeconds,RenderAvatarShadowDetail,RenderHiddenAvatarUpdatePeriod,RenderReflectionProbeMinRefresh,RenderScreenSpaceReflectionMaxDepth,RenderScreenSpaceReflectionMaxStretch,RenderScreenSpaceReflectionMaxThickness,RenderScreenSpaceReflectionsFilterScale,RenderSpotShadowMaxResolution,RenderTextureMemoryUsageBias,TextureFetchPipelineDiagnostics</string>
     <string name="preset_extra_settings">FSBuildClientUndo,FSChatHistoryLinesShown,RenderShadowDetail,RenderDeferredSSAO</string>
@@ -6802,7 +6802,7 @@
                      bottom="-1">
                         <panel
                          follows="left|top"
-                         height="2245"
+                         height="2329"
                          layout="topleft"
                          left="0"
                          name="experimental_effects_sky_settings"
@@ -8080,7 +8080,7 @@
                              width="120">
                                 <button.commit_callback
                                  function="FSExperimental.ResetSection"
-                                 parameter="FSWeatherOnAvatars,FSWeatherBreath,FSWeatherRainbow,FSWeatherMistAfterRain,FSWeatherStormWind,FSWeatherLensDrops,FSWeatherTint,FSWeatherTintStrength,FSWeatherFallSpeed,FSWeatherFlutter,FSWeatherNorthernLights,FSWeatherNorthernLightsStrength,FSWeatherDebris,FSWeatherDebrisAmount,FSWeatherBlackHole,FSWeatherBlackHoleSound" />
+                                 parameter="FSWeatherOnAvatars,FSWeatherBreath,FSWeatherRainbow,FSWeatherMistAfterRain,FSWeatherStormWind,FSWeatherLensDrops,FSWeatherTint,FSWeatherTintStrength,FSWeatherFallSpeed,FSWeatherFlutter,FSWeatherNorthernLights,FSWeatherNorthernLightsStrength,FSWeatherMeteors,FSWeatherMeteorRate,FSWeatherMeteorStrength,FSWeatherDebris,FSWeatherDebrisAmount,FSWeatherBlackHole,FSWeatherBlackHoleSound" />
                             </button>
                             <check_box
                              control_name="FSWeatherOnAvatars"
@@ -8306,6 +8306,90 @@
                              tool_tip="EXPERIMENTAL. How bright the northern lights are, 1 is the default. Needs Northern lights."
                              top="2103"
                              width="100" />
+                            <text
+                             follows="left|top"
+                             height="18"
+                             layout="topleft"
+                             left="35"
+                             name="fs_fsweathermeteors_label"
+                             tool_tip="EXPERIMENTAL. Thin bright streaks crossing the night sky in under a second, some tinted yellow or blue-green, and now and then a slower, brighter green fireball, behind the clouds. When the sky is clear: they fade out under cloud, with anything falling and in fog. Every night: whatever the weather. A little extra work for the sky at night only."
+                             top="2133"
+                             width="285">
+                                Shooting stars
+                            </text>
+                            <combo_box
+                             control_name="FSWeatherMeteors"
+                             follows="left|top"
+                             height="20"
+                             layout="topleft"
+                             left="330"
+                             name="fs_fsweathermeteors"
+                             tool_tip="EXPERIMENTAL. Thin bright streaks crossing the night sky in under a second, some tinted yellow or blue-green, and now and then a slower, brighter green fireball, behind the clouds. When the sky is clear: they fade out under cloud, with anything falling and in fog. Every night: whatever the weather. A little extra work for the sky at night only."
+                             top="2131"
+                             width="160">
+                                <combo_box.item
+                                 label="Off"
+                                 name="fs_fsweathermeteors_off"
+                                 value="0" />
+                                <combo_box.item
+                                 label="When the sky is clear"
+                                 name="fs_fsweathermeteors_clear"
+                                 value="1" />
+                                <combo_box.item
+                                 label="Every night"
+                                 name="fs_fsweathermeteors_always"
+                                 value="2" />
+                            </combo_box>
+                            <text
+                             follows="left|top"
+                             height="18"
+                             layout="topleft"
+                             left="35"
+                             name="fs_fsweathermeteorrate_label"
+                             tool_tip="EXPERIMENTAL. How many shooting stars cross the sky an hour: 10 is a quiet night, 100 a strong shower. About one in sixty is a fireball. Needs Shooting stars."
+                             top="2161"
+                             width="285">
+                                Shooting stars an hour
+                            </text>
+                            <spinner
+                             control_name="FSWeatherMeteorRate"
+                             decimal_digits="0"
+                             follows="left|top"
+                             height="20"
+                             increment="1"
+                             layout="topleft"
+                             left="330"
+                             max_val="600"
+                             min_val="0"
+                             name="fs_fsweathermeteorrate"
+                             tool_tip="EXPERIMENTAL. How many shooting stars cross the sky an hour: 10 is a quiet night, 100 a strong shower. About one in sixty is a fireball. Needs Shooting stars."
+                             top="2159"
+                             width="100" />
+                            <text
+                             follows="left|top"
+                             height="18"
+                             layout="topleft"
+                             left="35"
+                             name="fs_fsweathermeteorstrength_label"
+                             tool_tip="EXPERIMENTAL. How bright the shooting stars are, 1 is the default. Needs Shooting stars."
+                             top="2189"
+                             width="285">
+                                Shooting stars brightness
+                            </text>
+                            <spinner
+                             control_name="FSWeatherMeteorStrength"
+                             decimal_digits="2"
+                             follows="left|top"
+                             height="20"
+                             increment="0.05"
+                             layout="topleft"
+                             left="330"
+                             max_val="2"
+                             min_val="0"
+                             name="fs_fsweathermeteorstrength"
+                             tool_tip="EXPERIMENTAL. How bright the shooting stars are, 1 is the default. Needs Shooting stars."
+                             top="2187"
+                             width="100" />
                             <check_box
                              control_name="FSWeatherDebris"
                              follows="left|top"
@@ -8315,7 +8399,7 @@
                              left="15"
                              name="fs_fsweatherdebris"
                              tool_tip="EXPERIMENTAL. Autumn leaves fall and blow around you, tumbling as they go, land on the ground or on roofs (never under them), lie a few seconds and fade. In a strong wind, a dust storm especially, a few tumbleweeds roll and bounce along the ground. Costs little."
-                             top="2131"
+                             top="2215"
                              width="475" />
                             <text
                              follows="left|top"
@@ -8324,7 +8408,7 @@
                              left="35"
                              name="fs_fsweatherdebrisamount_label"
                              tool_tip="EXPERIMENTAL. How many leaves fall, from none (0) to 512 (1); fewer in a calm. 0 also hides the tumbleweeds. Needs Leaves and tumbleweeds."
-                             top="2161"
+                             top="2245"
                              width="285">
                                 Leaves amount
                             </text>
@@ -8341,7 +8425,7 @@
                              min_val="0"
                              name="fs_fsweatherdebrisamount"
                              tool_tip="EXPERIMENTAL. How many leaves fall, from none (0) to 512 (1); fewer in a calm. 0 also hides the tumbleweeds. Needs Leaves and tumbleweeds."
-                             top="2159"
+                             top="2243"
                              width="100" />
                             <check_box
                              control_name="FSWeatherBlackHole"
@@ -8352,7 +8436,7 @@
                              left="15"
                              name="fs_fsweatherblackhole"
                              tool_tip="EXPERIMENTAL. When the region announces a restart, a black hole opens in the sky with a glowing, swirling disk that bends the world around it. It grows over the countdown, swallows the world in the last 10 seconds, and at 0 the screen is black. A cancelled restart closes it again. Works with the weather off. Costs nothing until a restart is announced."
-                             top="2189"
+                             top="2273"
                              width="475" />
                             <check_box
                              control_name="FSWeatherBlackHoleSound"
@@ -8364,7 +8448,7 @@
                              left="35"
                              name="fs_fsweatherblackholesound"
                              tool_tip="EXPERIMENTAL. As the black hole grows, every sound slows down and turns muffled, a little at first and strongly in the last 10 seconds, and fades to silence at 0. Parcel music and media are not changed. Needs Black hole on region restart."
-                             top="2217"
+                             top="2301"
                              width="455" />
                         </panel>
                     </scroll_container>

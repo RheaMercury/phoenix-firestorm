@@ -569,7 +569,9 @@ namespace fsweather
     // "weather: rain|snow|dust|sleet|hail|drizzle|off [amount 0-100] [wind lull gust] [from deg] [thunder 1-3]
     // [fog 0-100] [tint <r> <g> <b> | tint #rrggbb] [tintstrength 0-100] [fallspeed 25-400] [flutter 0-100]
     // [look normal|blood|ash|acid|autumn] [northernlights 0-100] [snowdepth 0-100] [puddles 0-100]
-    // [fogtint <r> <g> <b> | fogtint #rrggbb] [fogtintstrength 0-100]", first line only. A tint (or fog tint) without
+    // [fogtint <r> <g> <b> | fogtint #rrggbb] [fogtintstrength 0-100] [meteors 0-3600] [fireballs 0-60]
+    // [radiant <deg> <deg>] [seed n] [leaves 0-100] [rainbow 0-100] [fogheight 1-100]", first line only. A word this
+    // viewer does not know is skipped with the numbers after it. A tint (or fog tint) without
     // its strength is at full strength. The tint colours what falls, the lying cover and the puddles; the fog tint
     // colours the fog and dust haze. "look <name>" is shorthand for a tint, strength, fall speed and flutter (tintPreset); a later
     // word overrides what it set. "snowdepth" and "puddles" hold the lying cover's level and the puddles' fill at that
@@ -594,6 +596,16 @@ namespace fsweather
         S32 puddles = -1;           // "puddles <0-100>": the ground's wetness and puddles held at 0..100, -1 none
         S32 fog_tint = -1;          // "fogtint": 0xRRGGBB (sRGB), -1 none (the fog's own colour)
         S32 fog_tint_strength = -1; // "fogtintstrength": 0..100, -1 none
+        S32 meteors = -1;           // "meteors <per hour 0-3600>": shooting stars, -1 none (the user's own setting)
+        S32 fireballs = -1;         // "fireballs <per hour 0-60>": extra fireballs, -1 none
+        bool has_radiant = false;   // "radiant <compass degrees> <elevation degrees>": the shower's radiant
+        F32 radiant_az = 0.f;       // [0, 360)
+        F32 radiant_el = 0.f;       // -90..90
+        bool has_seed = false;      // "seed <0-4294967295>": the region's shared seed for timed sky events
+        U32 seed = 0;
+        S32 leaves = -1;            // "leaves <0-100>": falling leaves and tumbleweeds, -1 none (the user's own)
+        S32 rainbow = -1;           // "rainbow <0-100>": a rainbow whenever the sun is low enough, -1 none
+        S32 fog_height = -1;        // "fogheight <1-100>": metres over which the fog thins, -1 none (25)
         bool operator==(const ScriptWeather&) const = default;
     };
     enum class CommandParse { NotController, Invalid, Valid };
@@ -678,6 +690,52 @@ namespace fsweather
     // horizon, full from 15 degrees below. strength: FSWeatherNorthernLightsStrength (0..2); NaN anywhere takes 0.
     // Ideas from i-doll's weather work (https://github.com/i-doll/phoenix-firestorm, feat/weather), done our own way.
     F32 northernLightsStrength(U32 mode, F32 strength, F32 sun_elevation_deg, F32 cloud, F32 amount, F32 fog);
+
+    // Weather: shooting stars (FSWeatherMeteors). A stateless schedule: time is cut into METEOR_SLOT_S slots of the
+    // server-corrected UTC clock, and each slot's meteor (or none) comes from a hash of the seed and the slot alone, so
+    // nothing is kept between frames, a hitch or a teleport changes nothing, and viewers with the same seed and clock
+    // see the same meteors. Directions are in the sky's own frame (+x north, y up, +z east), fixed to the compass.
+    constexpr F64 METEOR_SLOT_S = 0.25;
+    constexpr U32 METEOR_MAX = 8;            // drawn at once, the brightest kept
+    constexpr F32 METEOR_RATE_MAX = 3600.f;  // per hour: a quarter of the slots
+    constexpr F32 FIREBALL_RATE_MAX = 60.f;  // per hour, on top of the natural share
+    struct MeteorShower
+    {
+        F32 rate = 0.f;          // meteors per hour, 0..METEOR_RATE_MAX
+        F32 fireballs = 0.f;     // extra fireballs per hour, 0..FIREBALL_RATE_MAX
+        bool has_radiant = false;
+        F32 radiant_az = 0.f;    // compass degrees, 0 north, 90 east
+        F32 radiant_el = 0.f;    // degrees above the horizon
+        U32 seed = 0;
+    };
+    struct Meteor
+    {
+        LLVector3 start;         // unit directions, the sky's frame: where it starts and ends on the sky
+        LLVector3 end;
+        F64 start_s = 0.0;       // UTC seconds it starts, and how long it lasts (s)
+        F32 duration = 1.f;
+        F32 brightness = 0.f;    // peak, linear; most below 0.3, fireballs 3 to 6
+        LLVector3 tint{ 1.f, 1.f, 1.f };
+        bool fireball = false;
+        bool shower = false;     // its path heads away from the radiant
+    };
+    // The meteor slot k holds (k = floor(utc / METEOR_SLOT_S)), false for none. Deterministic in (shower, k).
+    bool meteorInSlot(const MeteorShower& shower, S64 k, Meteor& out);
+    // Where a meteor is at age 0..1 of its life: the trail's tail and the head on its path, and how bright it shows
+    // (the fade in over the first 10 %, out over the last 25 %, a fireball's flare near its end). False outside
+    // [0, 1).
+    struct MeteorFrame
+    {
+        LLVector3 tail;
+        LLVector3 head;
+        F32 intensity = 0.f;
+    };
+    bool meteorAt(const Meteor& m, F32 age, MeteorFrame& out);
+    // The meteors alive at utc (seconds), brightest first, at most METEOR_MAX; returns how many. utc is a double so
+    // the slot and the age stay exact for centuries of seconds.
+    U32 meteorsAlive(const MeteorShower& shower, F64 utc, Meteor* out, F32* ages);
+    // A direction (the sky's frame) from compass degrees and elevation degrees
+    LLVector3 skyDirection(F32 azimuth_deg, F32 elevation_deg);
 
     // Weather: debris (FSWeatherDebris). Ideas from i-doll's weather work (https://github.com/i-doll/phoenix-firestorm,
     // feat/weather), done our own way. Leaves fall in a world fixed box around the camera and blow along with the wind,

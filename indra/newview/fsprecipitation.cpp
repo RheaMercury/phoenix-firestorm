@@ -589,7 +589,22 @@ namespace
     // that stopped a little while ago, with the sun up and low; 0 when another kind falls.
     F32 rainbow_strength(const FSWeather& weather)
     {
-        if (!weather.rainbow() || !LLEnvironment::instance().getIsSunUp())
+        if (!LLEnvironment::instance().getIsSunUp())
+        {
+            return 0.f;
+        }
+        const LLVector3 sun_dir = LLEnvironment::instance().getSunDirection(); // z up
+        const F32 sun_elevation = std::asin(llclamp(sun_dir.mV[VZ], -1.f, 1.f)) * RAD_TO_DEG;
+        LLSettingsSky::ptr_t sun_sky = LLEnvironment::instance().getCurrentSky();
+        const F32 sun_cloud = sun_sky ? sun_sky->getCloudShadow() : 0.f;
+        // the script's "rainbow N": shown at N / 100 whenever the sun is low enough, whatever falls and whatever the
+        // setting; rainbowStrength just after rain gives the sun and cloud fade alone
+        const F32 script = weather.scriptRainbow();
+        if (script >= 0.f)
+        {
+            return script > 0.f ? script * fsweather::rainbowStrength(sun_elevation, 0.f, 0.f, sun_cloud) : 0.f;
+        }
+        if (!weather.rainbow())
         {
             return 0.f;
         }
@@ -598,11 +613,7 @@ namespace
         {
             return 0.f;
         }
-        const LLVector3 sun = LLEnvironment::instance().getSunDirection(); // z up
-        const F32 elevation = std::asin(llclamp(sun.mV[VZ], -1.f, 1.f)) * RAD_TO_DEG;
-        LLSettingsSky::ptr_t sky = LLEnvironment::instance().getCurrentSky();
-        const F32 cloud = sky ? sky->getCloudShadow() : 0.f;
-        return fsweather::rainbowStrength(elevation, rain_kind ? weather.amount() : 0.f, weather.secondsSinceRain(), cloud);
+        return fsweather::rainbowStrength(sun_elevation, rain_kind ? weather.amount() : 0.f, weather.secondsSinceRain(), sun_cloud);
     }
 
     // Weather: lens effects (FSWeatherLensDrops). Stepped once a frame by their pass after the finishing effects;
@@ -949,7 +960,7 @@ void FSPrecipitation::renderHaze(bool alpha_writes_after)
         return;
     }
 
-    LLVector4 fog_params(0.f, 1.f / fsweather::FOG_HEIGHT_M, 0.f, 0.f);
+    LLVector4 fog_params(0.f, 1.f / weather.fogHeight(), 0.f, 0.f); // Weather: the script's "fogheight"
     LLColor3 fog_color(1.f, 1.f, 1.f);
     F32 fog_lit = 0.35f;
     if (e_sum > 1e-7f)
@@ -968,7 +979,7 @@ void FSPrecipitation::renderHaze(bool alpha_writes_after)
             fog_color = lerp(fog_color, weather.fogTintColour(), fog_tint_amount);
         }
         fog_lit = 0.35f * w_fog + 0.55f * w_dust;
-        const F32 height = fsweather::FOG_HEIGHT_M * w_fog + fsweather::DUST_HEIGHT_M * w_dust;
+        const F32 height = weather.fogHeight() * w_fog + fsweather::DUST_HEIGHT_M * w_dust;
         // the layer's base: the land or water under the camera, eased so a step off a ledge does not jump it
         static F32 s_base = 0.f;
         static U32 s_base_frame = 0;
@@ -1068,6 +1079,87 @@ void FSPrecipitation::bindNorthernLights(LLGLSLShader& shader)
     }
     const F32 clock = (F32)(std::fmod(LLFrameTimer::getElapsedSeconds(), NL_CYCLE) / NL_CYCLE);
     shader.uniform4f(s_nl, strength, clock, 0.f, 0.f);
+    bindMeteors(shader);
+}
+
+// Weather: shooting stars on the sky program (skyF.glsl fsMeteors, under FS_WEATHER). fs_meteor holds three vec4 a
+// meteor: (tail, intensity), (head, half width in radians), (tint, 0); fs_meteor_info x the count, y a pixel's angle
+// in radians, z the strength. They come from the UTC clock (fsweather::meteorsAlive), so viewers sharing a script's
+// seed see the same ones. None where the northern lights are none: probe captures, the environment map, shadows,
+// impostors, HUDs.
+void FSPrecipitation::bindMeteors(LLGLSLShader& shader)
+{
+    static LLStaticHashedString s_meteor("fs_meteor");
+    static LLStaticHashedString s_meteor_info("fs_meteor_info");
+    U32 count = 0;
+    F32 strength = 0.f;
+    F32 pixel = 0.001f;
+    F32 data[fsweather::METEOR_MAX * 12] = {};
+    if (FSWeather::instanceExists() && &shader != &gEnvironmentMapProgram && !LLPipeline::sShadowRender &&
+        !LLPipeline::sImpostorRender && !LLPipeline::sRenderingHUDs)
+    {
+        const FSWeather& weather = FSWeather::instance();
+        const U32 mode = weather.meteorMode();
+        if (mode != 0 && weather.active())
+        {
+            LLEnvironment& environment = LLEnvironment::instance();
+            const F32 elevation = std::asin(llclamp(environment.getSunDirection().mV[VZ], -1.f, 1.f)) * RAD_TO_DEG;
+            LLSettingsSky::ptr_t sky = environment.getCurrentSky();
+            const F32 cloud = sky ? sky->getCloudShadow() : 0.f;
+            strength = fsweather::northernLightsStrength(mode, weather.meteorUserStrength(), elevation, cloud,
+                                                         weather.amount(), weather.fog());
+        }
+        if (strength > 0.f)
+        {
+            // UTC seconds: the corrected clock's whole second plus the frame timer's time since it last ticked, so the
+            // fraction runs smoothly and every viewer's clock agrees to about a frame
+            static time_t s_second = 0;
+            static F64 s_tick = 0.0;
+            const time_t now = time_corrected();
+            const F64 t = LLFrameTimer::getElapsedSeconds();
+            if (now != s_second)
+            {
+                s_second = now;
+                s_tick = t;
+            }
+            const F64 utc = (F64)now + llclamp(t - s_tick, 0.0, 0.999);
+            fsweather::Meteor meteors[fsweather::METEOR_MAX];
+            F32 ages[fsweather::METEOR_MAX];
+            const U32 alive = fsweather::meteorsAlive(weather.meteorShower(), utc, meteors, ages);
+            for (U32 i = 0; i < alive; ++i)
+            {
+                fsweather::MeteorFrame f;
+                if (!fsweather::meteorAt(meteors[i], ages[i], f))
+                {
+                    continue;
+                }
+                F32* d = data + count * 12;
+                d[0] = f.tail.mV[0];
+                d[1] = f.tail.mV[1];
+                d[2] = f.tail.mV[2];
+                d[3] = f.intensity;
+                d[4] = f.head.mV[0];
+                d[5] = f.head.mV[1];
+                d[6] = f.head.mV[2];
+                d[7] = meteors[i].fireball ? 0.0012f : 0.0004f;
+                d[8] = meteors[i].tint.mV[0];
+                d[9] = meteors[i].tint.mV[1];
+                d[10] = meteors[i].tint.mV[2];
+                ++count;
+            }
+            LLViewerCamera* camera = LLViewerCamera::getInstance();
+            const S32 height = camera->getViewHeightInPixels();
+            if (height > 0)
+            {
+                pixel = 2.f * std::tan(camera->getView() * 0.5f) / (F32)height;
+            }
+        }
+    }
+    if (count > 0)
+    {
+        shader.uniform4fv(s_meteor, count * 3, data);
+    }
+    shader.uniform4f(s_meteor_info, (F32)count, pixel, strength, 0.f);
 }
 
 namespace

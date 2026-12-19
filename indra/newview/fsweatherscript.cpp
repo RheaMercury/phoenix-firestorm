@@ -274,6 +274,38 @@ void FSWeatherScript::apply()
         s["fog_tint"] = fog_tint;
         s["fog_tint_strength"] = llclamp(mWeather.fog_tint_strength, 0, 100) / 100.0;
     }
+    // Weather: shooting stars, the falling leaves, the rainbow and the fog's height, only when the script names them
+    if (mWeather.meteors >= 0)
+    {
+        s["meteors"] = (F64)mWeather.meteors; // an hour
+    }
+    if (mWeather.fireballs >= 0)
+    {
+        s["fireballs"] = (F64)mWeather.fireballs; // an hour
+    }
+    if (mWeather.has_radiant)
+    {
+        LLSD radiant = LLSD::emptyArray();
+        radiant.append(mWeather.radiant_az);
+        radiant.append(mWeather.radiant_el);
+        s["radiant"] = radiant;
+    }
+    if (mWeather.has_seed)
+    {
+        s["seed"] = (F64)mWeather.seed; // a real: LLSD integers are signed 32 bit
+    }
+    if (mWeather.leaves >= 0)
+    {
+        s["leaves"] = llclamp(mWeather.leaves, 0, 100) / 100.0;
+    }
+    if (mWeather.rainbow >= 0)
+    {
+        s["rainbow"] = llclamp(mWeather.rainbow, 0, 100) / 100.0;
+    }
+    if (mWeather.fog_height >= 0)
+    {
+        s["fog_height"] = (F64)mWeather.fog_height; // metres
+    }
     FSWeather& weather = FSWeather::instance();
     if (logNow())
     {

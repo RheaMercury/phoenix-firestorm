@@ -24,7 +24,7 @@ namespace tut
     }
 
     struct fsweathermath_data {};
-    typedef test_group<fsweathermath_data, 154> fsweathermath_group;
+    typedef test_group<fsweathermath_data, 160> fsweathermath_group;
     typedef fsweathermath_group::object fsweathermath_object;
     tut::fsweathermath_group fsweathermath_testgroup("fsweathermath");
 
@@ -3207,6 +3207,221 @@ namespace tut
             ensure("reads back", parseWeatherCommand("weather: " + words, b) == CommandParse::Valid);
             ensure(std::string("the same weather: ") + words, a == b);
         }
+    }
+
+    template<> template<> void fsweathermath_object::test<155>()
+    {
+        set_test_name("parseWeatherCommand: meteors, fireballs, radiant, seed, leaves, rainbow, fogheight, read back");
+        using namespace fsweather;
+        ScriptWeather w;
+        ensure("none", parseWeatherCommand("weather: rain 30", w) == CommandParse::Valid);
+        ensure("none set", w.meteors == -1 && w.fireballs == -1 && !w.has_radiant && !w.has_seed && w.leaves == -1 &&
+                           w.rainbow == -1 && w.fog_height == -1);
+        ensure("all", parseWeatherCommand("weather: off meteors 120 fireballs 4 radiant 45 60 seed 12345 leaves 70 "
+                                          "rainbow 80 fogheight 10", w) == CommandParse::Valid);
+        ensure_equals("meteors", w.meteors, 120);
+        ensure_equals("fireballs", w.fireballs, 4);
+        ensure("radiant", w.has_radiant && w.radiant_az == 45.f && w.radiant_el == 60.f);
+        ensure("seed", w.has_seed && w.seed == 12345U);
+        ensure("leaves, rainbow, fogheight", w.leaves == 70 && w.rainbow == 80 && w.fog_height == 10);
+        ensure("clamped", parseWeatherCommand("weather: off meteors 99999 fireballs 500 leaves 300 rainbow -5 fogheight 0 "
+                                              "radiant -90 120 seed 99999999999", w) == CommandParse::Valid);
+        ensure("clamps", w.meteors == (S32)METEOR_RATE_MAX && w.fireballs == (S32)FIREBALL_RATE_MAX && w.leaves == 100 &&
+                         w.rainbow == 0 && w.fog_height == 1);
+        ensure("radiant wrapped and clamped", w.radiant_az == 270.f && w.radiant_el == 90.f);
+        ensure("seed clamped", w.seed == 4294967295U);
+        ensure("radiant needs two numbers", parseWeatherCommand("weather: off radiant 45", w) == CommandParse::Invalid);
+        ensure("meteors needs a number", parseWeatherCommand("weather: off meteors", w) == CommandParse::Invalid);
+        ensure("seed needs a number", parseWeatherCommand("weather: off seed", w) == CommandParse::Invalid);
+        const char* lines[] = { "weather: off meteors 60 radiant 12.3 45.6 seed 7",
+                                "weather: snow 40 leaves 20 fogheight 50", "weather: rain 10 rainbow 100 fireballs 2",
+                                "weather: off fog 30 meteors 0 seed 4294967295 radiant 359.96 -10" };
+        for (const char* line : lines)
+        {
+            ScriptWeather a, b;
+            ensure(std::string("parses: ") + line, parseWeatherCommand(line, a) == CommandParse::Valid);
+            const std::string words = formatWeatherCommand(a);
+            ensure("reads back", parseWeatherCommand("weather: " + words, b) == CommandParse::Valid);
+            ensure(std::string("the same weather: ") + words, a == b);
+        }
+    }
+
+    template<> template<> void fsweathermath_object::test<156>()
+    {
+        set_test_name("meteorInSlot: the same meteors for the same seed and slot, others for another seed");
+        using namespace fsweather;
+        MeteorShower shower;
+        shower.rate = 600.f;
+        shower.seed = 42;
+        MeteorShower other = shower;
+        other.seed = 43;
+        S32 found = 0, differ = 0;
+        for (S64 k = 1000000; k < 1000000 + 4000; ++k)
+        {
+            Meteor a, b, c;
+            const bool ha = meteorInSlot(shower, k, a);
+            const bool hb = meteorInSlot(shower, k, b);
+            ensure("same answer", ha == hb);
+            if (ha)
+            {
+                ++found;
+                ensure("same meteor", a.start == b.start && a.end == b.end && a.start_s == b.start_s &&
+                                      a.duration == b.duration && a.brightness == b.brightness);
+                ensure("starts inside its slot", a.start_s >= (F64)k * METEOR_SLOT_S && a.start_s < (F64)(k + 1) * METEOR_SLOT_S);
+            }
+            if (ha != meteorInSlot(other, k, c) || (ha && !(a.start == c.start)))
+            {
+                ++differ;
+            }
+        }
+        ensure("some found", found > 0);
+        ensure("another seed gives other meteors", differ > found / 2);
+    }
+
+    template<> template<> void fsweathermath_object::test<157>()
+    {
+        set_test_name("meteorInSlot: about the rate an hour, sane paths and brightness");
+        using namespace fsweather;
+        MeteorShower shower;
+        shower.rate = 60.f;
+        shower.fireballs = 6.f;
+        shower.seed = 1234;
+        const S64 slots = (S64)(10.0 * 3600.0 / METEOR_SLOT_S); // ten hours
+        S32 meteors = 0, fireballs = 0;
+        for (S64 k = 0; k < slots; ++k)
+        {
+            Meteor m;
+            if (!meteorInSlot(shower, 5000000 + k, m))
+            {
+                continue;
+            }
+            ++meteors;
+            fireballs += m.fireball ? 1 : 0;
+            ensure_near("start unit", m.start.length(), 1.f, 1.0e-4f);
+            ensure_near("end unit", m.end.length(), 1.f, 1.0e-4f);
+            ensure("start from 15 degrees up", m.start.mV[VY] >= 0.2588f - 1.0e-4f);
+            const F32 arc = std::acos(std::min(std::max(m.start * m.end, -1.f), 1.f)) * RAD_TO_DEG;
+            ensure("length 4 to 40 degrees", arc > 1.9f && arc < 40.1f);
+            ensure("duration", m.duration >= 0.3f && m.duration <= 3.f);
+            ensure("brightness", m.brightness > 0.f && m.brightness <= 6.f);
+        }
+        // 600 regular and 60 extra fireballs expected in ten hours
+        ensure("about 660 in ten hours", meteors > 560 && meteors < 760);
+        ensure("about 70 fireballs", fireballs > 40 && fireballs < 110);
+        MeteorShower none = shower;
+        none.rate = 0.f;
+        none.fireballs = 0.f;
+        Meteor m;
+        for (S64 k = 0; k < 20000; ++k)
+        {
+            ensure("none at rate 0", !meteorInSlot(none, k, m));
+        }
+    }
+
+    template<> template<> void fsweathermath_object::test<158>()
+    {
+        set_test_name("meteorInSlot: a shower's meteors head away from its radiant");
+        using namespace fsweather;
+        MeteorShower shower;
+        shower.rate = 1200.f;
+        shower.has_radiant = true;
+        shower.radiant_az = 60.f;
+        shower.radiant_el = 50.f;
+        shower.seed = 99;
+        const LLVector3 radiant = skyDirection(shower.radiant_az, shower.radiant_el);
+        S32 from_radiant = 0, total = 0;
+        for (S64 k = 0; k < 40000; ++k)
+        {
+            Meteor m;
+            if (!meteorInSlot(shower, k, m))
+            {
+                continue;
+            }
+            ++total;
+            if (m.shower)
+            {
+                ++from_radiant;
+                ensure("at least 10 degrees from the radiant", radiant * m.start < 0.98481f + 1.0e-4f);
+                ensure("ends further from the radiant", radiant * m.end < radiant * m.start);
+                // on the great circle through the radiant: the radiant, start and end in one plane
+                LLVector3 n = m.start % m.end;
+                n.normVec();
+                ensure("on the radiant's great circle", std::fabs(n * radiant) < 1.0e-3f);
+            }
+        }
+        ensure("most from the radiant", from_radiant > total * 3 / 4);
+    }
+
+    template<> template<> void fsweathermath_object::test<159>()
+    {
+        set_test_name("skyDirection: north, east and up in the sky's frame");
+        using namespace fsweather;
+        const LLVector3 north = skyDirection(0.f, 0.f);
+        const LLVector3 east = skyDirection(90.f, 0.f);
+        const LLVector3 up = skyDirection(123.f, 90.f);
+        ensure("north +x", std::fabs(north.mV[0] - 1.f) < 1.0e-5f && std::fabs(north.mV[1]) < 1.0e-5f && std::fabs(north.mV[2]) < 1.0e-5f);
+        ensure("east +z", std::fabs(east.mV[2] - 1.f) < 1.0e-5f && std::fabs(east.mV[0]) < 1.0e-5f);
+        ensure("up +y", std::fabs(up.mV[1] - 1.f) < 1.0e-5f);
+        ensure_near("unit", skyDirection(217.f, 33.f).length(), 1.f, 1.0e-5f);
+    }
+
+    template<> template<> void fsweathermath_object::test<160>()
+    {
+        set_test_name("meteorAt and meteorsAlive: along the path, faded at the ends, brightest first");
+        using namespace fsweather;
+        Meteor m;
+        m.start = skyDirection(0.f, 40.f);
+        m.end = skyDirection(20.f, 30.f);
+        m.duration = 1.f;
+        m.brightness = 1.f;
+        MeteorFrame f;
+        ensure("not before", !meteorAt(m, -0.01f, f));
+        ensure("not after", !meteorAt(m, 1.f, f));
+        ensure("not NaN", !meteorAt(m, std::numeric_limits<F32>::quiet_NaN(), f));
+        ensure("at the start", meteorAt(m, 0.f, f) && f.intensity == 0.f);
+        F32 last = -1.f;
+        for (F32 age = 0.05f; age < 1.f; age += 0.05f)
+        {
+            ensure("alive", meteorAt(m, age, f));
+            ensure("intensity", f.intensity >= 0.f && f.intensity <= 1.f);
+            const F32 d = f.head * m.start;
+            ensure("the head moves on", d < last || last < 0.f || age < 0.06f);
+            last = d;
+            ensure("the tail behind the head", f.tail * m.start >= f.head * m.start - 1.0e-6f);
+            ensure_near("head unit", f.head.length(), 1.f, 1.0e-4f);
+        }
+        ensure("full in the middle", meteorAt(m, 0.5f, f) && f.intensity > 0.99f);
+        ensure("fading near the end", meteorAt(m, 0.95f, f) && f.intensity < 0.2f);
+        MeteorShower shower;
+        shower.rate = (F32)METEOR_RATE_MAX;
+        shower.fireballs = (F32)FIREBALL_RATE_MAX;
+        shower.seed = 5;
+        S32 busy = 0;
+        for (S32 i = 0; i < 400; ++i)
+        {
+            Meteor out[METEOR_MAX];
+            F32 ages[METEOR_MAX];
+            const F64 utc = 1.7e9 + i * 0.37;
+            const U32 n = meteorsAlive(shower, utc, out, ages);
+            ensure("at most METEOR_MAX", n <= METEOR_MAX);
+            busy += n >= 2 ? 1 : 0;
+            F32 prev = 1.0e9f;
+            for (U32 j = 0; j < n; ++j)
+            {
+                ensure("age in range", ages[j] >= 0.f && ages[j] < 1.f);
+                ensure("alive at utc", utc >= out[j].start_s && utc < out[j].start_s + out[j].duration);
+                MeteorFrame g;
+                ensure("frame", meteorAt(out[j], ages[j], g));
+                ensure("brightest first", g.intensity <= prev);
+                prev = g.intensity;
+            }
+        }
+        // about one alive at a time at the highest rate (one a second lasting 0.3 to 1.2 s), so two or more in about a
+        // fifth of the samples; that is enough to check the order
+        ensure("several at once sometimes at the highest rate", busy > 20);
+        Meteor out[METEOR_MAX];
+        F32 ages[METEOR_MAX];
+        ensure_equals("none before the epoch", meteorsAlive(shower, 0.0, out, ages), 0U);
     }
 
 }

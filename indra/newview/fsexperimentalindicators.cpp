@@ -356,6 +356,9 @@ namespace
         { "FSWeatherFlutter", CL, VL },
         { "FSWeatherNorthernLights", CL, VM },
         { "FSWeatherNorthernLightsStrength", CL, VL },
+        { "FSWeatherMeteors", CL, VM }, // shooting stars
+        { "FSWeatherMeteorRate", CL, VL },
+        { "FSWeatherMeteorStrength", CL, VL },
         { "FSWeatherDebris", CL, VM },
         { "FSWeatherDebrisAmount", CL, VL },
         { "FSWeatherBlackHole", CL, VM }, // only while a region restart counts down

@@ -38,6 +38,7 @@
 #include "llagent.h"
 #include "llcharacter.h"
 #include "llenvironment.h"
+#include "llrand.h"
 #include "llviewercamera.h"
 #include "llviewercontrol.h"
 #include "llviewerregion.h"
@@ -342,8 +343,6 @@ void FSWeather::setOverride(const LLSD& state)
         mOverride.amount = 0.f;
         mOverride.has_precipitation = true;
         mOverride.kind = Kind::Rain;
-        // off with fog: the fog alone shows, even while a lock holds it
-        mOverride.off = !(mOverride.fog > 0.f);
     }
     mOverride.has_wind_min = state.has("wind_min");
     mOverride.wind_min = mOverride.has_wind_min ? (F32)state["wind_min"].asReal() : 0.f;
@@ -384,6 +383,38 @@ void FSWeather::setOverride(const LLSD& state)
     mOverride.snow_depth = mOverride.has_snow_depth ? llclamp((F32)state["snow_depth"].asReal(), 0.f, 1.f) : 0.f;
     mOverride.has_puddles = state.has("puddles");
     mOverride.puddles = mOverride.has_puddles ? llclamp((F32)state["puddles"].asReal(), 0.f, 1.f) : 0.f;
+    // Weather: shooting stars, the falling leaves, the rainbow and the fog's height
+    mOverride.has_meteors = state.has("meteors");
+    mOverride.meteors = mOverride.has_meteors ? llclamp((F32)state["meteors"].asReal(), 0.f, (F32)fsweather::METEOR_RATE_MAX) : 0.f;
+    mOverride.fireballs = llclamp((F32)state["fireballs"].asReal(), 0.f, (F32)fsweather::FIREBALL_RATE_MAX);
+    if (!(mOverride.meteors == mOverride.meteors) || !(mOverride.fireballs == mOverride.fireballs))
+    {
+        mOverride.meteors = mOverride.fireballs = 0.f; // NaN
+    }
+    if (!mOverride.has_meteors && mOverride.fireballs > 0.f)
+    {
+        mOverride.has_meteors = true; // fireballs alone: a sky of fireballs only
+    }
+    const LLSD& radiant = state["radiant"];
+    mOverride.has_radiant = radiant.isArray() && radiant.size() == 2 && std::isfinite(radiant[0].asReal()) &&
+                            std::isfinite(radiant[1].asReal()); // a NaN would put NaN in the sky shader
+    mOverride.radiant_az = mOverride.has_radiant ? (F32)radiant[0].asReal() : 0.f;
+    mOverride.radiant_el = mOverride.has_radiant ? llclamp((F32)radiant[1].asReal(), -90.f, 90.f) : 0.f;
+    mOverride.has_seed = state.has("seed");
+    const F64 seed = mOverride.has_seed ? state["seed"].asReal() : 0.0;
+    mOverride.seed = seed > 0.0 && seed < 4294967296.0 ? (U32)seed : 0U;
+    mOverride.has_leaves = state.has("leaves");
+    mOverride.leaves = mOverride.has_leaves ? llclamp((F32)state["leaves"].asReal(), 0.f, 1.f) : 0.f;
+    mOverride.has_rainbow = state.has("rainbow");
+    mOverride.rainbow = mOverride.has_rainbow ? llclamp((F32)state["rainbow"].asReal(), 0.f, 1.f) : 0.f;
+    mOverride.has_fog_height = state.has("fog_height") && std::isfinite(state["fog_height"].asReal());
+    mOverride.fog_height = mOverride.has_fog_height ? llclamp((F32)state["fog_height"].asReal(), 1.f, 100.f) : fsweather::FOG_HEIGHT_M;
+    // off with fog, northern lights, shooting stars, leaves or a rainbow: those alone show, even while a lock holds it
+    if (mOverride.off)
+    {
+        mOverride.off = !(mOverride.fog > 0.f || mOverride.northern_lights > 0.f || mOverride.meteors > 0.f ||
+                          mOverride.fireballs > 0.f || mOverride.leaves > 0.f || mOverride.rainbow > 0.f);
+    }
 }
 
 // Weather: "snowdepth". The cover moves to the held level at a full cover in HOLD_SNOW_S, then stays. On the way the
@@ -460,14 +491,62 @@ F32 FSWeather::northernLightsUserStrength() const
 // Weather: debris. Ideas from i-doll's weather work (https://github.com/i-doll/phoenix-firestorm, feat/weather).
 bool FSWeather::debris() const
 {
+    if (mOverride.has_leaves)
+    {
+        return mOverride.leaves > 0.f;
+    }
     static LLCachedControl<bool> v(gSavedSettings, "FSWeatherDebris", false);
     return v;
 }
 
 F32 FSWeather::debrisAmount() const
 {
+    if (mOverride.has_leaves)
+    {
+        return mOverride.leaves;
+    }
     static LLCachedControl<F32> v(gSavedSettings, "FSWeatherDebrisAmount", 0.5f);
     return v > 0.f ? llmin((F32)v, 1.f) : 0.f; // NaN takes 0
+}
+
+// Weather: shooting stars
+U32 FSWeather::meteorMode() const
+{
+    if (mOverride.has_meteors)
+    {
+        return mOverride.meteors > 0.f || mOverride.fireballs > 0.f ? 2U : 0U;
+    }
+    static LLCachedControl<U32> v(gSavedSettings, "FSWeatherMeteors", 0);
+    return v <= 2U ? (U32)v : 0U;
+}
+
+F32 FSWeather::meteorUserStrength() const
+{
+    static LLCachedControl<F32> v(gSavedSettings, "FSWeatherMeteorStrength", 1.f);
+    return v > 0.f ? llmin((F32)v, 2.f) : 0.f; // NaN takes 0
+}
+
+fsweather::MeteorShower FSWeather::meteorShower() const
+{
+    // a random seed for the session: the user's own shooting stars differ from viewer to viewer
+    static const U32 s_session_seed = (U32)ll_rand() ^ ((U32)ll_rand() << 16);
+    fsweather::MeteorShower m;
+    if (mOverride.has_meteors)
+    {
+        m.rate = mOverride.meteors;
+        m.fireballs = mOverride.fireballs;
+        m.has_radiant = mOverride.has_radiant;
+        m.radiant_az = mOverride.radiant_az;
+        m.radiant_el = mOverride.radiant_el;
+    }
+    else
+    {
+        static LLCachedControl<F32> rate(gSavedSettings, "FSWeatherMeteorRate", 10.f);
+        m.rate = rate > 0.f ? llmin((F32)rate, 600.f) : 0.f; // NaN takes 0
+        // no extra fireballs: one meteor in sixty is one (fsweather::meteorInSlot)
+    }
+    m.seed = mOverride.has_seed ? mOverride.seed : s_session_seed;
+    return m;
 }
 
 const std::vector<FSWeather::NearbyAvatar>& FSWeather::nearbyAvatars() const

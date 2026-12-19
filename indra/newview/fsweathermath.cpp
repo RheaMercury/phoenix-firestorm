@@ -1683,6 +1683,38 @@ namespace fsweather
                 ++i;
                 (w == "snowdepth" ? r.snow_depth : r.puddles) = clampRound(a, 0.0, 100.0);
             }
+            else if (w == "meteors" || w == "fireballs" || w == "leaves" || w == "rainbow" || w == "fogheight")
+            {
+                if (i >= tok.size() || !parseNumber(tok[i], a)) return CommandParse::Invalid;
+                ++i;
+                if (w == "meteors") r.meteors = clampRound(a, 0.0, (F64)METEOR_RATE_MAX);
+                else if (w == "fireballs") r.fireballs = clampRound(a, 0.0, (F64)FIREBALL_RATE_MAX);
+                else if (w == "leaves") r.leaves = clampRound(a, 0.0, 100.0);
+                else if (w == "rainbow") r.rainbow = clampRound(a, 0.0, 100.0);
+                else r.fog_height = clampRound(a, 1.0, 100.0);
+            }
+            else if (w == "radiant")
+            {
+                if (i + 1 >= tok.size() || !parseNumber(tok[i], a) || !parseNumber(tok[i + 1], b)) return CommandParse::Invalid;
+                i += 2;
+                // to a tenth of a degree, so @getweather reads back the same
+                a = std::fmod(std::round(a * 10.0) / 10.0, 360.0);
+                if (a < 0) a += 360.0;
+                b = std::round(std::min(std::max(b, -90.0), 90.0) * 10.0) / 10.0;
+                // a small negative number rounds to -0, which would read back as "-0.0"
+                if (a == 0.0) a = 0.0;
+                if (b == 0.0) b = 0.0;
+                r.has_radiant = true;
+                r.radiant_az = (F32)a;
+                r.radiant_el = (F32)b;
+            }
+            else if (w == "seed")
+            {
+                if (i >= tok.size() || !parseNumber(tok[i], a)) return CommandParse::Invalid;
+                ++i;
+                r.has_seed = true;
+                r.seed = (U32)std::min(std::max(std::floor(a), 0.0), 4294967295.0);
+            }
             else
             {
                 // unknown word: skip its numbers, but a word with none is a typo
@@ -1704,8 +1736,8 @@ namespace fsweather
 
     namespace
     {
-        // the tint, the fall's motion, "northernlights", "snowdepth", "puddles" and the fog tint, after the rest, only
-        // when the script set them ("look" is read back as what it set)
+        // the tint, the fall's motion, "northernlights", "snowdepth", "puddles", the fog tint and the sky and debris
+        // words, after the rest, only when the script set them ("look" is read back as what it set)
         std::string extraWords(const ScriptWeather& w)
         {
             std::string out;
@@ -1748,6 +1780,36 @@ namespace fsweather
             if (w.fog_tint_strength >= 0)
             {
                 out += " fogtintstrength " + std::to_string(std::min(w.fog_tint_strength, 100));
+            }
+            if (w.meteors >= 0)
+            {
+                out += " meteors " + std::to_string(w.meteors);
+            }
+            if (w.fireballs >= 0)
+            {
+                out += " fireballs " + std::to_string(w.fireballs);
+            }
+            if (w.has_radiant)
+            {
+                char buf[48];
+                std::snprintf(buf, sizeof(buf), " radiant %.1f %.1f", w.radiant_az, w.radiant_el);
+                out += buf;
+            }
+            if (w.has_seed)
+            {
+                out += " seed " + std::to_string(w.seed);
+            }
+            if (w.leaves >= 0)
+            {
+                out += " leaves " + std::to_string(std::min(w.leaves, 100));
+            }
+            if (w.rainbow >= 0)
+            {
+                out += " rainbow " + std::to_string(std::min(w.rainbow, 100));
+            }
+            if (w.fog_height >= 0)
+            {
+                out += " fogheight " + std::to_string(w.fog_height);
             }
             return out;
         }
@@ -1944,6 +2006,170 @@ namespace fsweather
             s *= (1.f - smoothstepf(0.3f, 0.7f, c)) * (1.f - smoothstepf(0.05f, 0.3f, a)) * (1.f - smoothstepf(0.2f, 0.6f, f));
         }
         return s > 1.0e-4f ? s : 0.f;
+    }
+
+    // Weather: shooting stars
+    namespace
+    {
+        // splitmix64: every slot's numbers from the seed and the slot alone
+        struct MeteorRng
+        {
+            U64 s;
+            U64 next()
+            {
+                s += 0x9E3779B97F4A7C15ull;
+                U64 z = s;
+                z = (z ^ (z >> 30)) * 0xBF58476D1CE4E5B9ull;
+                z = (z ^ (z >> 27)) * 0x94D049BB133111EBull;
+                return z ^ (z >> 31);
+            }
+            F32 u() { return (F32)((F64)(next() >> 40) * (1.0 / 16777216.0)); } // [0, 1)
+        };
+
+        LLVector3 meteorSlerp(const LLVector3& a, const LLVector3& b, F32 t)
+        {
+            const F32 c = std::min(std::max(a * b, -1.f), 1.f);
+            const F32 th = std::acos(c);
+            if (th < 1.0e-5f) return a;
+            const F32 s = std::sin(th);
+            return a * (std::sin((1.f - t) * th) / s) + b * (std::sin(t * th) / s);
+        }
+
+        F32 meteorRate(F32 v, F32 most)
+        {
+            return v > 0.f ? std::min(v, most) : 0.f; // NaN takes 0
+        }
+    }
+
+    LLVector3 skyDirection(F32 azimuth_deg, F32 elevation_deg)
+    {
+        const F32 az = azimuth_deg * DEG_TO_RAD;
+        const F32 el = elevation_deg * DEG_TO_RAD;
+        return LLVector3(std::cos(el) * std::cos(az), std::sin(el), std::cos(el) * std::sin(az));
+    }
+
+    bool meteorInSlot(const MeteorShower& shower, S64 k, Meteor& out)
+    {
+        const F32 rate = meteorRate(shower.rate, METEOR_RATE_MAX);
+        const F32 fireball_rate = meteorRate(shower.fireballs, FIREBALL_RATE_MAX);
+        MeteorRng r{ ((U64)shower.seed << 32) ^ (U64)k };
+        r.next();
+        const bool regular = r.u() < rate * (F32)METEOR_SLOT_S / 3600.f;
+        const bool extra_fireball = r.u() < fireball_rate * (F32)METEOR_SLOT_S / 3600.f;
+        if (!regular && !extra_fireball) return false;
+
+        Meteor m;
+        m.start_s = ((F64)k + (F64)r.u()) * METEOR_SLOT_S;
+        m.fireball = extra_fireball || r.u() < 1.f / 60.f;
+        m.duration = m.fireball ? 1.5f + 1.5f * r.u() : 0.3f + 0.9f * r.u();
+        // a power law: most faint, about one in 27 at full brightness
+        const F32 ub = std::max(r.u(), 1.0e-4f);
+        m.brightness = m.fireball ? 3.f + 3.f * r.u() : std::min(0.1f * std::pow(ub, -0.7f), 1.5f);
+        // mostly white; some sodium yellow, some magnesium green; fireballs lean green
+        const F32 ut = r.u();
+        m.tint = m.fireball ? LLVector3(0.75f, 1.f, 0.8f)
+               : ut < 0.7f  ? LLVector3(1.f, 1.f, 1.f)
+               : ut < 0.85f ? LLVector3(1.f, 0.85f, 0.6f)
+                            : LLVector3(0.7f, 1.f, 0.85f);
+        F32 length = (m.fireball ? 15.f + 25.f * r.u() : 4.f + 21.f * r.u()) * DEG_TO_RAD;
+
+        // the start spread evenly over the sky's area from 15 degrees up
+        const F32 sin_low = 0.258819f; // sin 15 degrees
+        auto draw_start = [&r, sin_low]()
+        {
+            const F32 sin_el = sin_low + (1.f - sin_low) * r.u();
+            return skyDirection(360.f * r.u(), std::asin(sin_el) * RAD_TO_DEG);
+        };
+        LLVector3 start = draw_start();
+
+        LLVector3 end;
+        bool shower_path = false;
+        if (shower.has_radiant && r.u() < 0.85f)
+        {
+            const LLVector3 radiant = skyDirection(shower.radiant_az, std::min(std::max(shower.radiant_el, -90.f), 90.f));
+            // at least 10 degrees from the radiant: a few tries, else a stray
+            for (int attempt = 0; attempt < 4 && !shower_path; ++attempt)
+            {
+                if (attempt > 0) start = draw_start();
+                const F32 c = radiant * start;
+                if (c < 0.98481f) // cos 10 degrees
+                {
+                    shower_path = true;
+                    // near the radiant they come foreshortened, short
+                    const F32 s = std::sqrt(std::max(1.f - c * c, 0.f));
+                    length = std::max(length * s, 2.f * DEG_TO_RAD);
+                    LLVector3 n = radiant % start; // the great circle through both; turning about n heads away
+                    n.normVec();
+                    end = start * std::cos(length) + (n % start) * std::sin(length);
+                }
+            }
+        }
+        if (!shower_path)
+        {
+            // a random heading
+            LLVector3 e1 = std::abs(start.mV[VY]) < 0.9f ? LLVector3(0.f, 1.f, 0.f) % start : LLVector3(1.f, 0.f, 0.f) % start;
+            e1.normVec();
+            const LLVector3 e2 = start % e1;
+            const F32 phi = F_TWO_PI * r.u();
+            const LLVector3 t = e1 * std::cos(phi) + e2 * std::sin(phi);
+            end = start * std::cos(length) + t * std::sin(length);
+        }
+        m.end = end;
+        m.end.normVec();
+        m.start = start;
+        m.shower = shower_path;
+        out = m;
+        return true;
+    }
+
+    bool meteorAt(const Meteor& m, F32 age, MeteorFrame& out)
+    {
+        if (!(age >= 0.f) || !(age < 1.f)) return false; // NaN too
+        const F32 s = age * (1.4f - 0.4f * age); // the head eases out a little
+        out.head = meteorSlerp(m.start, m.end, s);
+        out.tail = meteorSlerp(m.start, m.end, std::max(s - 1.f / 3.f, 0.f));
+        F32 k = smoothstepf(0.f, 0.1f, age) * (1.f - smoothstepf(0.75f, 1.f, age));
+        if (m.fireball)
+        {
+            const F32 d = (age - 0.8f) / 0.07f;
+            k *= 1.f + 1.5f * std::exp(-d * d); // a flare before it dies
+        }
+        out.intensity = m.brightness * k;
+        return true;
+    }
+
+    U32 meteorsAlive(const MeteorShower& shower, F64 utc, Meteor* out, F32* ages)
+    {
+        if (!(utc > 0.0)) return 0;
+        constexpr F64 LONGEST_S = 3.0;
+        const S64 last = (S64)std::floor(utc / METEOR_SLOT_S);
+        const S64 first = (S64)std::floor((utc - LONGEST_S) / METEOR_SLOT_S);
+        U32 n = 0;
+        F32 bright[METEOR_MAX];
+        for (S64 k = first; k <= last; ++k)
+        {
+            Meteor m;
+            if (!meteorInSlot(shower, k, m)) continue;
+            const F32 age = (F32)((utc - m.start_s) / (F64)m.duration);
+            MeteorFrame f;
+            if (!meteorAt(m, age, f)) continue;
+            // keep the brightest METEOR_MAX, sorted
+            U32 at = n;
+            while (at > 0 && bright[at - 1] < f.intensity) --at;
+            if (at >= METEOR_MAX) continue;
+            const U32 end = std::min(n, METEOR_MAX - 1);
+            for (U32 i = end; i > at; --i)
+            {
+                out[i] = out[i - 1];
+                ages[i] = ages[i - 1];
+                bright[i] = bright[i - 1];
+            }
+            out[at] = m;
+            ages[at] = age;
+            bright[at] = f.intensity;
+            n = std::min(n + 1, METEOR_MAX);
+        }
+        return n;
     }
 
     // Weather: debris. Ideas from i-doll's weather work (https://github.com/i-doll/phoenix-firestorm, feat/weather),
