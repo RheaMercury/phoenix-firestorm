@@ -64,31 +64,60 @@ float fs_shelter_texel_height(ivec2 t);
 // fsSnowCoverF.glsl
 vec3 fs_weather_step_normal(vec3 geo_n, vec3 gb_n, vec3 pos);
 float fs_weather_lie_far(float lie_z, vec3 gb_n, vec3 pos);
+void fs_snow_smooth_derivs(vec3 pos, vec3 n);
 void fs_snow_derivs(vec3 pos);
 void fs_snow_surface(vec3 pos, GBufferInfo gb, out vec3 pos_agent, out vec3 rain_geo_n, out vec3 snow_geo_n, out bool foliage, out bool deep);
 void fs_snow_layer(vec3 pos, vec3 geo_n, float lie_z, bool foliage, bool deep, out vec3 snow_base, out float snow_rough, out vec3 snow_n,
                    out float cover, out float cover_bare, out float ground_pattern);
 
-// The up component the weather's slope decisions take (how much rain stands, how much snow lies): the geometric normal
-// from the depths, which is faceted (every triangle of low-poly mesh or terrain its own flat plane, so a threshold on
-// it steps at each triangle edge), blended toward the smooth normal the G-buffer holds: the vertex normal on PBR
-// surfaces (no normal map in it), the shading normal on legacy ones (a little of it, as it carries the bump map).
-// gb_n: the G-buffer's normal of that kind (eye space); pos: eye space; geo_n: agent space, unit (0: none).
-float fs_weather_lie_z(vec3 geo_n, vec3 gb_n, vec3 pos, bool pbr)
+// The normal the weather's slope decisions take (how much rain stands, how much snow lies, which way the snow's detail
+// and light run): the geometric normal from the depths, which is faceted (every triangle of low-poly mesh or terrain its
+// own flat plane, so a threshold on it steps at each triangle edge and the snow's light shows each triangle), blended
+// toward the smooth normal the G-buffer holds: the vertex normal on PBR surfaces (no normal map in it), the shading
+// normal on legacy ones (on the legacy terrain the vertex normal: it has no normal map, and marks itself,
+// FS_TERRAIN_FLAG).
+// gb_n: the G-buffer's normal of that kind (eye space); pos: eye space; geo_n: agent space, unit (0: none). Returns
+// agent space, unit, facing the camera.
+vec3 fs_weather_lie_n(vec3 geo_n, vec3 gb_n, vec3 pos, bool pbr, bool terrain)
 {
     vec3 sn = dot(gb_n, pos) > 0.0 ? -gb_n : gb_n; // turned toward the camera, as the geometric one is
     sn = mat3(fs_rain_inv_view) * sn;
     float len2 = dot(sn, sn);
     if (len2 <= 1.0e-8 || dot(geo_n, geo_n) <= 0.0)
     {
-        return geo_n.z;
+        return geo_n;
     }
     sn *= inversesqrt(len2);
-    // Legacy's G-buffer normal is the shading one, normal map and all. Only a difference the size of a mesh's smoothing
-    // (under about 15 degrees) is taken: a normal map tilts it further, and an animated one (scrolling water) moved
-    // the snow and the puddles every frame. PBR's is the vertex normal, always taken.
-    float agree = pbr ? 1.0 : smoothstep(0.95, 0.985, dot(sn, geo_n));
-    return mix(geo_n.z, sn.z, (pbr ? 0.75 : 0.4) * agree);
+    float d = dot(sn, geo_n);
+    // within about 35 degrees: a coarse triangle's face against its own vertex normal on uneven ground
+    float near_facet = smoothstep(0.75, 0.85, d);
+    float w;
+    if (terrain)
+    {
+        w = 1.0; // the legacy terrain's vertex normal, whose triangles otherwise showed through the snow
+    }
+    else if (pbr)
+    {
+        // PBR's is the vertex normal: all of it where it is the facet's own smoothing, three quarters as before past that
+        w = mix(0.75, 1.0, near_facet);
+    }
+    else
+    {
+        // Legacy's is the shading normal, normal map and all: only a little of it, and only where the two agree within
+        // about 15 degrees, as before (a normal map tilts it further, and an animated one, scrolling water, moved the
+        // snow and the puddles every frame)
+        w = 0.4 * smoothstep(0.95, 0.985, d);
+    }
+    vec3 n = mix(geo_n, sn, w);
+    float n2 = dot(n, n);
+    return n2 > 1.0e-8 ? n * inversesqrt(n2) : geo_n;
+}
+
+// n (agent space, unit) with its up component set to z, its horizontal direction kept
+vec3 fs_weather_with_z(vec3 n, float z)
+{
+    float h = length(n.xy);
+    return h > 1.0e-4 ? vec3(n.xy * (sqrt(max(1.0 - z * z, 0.0)) / h), z) : vec3(0.0, 0.0, 1.0);
 }
 // fsWeatherLayerF.glsl
 float fs_wx_pack2(float hi, float lo);
@@ -470,13 +499,30 @@ void main()
     }
     // the slope the rain's and the snow's decisions take, smoothed so they do not step at triangle edges; a leaf's
     // vertex normal and the deep layer's mesh normal are smooth already
-    float rain_lie_z = fs_weather_lie_z(rain_geo_n, gb.geoNormal, pos, GET_GBUFFER_FLAG(gb.gbufferFlag, GBUFFER_FLAG_HAS_PBR));
+    // the legacy terrain's mark (FS_TERRAIN_FLAG, fsshadermgr.cpp), as a number: where the macro is the plain legacy
+    // flag every legacy surface writes it. Only in the HDR G-buffer, the only one that holds the mark
+#ifdef GBUFFER_NORM_HDR
+    bool terrain = abs(gb.gbufferFlag - 0.33) < 0.006;
+#else
+    bool terrain = false;
+#endif
+    vec3 lie_n = fs_weather_lie_n(rain_geo_n, gb.geoNormal, pos, GET_GBUFFER_FLAG(gb.gbufferFlag, GBUFFER_FLAG_HAS_PBR), terrain);
+    float rain_lie_z = lie_n.z;
     // far off, the smooth normal's alone (fs_weather_lie_far), so the slope decisions do not stripe along the facets
     if (!foliage && !deep)
     {
         rain_lie_z = fs_weather_lie_far(rain_lie_z, gb.geoNormal, pos);
     }
     float snow_lie_z = (foliage || deep) ? geo_n.z : rain_lie_z;
+    // the lying snow takes the smoothed normal whole, for its light and detail too, not only its slope decisions: on the
+    // faceted one each triangle of uneven ground showed in the snow's shading
+    vec3 snow_geo_n = (foliage || deep) ? geo_n : fs_weather_with_z(lie_n, rain_lie_z);
+    // and the per pixel tangents (the footprint, the detail's gradients) on that smoothed surface, for the snow and the
+    // rain after this
+    if (!foliage && !deep)
+    {
+        fs_snow_smooth_derivs(pos, snow_geo_n);
+    }
 
     vec3 snow_base = vec3(0.0);
     float snow_rough = 1.0;
@@ -486,7 +532,7 @@ void main()
     if (snow)
     {
         float cover_bare;
-        fs_snow_layer(pos_agent, geo_n, snow_lie_z, foliage, deep, snow_base, snow_rough, snow_n, cover, cover_bare, ground_pattern);
+        fs_snow_layer(pos_agent, snow_geo_n, snow_lie_z, foliage, deep, snow_base, snow_rough, snow_n, cover, cover_bare, ground_pattern);
         if (fs_tint_cover.a > 0.0)
         {
             snow_base = mix(snow_base, snow_base * fs_tint_cover.rgb, fs_tint_cover.a); // the tint's colour on the cover

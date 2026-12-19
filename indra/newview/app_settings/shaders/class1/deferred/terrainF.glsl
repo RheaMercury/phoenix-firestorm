@@ -96,7 +96,10 @@ void main()
     frag_data[0] = max(outColor, vec4(0));
     frag_data[1] = vec4(0.0,0.0,0.0,-1.0);
     vec3 nvn = normalize(vary_normal);
-    frag_data[2] = encodeNormal(nvn.xyz, 0, GBUFFER_FLAG_HAS_ATMOS);
+    // <FS:Trish> Weather: the terrain's own flag, so the snow and the rain take this smooth normal (fsshadermgr.cpp)
+    //frag_data[2] = encodeNormal(nvn.xyz, 0, GBUFFER_FLAG_HAS_ATMOS);
+    frag_data[2] = encodeNormal(nvn.xyz, 0, FS_TERRAIN_FLAG);
+    // </FS:Trish>
 
 #if defined(HAS_EMISSIVE)
     frag_data[3] = vec4(0);

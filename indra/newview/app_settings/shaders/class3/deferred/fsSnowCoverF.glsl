@@ -997,6 +997,45 @@ vec3 fs_weather_step_normal(vec3 geo_n, vec3 gb_n, vec3 pos)
     return w > 0.0 ? normalize(mix(geo_n, sn, w)) : geo_n;
 }
 
+// The tangents per pixel (fs_snow_derivs) taken again on the smoothed surface: each neighbouring pixel's view ray met
+// with the plane through this pixel whose normal is the smoothed one (n: agent space, unit; fs_weather_lie_n), not with
+// the neighbour's own depth. From the depths they jump at every triangle edge of the terrain or a mesh (each facet
+// leans its own way against the view), and the footprint they give sets the patch edges' width, the detail's mip and
+// the facing noise's strength, so each triangle showed in the thin snow's edges and shimmered as the camera moved. Where
+// the plane runs nearly along the ray, or the new tangent is over four times the old one, the old one stays. pos: eye
+// space.
+void fs_snow_smooth_derivs(vec3 pos, vec3 n)
+{
+    vec3 ne = n * mat3(fs_rain_inv_view); // agent space to eye space (the transpose of a rotation)
+    ivec2 size = textureSize(depthMap, 0);
+    ivec2 px = min(ivec2(gl_FragCoord.xy), size - 1);
+    float z = texelFetch(depthMap, px, 0).r;
+    vec2 inv = 1.0 / vec2(size);
+    vec3 p0 = getPositionWithDepth((vec2(px) + 0.5) * inv, z).xyz;
+    // points on the neighbours' view rays (the eye is at the origin): the same depth, one pixel over
+    vec3 rx = getPositionWithDepth((vec2(px) + vec2(1.5, 0.5)) * inv, z).xyz;
+    vec3 ry = getPositionWithDepth((vec2(px) + vec2(0.5, 1.5)) * inv, z).xyz;
+    float dn = dot(ne, p0);
+    float sx = dot(ne, rx);
+    float sy = dot(ne, ry);
+    vec3 tx = abs(sx) > 1.0e-6 * length(rx) ? rx * (dn / sx) - p0 : vec3(0.0);
+    vec3 ty = abs(sy) > 1.0e-6 * length(ry) ? ry * (dn / sy) - p0 : vec3(0.0);
+    float lx = length(fs_snow_dpdx);
+    float ly = length(fs_snow_dpdy);
+    bool ok_x = dn / sx > 0.0 && dot(tx, tx) > 0.0 && length(tx) < 4.0 * lx;
+    bool ok_y = dn / sy > 0.0 && dot(ty, ty) > 0.0 && length(ty) < 4.0 * ly;
+    if (ok_x)
+    {
+        fs_snow_dPx = mat3(fs_rain_inv_view) * tx;
+        fs_snow_dx = fs_snow_dPx.xy / FS_SNOW_TILE;
+    }
+    if (ok_y)
+    {
+        fs_snow_dPy = mat3(fs_rain_inv_view) * ty;
+        fs_snow_dy = fs_snow_dPy.xy / FS_SNOW_TILE;
+    }
+}
+
 // Far off, one pixel's depth tangents span several of a mesh's or the terrain's facets (and at a grazing angle more
 // than one surface), so the geometric normal jumps from pixel to pixel along the facets, and the slope decisions kept
 // or dropped the snow (and the puddles) per pixel: thin stripes down every steep slope, worst from a distance. Over 4 to

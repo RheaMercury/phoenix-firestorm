@@ -120,6 +120,20 @@ void fsAddFeatureShaderCode(GLchar** extra_code_text, GLuint& extra_code_count, 
         {
             extra_code_text[extra_code_count++] = strdup("#define FS_MASK_FLAG(f, masked) (f)\n");
         }
+        // Weather: the legacy terrain marks its flag 0.33 (FS_TERRAIN_FLAG, terrainF.glsl), so the lying snow and the
+        // rain take its G-buffer normal, the smooth vertex normal with no normal map in it, for their slope decisions
+        // (fsSnowPassF.glsl fs_weather_lie_n). Within 0.02 of 0.34 (the tightest test for a plain legacy surface:
+        // sunLightSSAOF.glsl, fsDeepSnowF.glsl) and clear of the foliage (0.29) and skin (0.39) marks. Only in the HDR
+        // G-buffer, whose normal alpha has 16 bits (in the 2 bits of RGB10_A2 0.33 and 0.34 read the same). Without the
+        // weather or without it the terrain writes 0.34 as before.
+        if (LLGLSLShader::sGlobalDefines.count("FS_WEATHER") && LLRender::sGBufferNormHDR)
+        {
+            extra_code_text[extra_code_count++] = strdup("#define FS_TERRAIN_FLAG 0.33\n");
+        }
+        else
+        {
+            extra_code_text[extra_code_count++] = strdup("#define FS_TERRAIN_FLAG GBUFFER_FLAG_HAS_ATMOS\n");
+        }
     }
     // Alpha test that holds up at a distance (FSRenderAlphaCoverage): mip filtering averages a
     // leaf's alpha down below the cutoff, so trees, grass and fences thin out with distance. The
