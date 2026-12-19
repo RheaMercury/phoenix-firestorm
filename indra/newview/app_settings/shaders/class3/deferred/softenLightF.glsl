@@ -283,7 +283,14 @@ void fsIndirectUpsample(vec3 pos, out vec3 gi, out vec3 bend)
     vec3 sum_gi = vec3(0);
     vec3 sum_bend = vec3(0);
     float sum_w = 0.0;
-    float best_rel = 1e30;
+    // <FS:Trish> How much of the 2x2 lies on this pixel's surface at all. A pole, wire or strand one pixel wide in
+    // front of a far wall falls between the texels the walk took: all four are the wall's, and normalizing their
+    // tiny weights gave the pole the wall's whole bounced light and bend, a lit outline on thin things. A texel
+    // more than 30 to 60 % of the depth away is another surface (a floor seen at a slant steps less than that
+    // from one texel to the next); with none left the pixel keeps no bounce and no bend, as with the feature off.
+    //float best_rel = 1e30;
+    float sum_support = 0.0;
+    // </FS:Trish>
     for (int i = 0; i < 4; ++i)
     {
         ivec2 o = ivec2(i & 1, i >> 1);
@@ -296,22 +303,37 @@ void fsIndirectUpsample(vec3 pos, out vec3 gi, out vec3 bend)
         vec4 b = texelFetch(fs_indirect_bent, t, 0);
         float rel = abs(g.a - z) * inv_tol;
         vec2 tent = mix(vec2(1.0) - f, f, vec2(o));
-        float w = tent.x * tent.y / (1.0 + rel * rel * 4.0);
+        // <FS:Trish> see sum_support
+        //float w = tent.x * tent.y / (1.0 + rel * rel * 4.0);
+        float support = tent.x * tent.y * (1.0 - smoothstep(0.3, 0.6, abs(g.a - z) / z));
+        float w = support / (1.0 + rel * rel * 4.0);
+        sum_support += support;
+        // </FS:Trish>
         sum_gi += w * g.rgb;
         sum_bend += w * b.xyz;
         sum_w += w;
-        if (rel < best_rel)
-        {
-            best_rel = rel;
-            gi = g.rgb;
-            bend = b.xyz;
-        }
+        // <FS:Trish> see sum_support
+        //if (rel < best_rel)
+        //{
+        //    best_rel = rel;
+        //    gi = g.rgb;
+        //    bend = b.xyz;
+        //}
+        // </FS:Trish>
     }
-    if (sum_w > 1e-4)
+    // <FS:Trish> see sum_support: eased out as the last texel on this surface leaves, without a jump
+    //if (sum_w > 1e-4)
+    //{
+    //    gi = sum_gi / sum_w;
+    //    bend = sum_bend / sum_w;
+    //}
+    if (sum_w > 0.0)
     {
-        gi = sum_gi / sum_w;
-        bend = sum_bend / sum_w;
+        float keep = smoothstep(0.0, 0.1, sum_support) / sum_w;
+        gi = sum_gi * keep;
+        bend = sum_bend * keep;
     }
+    // </FS:Trish>
     gi *= fs_indirect_params.x;
     bend *= fs_indirect_params.y;
 }

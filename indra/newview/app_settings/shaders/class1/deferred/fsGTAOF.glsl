@@ -188,6 +188,11 @@ float fsCalcGTAO(vec3 pos, vec3 norm, vec2 pos_screen)
     float min_s = 1.3 / radius_px;
 
     float visibility = 0.0;
+    // What the same slices give with nothing in the way. Two slices of an open surface seen at a slant sum to
+    // anywhere from 0.83 to 1.1 of the whole hemisphere by their direction, and the clamp to 1 below cut the high
+    // ones while keeping the low ones: open ground came out 4 to 6 % occluded in a fixed pixel pattern. As a share
+    // of this, open is exactly 1 in every pixel.
+    float open = 0.0;
 
     for (int slice = 0; slice < FS_GTAO_SLICES; ++slice)
     {
@@ -241,9 +246,12 @@ float fsCalcGTAO(vec3 pos, vec3 norm, vec2 pos_screen)
         float arc0 = cos_n + 2.0 * h0 * sin_n - cos(2.0 * h0 - n_ang);
         float arc1 = cos_n + 2.0 * h1 * sin_n - cos(2.0 * h1 - n_ang);
         visibility += proj_n_len * 0.25 * (arc0 + arc1);
+        // both arcs open (h0 = n_ang - pi/2, h1 = n_ang + pi/2): 0.25 * (2 cos_n + 2 cos(n_ang) + 4 n_ang sin_n),
+        // n_ang being the approximate fsGTAOAcos(cos_n)
+        open += proj_n_len * (0.5 * (cos_n + cos(n_ang)) + n_ang * sin_n);
     }
 
-    visibility /= float(FS_GTAO_SLICES);
+    visibility /= max(open, 1e-4);
 
     visibility = pow(clamp(visibility, 0.0, 1.0), max(fs_gtao_intensity, 0.05)); // pow(0, 0) is undefined
     // The AO strength setting, so it controls GTAO as it does the stock estimator: 0 turns it

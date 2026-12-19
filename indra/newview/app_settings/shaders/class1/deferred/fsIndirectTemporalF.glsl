@@ -70,7 +70,9 @@ uniform vec2 fs_ind_prev_jitter;            // last frame's jitter less this fra
 // the neighbourhood averages. Such values are left out instead.
 bool fsFinite4(vec4 v)
 {
-    return !(any(isnan(v)) || any(isinf(v)));
+    // By the exponent bits (all ones for NaN and Inf): isnan and isinf can be compiled out where the compiler
+    // assumes no NaN occurs (AMD), which let a NaN into the history for good
+    return all(notEqual(floatBitsToUint(v) & uvec4(0x7F800000u), uvec4(0x7F800000u)));
 }
 
 void main()

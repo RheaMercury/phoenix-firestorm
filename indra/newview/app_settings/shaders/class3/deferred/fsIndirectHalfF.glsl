@@ -353,6 +353,7 @@ void main()
         radius_px = ao_radius_px;
     }
     float ao_vis = 0.0;
+    float ao_open = 0.0; // what the same slices give with nothing in the way (fsCalcGTAO's open)
 #else
     const bool ao_on = false;
 #endif
@@ -605,6 +606,7 @@ void main()
 #if defined(FS_IND_AO) && defined(FS_IND_VISBITS)
         // the share of the half circle left empty
         ao_vis += proj_n_len * vb_total * (1.0 - fsIndVBCount(vb_ao) * (1.0 / 32.0));
+        ao_open += proj_n_len * vb_total;
 #elif defined(FS_IND_AO)
         // fsCalcGTAO's end of a slice: horizon angles clamped to the normal's hemisphere, lowered
         // by the angle bias, and the cosine-weighted visible arc
@@ -615,6 +617,7 @@ void main()
         ao_h0 = max(ao_h0 - FS_IND_AO_ANGLE_BIAS, n_ang - FS_IND_HALF_PI);
         ao_h1 = min(ao_h1 + FS_IND_AO_ANGLE_BIAS, n_ang + FS_IND_HALF_PI);
         ao_vis += proj_n_len * (fsIndArc(ao_h0, n_ang, cos_n, sin_n) + fsIndArc(ao_h1, n_ang, cos_n, sin_n));
+        ao_open += proj_n_len * (0.5 * (cos_n + cos(n_ang)) + n_ang * sin_n);
 #endif
 
         // the middle of the open arc against the middle of the unoccluded one (the normal)
@@ -636,7 +639,7 @@ void main()
     if (ao_on)
     {
         // fsCalcGTAO's exponent and strength (pow(0, 0) is undefined)
-        ao = pow(clamp(ao_vis / float(slices), 0.0, 1.0), max(fs_gtao_intensity, 0.05));
+        ao = pow(clamp(ao_vis / max(ao_open, 1e-4), 0.0, 1.0), max(fs_gtao_intensity, 0.05));
         ao = mix(1.0, ao, clamp(ssao_factor / 0.3, 0.0, 1.0));
     }
     frag_data[2] = vec4(ao, view_depth, fsIndAOOctEncode(geo_n));
