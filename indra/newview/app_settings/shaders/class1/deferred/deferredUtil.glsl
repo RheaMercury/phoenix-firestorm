@@ -362,7 +362,8 @@ vec4 getTexture2DLodDiffuse(vec2 tc, float lod)
     ret.rgb = srgb_to_linear(ret.rgb);
 
     vec2 dist = vec2(0.5) - abs(tc-vec2(0.5));
-    float det = min(lod/(proj_lod*0.5), 1.0);
+    //float det = min(lod/(proj_lod*0.5), 1.0);
+    float det = min(lod/max(proj_lod*0.5, 1e-4), 1.0); // <FS:Trish/> a 1 pixel projector texture has proj_lod 0: 0/0 (NaN on AMD)
     float d = min(dist.x, dist.y);
     float edge = 0.25*det;
     ret *= clamp(d/edge, 0.0, 1.0);
@@ -410,7 +411,8 @@ vec4 texture2DLodSpecular(vec2 tc, float lod)
     ret.rgb = srgb_to_linear(ret.rgb);
 
     vec2 dist = vec2(0.5) - abs(tc-vec2(0.5));
-    float det = min(lod/(proj_lod*0.5), 1.0);
+    //float det = min(lod/(proj_lod*0.5), 1.0);
+    float det = min(lod/max(proj_lod*0.5, 1e-4), 1.0); // <FS:Trish/> a 1 pixel projector texture has proj_lod 0: 0/0 (NaN on AMD)
     float d = min(dist.x, dist.y);
     d *= min(1, d * (proj_lod - lod)); // BUG? extra factor compared to diffuse causes N repeats
     float edge = 0.25*det;
