@@ -156,7 +156,7 @@ static void fs_bind_skin_lighting(LLGLSLShader& shader)
     static LLCachedControl<F32> warm(gSavedSettings, "FSRenderSkinWarmShadowStrength", 0.5f);
     static LLCachedControl<F32> radius(gSavedSettings, "FSRenderSkinSSSRadius", 1.5f);
     static LLCachedControl<F32> tint(gSavedSettings, "FSRenderSkinSSSTint", 1.0f);
-    static LLCachedControl<F32> translucency(gSavedSettings, "FSRenderSkinSSSTranslucency", 1.0f);
+    static LLCachedControl<F32> translucency(gSavedSettings, "FSRenderSkinSSSTranslucency", 0.15f);
     static LLCachedControl<F32> sheen_strength(gSavedSettings, "FSRenderSkinSheenStrength", 0.2f);
     static LLCachedControl<F32> hair_filter(gSavedSettings, "FSRenderSkinHairFilter", 1.0f);
     static LLStaticHashedString s_tone_match("sss_tone_match");
@@ -1285,7 +1285,7 @@ void fs_render_skin_sss(LLRenderTarget* screen, bool tiled)
     static LLCachedControl<F32> radius(gSavedSettings, "FSRenderSkinSSSRadius", 1.5f);
     static LLCachedControl<F32> tint(gSavedSettings, "FSRenderSkinSSSTint", 1.0f);
     static LLCachedControl<F32> tone_match(gSavedSettings, "FSRenderSkinSSSToneMatch", 0.8f);
-    static LLCachedControl<F32> translucency(gSavedSettings, "FSRenderSkinSSSTranslucency", 1.0f);
+    static LLCachedControl<F32> translucency(gSavedSettings, "FSRenderSkinSSSTranslucency", 0.15f);
     static LLCachedControl<F32> exposure(gSavedSettings, "RenderExposure", 1.f);
     static LLCachedControl<F32> tone_range(gSavedSettings, "FSRenderSkinToneRange", 0.5f);
     static LLCachedControl<bool> debug_view(gSavedSettings, "FSRenderSkinDebug", false);

@@ -753,7 +753,7 @@
       <key>FSRenderSkinSSSToneMatch</key>
       <real>0.8</real>
       <key>FSRenderSkinSSSTranslucency</key>
-      <real>0.30000001192092896</real>
+      <real>0.15</real>
       <key>FSRenderSkinSheen</key>
       <boolean>1</boolean>
       <key>FSRenderSkinSheenStrength</key>
