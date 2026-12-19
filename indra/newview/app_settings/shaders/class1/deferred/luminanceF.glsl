@@ -38,6 +38,11 @@ uniform sampler2D normalMap;
 uniform float diffuse_luminance_scale;
 uniform float fs_log_luminance; // <FS:Trish/> FSRenderExposureLogMetering: > 0 writes log2 luminance, floored at this
 
+// <FS:Trish> NaN and Inf tests that AMD keeps (it may compile isnan and isinf out)
+bool fsIsNaN(float v); bvec2 fsIsNaN(vec2 v); bvec3 fsIsNaN(vec3 v); bvec4 fsIsNaN(vec4 v); // globalF.glsl: isnan that AMD keeps
+bool fsIsInf(float v); bvec2 fsIsInf(vec2 v); bvec3 fsIsInf(vec3 v); bvec4 fsIsInf(vec4 v); // globalF.glsl: isinf that AMD keeps
+// </FS:Trish>
+
 float lum(vec3 col)
 {
     vec3 l = vec3(0.2126, 0.7152, 0.0722);
@@ -102,7 +107,7 @@ void main()
     // highlight of thousands, a lamp or the sun on chrome, darkened the whole frame by up to a stop and made
     // the exposure flicker as it crossed the taps. Large bright areas still saturate the meter as before.
     //L = isnan(L) ? 0.0 : clamp(L, 0.0, 65000.0);
-    L = isnan(L) ? 0.0 : clamp(L, 0.0, 64.0);
+    L = fsIsNaN(L) ? 0.0 : clamp(L, 0.0, 64.0);
     if (fs_log_luminance > 0.0)
     {   // the mips then average log2 luminance (the exposure pass takes exp2 of it)
         L = log2(max(L, fs_log_luminance));

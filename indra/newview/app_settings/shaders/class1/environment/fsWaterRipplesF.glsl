@@ -23,6 +23,9 @@ uniform vec3 eyeVec;             // camera position, agent space
 // and faded out toward the grid's edges and where a pixel covers several cells.
 // view_offset agent space offset of the fragment from the camera (waterV.glsl's view.xy)
 // foam        water line cover in [0, 1]
+bool fsIsNaN(float v); bvec2 fsIsNaN(vec2 v); bvec3 fsIsNaN(vec3 v); bvec4 fsIsNaN(vec4 v); // globalF.glsl: isnan that AMD keeps
+bool fsIsInf(float v); bvec2 fsIsInf(vec2 v); bvec3 fsIsInf(vec3 v); bvec4 fsIsInf(vec4 v); // globalF.glsl: isinf that AMD keeps
+
 vec2 fsWaterRipples(vec2 view_offset, out float foam)
 {
     foam = 0.0;
@@ -65,7 +68,7 @@ vec2 fsWaterRipples(vec2 view_offset, out float foam)
         // cell and a half out in open water, 1 inside. The line sits on the open side, where the
         // object doesn't hide it, about a cell wide.
         float inside = (cl.a + cr.a + cd.a + cu.a + 2.0 * centre.a) * (1.0 / 6.0);
-        inside = isnan(inside) ? 0.0 : inside;
+        inside = fsIsNaN(inside) ? 0.0 : inside;
         float line = smoothstep(0.03, 0.3, inside) * (1.0 - smoothstep(0.4, 0.75, inside));
         // Faint between laps, a little brighter where a lap climbs the edge (a lap is a few
         // millimetres to a couple of centimetres high there); a full flash with every lap made

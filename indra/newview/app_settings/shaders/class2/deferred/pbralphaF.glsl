@@ -79,6 +79,11 @@ layout(location = 2) out vec4 fs_glass_out;
 out vec4 frag_color;
 #endif
 
+// <FS:Trish> NaN and Inf tests that AMD keeps (it may compile isnan and isinf out)
+bool fsIsNaN(float v); bvec2 fsIsNaN(vec2 v); bvec3 fsIsNaN(vec3 v); bvec4 fsIsNaN(vec4 v); // globalF.glsl: isnan that AMD keeps
+bool fsIsInf(float v); bvec2 fsIsInf(vec2 v); bvec3 fsIsInf(vec3 v); bvec4 fsIsInf(vec4 v); // globalF.glsl: isinf that AMD keeps
+// </FS:Trish>
+
 // <FS:Trish> FSRenderAlphaGlassScattering: coloured transmission, refraction and diffusion of glass-like surfaces in the
 // order-independent transparency (McGuire and Mara 2016, "A Phenomenological Scattering Model for Order-Independent
 // Transparency"). Same block in class3 materialF and class2 pbralphaF. Never rigged (hair, worn glass): HAS_SKIN.
@@ -136,7 +141,7 @@ float fsGlassTerms(float a, float g, vec3 tint, vec3 bend, float rough, out vec4
     float d_glass = 1.0 / gl_FragCoord.w;
     float d_scene = fsGlassDistance(texelFetch(fs_glass_scene_depth, ivec2(gl_FragCoord.xy), 0).r);
     float gap = d_scene - d_glass;
-    gap = (isnan(gap) || gap < 0.0) ? 0.0 : min(gap, 64.0); // the sky's infinite distance included
+    gap = (fsIsNaN(gap) || gap < 0.0) ? 0.0 : min(gap, 64.0); // the sky's infinite distance included
     float d_back = max(d_glass + gap, 0.05);
     // a faint film refracts and blurs less, any visible pane fully
     float k = g * smoothstep(0.0, 0.15, a);
@@ -718,7 +723,7 @@ void main()
     // <FS:Trish> clamp() of a NaN is as undefined as max(): scrubbed first (finite values unchanged),
     // and a NaN alpha counts as clear, so neither reaches the sorted blend or the WBOIT sums
     //frag_color = max(vec4(clampHDRRange(color.rgb * final_scale), a), vec4(0));
-    frag_color = max(vec4(clampHDRRange(fsScrubNaN(color.rgb * final_scale)), isnan(a) ? 0.0 : a), vec4(0));
+    frag_color = max(vec4(clampHDRRange(fsScrubNaN(color.rgb * final_scale)), fsIsNaN(a) ? 0.0 : a), vec4(0));
     // </FS:Trish>
 #endif // FOR_IMPOSTOR
 #ifdef FS_WBOIT

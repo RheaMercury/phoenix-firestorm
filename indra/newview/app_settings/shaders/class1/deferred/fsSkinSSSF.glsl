@@ -190,20 +190,21 @@ float fsLum(vec3 c)
 // A NaN or Inf anywhere in the lit screen (an overflowed half float highlight, a bad light) must
 // never enter the blur: Inf / albedo times a clamp factor of 0 is NaN, and min/max/clamp with a
 // NaN operand are undefined (NVIDIA tends to return the other operand, AMD the NaN), so a single
-// bad pixel would spread over the whole kernel and blend black into the skin around it.
+// bad pixel would spread over the whole kernel and blend black into the skin around it. The exponent
+// bits are tested rather than isnan and isinf, which AMD may compile out (it can assume no NaNs).
 bool fsSkinBad(vec3 v)
 {
-    return any(isnan(v)) || any(isinf(v));
+    return any(equal(floatBitsToUint(v) & 0x7F800000u, uvec3(0x7F800000u)));
 }
 
 bool fsSkinBad(vec4 v)
 {
-    return any(isnan(v)) || any(isinf(v));
+    return any(equal(floatBitsToUint(v) & 0x7F800000u, uvec4(0x7F800000u)));
 }
 
 bool fsSkinBad(float v)
 {
-    return isnan(v) || isinf(v);
+    return (floatBitsToUint(v) & 0x7F800000u) == 0x7F800000u;
 }
 
 // Skin weight of a pixel in [0,1], or -1 when it is not an avatar surface (fsSkinUtil.glsl).
@@ -231,7 +232,7 @@ float fsSkinSample(vec2 tc, out vec3 albedo)
 vec3 fsSkinScatterAlbedo(vec3 albedo)
 {
 #ifdef FS_SKIN_ALBEDO_SPLIT
-    return pow(albedo, vec3(1.0 - 0.5 * clamp(fs_skin_albedo_split, 0.0, 1.0)));
+    return pow(albedo, vec3(1.0 - 0.5 * clamp(fs_skin_albedo_split, 0.0, 1.0))); // amd-ok albedo is 0 to 1 and the power above 0
 #else
     return albedo;
 #endif

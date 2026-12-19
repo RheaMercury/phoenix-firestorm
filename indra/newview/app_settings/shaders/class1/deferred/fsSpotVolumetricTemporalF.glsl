@@ -52,9 +52,12 @@ vec4 fsCatmullRom(sampler2D tex, vec2 uv); // fsBicubicF.glsl, FSRenderBicubicUp
 
 // A value that isn't a finite number would stay in the history for good (mix(x, NaN, 0) is NaN)
 // and spread through the neighbourhood clamp. Such values are left out instead.
+bool fsIsNaN(float v); bvec2 fsIsNaN(vec2 v); bvec3 fsIsNaN(vec3 v); bvec4 fsIsNaN(vec4 v); // globalF.glsl: isnan that AMD keeps
+bool fsIsInf(float v); bvec2 fsIsInf(vec2 v); bvec3 fsIsInf(vec3 v); bvec4 fsIsInf(vec4 v); // globalF.glsl: isinf that AMD keeps
+
 bool fsFinite4(vec4 v)
 {
-    return !(any(isnan(v)) || any(isinf(v)));
+    return !(any(fsIsNaN(v)) || any(fsIsInf(v)));
 }
 
 void main()

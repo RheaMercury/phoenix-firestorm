@@ -49,6 +49,9 @@ uniform float fs_skin_bakes_only;   // 1: only faces showing an avatar bake are 
 uniform sampler2D diffuseRect;      // g-buffer albedo, for the strand test
 uniform vec2 screen_res;
 
+bool fsIsNaN(float v); bvec2 fsIsNaN(vec2 v); bvec3 fsIsNaN(vec3 v); bvec4 fsIsNaN(vec4 v); // globalF.glsl: isnan that AMD keeps
+bool fsIsInf(float v); bvec2 fsIsInf(vec2 v); bvec3 fsIsInf(vec3 v); bvec4 fsIsInf(vec4 v); // globalF.glsl: isinf that AMD keeps
+
 vec3 linear_to_srgb(vec3 cl);
 vec3 srgb_to_linear(vec3 cs);
 float unpackRoughness(vec2 p);
@@ -246,7 +249,7 @@ float fsSkinHair(vec2 tc, int surface, vec3 stored)
     float detail = n > 0.0 ? sum / n : 0.0;
     float strands = smoothstep(0.035, 0.09, detail * (1.0 + unlike));
     float hair = max(dark, strands);
-    return (isnan(hair) || isinf(hair)) ? 0.0 : clamp(hair, 0.0, 1.0);
+    return (fsIsNaN(hair) || fsIsInf(hair)) ? 0.0 : clamp(hair, 0.0, 1.0);
 }
 
 // What the painted hair test leaves of a pixel's skin weight: 1 with the filter off

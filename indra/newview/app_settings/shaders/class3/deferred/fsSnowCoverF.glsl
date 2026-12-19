@@ -8,6 +8,10 @@
 
 uniform mat4 fs_rain_inv_view;  // eye space to agent space
 uniform vec2 fs_rain_offset;    // the agent region's global origin modulo FS_RAIN_PERIOD (768 m)
+
+bool fsIsNaN(float v); bvec2 fsIsNaN(vec2 v); bvec3 fsIsNaN(vec3 v); bvec4 fsIsNaN(vec4 v); // globalF.glsl: isnan that AMD keeps
+bool fsIsInf(float v); bvec2 fsIsInf(vec2 v); bvec3 fsIsInf(vec3 v); bvec4 fsIsInf(vec4 v); // globalF.glsl: isinf that AMD keeps
+
 vec4 getPositionWithDepth(vec2 pos_screen, float depth); // deferredUtil.glsl
 vec3 srgb_to_linear(vec3 cs);
 vec3 linear_to_srgb(vec3 cl);
@@ -945,8 +949,8 @@ vec3 fs_snow_side(ivec2 p, ivec2 dir, vec3 pos, ivec2 size)
     vec3 dp = has_p ? getPositionWithDepth((vec2(qp) + 0.5) / vec2(size), zp).xyz - pos : vec3(0.0);
     vec3 dm = has_m ? pos - getPositionWithDepth((vec2(qm) + 0.5) / vec2(size), zm).xyz : vec3(0.0);
     // and a position that still comes out infinite or not a number is not taken either
-    has_p = has_p && !any(isnan(dp)) && !any(isinf(dp));
-    has_m = has_m && !any(isnan(dm)) && !any(isinf(dm));
+    has_p = has_p && !any(fsIsNaN(dp)) && !any(fsIsInf(dp));
+    has_m = has_m && !any(fsIsNaN(dm)) && !any(fsIsInf(dm));
     if (!(has_p && has_m))
     {
         return has_p ? dp : (has_m ? dm : vec3(0.0)); // neither: no normal, the pixel stays bare

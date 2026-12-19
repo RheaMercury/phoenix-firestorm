@@ -47,6 +47,9 @@ uniform vec4 fs_lrp_params;     // x, y: projection [2][2], [3][2]; z: relative 
 uniform int fs_lrp_glow;
 
 // Distance from window depth, as fsSoftParticlesF.glsl
+bool fsIsNaN(float v); bvec2 fsIsNaN(vec2 v); bvec3 fsIsNaN(vec3 v); bvec4 fsIsNaN(vec4 v); // globalF.glsl: isnan that AMD keeps
+bool fsIsInf(float v); bvec2 fsIsInf(vec2 v); bvec3 fsIsInf(vec3 v); bvec4 fsIsInf(vec4 v); // globalF.glsl: isinf that AMD keeps
+
 float lrpDistance(float window_depth)
 {
 #ifdef REVERSE_Z
@@ -116,7 +119,7 @@ void main()
     colour /= total;
     glow /= total;
     // a NaN from the layer would spread into the scene: take the pixel as uncovered
-    if (any(isnan(colour)) || isnan(glow))
+    if (any(fsIsNaN(colour)) || fsIsNaN(glow))
     {
         discard;
     }

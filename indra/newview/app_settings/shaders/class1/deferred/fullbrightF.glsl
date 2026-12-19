@@ -90,6 +90,11 @@ in vec3 vary_position;
 in vec4 vertex_color;
 in vec2 vary_texcoord0;
 
+// <FS:Trish> NaN and Inf tests that AMD keeps (it may compile isnan and isinf out)
+bool fsIsNaN(float v); bvec2 fsIsNaN(vec2 v); bvec3 fsIsNaN(vec3 v); bvec4 fsIsNaN(vec4 v); // globalF.glsl: isnan that AMD keeps
+bool fsIsInf(float v); bvec2 fsIsInf(vec2 v); bvec3 fsIsInf(vec3 v); bvec4 fsIsInf(vec4 v); // globalF.glsl: isinf that AMD keeps
+// </FS:Trish>
+
 vec3 srgb_to_linear(vec3 cs);
 vec3 linear_to_srgb(vec3 cl);
 
@@ -227,8 +232,8 @@ void main()
     // and a NaN alpha counts as clear: neither reaches the sorted blend or the WBOIT sums. Inline, as not
     // every fullbright program links deferredUtil.glsl's fsScrubNaN.
     //frag_color = max(color, vec4(0));
-    color.rgb = min(mix(color.rgb, vec3(0.0), isnan(color.rgb)), vec3(65504.0));
-    color.a = isnan(color.a) ? 0.0 : color.a;
+    color.rgb = min(mix(color.rgb, vec3(0.0), fsIsNaN(color.rgb)), vec3(65504.0));
+    color.a = fsIsNaN(color.a) ? 0.0 : color.a;
     frag_color = max(color, vec4(0));
     // </FS:Trish>
     // <FS:Trish> Soft particles: fade where the particle meets the scene, before WBOIT weighs the alpha

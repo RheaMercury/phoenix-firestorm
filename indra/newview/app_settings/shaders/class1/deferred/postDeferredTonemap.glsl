@@ -36,6 +36,11 @@ uniform float gamma;
 uniform vec3 fs_vignette; // <FS:Trish/> FSRenderVignetteInTonemap: exoVignetteF's vignette, x 0 = off
 #endif
 
+// <FS:Trish> NaN and Inf tests that AMD keeps (it may compile isnan and isinf out)
+bool fsIsNaN(float v); bvec2 fsIsNaN(vec2 v); bvec3 fsIsNaN(vec3 v); bvec4 fsIsNaN(vec4 v); // globalF.glsl: isnan that AMD keeps
+bool fsIsInf(float v); bvec2 fsIsInf(vec2 v); bvec3 fsIsInf(vec3 v); bvec4 fsIsInf(vec4 v); // globalF.glsl: isinf that AMD keeps
+// </FS:Trish>
+
 vec3 linear_to_srgb(vec3 cl);
 vec3 srgb_to_linear(vec3 cs);
 vec3 toneMap(vec3 color);
@@ -209,7 +214,7 @@ void main()
     // <FS:Trish> A pixel that overflowed half float (additive light, glow) holds Inf: the tone curves gave NaN
     // for it and the clamp made it black, a dark speck in the brightest spot. As the brightest value instead,
     // and NaN as black
-    diff.rgb = mix(min(diff.rgb, vec3(65504.0)), vec3(0.0), isnan(diff.rgb));
+    diff.rgb = mix(min(diff.rgb, vec3(65504.0)), vec3(0.0), fsIsNaN(diff.rgb));
     // </FS:Trish>
 
 #ifndef NO_POST

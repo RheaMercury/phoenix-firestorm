@@ -33,6 +33,11 @@ in vec4 vary_texcoord1;
 in vec4 vary_texcoord2;
 in vec4 vary_texcoord3;
 
+// <FS:Trish> NaN and Inf tests that AMD keeps (it may compile isnan and isinf out)
+bool fsIsNaN(float v); bvec2 fsIsNaN(vec2 v); bvec3 fsIsNaN(vec3 v); bvec4 fsIsNaN(vec4 v); // globalF.glsl: isnan that AMD keeps
+bool fsIsInf(float v); bvec2 fsIsInf(vec2 v); bvec3 fsIsInf(vec3 v); bvec4 fsIsInf(vec4 v); // globalF.glsl: isinf that AMD keeps
+// </FS:Trish>
+
 void main()
 {
 
@@ -57,7 +62,7 @@ void main()
     // tone mapper. Keep it finite, and a NaN (max() leaves it to the driver) at 0.
     //frag_color = max(vec4(col.rgb * glowStrength, col.a), vec4(0));
     vec4 fs_glow = vec4(col.rgb * glowStrength, col.a);
-    fs_glow = mix(fs_glow, vec4(0.0), isnan(fs_glow));
+    fs_glow = mix(fs_glow, vec4(0.0), fsIsNaN(fs_glow));
     frag_color = clamp(fs_glow, vec4(0.0), vec4(65000.0));
     // </FS:Trish>
 }

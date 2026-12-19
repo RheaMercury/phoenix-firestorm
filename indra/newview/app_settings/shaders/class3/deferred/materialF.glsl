@@ -59,6 +59,11 @@ uniform float emissive_brightness;  // fullbright flag, 1.0 == fullbright, 0.0 o
 uniform int sun_up_factor;
 uniform int classic_mode;
 
+// <FS:Trish> NaN and Inf tests that AMD keeps (it may compile isnan and isinf out)
+bool fsIsNaN(float v); bvec2 fsIsNaN(vec2 v); bvec3 fsIsNaN(vec3 v); bvec4 fsIsNaN(vec4 v); // globalF.glsl: isnan that AMD keeps
+bool fsIsInf(float v); bvec2 fsIsInf(vec2 v); bvec3 fsIsInf(vec3 v); bvec4 fsIsInf(vec4 v); // globalF.glsl: isinf that AMD keeps
+// </FS:Trish>
+
 vec4 applySkyAndWaterFog(vec3 pos, vec3 additive, vec3 atten, vec4 color);
 vec4 fsApplySkyAndWaterFog(vec3 pos, vec3 additive, vec3 atten, vec4 color); // <FS:Trish/> FSRenderAerialPerspectiveLUT (waterFogF.glsl)
 // <FS:Trish> Weather: the haze of rain, snow, fog and dust on this surface at its own distance (fsWeatherHazeF.glsl,
@@ -208,7 +213,7 @@ float fsGlassTerms(float a, float g, vec3 tint, vec3 bend, float rough, out vec4
     float d_glass = 1.0 / gl_FragCoord.w;
     float d_scene = fsGlassDistance(texelFetch(fs_glass_scene_depth, ivec2(gl_FragCoord.xy), 0).r);
     float gap = d_scene - d_glass;
-    gap = (isnan(gap) || gap < 0.0) ? 0.0 : min(gap, 64.0); // the sky's infinite distance included
+    gap = (fsIsNaN(gap) || gap < 0.0) ? 0.0 : min(gap, 64.0); // the sky's infinite distance included
     float d_back = max(d_glass + gap, 0.05);
     // a faint film refracts and blurs less, any visible pane fully
     float k = g * smoothstep(0.0, 0.15, a);

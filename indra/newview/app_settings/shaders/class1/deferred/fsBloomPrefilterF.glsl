@@ -15,6 +15,9 @@ uniform int fs_bloom_hq;        // FSRenderBloomHQFilter: the firefly weights on
 uniform float fs_bloom_cap;     // the most a texel may hold, scene units: what the summed bloom has room for
 
 // What of this colour passes the threshold, easing in over the knee rather than switching on
+bool fsIsNaN(float v); bvec2 fsIsNaN(vec2 v); bvec3 fsIsNaN(vec3 v); bvec4 fsIsNaN(vec4 v); // globalF.glsl: isnan that AMD keeps
+bool fsIsInf(float v); bvec2 fsIsInf(vec2 v); bvec3 fsIsInf(vec3 v); bvec4 fsIsInf(vec4 v); // globalF.glsl: isinf that AMD keeps
+
 vec3 brightPart(vec3 c)
 {
     float brightness = max(c.r, max(c.g, c.b));
@@ -34,7 +37,7 @@ float peakOf(vec3 c)
 void fsBloomTexel(vec3 t, float scale, bool on_screen, out vec3 col, out float pk)
 {
     t *= scale;
-    t = mix(t, vec3(0.0), isnan(t));
+    t = mix(t, vec3(0.0), fsIsNaN(t));
     col = on_screen ? brightPart(min(t, vec3(65000.0))) : vec3(0.0);
     pk = on_screen ? peakOf(col) : -1.0;
 }

@@ -73,6 +73,9 @@ uniform vec4 nis_sharp;         // kSharpStrengthMin, kSharpStrengthScale, kShar
 in vec2 vary_fragcoord;
 
 uniform float fs_deband;    // > 0: triangular debanding dither replaces the stock noise
+bool fsIsNaN(float v); bvec2 fsIsNaN(vec2 v); bvec3 fsIsNaN(vec3 v); bvec4 fsIsNaN(vec4 v); // globalF.glsl: isnan that AMD keeps
+bool fsIsInf(float v); bvec2 fsIsInf(vec2 v); bvec3 fsIsInf(vec3 v); bvec4 fsIsInf(vec4 v); // globalF.glsl: isinf that AMD keeps
+
 vec3 fsDeband(vec3 c);      // fsDebandF.glsl
 
 #define kDetectRatio        nis_detect.x
@@ -390,7 +393,7 @@ void main()
     }
 
     // Same guard as clampHDRRange in the stock present
-    color = mix(color, vec3(0.0), isnan(color));
+    color = mix(color, vec3(0.0), fsIsNaN(color));
     frag_color = vec4(clamp(color, vec3(0.0), vec3(11.2)), op.a);
 
     gl_FragDepth = texture(depthMap, uv).r;

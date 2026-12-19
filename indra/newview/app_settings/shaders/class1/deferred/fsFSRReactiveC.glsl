@@ -65,12 +65,18 @@ vec3 tonemap(vec3 c)
 shared vec4 fs_delta[100];
 shared vec2 fs_motion[100];
 
+// NaN or infinity in any channel, from the bits: AMD may compile isnan and isinf out
+bool fsReactiveBad(vec3 v)
+{
+    return any(equal(floatBitsToUint(v) & 0x7F800000u, uvec3(0x7F800000u)));
+}
+
 vec4 fsContribution(ivec2 q)
 {
     vec3 a = tonemap(texelFetch(fs_rx_pre, q, 0).rgb);
     vec3 b = tonemap(texelFetch(fs_rx_post, q, 0).rgb);
     vec3 delta = b - a;
-    if (any(isnan(delta)) || any(isinf(delta)))
+    if (fsReactiveBad(delta))
     {
         return vec4(0.0);
     }

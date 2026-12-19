@@ -98,9 +98,12 @@ float fs_puddle_edge(vec2 g, float detail); // fsRainNoiseF.glsl: the puddles' f
 #endif
 
 // Whatever the driver or a bad frame left there, the simulation never carries a NaN or a runaway
+bool fsIsNaN(float v); bvec2 fsIsNaN(vec2 v); bvec3 fsIsNaN(vec3 v); bvec4 fsIsNaN(vec4 v); // globalF.glsl: isnan that AMD keeps
+bool fsIsInf(float v); bvec2 fsIsInf(vec2 v); bvec3 fsIsInf(vec3 v); bvec4 fsIsInf(vec4 v); // globalF.glsl: isinf that AMD keeps
+
 float fsRippleSafe(float v)
 {
-    return (isnan(v) || isinf(v)) ? 0.0 : clamp(v, -4.0, 4.0);
+    return (fsIsNaN(v) || fsIsInf(v)) ? 0.0 : clamp(v, -4.0, 4.0);
 }
 
 vec4 fsRippleCell(ivec2 c, int res)
@@ -366,7 +369,7 @@ void main()
             vec4 o = texelFetch(fs_ripple_obst_map, m, 0);
             solid = o.r < o.g || o.a < 0.5; // inside a closed solid, or where a surface crosses the water line
             float fade = 1.0 - smoothstep(0.0, 1.0, o.b);
-            shallow = isnan(fade) ? 0.0 : fade;
+            shallow = fsIsNaN(fade) ? 0.0 : fade;
         }
     }
     float sl = cl.a > 0.5 ? 1.0 : 0.0;

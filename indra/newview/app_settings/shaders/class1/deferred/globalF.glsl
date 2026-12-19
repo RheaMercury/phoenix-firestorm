@@ -32,6 +32,18 @@ uniform float mirror_flag;
 uniform vec4 clipPlane;
 uniform float clipSign;
 
+// <FS:Trish> isnan and isinf from the bits: AMD's compiler may treat NaN and infinity as impossible and
+// compile isnan and isinf out, which lets a NaN through the guards built on them
+bool fsIsNaN(float v) { return (floatBitsToUint(v) & 0x7FFFFFFFu) > 0x7F800000u; }
+bvec2 fsIsNaN(vec2 v) { return greaterThan(floatBitsToUint(v) & 0x7FFFFFFFu, uvec2(0x7F800000u)); }
+bvec3 fsIsNaN(vec3 v) { return greaterThan(floatBitsToUint(v) & 0x7FFFFFFFu, uvec3(0x7F800000u)); }
+bvec4 fsIsNaN(vec4 v) { return greaterThan(floatBitsToUint(v) & 0x7FFFFFFFu, uvec4(0x7F800000u)); }
+bool fsIsInf(float v) { return (floatBitsToUint(v) & 0x7FFFFFFFu) == 0x7F800000u; }
+bvec2 fsIsInf(vec2 v) { return equal(floatBitsToUint(v) & 0x7FFFFFFFu, uvec2(0x7F800000u)); }
+bvec3 fsIsInf(vec3 v) { return equal(floatBitsToUint(v) & 0x7FFFFFFFu, uvec3(0x7F800000u)); }
+bvec4 fsIsInf(vec4 v) { return equal(floatBitsToUint(v) & 0x7FFFFFFFu, uvec4(0x7F800000u)); }
+// </FS:Trish>
+
 void mirrorClip(vec3 pos)
 {
     if (mirror_flag > 0.0 && dot(pos, clipPlane.xyz) + clipPlane.w < 0.0)

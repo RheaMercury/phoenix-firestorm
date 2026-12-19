@@ -41,6 +41,11 @@ uniform vec4 dynamic_exposure_params2;
 // whole metered area), w 1 when the luminance map holds log2 luminance (FSRenderExposureLogMetering)
 uniform vec4 fs_exposure_params;
 
+// <FS:Trish> NaN and Inf tests that AMD keeps (it may compile isnan and isinf out)
+bool fsIsNaN(float v); bvec2 fsIsNaN(vec2 v); bvec3 fsIsNaN(vec3 v); bvec4 fsIsNaN(vec4 v); // globalF.glsl: isnan that AMD keeps
+bool fsIsInf(float v); bvec2 fsIsInf(vec2 v); bvec3 fsIsInf(vec3 v); bvec4 fsIsInf(vec4 v); // globalF.glsl: isinf that AMD keeps
+// </FS:Trish>
+
 float lum(vec3 col)
 {
     vec3 l = vec3(0.2126, 0.7152, 0.0722);
@@ -67,7 +72,7 @@ void main()
     }
     // A NaN in the scene reaches the last mip; clamp() of a NaN is undefined, and the exposure
     // would keep it for good through the history. Meter it as dark for one frame instead.
-    bool fs_bad_L = isnan(L);
+    bool fs_bad_L = fsIsNaN(L);
     L = fs_bad_L ? 0.0 : L;
     // </FS:Trish>
     float max_L = dynamic_exposure_params.x;
@@ -81,7 +86,7 @@ void main()
     // reading keeps the last exposure. An exposure of 0 is a real one (a sky whose HDR offset is
     // its minimum) and eases like any other: restarting on it snapped the exposure every frame.
     // (A new map starts at 1, LLPipeline::createGLBuffers clears it so.)
-    if (isnan(prev) || isinf(prev) || prev < 0.0)
+    if (fsIsNaN(prev) || fsIsInf(prev) || prev < 0.0)
     {
         prev = s;
     }

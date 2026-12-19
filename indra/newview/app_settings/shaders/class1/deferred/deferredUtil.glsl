@@ -96,6 +96,11 @@ const float MIN_PBR_ROUGHNESS = 0.045;
 // GBuffer flags. Both have to hold across separately compiled objects, which a global const
 // cannot do.
 
+// <FS:Trish> NaN and Inf tests that AMD keeps (it may compile isnan and isinf out)
+bool fsIsNaN(float v); bvec2 fsIsNaN(vec2 v); bvec3 fsIsNaN(vec3 v); bvec4 fsIsNaN(vec4 v); // globalF.glsl: isnan that AMD keeps
+bool fsIsInf(float v); bvec2 fsIsInf(vec2 v); bvec3 fsIsInf(vec3 v); bvec4 fsIsInf(vec4 v); // globalF.glsl: isinf that AMD keeps
+// </FS:Trish>
+
 vec3 srgb_to_linear(vec3 cs);
 vec3 linear_to_srgb(vec3 cs);
 vec3 atmosFragLightingLinear(vec3 light, vec3 additive, vec3 atten);
@@ -112,8 +117,12 @@ vec3 clampHDRRange(vec3 color)
     // Keep exceptional and extreme values from flooding bloom and tonemapping. Firestorm's
     // post-processing is tuned for this bounded HDR range; passing FP16-scale radiance through
     // here can wash the entire frame toward the colour of one bright probe or light.
-    color = mix(color, vec3(1.0), isinf(color));
-    color = mix(color, vec3(0.0), isnan(color));
+    // <FS:Trish> isinf and isnan can be compiled out on AMD, letting the NaN and infinity through
+    //color = mix(color, vec3(1.0), isinf(color));
+    //color = mix(color, vec3(0.0), isnan(color));
+    color = mix(color, vec3(1.0), fsIsInf(color));
+    color = mix(color, vec3(0.0), fsIsNaN(color));
+    // </FS:Trish>
     return clamp(color, vec3(0.0), vec3(11.2));
 }
 
@@ -123,7 +132,7 @@ vec3 clampHDRRange(vec3 color)
 // what bright alpha looked like.
 vec3 fsScrubNaN(vec3 c)
 {
-    c = mix(c, vec3(0.0), isnan(c));
+    c = mix(c, vec3(0.0), fsIsNaN(c));
     return min(c, vec3(65504.0));
 }
 // </FS:Trish>
