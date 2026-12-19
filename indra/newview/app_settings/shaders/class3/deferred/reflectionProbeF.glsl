@@ -1692,7 +1692,13 @@ void fsSampleReflectionProbesLegacy(inout vec3 ambenv, inout vec3 glossenv, inou
             }
             else
             {
-                float ssrLod = clamp(log2(1.0 + roughness * roughness * ssrMipScale * 4.0), 0.0, ssrMipScale);
+                // the same level as fsDoProbeSample reads for this roughness: the probes take both kinds of
+                // material's roughness the same way (lod = roughness * reflection_lods). This took
+                // log2(1 + 4 r^2 scale): at 1920 pixels wide 2 to 2.6 levels sharper where the reflection fades
+                // out (roughness 0.6 to 0.7), a blur 4 to 6 times smaller, so a legacy material's reflection
+                // turned from a near-sharp copy into the probe's wide blur there.
+                //float ssrLod = clamp(log2(1.0 + roughness * roughness * ssrMipScale * 4.0), 0.0, ssrMipScale);
+                float ssrLod = roughness * ssrMipScale;
                 ssr = textureLod(sceneMap, tc, ssrLod);
             }
 

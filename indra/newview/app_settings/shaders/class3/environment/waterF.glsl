@@ -339,7 +339,7 @@ void main()
     //distort2 = mix(distort2, distort, smoothstep(0.05, 0.35, refPos.z - pos.z));
     float fs_front = smoothstep(0.05, 0.35, refPos.z - pos.z);
     vec4 fb = fs_front > 0.0 ? mix(texture(screenTex, distort2), texture(screenTex, distort), fs_front) : texture(screenTex, distort2);
-    distort2 = mix(distort2, distort, fs_front); // the probe lookups below
+    //distort2 = mix(distort2, distort, fs_front); // the probe lookups below, which read at distort now
     // </FS:Trish>
 
     //vec4 fb = texture(screenTex, distort2);
@@ -408,11 +408,22 @@ void main()
     vec3 legacyenv = vec3(0);
 
     // TODO: Make this an option.
+    // <FS:Trish> The screen-space reflection is read from the SSR buffer at this coordinate (reflectionProbeF.glsl),
+    // where screenSpaceReflWaterF.glsl wrote this pixel's reflection, already bent by the waves. distort2, the
+    // refraction's coordinate, moved the lookup by the waves a second time, 6 to 20 pixels, and under a far shore
+    // it read the land above the water instead (whose buffer holds no water reflection): the shore's reflection
+    // broke into flickering gaps along the waterline, where the probes showed through.
+    //#ifdef WATER_MINIMAL
+    //    sampleReflectionProbesWater(irradiance, radiance, distort2, pos.xyz, wave_ibl.xyz, gloss, amblit);
+    //#elif WATER_MINIMAL_PLUS
+    //    sampleReflectionProbes(irradiance, radiance, distort2, pos.xyz, wave_ibl.xyz, gloss, false, amblit);
+    //#endif
 #ifdef WATER_MINIMAL
-    sampleReflectionProbesWater(irradiance, radiance, distort2, pos.xyz, wave_ibl.xyz, gloss, amblit);
+    sampleReflectionProbesWater(irradiance, radiance, distort, pos.xyz, wave_ibl.xyz, gloss, amblit);
 #elif WATER_MINIMAL_PLUS
-    sampleReflectionProbes(irradiance, radiance, distort2, pos.xyz, wave_ibl.xyz, gloss, false, amblit);
+    sampleReflectionProbes(irradiance, radiance, distort, pos.xyz, wave_ibl.xyz, gloss, false, amblit);
 #endif
+    // </FS:Trish>
 
     vec3 diffuseColor = vec3(0);
     vec3 specularColor = vec3(0);

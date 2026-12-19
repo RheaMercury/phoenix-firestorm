@@ -608,8 +608,18 @@ float tapScreenSpaceReflection(
         // <FS:Trish> GCP: the trace reads the scene map's depth; under camera motion the reprojected start
         // can land a hair behind that surface and read as an immediate self-hit, so its depth is pulled onto
         // the surface (the direction is unchanged). Standard depth convention: smaller is nearer.
+        // Only a hair: where the scene map has something well in front of the start (the camera moved and
+        // last frame a pole or an avatar stood before this pixel), the start was hidden then, and pulled onto
+        // that object the ray hit it at once and drew its colour beside it on the floor, a trail that follows
+        // the camera's motion. Such a start keeps its depth: the ray passes behind the object and goes on.
         ivec2 originPixel = clamp(ivec2(ssOrigin.xy * screen_res), ivec2(0), ivec2(screen_res) - 1);
-        ssOrigin.z = min(ssOrigin.z, ssrStdDepth(texelFetch(sceneDepth, originPixel, 0).r));
+        //ssOrigin.z = min(ssOrigin.z, ssrStdDepth(texelFetch(sceneDepth, originPixel, 0).r));
+        float originSurfaceDepth = texelFetch(sceneDepth, originPixel, 0).r;
+        float originSurfaceZ = fsSSRScenePosition(ssOrigin.xy, originSurfaceDepth).z;
+        if (originSurfaceZ - transformedClearedPos.z < ssrThickness(transformedClearedPos.z))
+        {
+            ssOrigin.z = min(ssOrigin.z, ssrStdDepth(originSurfaceDepth));
+        }
         // </FS:Trish>
 
         // <FS:Trish> the reflection direction, and the hit's depth and normal for the filter
@@ -748,7 +758,14 @@ float tapScreenSpaceReflection(
         sampledColor.rgb /= (1.0 + luma);
 
         // Fade-in: suppress near-origin artifacts from self-intersection.
-        float fadeIn = smoothstep(0.0, 0.01, rayLen);
+        // <FS:Trish> Over the first 2 pixels, not the first 1 % of the screen's width (19 pixels at 1920, 38 at
+        // 3840): the self-hit test above and the trace's first cell skip keep a ray off its own surface, and the
+        // wide fade only dropped the reflection where something stands on a reflecting floor, a light band at
+        // every object's foot where the probe showed through. It also hid the trail the origin pull above drew
+        // under camera motion, which that pull no longer draws.
+        //float fadeIn = smoothstep(0.0, 0.01, rayLen);
+        float fadeIn = smoothstep(0.0, 2.0, length((result.xy - ssOrigin.xy) * screen_res));
+        // </FS:Trish>
         float rayFade = 1.0 - smoothstep(0.6, 1.0, rayLen);
 
         float sampleFade = edgeFade * zFade * fadeIn * rayFade * confidence * cameraFacingFade;
