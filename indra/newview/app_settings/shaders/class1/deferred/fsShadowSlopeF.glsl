@@ -38,6 +38,7 @@ float getDepth(vec2 pos_screen);
 bool isFarDepth(float d);
 vec4 getPositionWithDepth(vec2 pos_screen, float depth);
 vec3 getGeoNorm(vec2 pos_screen);
+vec4 getNormRaw(vec2 pos_screen); // deferredUtil.glsl
 vec3 fsShadowLightDir(); // shadowUtil.glsl
 
 #define FS_SLOPE_CURVE_RANGE 50.0   // metres from the camera: past this the depth buffer is too coarse to tell
@@ -176,48 +177,134 @@ vec3 fsDepthSlopeNormal(vec2 tc, vec3 pos, vec3 fallback, out float radius)
             // shadow held, changed with the camera angle. When that probe cannot be used, the same chord
             // away from the light measures it instead: a convex surface drops below its tangent plane on
             // both sides. A usable probe towards the light that finds the surface planar is kept as is.
-            for (int fs_side = 0; fs_side < 2 && t2 > 0.25 && -pos.z < 8.0 && -pos.z > 0.05; ++fs_side)
+            // 2026-12-19: the curvature found still changed with the camera, by up to three times on a
+            // head, and a hat brim's shadow on it still came and went as the camera moved round:
+            // - The drop was measured from the plane of the facet under the pixel (n, from the depth
+            //   buffer). That plane tilts against the curved surface by up to half a facet's angle, and
+            //   over a 3 cm chord the tilt moves the drop as much as the curvature does. Which facet and
+            //   which side was probed changed with the camera. Where the g-buffer holds the mesh's own
+            //   smooth normal (PBR), the drop is measured from that plane instead. A legacy normal may
+            //   hold a normal map, which would bend flat walls, so legacy surfaces keep the facet's.
+            // - At a silhouette the 3 cm probe can fall past the edge into the sky on both sides. Probes
+            //   half as long are tried before giving up, and only then: over a coarse mesh's facets a
+            //   short chord's drop is mostly the facets'.
+            // - Past 8 m the probe was off, but a zoomed in camera sees a head 8 m away as sharply as one
+            //   at 1 m. The probe already fades out as it gets short on screen, so the distance limit,
+            //   for the depth buffer's precision, is now 16 m.
+            vec3 plane_n = n;
+            if (GET_GBUFFER_FLAG(getNormRaw(tc).w, GBUFFER_FLAG_HAS_PBR))
             {
-                const float span = 0.030; // metres along the tangent
-                float dir = fs_side == 0 ? 1.0 : -1.0;
-                // Invert the local screen basis and account for perspective.
-                vec2 steps = dir * vec2(dot(dy, side), -dot(dx, side)) *
-                             (span * pos.z / ((pos.z + dir * span * tangent.z) * dot(cross(dx, dy), n)));
-                vec2 probe = tc + round(steps) * px;
-                if (dot(steps, steps) > 4.0 && all(greaterThan(probe, vec2(0.0))) &&
-                    all(lessThan(probe, vec2(1.0))))
+                vec3 g = getGeoNorm(tc);
+                float g2 = dot(g, g);
+                g = g2 > 1.0e-8 ? g * inversesqrt(g2) : n;
+                plane_n = dot(g, n) > 0.95 ? g : n;
+            }
+            // 2026-12-19: on legacy surfaces (most avatar skin) the facet plane's tilt still moved the drop with
+            // the camera, and a few texels of a face in its own sun shadow lit up and danced as the camera
+            // turned. Both sides of each chord are now probed: averaging the two drops cancels the tilt (it
+            // adds to one side and takes the same from the other), so the mean is the curvature alone,
+            // whichever facet the camera sees. A probe that lands short of its span along the tangent is the
+            // near side of the curve hiding the point aimed at, and fades out.
+            // The smallest drop told apart from depth noise: a millimetre at 2 m and beyond, less nearer
+            // (a fixed millimetre cut a head's curvature to a third when seen from 1 m, varying with the
+            // angle, and the shadow of a hat brim came and went as the camera moved)
+            float min_drop = 0.001 * clamp(-pos.z * 0.5, 0.25, 1.0);
+            if (t2 > 0.25 && -pos.z < 16.0 && -pos.z > 0.05)
+            {
+                // probes 0 and 1: 3 cm towards and away from the light; 2 and 3: the same at 1.5 cm
+                float pdrop[4];
+                float pchord[4];
+                float psteps[4];
+                float palong[4]; // how fully the probe reached its span along the tangent, 0 to 1
+                bool pok[4];
+                for (int i = 0; i < 4; ++i)
                 {
-                    bool sky;
-                    vec3 delta = fsSlopeNeighbour(probe, sky) - pos;
-                    float drop = -dot(delta, n);
-                    float chord2 = dot(delta, delta);
-                    // The same surface, planar or gently concave on that side: nothing to bound. A point
-                    // well past the chord's length or far above the plane is something else in front (a brim).
-                    // The smallest drop told apart from depth noise: a millimetre at 2 m and beyond, less nearer
-                    // (a fixed millimetre cut a head's curvature to a third when seen from 1 m, varying with
-                    // the angle, and the shadow of a hat brim came and went as the camera moved)
-                    float min_drop = 0.001 * clamp(-pos.z * 0.5, 0.25, 1.0);
-                    if (!sky && chord2 < 4.0 * span * span && drop <= min_drop && drop > -0.5 * span)
+                    float span = i < 2 ? 0.030 : 0.015; // metres along the tangent
+                    float dir = (i & 1) == 0 ? 1.0 : -1.0;
+                    // Invert the local screen basis and account for perspective.
+                    vec2 steps = dir * vec2(dot(dy, side), -dot(dx, side)) *
+                                 (span * pos.z / ((pos.z + dir * span * tangent.z) * dot(cross(dx, dy), n)));
+                    vec2 probe = tc + round(steps) * px;
+                    pdrop[i] = 0.0;
+                    pchord[i] = 0.0;
+                    psteps[i] = dot(steps, steps);
+                    palong[i] = 0.0;
+                    pok[i] = false;
+                    if (psteps[i] > 4.0 && all(greaterThan(probe, vec2(0.0))) && all(lessThan(probe, vec2(1.0))))
                     {
-                        break;
+                        bool sky;
+                        vec3 delta = fsSlopeNeighbour(probe, sky) - pos;
+                        pdrop[i] = -dot(delta, plane_n);
+                        pchord[i] = dot(delta, delta);
+                        // A point far past the chord's length or far above the plane is something else in
+                        // front (a brim), not this surface. One that falls well short of the span along the
+                        // tangent is the near side of the curve hiding the point aimed at, whose drop is too
+                        // small (it made a head's curvature vanish from some cameras). It fades out rather
+                        // than switching off, so neighbouring pixels along a shadow edge don't step.
+                        palong[i] = smoothstep(0.35, 0.6, dir * dot(delta, tangent) / span);
+                        pok[i] = !sky && pchord[i] < 0.01 && pdrop[i] > -0.5 * span && palong[i] > 0.0;
                     }
-                    if (!sky && drop > min_drop && chord2 < 0.01)
+                }
+                // The most curved of: the first usable single chord (towards the light first, long first, as
+                // before), both sides of the long chord, and both sides of the short chord. Taking the most
+                // curved keeps the shadow about where it was; the two sided means add it where a tilted
+                // facet hid the curvature from a single chord.
+                float bend_probe = 0.0;
+                bool both_long = pok[0] && pok[1];
+                for (int c = 0; c < 3; ++c)
+                {
+                    bool have = false;
+                    float drop = 0.0;
+                    float chord2 = 0.0;
+                    float steps2 = 0.0;
+                    float along = 0.0;
+                    if (c == 1 && both_long)
+                    {
+                        have = true;
+                        drop = 0.5 * (pdrop[0] + pdrop[1]);
+                        chord2 = 0.5 * (pchord[0] + pchord[1]);
+                        steps2 = min(psteps[0], psteps[1]);
+                        along = min(palong[0], palong[1]);
+                    }
+                    else if (c == 0)
+                    {
+                        for (int i = 0; i < 4 && !have; ++i)
+                        {
+                            if (pok[i])
+                            {
+                                have = true;
+                                drop = pdrop[i];
+                                chord2 = pchord[i];
+                                steps2 = psteps[i];
+                                along = palong[i];
+                            }
+                        }
+                    }
+                    else if (c == 2 && pok[2] && pok[3])
+                    {
+                        have = true;
+                        drop = 0.5 * (pdrop[2] + pdrop[3]);
+                        chord2 = 0.5 * (pchord[2] + pchord[3]);
+                        steps2 = min(psteps[2], psteps[3]);
+                        along = min(palong[2], palong[3]);
+                    }
+                    // Planar or gently concave: nothing to bound.
+                    if (have && drop > min_drop)
                     {
                         // Fade the extra curvature out as the probe loses
                         // support. Switching the cap abruptly causes pops.
-                        float support = smoothstep(0.25, 0.36, t2) *
-                                        (1.0 - smoothstep(6.0, 8.0, -pos.z)) *
-                                        smoothstep(4.0, 16.0, dot(steps, steps)) *
+                        float support = along * smoothstep(0.25, 0.36, t2) *
+                                        (1.0 - smoothstep(12.0, 16.0, -pos.z)) *
+                                        smoothstep(4.0, 16.0, steps2) *
                                         smoothstep(min_drop, 2.0 * min_drop, drop) *
                                         (1.0 - smoothstep(0.0036, 0.01, chord2));
-                        float bend_probe = (2.0 * drop / chord2) * support;
-                        if (bend_probe > 1.0 / FS_SLOPE_CURVE_RANGE)
-                        {
-                            float r = max(0.01, 1.0 / bend_probe);
-                            radius = radius > 0.0 ? min(radius, r) : r;
-                        }
-                        break; // measured: the side away from the light is only for when this one is hidden
+                        bend_probe = max(bend_probe, (2.0 * drop / chord2) * support);
                     }
+                }
+                if (bend_probe > 1.0 / FS_SLOPE_CURVE_RANGE)
+                {
+                    float r = max(0.01, 1.0 / bend_probe);
+                    radius = radius > 0.0 ? min(radius, r) : r;
                 }
             }
         }
