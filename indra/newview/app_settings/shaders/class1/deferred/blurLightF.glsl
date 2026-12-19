@@ -141,12 +141,15 @@ void main()
     float nDotPos = dot(plane_n, pos.xyz);
     // </FS:Trish>
 
-    // perturb sampling origin slightly in screen-space to hide edge-ghosting artifacts where smoothing radius is quite large
+    // <FS:Trish> No checkerboard offset: the taps below read between pixels instead (see there)
+    //// perturb sampling origin slightly in screen-space to hide edge-ghosting artifacts where smoothing radius is quite large
+    //tc *= screen_res;
+    //float tc_mod = 0.5*(tc.x + tc.y);
+    //tc_mod -= floor(tc_mod);
+    //tc_mod *= 2.0;
+    //tc += ( (tc_mod - 0.5) * kern[1].z * dlt * 0.5 );
     tc *= screen_res;
-    float tc_mod = 0.5*(tc.x + tc.y);
-    tc_mod -= floor(tc_mod);
-    tc_mod *= 2.0;
-    tc += ( (tc_mod - 0.5) * kern[1].z * dlt * 0.5 );
+    // </FS:Trish>
 
     // TODO: move this to kern instead of building kernel per pixel
     vec3 k[7];
@@ -159,35 +162,68 @@ void main()
     k[3] = (k[2]+k[4])*0.5f;
     k[5] = (k[4]+k[6])*0.5f;
 
+    // <FS:Trish> Each tap reads the two pixels either side of it along the blur's axis, weighted by how near it is
+    // to each, and tests each against the plane at its own centre. The taps are about two pixels apart and fall
+    // between pixels; read as the one pixel they fall in, a hard edge came out in steps, which the checkerboard
+    // offset above turned into a dither. Where the plane test keeps the taps of one side only (along an object's
+    // outline) the dither stayed: a row of bright and dark dots along the edge of a shadow. The plane test also
+    // took the tap's position with the depth of a pixel up to one away, and on a surface seen at an angle dropped
+    // taps that were on the plane.
+    //for (int i = 1; i < 7; i++)
+    //{
+    //    vec2 samptc = tc + k[i].z*dlt*2.0;
+    //    samptc /= screen_res;
+    //    vec4 sampndc = vec4(samptc * 2.0 - 1.0, ndcZFromScreenDepth(getDepth(samptc)), 1.0);
+    //
+    //    float d = dot(nRow, sampndc) / dot(wRow, sampndc) - nDotPos; // dist from plane
+    //
+    //    if (d*d <= pointplanedist_tolerance_pow2)
+    //    {
+    //        col += texture(lightMap, samptc)*k[i].xyxx;
+    //        defined_weight += k[i].xy;
+    //    }
+    //}
+    //
+    //for (int i = 1; i < 7; i++)
+    //{
+    //    vec2 samptc = tc - k[i].z*dlt*2.0;
+    //    samptc /= screen_res;
+    //    vec4 sampndc = vec4(samptc * 2.0 - 1.0, ndcZFromScreenDepth(getDepth(samptc)), 1.0);
+    //
+    //    float d = dot(nRow, sampndc) / dot(wRow, sampndc) - nDotPos; // dist from plane
+    //
+    //    if (d*d <= pointplanedist_tolerance_pow2)
+    //    {
+    //        col += texture(lightMap, samptc)*k[i].xyxx;
+    //        defined_weight += k[i].xy;
+    //    }
+    //}
+    vec2 fs_axis = abs(delta.x) > 0.5 ? vec2(1.0, 0.0) : vec2(0.0, 1.0);
     for (int i = 1; i < 7; i++)
     {
-        vec2 samptc = tc + k[i].z*dlt*2.0;
-        samptc /= screen_res;
-        vec4 sampndc = vec4(samptc * 2.0 - 1.0, ndcZFromScreenDepth(getDepth(samptc)), 1.0);
-
-        float d = dot(nRow, sampndc) / dot(wRow, sampndc) - nDotPos; // dist from plane
-
-        if (d*d <= pointplanedist_tolerance_pow2)
+        for (int fs_side = 0; fs_side < 2; ++fs_side)
         {
-            col += texture(lightMap, samptc)*k[i].xyxx;
-            defined_weight += k[i].xy;
+            vec2 fs_tap = tc + (fs_side == 0 ? 1.0 : -1.0) * k[i].z * dlt * 2.0;
+            float fs_along = dot(fs_tap, fs_axis) - 0.5;
+            float fs_f = fs_along - floor(fs_along);
+            vec2 fs_first = fs_tap - fs_axis * fs_f;    // the centre of the pixel before the tap
+            for (int j = 0; j < 2; ++j)
+            {
+                float w = j == 0 ? 1.0 - fs_f : fs_f;
+                vec2 samptc = (fs_first + fs_axis * float(j)) / screen_res;
+                vec4 sampndc = vec4(samptc * 2.0 - 1.0, ndcZFromScreenDepth(getDepth(samptc)), 1.0);
+
+                float d = dot(nRow, sampndc) / dot(wRow, sampndc) - nDotPos; // dist from plane
+
+                if (w > 0.0 && d*d <= pointplanedist_tolerance_pow2)
+                {
+                    col += texture(lightMap, samptc) * (k[i].xyxx * w);
+                    defined_weight += k[i].xy * w;
+                }
+            }
         }
     }
-
-    for (int i = 1; i < 7; i++)
-    {
-        vec2 samptc = tc - k[i].z*dlt*2.0;
-        samptc /= screen_res;
-        vec4 sampndc = vec4(samptc * 2.0 - 1.0, ndcZFromScreenDepth(getDepth(samptc)), 1.0);
-
-        float d = dot(nRow, sampndc) / dot(wRow, sampndc) - nDotPos; // dist from plane
-
-        if (d*d <= pointplanedist_tolerance_pow2)
-        {
-            col += texture(lightMap, samptc)*k[i].xyxx;
-            defined_weight += k[i].xy;
-        }
-    }
+    // </FS:Trish>
 
     col /= defined_weight.xyxx;
     //col.y *= col.y;
