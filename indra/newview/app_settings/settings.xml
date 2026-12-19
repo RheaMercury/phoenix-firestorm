@@ -29482,7 +29482,7 @@ Change of this parameter will affect the layout of buttons in notification toast
     <key>FSRenderBicubicUpsample</key>
     <map>
       <key>Comment</key>
-      <string>EXPERIMENTAL. Third-order filtering (GPU Gems 2 ch. 20) for the effects drawn at reduced resolution and the temporal histories: the sun ray, underwater ray, projector light and point light fog composites weigh 4x4 low resolution texels by a cubic B-spline (keeping their depth-aware weights), the bloom is filtered up with a 4-fetch cubic B-spline, and the projector light, indirect light and sun shadow filter histories are fetched with Catmull-Rom so they stay sharp. Rebuilds shaders.</string>
+      <string>EXPERIMENTAL. Third-order filtering (GPU Gems 2 ch. 20) for the effects drawn at reduced resolution and the temporal histories: the sun ray, underwater ray, projector light and point light fog composites weigh 4x4 low resolution texels by a smooth window that is zero two texels out, wide enough to average out the ray marches' per-pixel start offsets (keeping their depth-aware weights), the bloom is filtered up with a 4-fetch cubic B-spline, and the projector light, indirect light and sun shadow filter histories are fetched with Catmull-Rom so they stay sharp. Rebuilds shaders.</string>
       <key>Persist</key>
       <integer>1</integer>
       <key>Type</key>

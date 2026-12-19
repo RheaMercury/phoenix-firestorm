@@ -26,11 +26,11 @@ bool isFarDepth(float d);
 vec4 getPositionWithDepth(vec2 pos_screen, float depth);
 
 #ifdef FS_BICUBIC
-// FSRenderBicubicUpsample: the 4x4 texels around the point, weighted by a cubic B-spline instead of
-// the 3x3 Gaussian, whose window jumped by a texel as the reduced grid moved under the pixels.
-// The weight is separable (fsBSpline(d.x) * fsBSpline(d.y)), so each axis's
+// FSRenderBicubicUpsample: the 4x4 texels around the point, weighted by fsUpsampleWeight (zero two texels out)
+// instead of the 3x3 Gaussian, whose window jumped by a texel as the reduced grid moved under the pixels.
+// The weight is separable (fsUpsampleWeight(d.x) * fsUpsampleWeight(d.y)), so each axis's
 // four weights are taken once, from the same clamped texel coordinates the taps use.
-float fsBSpline(float x); // fsBicubicF.glsl
+float fsUpsampleWeight(float x); // fsBicubicF.glsl
 #define FS_UP_LAST 2
 #else
 #define FS_UP_LAST 1
@@ -59,8 +59,8 @@ void main()
     float wy[4];
     for (int k = 0; k < 4; ++k)
     {
-        wx[k] = fsBSpline(float(base.x + k - 1) - low_pos.x);
-        wy[k] = fsBSpline(float(base.y + k - 1) - low_pos.y);
+        wx[k] = fsUpsampleWeight(float(base.x + k - 1) - low_pos.x);
+        wy[k] = fsUpsampleWeight(float(base.y + k - 1) - low_pos.y);
     }
 #endif
     for (int y = -1; y <= FS_UP_LAST; ++y)
