@@ -32698,7 +32698,7 @@ Change of this parameter will affect the layout of buttons in notification toast
     <key>FSRenderShadowSmoothPCF</key>
     <map>
       <key>Comment</key>
-      <string>Smoother sun shadow edges: nine hardware shadow comparisons in a 4x4 tent instead of five in a rotated pattern, so edges fade evenly instead of in steps, most visible with lower shadow resolutions. With FSRenderShadowFastFilter on, areas fully in light or shadow still take three; only shadow edges take nine.</string>
+      <string>Filter sun shadows with a smooth 4x4 tent to reduce stepping on diagonals. Off uses five rotated lookups.</string>
       <key>Persist</key>
       <integer>1</integer>
       <key>Type</key>
@@ -32709,7 +32709,7 @@ Change of this parameter will affect the layout of buttons in notification toast
     <key>FSRenderShadowFastFilter</key>
     <map>
       <key>Comment</key>
-      <string>EXPERIMENTAL. Sample sun shadows with 3 lookups instead of 5 where the area is clearly fully lit or fully shadowed, and only do all 5 near shadow edges.</string>
+      <string>With FSRenderShadowSmoothPCF, check the centre and both diagonals of the shadow filter first. Uniform regions take five lookups and edges take nine. Does not affect PCSS or the rotated filter.</string>
       <key>Persist</key>
       <integer>1</integer>
       <key>Type</key>

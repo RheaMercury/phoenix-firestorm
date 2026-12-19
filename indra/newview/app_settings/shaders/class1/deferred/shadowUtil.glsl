@@ -178,7 +178,8 @@ vec2 pcfDepthGradient(mat4 pm, vec3 pos, vec3 norm)
         return vec2(g_max);
     }
     //return abs(pl.xy / pl.z);
-    return min(abs(pl.xy / pl.z), vec2(g_max));
+    // Negative depth gradient. PCSS takes the magnitude at its own call site.
+    return clamp(pl.xy / pl.z, vec2(-g_max), vec2(g_max));
 }
 // </FS:Trish>
 
@@ -236,63 +237,44 @@ float pcfShadow(sampler2DShadow shadowMap, vec3 norm, vec4 stc, float bias_mul, 
     //float x0 = stc.x;
     //stc.x = floor(stc.x*res.x + fract(pos_screen.y*res.y))/res.x; // add some chaotic jitter to X sample pos according to Y to disguise the snapping going on here
     // </FS:Trish>
-    // Per-tap receiver-plane bias: the tap's offset plus half a texel of bilinear footprint, in uv
-    // <FS:Trish> No snap, so no snap shift
-    //vec2 snap = vec2(abs(stc.x - x0), 0.0) + 0.5 * texel;
-    // The hardware 2x2 comparison of a tap reads the four texel centres around it, the farthest of them
-    // up to a whole texel away on each axis (max(f, 1 - f) of the tap's fraction f between centres), not half a
-    // texel: under a low sun the far texels of a slanted lit surface failed the test, acne in stripes. snap is
-    // that distance for the centre tap; snap_o for the four taps, which sit half a texel further along each axis.
-    vec2 fs_f = fract(stc.xy * res - 0.5);
-    vec2 snap = max(fs_f, 1.0 - fs_f) * texel;
-    vec2 fs_fo = fract(fs_f + 0.5);
-    vec2 snap_o = max(fs_fo, 1.0 - fs_fo) * texel;
-    // </FS:Trish>
-    float cs = texture(shadowMap, vec3(stc.xy, stc.z - min(dot(grad, snap), PCF_RPDB_MAX)));
+    // <FS:Trish> 2026-12-19: the signed plane slope tells us which
+    // corner of each bilinear footprint is nearest the light. Taking
+    // absolute offsets biased both sides as if they ran uphill.
+    vec2 f = fract(stc.xy * res - 0.5);
+    vec2 slope = grad * texel;
+    vec2 corner = step(vec2(0.0), slope);
+    float centre = dot(slope, corner - f);
+    // Never push a tap behind the receiver on an uncertain normal.
+#define FS_PCF_REF(b) (stc.z - clamp((b), 0.0, PCF_RPDB_MAX))
+    float cs = texture(shadowMap, vec3(stc.xy, FS_PCF_REF(centre)));
 #ifdef FS_SHADOW_SMOOTH_PCF
-    // <FS:Trish> FSRenderShadowSmoothPCF: a 3x3 grid of the hardware 2x2 comparisons one texel apart,
-    // weighted 1-2-1 each way, a 4x4 tent: smooth edges instead of the rotated four taps' steps. With
-    // FS_SHADOW_FAST_PCF, flat areas still leave after three taps; only edges take all nine.
-#define FS_PCF_TAP(o) texture(shadowMap, vec3(stc.xy + (o) * texel, stc.z - min(dot(grad, snap + abs(o) * texel), PCF_RPDB_MAX)))
-    float sp = FS_PCF_TAP(vec2( 1.0,  1.0));
-    float sn = FS_PCF_TAP(vec2(-1.0, -1.0));
+#define FS_PCF_TAP(o) texture(shadowMap, vec3(stc.xy + (o) * texel, FS_PCF_REF(centre + dot(slope, o))))
+    // Test both diagonals. A single diagonal missed an entire wire or
+    // shadow boundary running parallel to it. Together the four corners
+    // cover every texel of the tent, including the centre footprint.
+    float corners = FS_PCF_TAP(vec2(1.0, 1.0)) + FS_PCF_TAP(vec2(-1.0, -1.0))
+                  + FS_PCF_TAP(vec2(1.0, -1.0)) + FS_PCF_TAP(vec2(-1.0, 1.0));
 #ifdef FS_SHADOW_FAST_PCF
-    if ((cs < 0.001 || cs > 0.999) && abs(sp - cs) + abs(sn - cs) < 0.002)
+    if ((cs == 0.0 && corners == 0.0) || (cs == 1.0 && corners == 4.0))
     {
         return cs;
     }
 #endif
-    float tent = cs * 4.0 + sp + sn
-               + FS_PCF_TAP(vec2( 1.0, -1.0)) + FS_PCF_TAP(vec2(-1.0,  1.0))
-               + 2.0 * (FS_PCF_TAP(vec2( 1.0, 0.0)) + FS_PCF_TAP(vec2(-1.0, 0.0)) +
-                        FS_PCF_TAP(vec2( 0.0, 1.0)) + FS_PCF_TAP(vec2( 0.0, -1.0)));
+    float tent = cs * 4.0 + corners
+               + 2.0 * (FS_PCF_TAP(vec2(1.0, 0.0)) + FS_PCF_TAP(vec2(-1.0, 0.0)) +
+                        FS_PCF_TAP(vec2(0.0, 1.0)) + FS_PCF_TAP(vec2(0.0, -1.0)));
 #undef FS_PCF_TAP
-    return clamp(tent * 0.0625, 0.0, 1.0);
-    // </FS:Trish>
+    return tent * 0.0625;
 #else
-    float shadow = cs * 4.0;
-    //float a = texture(shadowMap, vec3(stc.xy + vec2( 1.5,  0.5) * texel, stc.z - min(dot(grad, snap + vec2(1.5, 0.5) * texel), PCF_RPDB_MAX)));
-    //float b = texture(shadowMap, vec3(stc.xy + vec2(-1.5, -0.5) * texel, stc.z - min(dot(grad, snap + vec2(1.5, 0.5) * texel), PCF_RPDB_MAX)));
-    float a = texture(shadowMap, vec3(stc.xy + vec2( 1.5,  0.5) * texel, stc.z - min(dot(grad, snap_o + vec2(1.5, 0.5) * texel), PCF_RPDB_MAX))); // <FS:Trish/> snap_o
-    float b = texture(shadowMap, vec3(stc.xy + vec2(-1.5, -0.5) * texel, stc.z - min(dot(grad, snap_o + vec2(1.5, 0.5) * texel), PCF_RPDB_MAX))); // <FS:Trish/> snap_o
-#ifdef FS_SHADOW_FAST_PCF
-    // Two opposite taps agree with the centre and it is fully lit or fully shadowed: the other
-    // two taps would agree too, so skip them. Only shadow edges pay for all five.
-    // The PCSS build of the sun program (PCSS_SHADOW) never calls pcfShadow, so this has no
-    // effect there: its contact hardening path has its own early-out (no blocker found: one
-    // comparison tap), and a wide penumbra can't be judged from three taps 1.5 texels apart.
-    if ((cs < 0.001 || cs > 0.999) && abs(a - cs) + abs(b - cs) < 0.002)
-    {
-        return cs;
-    }
+    float outer = dot(slope, corner - fract(f + 0.5));
+#define FS_ROTATED_TAP(o) texture(shadowMap, vec3(stc.xy + (o) * texel, FS_PCF_REF(outer + dot(slope, o))))
+    float shadow = 2.0 * cs + FS_ROTATED_TAP(vec2(1.5, 0.5)) + FS_ROTATED_TAP(vec2(-1.5, -0.5))
+                 + FS_ROTATED_TAP(vec2(0.5, -1.5)) + FS_ROTATED_TAP(vec2(-0.5, 1.5));
+#undef FS_ROTATED_TAP
+    return shadow / 6.0;
 #endif
-    shadow += a + b;
-    //shadow += texture(shadowMap, vec3(stc.xy + vec2( 0.5, -1.5) * texel, stc.z - min(dot(grad, snap + vec2(0.5, 1.5) * texel), PCF_RPDB_MAX)));
-    //shadow += texture(shadowMap, vec3(stc.xy + vec2(-0.5,  1.5) * texel, stc.z - min(dot(grad, snap + vec2(0.5, 1.5) * texel), PCF_RPDB_MAX)));
-    shadow += texture(shadowMap, vec3(stc.xy + vec2( 0.5, -1.5) * texel, stc.z - min(dot(grad, snap_o + vec2(0.5, 1.5) * texel), PCF_RPDB_MAX))); // <FS:Trish/> snap_o
-    shadow += texture(shadowMap, vec3(stc.xy + vec2(-0.5,  1.5) * texel, stc.z - min(dot(grad, snap_o + vec2(0.5, 1.5) * texel), PCF_RPDB_MAX))); // <FS:Trish/> snap_o
-    return clamp(shadow * 0.125, 0.0, 1.0);
-#endif // FS_SHADOW_SMOOTH_PCF
+#undef FS_PCF_REF
+    // </FS:Trish>
 #else
     return 1.0;
 #endif
@@ -426,7 +408,7 @@ float pcssNoise(vec2 frag)
 //}
 vec2 pcssDepthGradient(mat4 pm, vec3 pos, vec3 norm)
 {
-    return min(pcfDepthGradient(pm, pos, norm), vec2(PCSS_GRAD_MAX));
+    return min(abs(pcfDepthGradient(pm, pos, norm)), vec2(PCSS_GRAD_MAX));
 }
 // </FS:Trish>
 

@@ -166,6 +166,43 @@ vec3 fsDepthSlopeNormal(vec2 tc, vec3 pos, vec3 fallback, out float radius)
             {
                 radius = max(det / bend, 0.01);
             }
+
+            // 2026-12-19: a brow or nose can be planar for several pixels
+            // while its extrapolated slope rises through a nearby blocker.
+            // Test a longer chord towards the light. A point below the
+            // tangent plane bounds the radius even on a flat-shaded facet.
+            if (t2 > 0.25 && -pos.z < 8.0 && -pos.z > 0.05)
+            {
+                const float span = 0.030; // metres along the tangent
+                // Invert the local screen basis and account for perspective.
+                vec2 steps = vec2(dot(dy, side), -dot(dx, side)) *
+                             (span * pos.z / ((pos.z + span * tangent.z) * dot(cross(dx, dy), n)));
+                vec2 probe = tc + round(steps) * px;
+                if (dot(steps, steps) > 4.0 && all(greaterThan(probe, vec2(0.0))) &&
+                    all(lessThan(probe, vec2(1.0))))
+                {
+                    bool sky;
+                    vec3 delta = fsSlopeNeighbour(probe, sky) - pos;
+                    float drop = -dot(delta, n);
+                    float chord2 = dot(delta, delta);
+                    if (!sky && drop > 0.001 && chord2 < 0.01)
+                    {
+                        // Fade the extra curvature out as the probe loses
+                        // support. Switching the cap abruptly causes pops.
+                        float support = smoothstep(0.25, 0.36, t2) *
+                                        (1.0 - smoothstep(6.0, 8.0, -pos.z)) *
+                                        smoothstep(4.0, 16.0, dot(steps, steps)) *
+                                        smoothstep(0.001, 0.002, drop) *
+                                        (1.0 - smoothstep(0.0036, 0.01, chord2));
+                        float bend_probe = (2.0 * drop / chord2) * support;
+                        if (bend_probe > 1.0 / FS_SLOPE_CURVE_RANGE)
+                        {
+                            float r = max(0.01, 1.0 / bend_probe);
+                            radius = radius > 0.0 ? min(radius, r) : r;
+                        }
+                    }
+                }
+            }
         }
     }
 #endif

@@ -1397,6 +1397,26 @@ void LLPipeline::fsShadowCascade(FSSunShadowFrame& f, S32 j)
             znear = zmid - 0.5f;
             zfar = zmid + 0.5f;
         }
+        // <FS> 2026-12-19: leave room in front of the receivers for the
+        // biased comparison. Otherwise a roof clamped to depth zero passes
+        // LEQUAL as lit when a change in the view moves the reference to zero.
+        // Only metric bias is independent of the expanded depth range.
+        static LLCachedControl<bool> metric_bias(gSavedSettings, "FSRenderShadowBiasMetric", false);
+        if (metric_bias && j < 2)
+        {
+            static LLCachedControl<F32> bias_metres(gSavedSettings, "FSRenderShadowBiasMetres", 0.05f);
+            static LLCachedControl<F32> bias_texels(gSavedSettings, "FSRenderShadowBiasTexels", 1.f);
+            const F32 pitch = llmax(texel_x, texel_y);
+            // Use the full bias from FSShadowBias::bind. Forward alpha and
+            // cheap hair do not receive the deferred slope bias reduction.
+            const F32 fixed_bias = llmax(llclamp((F32)bias_metres, 0.f, 1.f),
+                                         llclamp((F32)bias_texels, 0.f, 4.f) * pitch);
+            // shadowUtil.glsl limits each slope to 30. Both PCF patterns
+            // reach at most four texels in x and y combined, including filtering.
+            constexpr F32 max_pcf_slope = 30.f;
+            znear -= 2.f * fabsf(RenderShadowOffset) + fixed_bias + 4.f * max_pcf_slope * pitch;
+        }
+        // </FS>
         fsShadowCacheSnapDepth(j, grid_origin.z, znear, zfar); // <FS:Trish/> FSPerfShadowStaticCache
 
         proj[j] = glm::ortho(left, left + texel_x * shadow_map_width,
