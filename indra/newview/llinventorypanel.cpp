@@ -653,9 +653,16 @@ void LLInventoryPanel::itemChanged(const LLUUID& item_id, U32 mask, const LLInve
 
     // if folder is not fully initialized (likely due to delayed load on idle)
     // and we are not rebuilding, try updating children
+    // <FS:Trish> While the panel builds in slices, leave folders not built yet to the build queue
+    // instead of building each one whole as soon as anything in it changes
+    //if (view_folder
+    //    && !view_folder->areChildrenInited()
+    //    && ( (mask & LLInventoryObserver::REBUILD) == 0))
     if (view_folder
+        && mViewsInitialized == VIEWS_INITIALIZED
         && !view_folder->areChildrenInited()
         && ( (mask & LLInventoryObserver::REBUILD) == 0))
+    // </FS:Trish>
     {
         LLInventoryObject const* objectp = mInventory->getObject(item_id);
         if (objectp)
@@ -771,7 +778,11 @@ void LLInventoryPanel::itemChanged(const LLUUID& item_id, U32 mask, const LLInve
             if (objectp)
             {
                 // providing NULL directly avoids unnessesary getItemByID calls
-                buildNewViews(item_id, objectp, NULL, BUILD_ONE_FOLDER);
+                // <FS:Trish> While building, a new folder's content goes to the build queue
+                //buildNewViews(item_id, objectp, NULL, BUILD_ONE_FOLDER);
+                buildNewViews(item_id, objectp, NULL,
+                              mViewsInitialized == VIEWS_INITIALIZED ? BUILD_ONE_FOLDER : BUILD_NO_CHILDREN);
+                // </FS:Trish>
             }
 
             // Select any newly created object that has the auto rename at top of folder root set.
@@ -902,7 +913,14 @@ void LLInventoryPanel::modelChanged(U32 mask)
 {
     LL_PROFILE_ZONE_SCOPED;
 
-    if (mViewsInitialized != VIEWS_INITIALIZED) return; // todo: Store changes if building?
+    // <FS:Trish> Changes that came in while the panel was still building its views were dropped. A folder whose
+    // views were already built kept what it held then: items fetched later in the login (a folder missing from the
+    // inventory cache is fetched while the panels build in slices) never got a view, and a reload could not add
+    // them since the model already had them. Once the root exists, apply the changes; folders not built yet are
+    // left to the build queue, which builds them from the model.
+    //if (mViewsInitialized != VIEWS_INITIALIZED) return; // todo: Store changes if building?
+    if (mViewsInitialized < VIEWS_BUILDING) return;
+    // </FS:Trish>
 
     const LLInventoryModel* model = getModel();
     if (!model) return;
