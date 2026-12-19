@@ -76,15 +76,17 @@ layout(binding = 41) uniform sampler1D fs_vboit_warp;
 const float FS_VBOIT_UNITS = 4095.9375; // fixed point units per unit of extinction: 65535 / 16
 #endif
 
-// The fragment's place in the physical slices (x, continuous) and where its occupied run begins (y)
-vec2 fsVBOITSlice(float view_depth)
+// The fragment's place in the physical slices (x, continuous), where its occupied run begins (y), and 1 if the
+// run goes on past the fragment's virtual slice, 0 if that slice ends it (z). The entry after a slice that ends a
+// run has g = r (empty, or the start of another run); after one that goes on, g is its run's start, below r.
+vec3 fsVBOITSlice(float view_depth)
 {
     float u = (log(max(view_depth, 1e-4)) - fs_vboit_depth.x) * fs_vboit_depth.y;
     u = clamp(u, 0.0, fs_vboit_depth.z - 0.001);
     int i = int(u);
     vec2 e0 = texelFetch(fs_vboit_warp, i, 0).rg;
-    float e1 = texelFetch(fs_vboit_warp, i + 1, 0).r;
-    return vec2(mix(e0.x, e1, u - float(i)), e0.y);
+    vec2 e1 = texelFetch(fs_vboit_warp, i + 1, 0).rg;
+    return vec3(mix(e0.x, e1.x, u - float(i)), e0.y, e1.y < e1.x ? 1.0 : 0.0);
 }
 
 #ifdef FS_VBOIT_SPLAT
@@ -102,7 +104,9 @@ void fsVBOITOverflow(ivec2 xy, int slice)
 }
 
 // The splat programs: add this fragment's extinction, split between the two slices around it so a surface
-// moving through depth fades from one to the next instead of stepping
+// moving through depth fades from one to the next instead of stepping. In the last slice of its run it all goes
+// into that slice: the next physical slice is the first of the next run, further back past a gap, and the layers
+// there would read this one as beside them instead of in front (fsVBOITTransmittance reads the run's start).
 void fsVBOITSplat(float alpha)
 {
     float a = clamp(alpha, 0.0, 0.9999);
@@ -110,11 +114,11 @@ void fsVBOITSplat(float alpha)
     {
         return;
     }
-    float ext = -log(1.0 - a) * FS_VBOIT_UNITS;
-    vec2 s = fsVBOITSlice(1.0 / gl_FragCoord.w);
+    float ext = -log(1.0 - a) * FS_VBOIT_UNITS; // amd-ok a is at most 0.9999 here, and a NaN returned above
+    vec3 s = fsVBOITSlice(1.0 / gl_FragCoord.w);
     float p = clamp(s.x, 0.0, fs_vboit_depth.w - 1.0);
     int k = int(p);
-    float f = p - float(k);
+    float f = (p - float(k)) * s.z;
     uint u0 = uint(ext * (1.0 - f) + 0.5);
     uint u1 = uint(ext * f + 0.5);
     ivec2 xy = ivec2(gl_FragCoord.xy);
@@ -161,10 +165,12 @@ void fsVBOITSplat(float alpha)
 // of slice k. The fragment's own extinction went into the slices at and just behind it, so it looks a few
 // slices nearer (fs_vboit_sample.z), but never further back than just before its occupied run: the depths
 // between runs hold nothing, so whatever lies in front of the run is all in front of it. Linear across the
-// screen grid, a cubic B-spline along depth from two linear taps (Sigg and Hadwiger, GPU Gems 2 ch. 20).
+// screen grid, a cubic B-spline along depth from two linear taps (Sigg and Hadwiger, GPU Gems 2 ch. 20). No tap
+// reads in front of the run's first slice: the texels there leave out the last slices of the runs in front, which
+// hide this fragment just as much (a pane at the back of its group showed through as if beside the layers behind).
 float fsVBOITTransmittance()
 {
-    vec2 s = fsVBOITSlice(1.0 / gl_FragCoord.w);
+    vec3 s = fsVBOITSlice(1.0 / gl_FragCoord.w);
     float c = max(s.x - fs_vboit_sample.z, s.y - 1.0);
     if (c <= -1.0)
     {
@@ -183,8 +189,8 @@ float fsVBOITTransmittance()
     float w3 = f3 / 6.0;
     float g0 = w0 + w1;
     float g1 = w2 + w3;
-    float h0 = i - 1.0 + w1 / g0;
-    float h1 = i + 1.0 + w3 / g1;
+    float h0 = max(i - 1.0 + w1 / g0, s.y);
+    float h1 = max(i + 1.0 + w3 / g1, s.y);
     float t0 = texture(fs_vboit_transmittance, vec3(uv, (h0 + 0.5) / n)).r;
     float t1 = texture(fs_vboit_transmittance, vec3(uv, (h1 + 0.5) / n)).r;
     return clamp(g0 * t0 + g1 * t1, 0.0, 1.0);

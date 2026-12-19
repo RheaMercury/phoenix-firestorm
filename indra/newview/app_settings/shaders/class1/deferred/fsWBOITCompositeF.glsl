@@ -70,7 +70,7 @@ vec4 fsGlassBackground(vec2 uv, float radius_px, vec2 size)
     {
         return textureLod(sceneMap, uv, 0.0);
     }
-    float lod = max(log2(radius_px) - 2.0, 0.0);
+    float lod = max(log2(radius_px) - 2.0, 0.0); // amd-ok radius_px is at least 1 here (returned above)
     vec2 r = vec2(radius_px * 0.5) / size;
     vec4 sum = textureLod(sceneMap, uv, lod) * 2.0;
     sum += textureLod(sceneMap, uv + vec2( r.x,  r.y), lod);

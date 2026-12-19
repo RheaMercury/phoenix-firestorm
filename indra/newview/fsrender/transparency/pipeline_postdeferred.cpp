@@ -466,7 +466,9 @@ bool LLPipeline::beginWBOIT(bool glass_draws)
         {
             mFSGlassLayout = true;
         }
-        else if (!mWBOITTarget.allocate(width, height, GL_RGBA16F) || !mWBOITTarget.addColorAttachment(GL_R16F))
+        // The weight is R32F: a faint layer far away weighs about 1e-7, a subnormal in half float that changed a
+        // bright, faint, distant layer's colour by up to 31%. Two more bytes per pixel.
+        else if (!mWBOITTarget.allocate(width, height, GL_RGBA16F) || !mWBOITTarget.addColorAttachment(GL_R32F))
         {
             LL_WARNS_ONCE("Rendering") << "Could not allocate the WBOIT targets, transparency stays sorted" << LL_ENDL;
             mWBOITTarget.release();
