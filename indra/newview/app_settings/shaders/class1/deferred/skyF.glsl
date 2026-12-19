@@ -186,6 +186,7 @@ vec3 fsMeteors(vec3 dir)
 
 vec3 srgb_to_linear(vec3 c);
 vec3 linear_to_srgb(vec3 c);
+float screenNoise(vec2 frag_px); // <FS:Trish/> globalF.glsl
 
 #define PI 3.14159265
 
@@ -279,7 +280,10 @@ void main()
     {
         vec3 pos = normalize(rel_pos);
         pos = env_mat * pos;
-        vec2 texCoord = vec2(atan(pos.z, pos.x) + PI, acos(pos.y)) / vec2(2.0 * PI, PI);
+        // <FS:Trish> acos of a rotated unit vector can see 1.0000001 straight up or down: NaN there on AMD
+        //vec2 texCoord = vec2(atan(pos.z, pos.x) + PI, acos(pos.y)) / vec2(2.0 * PI, PI);
+        vec2 texCoord = vec2(atan(pos.z, pos.x) + PI, acos(clamp(pos.y, -1.0, 1.0))) / vec2(2.0 * PI, PI); // amd-ok atan: x and z are never both 0 off the poles, and at a pole any longitude is right
+        // </FS:Trish>
         color = textureLod(environmentMap, texCoord.xy, 0).rgb * sky_hdr_scale;
         color = min(color, vec3(8192*8192*16)); // stupidly large value arrived at by binary search -- avoids framebuffer corruption from some HDRIs
 
@@ -405,7 +409,12 @@ void main()
     frag_data[0] = vec4(0);
     frag_data[3] = vec4(color.rgb, 1.0);
 #else
-    frag_data[0] = vec4(color.rgb, 1.0);
+    // <FS:Trish> The diffuse attachment has 8 bits: half a step of screen-locked noise before it rounds, so a
+    // smooth sky does not come back as bands once the exposure spreads each step over several display codes
+    // (a dark night sky most). Not animated, nothing to blend over frames.
+    //frag_data[0] = vec4(color.rgb, 1.0);
+    frag_data[0] = vec4(max(color.rgb + (screenNoise(gl_FragCoord.xy) - 0.5) / 255.0, vec3(0.0)), 1.0);
+    // </FS:Trish>
 #endif
 }
 

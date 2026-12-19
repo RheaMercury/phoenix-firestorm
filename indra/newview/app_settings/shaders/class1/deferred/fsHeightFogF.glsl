@@ -145,13 +145,15 @@ float fsHeightFogWindScale(vec3 view_dir, float dist)
 // Opacity of the fog between heights h0 (camera) and h1 (end of the ray), dist meters apart,
 // with the density scaled by density_scale (the wind's patches, 1 without).
 // The relative density averaged along a straight ray is the average over height, the integral
-// above divided by the rise. Rays that hardly rise take the density halfway along.
+// above divided by the rise. Rays that hardly rise (under 1 cm, where the difference of the two integrals loses
+// its precision) take the density halfway along. The two disagree by up to a tenth at a strong falloff or where the
+// ray crosses the base, so a wider switch drew a contour line on the ground where the rise crossed it.
 float fsHeightFogOpacity(float h0, float h1, float dist, float density_scale)
 {
     float k = max(fs_height_fog.y, 0.0);
     float dh = h1 - h0;
     float mean_density;
-    if (abs(dh) < 0.5)
+    if (abs(dh) < 0.01)
     {
         mean_density = exp(-k * max(0.5 * (h0 + h1), 0.0));
     }

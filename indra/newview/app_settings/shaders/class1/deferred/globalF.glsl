@@ -121,7 +121,11 @@ float packGeoNormal(vec3 g)
 
 vec3 unpackGeoNormal(float v)
 {
-    float f = v * GEO_OCT_RANGE;
+    // <FS:Trish> To the nearest code: a value read a hair under a code (a GPU that turns UNORM into float by
+    // a reciprocal) put x one row back and y at the row's end, a direction up to 180 degrees off
+    //float f = v * GEO_OCT_RANGE;
+    float f = floor(v * GEO_OCT_RANGE + 0.5);
+    // </FS:Trish>
     float x = floor(f / (GEO_OCT_LEVELS + 1.0));
     float y = f - x * (GEO_OCT_LEVELS + 1.0);
     return octDecode(vec2(x, y) / GEO_OCT_LEVELS);

@@ -287,7 +287,11 @@ void main()
     //figure out distortion vector (ripply)
     vec2 distort2 = distort + waver.xy * refScale / max(dmod, 1.0) * 2;
 
-    distort2 = clamp(distort2, vec2(0), vec2(0.999));
+    // <FS:Trish> Folded back at the screen's edges instead of held there: held, every ripple pushing the lookup
+    // off screen read the same edge row, stretched into streaks along the bottom and sides of the water
+    //distort2 = clamp(distort2, vec2(0), vec2(0.999));
+    distort2 = clamp(vec2(1.0) - abs(vec2(1.0) - abs(distort2)), vec2(0), vec2(0.999));
+    // </FS:Trish>
 
     float water_mask = texture(exclusionTex, distort).r;
 

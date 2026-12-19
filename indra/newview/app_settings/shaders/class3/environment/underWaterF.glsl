@@ -166,6 +166,7 @@ void main()
     //figure out distortion vector (ripply)
     vec2 distort = screen_tc;
     distort = mix(distort, distort+wavef.xy*refScale, water_mask);
+    distort = clamp(vec2(1.0) - abs(vec2(1.0) - abs(distort)), vec2(0.0), vec2(0.999)); // <FS:Trish/> folded back at the screen's edges, not smeared
 
 #ifdef TRANSPARENT_WATER
     vec4 fb = texture(screenTex, distort);
