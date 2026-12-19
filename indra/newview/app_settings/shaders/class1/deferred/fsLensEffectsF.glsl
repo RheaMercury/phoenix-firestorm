@@ -95,8 +95,12 @@ vec3 chromaticAberration(vec2 tc, vec3 base)
     {
         return base;
     }
-    float r = texture(diffuseRect, tc + shift).r;
-    float b = texture(diffuseRect, tc - shift).b;
+    // The outward tap passes the frame edge within ca_pixels of it. Clamp to edge repeated the last column
+    // there, a smear of red along the borders; mirrored at the edge the red keeps the picture's detail.
+    vec2 r_tc = 1.0 - abs(1.0 - abs(tc + shift));
+    vec2 b_tc = 1.0 - abs(1.0 - abs(tc - shift));
+    float r = texture(diffuseRect, r_tc).r;
+    float b = texture(diffuseRect, b_tc).b;
     return vec3(r, base.g, b);
 }
 
@@ -308,12 +312,12 @@ vec3 fsLensFlareHQ(vec2 tc)
 
 vec3 fsToLinear(vec3 c)
 {
-    return mix(c / 12.92, pow((c + 0.055) / 1.055, vec3(2.4)), step(vec3(0.04045), c));
+    return mix(c / 12.92, pow((c + 0.055) / 1.055, vec3(2.4)), step(vec3(0.04045), c)); // amd-ok every caller clamps c to 0..1
 }
 
 vec3 fsToDisplay(vec3 c)
 {
-    return mix(c * 12.92, 1.055 * pow(c, vec3(1.0 / 2.4)) - 0.055, step(vec3(0.0031308), c));
+    return mix(c * 12.92, 1.055 * pow(c, vec3(1.0 / 2.4)) - 0.055, step(vec3(0.0031308), c)); // amd-ok every caller clamps c to 0..1
 }
 
 vec3 filmGrain(vec2 tc, vec3 c)
@@ -375,7 +379,8 @@ void main()
         // as exoVignetteF
         vec2 vt = vary_fragcoord - 0.5;
         float vignette_val = 1.0 - dot(vt, vt);
-        result.rgb *= clamp(pow(mix(1.0, vignette_val * vignette_val * vignette_val * vignette_val * vignette.z, vignette.x), vignette.y), 0.0, 1.0);
+        // max: a negative vignette.z (RenderVignette's third value) made the base negative, NaN on AMD
+        result.rgb *= clamp(pow(max(mix(1.0, vignette_val * vignette_val * vignette_val * vignette_val * vignette.z, vignette.x), 0.0), vignette.y), 0.0, 1.0);
         if (vignette_quantize.y > 0.0)
         {
             result = floor(result * vignette_quantize.y + 0.5) / vignette_quantize.y;
