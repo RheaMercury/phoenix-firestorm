@@ -853,13 +853,20 @@ float2 SMAAColorEdgeDetectionPS(float2 texcoord,
 
     // Calculate color deltas:
     float4 delta;
-    float3 C = SMAASamplePoint(colorTex, texcoord).rgb;
+    // <FS:Trish> With the half float post chain the image can be brighter than white here (glow is added after
+    // the tone map). Find edges in what the screen shows: an over-bright neighbour made a contrast of several
+    // whites, so the local contrast adaptation below threw away real edges beside it, and two over-bright
+    // pixels that both show as white counted as an edge.
+    //float3 C = SMAASamplePoint(colorTex, texcoord).rgb;
+    float3 C = saturate(SMAASamplePoint(colorTex, texcoord).rgb);
 
-    float3 Cleft = SMAASamplePoint(colorTex, offset[0].xy).rgb;
+    //float3 Cleft = SMAASamplePoint(colorTex, offset[0].xy).rgb;
+    float3 Cleft = saturate(SMAASamplePoint(colorTex, offset[0].xy).rgb);
     float3 t = abs(C - Cleft);
     delta.x = max(max(t.r, t.g), t.b);
 
-    float3 Ctop  = SMAASamplePoint(colorTex, offset[0].zw).rgb;
+    //float3 Ctop  = SMAASamplePoint(colorTex, offset[0].zw).rgb;
+    float3 Ctop  = saturate(SMAASamplePoint(colorTex, offset[0].zw).rgb);
     t = abs(C - Ctop);
     delta.y = max(max(t.r, t.g), t.b);
 
@@ -871,11 +878,13 @@ float2 SMAAColorEdgeDetectionPS(float2 texcoord,
         discard;
 
     // Calculate right and bottom deltas:
-    float3 Cright = SMAASamplePoint(colorTex, offset[1].xy).rgb;
+    //float3 Cright = SMAASamplePoint(colorTex, offset[1].xy).rgb;
+    float3 Cright = saturate(SMAASamplePoint(colorTex, offset[1].xy).rgb);
     t = abs(C - Cright);
     delta.z = max(max(t.r, t.g), t.b);
 
-    float3 Cbottom  = SMAASamplePoint(colorTex, offset[1].zw).rgb;
+    //float3 Cbottom  = SMAASamplePoint(colorTex, offset[1].zw).rgb;
+    float3 Cbottom  = saturate(SMAASamplePoint(colorTex, offset[1].zw).rgb);
     t = abs(C - Cbottom);
     delta.w = max(max(t.r, t.g), t.b);
 
@@ -883,13 +892,16 @@ float2 SMAAColorEdgeDetectionPS(float2 texcoord,
     float2 maxDelta = max(delta.xy, delta.zw);
 
     // Calculate left-left and top-top deltas:
-    float3 Cleftleft  = SMAASamplePoint(colorTex, offset[2].xy).rgb;
+    //float3 Cleftleft  = SMAASamplePoint(colorTex, offset[2].xy).rgb;
+    float3 Cleftleft  = saturate(SMAASamplePoint(colorTex, offset[2].xy).rgb);
     t = abs(C - Cleftleft);
     delta.z = max(max(t.r, t.g), t.b);
 
-    float3 Ctoptop = SMAASamplePoint(colorTex, offset[2].zw).rgb;
+    //float3 Ctoptop = SMAASamplePoint(colorTex, offset[2].zw).rgb;
+    float3 Ctoptop = saturate(SMAASamplePoint(colorTex, offset[2].zw).rgb);
     t = abs(C - Ctoptop);
     delta.w = max(max(t.r, t.g), t.b);
+    // </FS:Trish>
 
     // Calculate the final maximum delta:
     maxDelta = max(maxDelta.xy, delta.zw);
@@ -1406,12 +1418,15 @@ float4 SMAANeighborhoodBlendingPS(float2 texcoord,
         //float4 color2 = SMAASampleLevelZero(colorTex, blendingCoord.zw);
         //color2.rgb = srgb_to_linear(color2.rgb);
         //color += blendingWeight.y * color2;
+        // Clamped to what the screen shows first: with the half float post chain a pixel can be brighter than white
+        // (glow is added after the tone map), and its linear value outweighed the dark side, so the blend came out
+        // white (linear_to_srgb clamps) and the edge of a glowing object stayed jagged
         float4 centre = SMAASampleLevelZero(colorTex, texcoord);
-        centre.rgb = srgb_to_linear(centre.rgb);
+        centre.rgb = srgb_to_linear(saturate(centre.rgb));
         float4 n1 = SMAASampleLevelZero(colorTex, mad(sign(blendingOffset.xy), SMAA_RT_METRICS.xy, texcoord));
         float4 n2 = SMAASampleLevelZero(colorTex, mad(sign(blendingOffset.zw), -SMAA_RT_METRICS.xy, texcoord));
-        n1.rgb = srgb_to_linear(n1.rgb);
-        n2.rgb = srgb_to_linear(n2.rgb);
+        n1.rgb = srgb_to_linear(saturate(n1.rgb));
+        n2.rgb = srgb_to_linear(saturate(n2.rgb));
         float4 color = blendingWeight.x * mix(centre, n1, abs(blendingOffset.x + blendingOffset.y));
         color += blendingWeight.y * mix(centre, n2, abs(blendingOffset.z + blendingOffset.w));
         // </FS:Trish>
