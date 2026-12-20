@@ -108,6 +108,12 @@ namespace
     FSGPUFence sFence;
     F32 sResult[2] = { 0.f, 0.f };   // nearest, farthest: the RG32F texel as it is stored
     FSGPUBuffer sPBO;               // main thread; the GL thread reads it by the name gl_poll is given
+    // The read back buffer mapped for good (OpenGL 4.4), so the result is read from memory once the fence has passed.
+    // glGetBufferSubData waited on the AMD driver's own worker threads, up to 8 s at a time when they were busy,
+    // although the GPU had long finished the copy. Main thread; sPBO is the fallback without it.
+    GLuint sMapBuffer = 0;
+    const F32* sMapPtr = nullptr;
+    bool sMapFailed = false;
 
     // main thread: the camera of the frame whose depth is being read back
     LLVector3 sPendingOrigin;
@@ -140,10 +146,16 @@ namespace
         }
     }
 
-    // GL thread: copies the result out once the GPU has passed the fence, from the buffer named pbo (sPBO
-    // itself is the main thread's). The pack buffer binding is put back as found: the main thread's stream
-    // tracks it.
-    void gl_poll(U64 pbo)
+    // What gl_poll is given: the mapped buffer's address with the low bit set, or a buffer name shifted up
+    U64 poll_source()
+    {
+        return sMapPtr ? ((U64)(uintptr_t)sMapPtr | 1ull) : ((U64)sPBO.name() << 1);
+    }
+
+    // GL thread: copies the result out once the GPU has passed the fence, from the mapped buffer or the buffer
+    // named in source (sPBO itself is the main thread's). The pack buffer binding is put back as found: the main
+    // thread's stream tracks it.
+    void gl_poll(U64 source)
     {
         if (sState.load(std::memory_order_relaxed) != RB_PENDING)
         {
@@ -162,11 +174,21 @@ namespace
             return;
         }
 
-        GLint prev = 0;
-        glGetIntegerv(GL_PIXEL_PACK_BUFFER_BINDING, &prev);
-        glBindBuffer(GL_PIXEL_PACK_BUFFER, (GLuint)pbo);
-        glGetBufferSubData(GL_PIXEL_PACK_BUFFER, 0, sizeof(sResult), sResult);
-        glBindBuffer(GL_PIXEL_PACK_BUFFER, (GLuint)prev);
+        if (source & 1ull)
+        {
+            // coherent, and the fence has passed: the copy is visible here
+            const F32* mapped = (const F32*)(uintptr_t)(source & ~1ull);
+            sResult[0] = mapped[0];
+            sResult[1] = mapped[1];
+        }
+        else
+        {
+            GLint prev = 0;
+            glGetIntegerv(GL_PIXEL_PACK_BUFFER_BINDING, &prev);
+            glBindBuffer(GL_PIXEL_PACK_BUFFER, (GLuint)(source >> 1));
+            glGetBufferSubData(GL_PIXEL_PACK_BUFFER, 0, sizeof(sResult), sResult);
+            glBindBuffer(GL_PIXEL_PACK_BUFFER, (GLuint)prev);
+        }
         sState.store(RB_READY, std::memory_order_release);
     }
 
@@ -193,7 +215,7 @@ namespace
         }
         else if (state == RB_PENDING)
         {
-            FSGLStream::recordCall(&gl_poll, (U64)sPBO.name());
+            FSGLStream::recordCall(&gl_poll, poll_source());
         }
     }
 
@@ -224,10 +246,52 @@ namespace
         sSourceHeight = 0;
     }
 
+    // Main thread: the persistently mapped read back buffer, made once (its map is one call that waits for the
+    // render thread). False without OpenGL 4.4 or when it can't be mapped: sPBO is used then.
+    bool ensure_mapped()
+    {
+        if (sMapPtr)
+        {
+            return true;
+        }
+        if (sMapFailed)
+        {
+            return false;
+        }
+        if (gGLManager.mGLVersion < 4.39f || !glBufferStorage || !glMapBufferRange)
+        {
+            sMapFailed = true;
+            return false;
+        }
+        const GLbitfield flags = GL_MAP_READ_BIT | GL_MAP_PERSISTENT_BIT | GL_MAP_COHERENT_BIT;
+        glGenBuffers(1, &sMapBuffer);
+        glBindBuffer(GL_PIXEL_PACK_BUFFER, sMapBuffer);
+        glBufferStorage(GL_PIXEL_PACK_BUFFER, sizeof(sResult), nullptr, flags);
+        sMapPtr = (const F32*)glMapBufferRange(GL_PIXEL_PACK_BUFFER, 0, sizeof(sResult), flags);
+        glBindBuffer(GL_PIXEL_PACK_BUFFER, 0);
+        if (!sMapPtr)
+        {
+            LL_INFOS("Render") << "Shadow depth fit: the read back buffer could not be mapped, reading it with glGetBufferSubData" << LL_ENDL;
+            glDeleteBuffers(1, &sMapBuffer);
+            sMapBuffer = 0;
+            sMapFailed = true;
+            return false;
+        }
+        return true;
+    }
+
     void release_readback()
     {
         FSGLStream::recordCall(&gl_release, 0);
         sPBO.release();
+        if (sMapBuffer)
+        {
+            // recorded after every gl_poll that reads through the map; deleting it unmaps it
+            glDeleteBuffers(1, &sMapBuffer);
+        }
+        sMapBuffer = 0;
+        sMapPtr = nullptr;
+        sMapFailed = false;
         sHave = false;
         sSmoothValid = false;
         sRangeCut = false;
@@ -452,11 +516,20 @@ void FSShadowDepthFit::reduce(LLRenderTarget& depth_target, LLVertexBuffer* scre
     // "shadow depth fit" GPU zone: 1.5 to 2.5 ms on an AMD RX 7900 XTX, 0.14 ms on NVIDIA).
     if (sState.load(std::memory_order_acquire) == RB_IDLE && reduced)
     {
-        if (!sPBO.isAllocated())
+        GLuint pack = 0;
+        if (ensure_mapped())
         {
-            sPBO.allocate(sizeof(sResult), FSGPU::BUFFER_READBACK, nullptr, GL_STREAM_READ);
+            pack = sMapBuffer;
         }
-        glBindBuffer(GL_PIXEL_PACK_BUFFER, sPBO.name());
+        else
+        {
+            if (!sPBO.isAllocated())
+            {
+                sPBO.allocate(sizeof(sResult), FSGPU::BUFFER_READBACK, nullptr, GL_STREAM_READ);
+            }
+            pack = sPBO.name();
+        }
+        glBindBuffer(GL_PIXEL_PACK_BUFFER, pack);
         glReadPixels(0, 0, 1, 1, GL_RG, GL_FLOAT, nullptr);
         glBindBuffer(GL_PIXEL_PACK_BUFFER, 0);
         sState.store(RB_PENDING, std::memory_order_relaxed);
