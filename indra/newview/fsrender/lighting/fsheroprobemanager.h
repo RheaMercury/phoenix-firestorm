@@ -34,4 +34,9 @@
 // might sample it is never more than a few frames out of date
 constexpr U32 FS_HERO_HIDDEN_FACE_REFRESH = 16;
 
+// renderProbes: whether this frame renders the mirror's cube faces. All visible faces are rendered together, every
+// `interval` frames (a new mirror at once), so the mirror never shows faces from different eyes or from the last
+// mirror. Frame subtraction copes with the counter wrapping.
+bool fsMirrorCaptureDue(U32 frame, U32 interval, U32 hidden_mask, const U32 (&rendered)[6], bool changed);
+
 #endif // FS_HEROPROBEMANAGER_H

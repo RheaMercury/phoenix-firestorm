@@ -120,3 +120,19 @@ U32 LLHeroProbeManager::fsUpdateHiddenFaces(S32& rate)
     }
     return hidden_mask;
 }
+
+bool fsMirrorCaptureDue(U32 frame, U32 interval, U32 hidden_mask, const U32 (&rendered)[6], bool changed)
+{
+    if (changed || interval <= 1)
+    {
+        return true;
+    }
+    for (U32 i = 0; i < 6; ++i)
+    {
+        if (!(hidden_mask & (1U << i)) && frame - rendered[i] >= interval)
+        {
+            return true;
+        }
+    }
+    return false;
+}
