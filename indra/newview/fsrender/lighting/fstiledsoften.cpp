@@ -153,12 +153,55 @@ namespace
         return FSShaderUtil::readShaderFile("deferred", file, "FSPerfTiledSoftenLight");
     }
 
-    // Render thread (or main thread, not recording), in stream order: the sample, copied a few frames ago
+    // Render thread (or main thread, not recording), in stream order after the sample's copy: a fence behind it.
+    // The sample is read once the fence has passed, so the read never waits for the GPU (or, on AMD, for the
+    // driver's threads) to catch up.
+    GLsync sSampleFence = nullptr; // render thread only
+    void sample_fence(U64)
+    {
+        if (sSampleFence)
+        {
+            glDeleteSync(sSampleFence);
+        }
+        sSampleFence = glFenceSync(GL_SYNC_GPU_COMMANDS_COMPLETE, 0);
+    }
+
+    // Render thread: a pending sample dropped with its buffer
+    void sample_drop(U64)
+    {
+        if (sSampleFence)
+        {
+            glDeleteSync(sSampleFence);
+            sSampleFence = nullptr;
+        }
+    }
+
+    // Render thread (or main thread, not recording), asked once a frame while a sample is pending: reads it through
+    // a mapping when its fence has passed, otherwise does nothing and is asked again.
     void read_sample(U64 name)
     {
-        if (gGLManager.mHasDSA && glGetNamedBufferSubData && name) // buffer DSA, as its other DSA users check
+        if (sSampleFence)
         {
-            glGetNamedBufferSubData((GLuint)name, 0, sizeof(sSampleValues), sSampleValues);
+            const GLenum state = glClientWaitSync(sSampleFence, 0, 0);
+            if (state == GL_TIMEOUT_EXPIRED)
+            {
+                return;
+            }
+            glDeleteSync(sSampleFence);
+            sSampleFence = nullptr;
+            if (state == GL_WAIT_FAILED)
+            {
+                name = 0; // logged without the sample's counts
+            }
+        }
+        if (name && glMapNamedBufferRange && glUnmapNamedBuffer)
+        {
+            const void* mapped = glMapNamedBufferRange((GLuint)name, 0, sizeof(sSampleValues), GL_MAP_READ_BIT);
+            if (mapped)
+            {
+                memcpy(sSampleValues, mapped, sizeof(sSampleValues));
+                glUnmapNamedBuffer((GLuint)name);
+            }
         }
         sSampleReady.store(true, std::memory_order_release);
     }
@@ -566,6 +609,10 @@ namespace
         {
             glDeleteBuffers(1, &sLists);
         }
+        if (sSamplePending)
+        {
+            FSGLStream::recordCall(&sample_drop, 0);
+        }
         sReadback.release();
         sLists = sListTexture = 0;
         sWidth = sHeight = sTilesX = sTilesY = sStride = 0;
@@ -648,9 +695,10 @@ namespace
     void log_stats()
     {
         ++sStatFrames;
-        if (sSamplePending && !sSampleRequested && sFrame - sSampleFrame >= FS_TILE_STAT_DELAY)
+        if (sSamplePending && sFrame - sSampleFrame >= FS_TILE_STAT_DELAY &&
+            !sSampleReady.load(std::memory_order_acquire))
         {
-            FSGLStream::recordCall(&read_sample, (U64)sReadback.name());
+            FSGLStream::recordCall(&read_sample, (U64)sReadback.name()); // again each frame until its fence passes
             sSampleRequested = true;
         }
         if (sStatTimer.getElapsedTimeF32() < 10.f || (sSamplePending && !sSampleReady.load(std::memory_order_acquire)))
@@ -777,9 +825,11 @@ namespace FSTiledSoften
         glBindSampler(FS_TILE_UNIT, 0);
 
         // a sample of the counts for the statistics line: copied now, read back a few frames later
-        if (!sSamplePending && sStatTimer.getElapsedTimeF32() >= 10.f && glGetNamedBufferSubData && glCopyBufferSubData)
+        if (!sSamplePending && sStatTimer.getElapsedTimeF32() >= 10.f && gGLManager.mHasDSA && glMapNamedBufferRange &&
+            glCopyBufferSubData)
         {
             sReadback.copyFrom(sCommands, 0, 0, sizeof(DrawCommand) * FS_LIST_COUNT);
+            FSGLStream::recordCall(&sample_fence, 0);
             sSamplePending = true;
             sSampleRequested = false;
             sSampleReady.store(false, std::memory_order_relaxed);

@@ -586,11 +586,23 @@ namespace
         const S32 res = (S32)(packed >> 32);
         static std::vector<F32> texels;
         texels.resize((size_t)res * (size_t)res * 4);
-        GLint prev = 0;
-        glGetIntegerv(GL_PIXEL_PACK_BUFFER_BINDING, &prev);
-        glBindBuffer(GL_PIXEL_PACK_BUFFER, pbo);
-        glGetBufferSubData(GL_PIXEL_PACK_BUFFER, 0, (GLsizeiptr)(texels.size() * sizeof(F32)), texels.data());
-        glBindBuffer(GL_PIXEL_PACK_BUFFER, (GLuint)prev);
+        const size_t bytes = texels.size() * sizeof(F32);
+        const void* mapped = (gGLManager.mHasDSA && glMapNamedBufferRange && glUnmapNamedBuffer)
+            ? glMapNamedBufferRange(pbo, 0, (GLsizeiptr)bytes, GL_MAP_READ_BIT) : nullptr;
+        if (mapped)
+        {   // a mapping of a buffer the GPU is done with: no copy through the driver's threads, which on AMD
+            // could wait behind their other work
+            memcpy(texels.data(), mapped, bytes);
+            glUnmapNamedBuffer(pbo);
+        }
+        else
+        {
+            GLint prev = 0;
+            glGetIntegerv(GL_PIXEL_PACK_BUFFER_BINDING, &prev);
+            glBindBuffer(GL_PIXEL_PACK_BUFFER, pbo);
+            glGetBufferSubData(GL_PIXEL_PACK_BUFFER, 0, (GLsizeiptr)bytes, texels.data());
+            glBindBuffer(GL_PIXEL_PACK_BUFFER, (GLuint)prev);
+        }
         U32 solid = 0;
         U32 line = 0;
         U32 shallow = 0;
