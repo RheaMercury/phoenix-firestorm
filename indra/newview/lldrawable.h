@@ -290,6 +290,8 @@ public:
     // <FS:Trish> FSRenderEffectiveDrawDistance (fs_update_distance_cull): past the distance its linkset's size earns it,
     // or (FSRenderVerticalCullDistance) too far above or below the camera, so its faces are left out of its group's batches
     bool            mFSDistanceHidden = false;
+    // and when a detail change last moved it to another octree node for being too big for its own (fs_keep_in_group_for_lod)
+    F32             mFSSizeMoveTime = -100.f;
     // </FS:Trish>
 
     static F32 sCurPixelAngle; //current pixels per radian

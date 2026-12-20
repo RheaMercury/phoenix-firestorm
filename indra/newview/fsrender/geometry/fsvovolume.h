@@ -106,7 +106,8 @@ bool fs_lod_dead_band(LLVOVolume* vol, S32 new_detail, S32 cur_detail, F32 dista
 }
 // fs_keep_in_group_for_lod (fsspatialpartition.cpp), for the same log line: what became of an octree move for a size or
 // detail change
-enum EFSLODMove : U32 { FS_LOD_MOVE_KEPT = 0, FS_LOD_MOVE_ROOT, FS_LOD_MOVE_OUTSIDE, FS_LOD_MOVE_TOO_BIG, FS_LOD_MOVE_COUNT };
+enum EFSLODMove : U32 { FS_LOD_MOVE_KEPT = 0, FS_LOD_MOVE_ROOT, FS_LOD_MOVE_OUTSIDE, FS_LOD_MOVE_TOO_BIG, FS_LOD_MOVE_HELD,
+                         FS_LOD_MOVE_COUNT };
 void fs_note_lod_group_move(EFSLODMove outcome);
 
 #endif // FS_VOVOLUME_H

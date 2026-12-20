@@ -29,6 +29,7 @@
 
 #include "fsrender/geometry/fsspatialpartition.h"
 
+#include "llappviewer.h" // gFrameTimeSeconds
 #include "lldrawable.h"
 #include "llface.h"
 #include "llspatialpartition.h"
@@ -93,16 +94,31 @@ bool fs_keep_in_group_for_lod(LLSpatialGroup* group, LLDrawable* drawablep)
     // Stock keeps a bin radius in (size, 2 size]. Smaller is kept whatever it is: many meshes' lowest detail level is
     // a token triangle, far smaller than the rest, and a small object in a bigger node only culls with bigger things.
     // Much bigger moves up as before.
+    // A mesh whose detail flips while the camera moves went up a node when its detail rose, and down again some way
+    // later: a far mesh was moved like that every few frames (each move redraws the far shadow cascade and rebuilds
+    // two groups). Once moved for size, it stays where it is for FS_SIZE_MOVE_HOLD seconds unless it is much too big;
+    // its group's bounds grow to hold it meanwhile, so culling stays right.
+    constexpr F32 FS_SIZE_MOVE_HOLD = 2.f;
+    constexpr F32 FS_SIZE_MOVE_HOLD_LIMIT = 16.f; // times the node's size
     const F32 size = node->getSize()[0];
     const F32 radius = drawablep->getBinRadius();
     if (radius > size * 4.f)
     {
-        fs_note_lod_group_move(FS_LOD_MOVE_TOO_BIG);
-        return false;
+        const F32 now = (F32)gFrameTimeSeconds;
+        if (radius > size * FS_SIZE_MOVE_HOLD_LIMIT || now - drawablep->mFSSizeMoveTime >= FS_SIZE_MOVE_HOLD)
+        {
+            drawablep->mFSSizeMoveTime = now;
+            fs_note_lod_group_move(FS_LOD_MOVE_TOO_BIG);
+            return false;
+        }
+        fs_note_lod_group_move(FS_LOD_MOVE_HELD);
+    }
+    else
+    {
+        fs_note_lod_group_move(FS_LOD_MOVE_KEPT);
     }
     group->unbound();
     group->setState(LLSpatialGroup::OBJECT_DIRTY);
-    fs_note_lod_group_move(FS_LOD_MOVE_KEPT);
     return true;
 }
 

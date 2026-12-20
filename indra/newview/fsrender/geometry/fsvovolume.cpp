@@ -686,7 +686,9 @@ namespace
             LL_INFOS("FSLODDeadBand") << "Detail level changes asked for, last 10 s (an object counts again each frame it "
                                       << "waits): " << sFSLODSwitched << " went ahead, " << sFSLODDeadBand
                                       << " waited in the 5% dead band; octree moves for a size or detail change: " << moves
-                                      << ", " << sFSLODMoves[FS_LOD_MOVE_KEPT] << " kept their group, moved as before: "
+                                      << ", " << sFSLODMoves[FS_LOD_MOVE_KEPT] << " kept their group, "
+                                      << sFSLODMoves[FS_LOD_MOVE_HELD] << " kept while too big as they moved for size "
+                                      << "under 2 s ago, moved as before: "
                                       << sFSLODMoves[FS_LOD_MOVE_OUTSIDE] << " centre outside the node, "
                                       << sFSLODMoves[FS_LOD_MOVE_TOO_BIG] << " over 4 times the node's size, "
                                       << sFSLODMoves[FS_LOD_MOVE_ROOT] << " in the root" << LL_ENDL;
