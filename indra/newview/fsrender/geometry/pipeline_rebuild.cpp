@@ -698,6 +698,13 @@ void LLPipeline::rebuildPriorityGroups()
          iter != mGroupQ1.end(); ++iter)
     {
         LLSpatialGroup* group = *iter;
+        // <FS:Trish> one that died while it waited for a later frame: its partition may already be freed
+        if (group->isDead())
+        {
+            group->clearState(LLSpatialGroup::IN_BUILD_Q1);
+            continue;
+        }
+        // </FS:Trish>
         // <FS:Trish> still IN_BUILD_Q1, so markRebuild won't queue it twice
         if (rebuild_budget && fs_can_defer_group_rebuild(group))
         {
