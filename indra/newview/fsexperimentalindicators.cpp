@@ -748,6 +748,7 @@ namespace
         { "FSPerfParallelGeometry", CS, VN },
         { "FSPerfParallelGeometryVerify", CH, VN },
         { "FSPerfParallelGeometryMinVerts", CL, VN },
+        { "FSPerfParallelGeometryAcrossGroups", CS, VN },
         { "FSPerfParallelAvatarUpdate", CS, VN },
         { "FSPerfParallelAvatarUpdateVerify", CH, VN },
         { "FSPerfParallelMainCull", CS, VN },

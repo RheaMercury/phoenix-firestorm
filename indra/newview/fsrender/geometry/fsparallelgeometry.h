@@ -77,9 +77,26 @@ public:
     // Clear drawable state once queued fills have run, unless a pending drawable update still needs it.
     static void clearStateAfterFill(LLDrawable* drawablep, unsigned int state);
 
+    // Several groups' mesh refills in one fill (fs_rebuild_mesh_groups, FSPerfParallelGeometryAcrossGroups).
+    // Between beginBatch and endBatch the Scopes that rebuildMesh opens queue their fills without running them,
+    // and rebuildMesh leaves the buffer flush to the caller. endBatch runs every queued fill (on the workers when
+    // the batch is big enough); the caller then calls LLVertexBuffer::flushBuffers once. Many small groups, each
+    // too small for the workers alone, so share one parallel fill.
+    static bool beginBatch();   // false: off (either setting), nothing is batched
+    static void endBatch();
+    static bool batching() { return sBatching; }
+
+    // Faces an open Scope could not queue (filled on the main thread as before) since the last call
+    static void takeSerialCounts(unsigned int& faces, unsigned int& verts);
+
 private:
+    static bool deferFillChecked(LLFace* facep, unsigned short index_offset, bool force_rebuild,
+                                 bool no_debug_assert, LLSpatialGroup* mesh_group);
     static void flush();
     static int sDepth;
+    static bool sBatching;
+    static unsigned int sSerialFaces;
+    static unsigned int sSerialVerts;
 };
 
 #endif // FS_PARALLELGEOMETRY_H

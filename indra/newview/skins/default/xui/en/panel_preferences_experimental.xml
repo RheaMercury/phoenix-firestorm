@@ -16319,7 +16319,7 @@
                      bottom="-1">
                         <panel
                          follows="left|top"
-                         height="778"
+                         height="804"
                          layout="topleft"
                          left="0"
                          name="experimental_performance_threads_settings"
@@ -16348,7 +16348,7 @@
                              width="120">
                                 <button.commit_callback
                                  function="FSExperimental.ResetSection"
-                                 parameter="FSPerfParallelShadowCull,FSPerfParallelShadowCullVerify,FSPerfParallelMainCull,FSPerfParallelMainCullVerify,FSPerfParallelGeometry,FSPerfParallelGeometryVerify,FSPerfParallelGeometryMinVerts,FSPerfParallelAvatarUpdate,FSPerfParallelAvatarUpdateVerify,FSPerfParallelPostSort,FSPerfParallelPostSortVerify,FSPerfParallelPostSortMinGroups,FSPerfParallelTexturePriority,FSPerfParallelTexturePriorityVerify,FSPerfThreadedObjectUpdates,FSPerfThreadedGeometry,FSPerfBackgroundVolumeFree,FSPerfDiskThread,FSPerfAudioThread,FSPerfWorkersNormalPriority" />
+                                 parameter="FSPerfParallelShadowCull,FSPerfParallelShadowCullVerify,FSPerfParallelMainCull,FSPerfParallelMainCullVerify,FSPerfParallelGeometry,FSPerfParallelGeometryVerify,FSPerfParallelGeometryMinVerts,FSPerfParallelGeometryAcrossGroups,FSPerfParallelAvatarUpdate,FSPerfParallelAvatarUpdateVerify,FSPerfParallelPostSort,FSPerfParallelPostSortVerify,FSPerfParallelPostSortMinGroups,FSPerfParallelTexturePriority,FSPerfParallelTexturePriorityVerify,FSPerfThreadedObjectUpdates,FSPerfThreadedGeometry,FSPerfBackgroundVolumeFree,FSPerfDiskThread,FSPerfAudioThread,FSPerfWorkersNormalPriority" />
                             </button>
                             <check_box
                              control_name="FSPerfParallelShadowCull"
@@ -16447,6 +16447,18 @@
                              top="192"
                              width="100" />
                             <check_box
+                             control_name="FSPerfParallelGeometryAcrossGroups"
+                             enabled_control="FSPerfParallelGeometry"
+                             follows="left|top"
+                             height="20"
+                             label="Fill many objects' changes together"
+                             layout="topleft"
+                             left="35"
+                             name="fs_fsperfparallelgeometryacrossgroups"
+                             tool_tip="EXPERIMENTAL. Moving and changing objects are refilled together on the worker threads each frame, instead of one group at a time, so many small ones share the cores. Looks exactly the same as when off."
+                             top="220"
+                             width="455" />
+                            <check_box
                              control_name="FSPerfParallelAvatarUpdate"
                              follows="left|top"
                              height="20"
@@ -16455,7 +16467,7 @@
                              left="15"
                              name="fs_fsperfparallelavatarupdate"
                              tool_tip="EXPERIMENTAL. Evaluates the animations of all visible avatars of a frame in parallel on worker threads instead of one after another on the main thread. Helps most in crowded places. Your own avatar stays on the main thread."
-                             top="220"
+                             top="246"
                              width="475" />
                             <check_box
                              control_name="FSPerfParallelAvatarUpdateVerify"
@@ -16467,7 +16479,7 @@
                              left="35"
                              name="fs_fsperfparallelavatarupdateverify"
                              tool_tip="EXPERIMENTAL. Debug check: recomputes the avatar joints serially after the worker threads and logs any difference. Costs extra CPU time, only for testing."
-                             top="246"
+                             top="272"
                              width="455" />
                             <check_box
                              control_name="FSPerfParallelPostSort"
@@ -16478,7 +16490,7 @@
                              left="15"
                              name="fs_fsperfparallelpostsort"
                              tool_tip="EXPERIMENTAL. Collects the draw lists of each camera (main view, shadow cascades, probes) on worker threads in postSort. Same result as before, less main thread time in busy places."
-                             top="272"
+                             top="298"
                              width="475" />
                             <check_box
                              control_name="FSPerfParallelPostSortVerify"
@@ -16490,7 +16502,7 @@
                              left="35"
                              name="fs_fsperfparallelpostsortverify"
                              tool_tip="EXPERIMENTAL. Debug: also builds the render lists serially and logs any difference. Slower; for testing only."
-                             top="298"
+                             top="324"
                              width="455" />
                             <text
                              follows="left|top"
@@ -16499,7 +16511,7 @@
                              left="35"
                              name="fs_fsperfparallelpostsortmingroups_label"
                              tool_tip="EXPERIMENTAL. Views with fewer visible groups than this build their render lists on the main thread, where the worker hand-off would cost more than it saves."
-                             top="326"
+                             top="352"
                              width="285">
                                 Parallel render lists min groups
                             </text>
@@ -16516,7 +16528,7 @@
                              min_val="2"
                              name="fs_fsperfparallelpostsortmingroups"
                              tool_tip="EXPERIMENTAL. Views with fewer visible groups than this build their render lists on the main thread, where the worker hand-off would cost more than it saves."
-                             top="324"
+                             top="350"
                              width="100" />
                             <check_box
                              control_name="FSPerfParallelTexturePriority"
@@ -16527,7 +16539,7 @@
                              left="15"
                              name="fs_fsperfparalleltexturepriority"
                              tool_tip="EXPERIMENTAL. Computes how sharp each texture needs to be (face screen areas and texture virtual sizes) on worker threads instead of the main thread. Helps in busy places with many textures loaded."
-                             top="350"
+                             top="376"
                              width="475" />
                             <check_box
                              control_name="FSPerfParallelTexturePriorityVerify"
@@ -16539,7 +16551,7 @@
                              left="35"
                              name="fs_fsperfparalleltexturepriorityverify"
                              tool_tip="EXPERIMENTAL. Debug: also computes texture priorities the old way and logs any difference. Costs more than either alone."
-                             top="376"
+                             top="402"
                              width="455" />
                             <check_box
                              control_name="FSPerfThreadedObjectUpdates"
@@ -16550,7 +16562,7 @@
                              left="15"
                              name="fs_fsperfthreadedobjectupdates"
                              tool_tip="EXPERIMENTAL. While objects around you are created from the object cache (arriving somewhere, logging in, turning around), the ones coming up next are decoded on worker threads: their shape parameters and their texture faces. The main thread then only applies them, at the same moment and in the same order as before, and decodes anything the workers haven't reached yet itself. Updates sent straight from the region (movement, changes, removals) are handled as before. The result is identical; the gain is small."
-                             top="402"
+                             top="428"
                              width="475" />
                             <check_box
                              control_name="FSPerfThreadedGeometry"
@@ -16561,7 +16573,7 @@
                              left="15"
                              name="fs_fsperfthreadedgeometry"
                              tool_tip="EXPERIMENTAL. When a prim switches to a level of detail whose shape hasn't been built yet (arriving somewhere, moving the camera through a build), the shape is built on a worker thread instead of the main thread, and the prim keeps its current detail for one more frame meanwhile. Sculpts, meshes, flexible prims, HUDs and what you are editing are handled as before. Off: the standard path."
-                             top="428"
+                             top="454"
                              width="475" />
                             <check_box
                              control_name="FSPerfBackgroundVolumeFree"
@@ -16572,7 +16584,7 @@
                              left="15"
                              name="fs_fsperfbackgroundvolumefree"
                              tool_tip="EXPERIMENTAL. Frees the geometry of objects that go away (a region leaving view, objects changing detail level) on a worker thread instead of the main thread. A region going out of range frees thousands of shapes at once, which took a few hundred milliseconds of the frame."
-                             top="454"
+                             top="480"
                              width="475" />
                             <check_box
                              control_name="FSPerfDiskThread"
@@ -16583,7 +16595,7 @@
                              left="15"
                              name="fs_fsperfdiskthread"
                              tool_tip="EXPERIMENTAL. Looks assets up in the disk cache on a separate low priority thread instead of the main thread, and reads them once there so the main thread's later read comes from memory. Cached animations go through the same lookup. Helps against hitches when content arrives in bursts and the cache is on a slow disk or scanned by antivirus software. A cached asset becomes ready about a frame later."
-                             top="480"
+                             top="506"
                              width="475" />
                             <check_box
                              control_name="FSPerfAudioThread"
@@ -16594,7 +16606,7 @@
                              left="15"
                              name="fs_fsperfaudiothread"
                              tool_tip="EXPERIMENTAL. Make every OpenAL call on an audio thread of its own instead of the main thread. A call that waits inside OpenAL (its locks, the mixer, an output device being reopened) then can't hold up a frame. Sounds start up to a few milliseconds later. Takes effect after a restart."
-                             top="506"
+                             top="532"
                              width="475" />
                             <check_box
                              control_name="FSPerfWorkersNormalPriority"
@@ -16605,7 +16617,7 @@
                              left="15"
                              name="fs_fsperfworkersnormalpriority"
                              tool_tip="EXPERIMENTAL, for testing. Off: the worker threads above run at a higher priority than other programs, so the main thread never waits for one. On: they run at normal priority and texture decoding and caching below normal, so no viewer worker thread can take CPU time from other programs (for example sound or video playing in a browser stuttering while the viewer is busy). Frames may be a little less smooth while loading. Windows only for the worker threads."
-                             top="532"
+                             top="558"
                              width="475" />
                             <text
                              follows="left|top"
@@ -16614,7 +16626,7 @@
                              layout="topleft"
                              left="15"
                              name="fs_heading_render_thread"
-                             top="574"
+                             top="600"
                              width="340">
                                 Render thread
                             </text>
@@ -16626,7 +16638,7 @@
                              left="370"
                              name="reset_fs_heading_render_thread"
                              tool_tip="Set every option in &quot;Render thread&quot; back to its default value."
-                             top="573"
+                             top="599"
                              width="120">
                                 <button.commit_callback
                                  function="FSExperimental.ResetSection"
@@ -16641,7 +16653,7 @@
                              left="15"
                              name="fs_fsrenderthread"
                              tool_tip="EXPERIMENTAL. Windows only, takes effect after a restart. The main thread hands its OpenGL work to a render thread, which talks to the graphics driver while the main thread already prepares the next frame. Can raise the frame rate when the main thread is the bottleneck. The picture is the same; if something renders wrongly or the viewer stalls, turn it off."
-                             top="600"
+                             top="626"
                              width="475" />
                             <check_box
                              control_name="FSPerfRenderThreadKeepVAOState"
@@ -16653,7 +16665,7 @@
                              left="35"
                              name="fs_fsperfrenderthreadkeepvaostate"
                              tool_tip="EXPERIMENTAL. With the render thread on: after a shader build the main thread forgot what it knew of every mesh's buffers and waited for the render thread once for each on its next draw, thousands of waits in one frame. It now keeps what didn't change. The picture is the same; if something renders wrongly after changing a shader setting, turn it off."
-                             top="626"
+                             top="652"
                              width="455" />
                             <check_box
                              control_name="FSRenderThreadFilter"
@@ -16665,7 +16677,7 @@
                              left="35"
                              name="fs_fsrenderthreadfilter"
                              tool_tip="With the render thread running, drop GL calls that would set state to what it already is before they reach the render thread and the driver. Turn off to rule it out if something renders wrong."
-                             top="652"
+                             top="678"
                              width="455" />
                             <check_box
                              control_name="FSRenderThreadTextureThread"
@@ -16677,7 +16689,7 @@
                              left="35"
                              name="fs_fsrenderthreadtexturethread"
                              tool_tip="Debug. With the render thread running, keep creating textures and updating media on their worker thread instead of copying every upload into the render thread inside the frame. Read when the render thread starts."
-                             top="678"
+                             top="704"
                              width="455" />
                             <text
                              follows="left|top"
@@ -16686,7 +16698,7 @@
                              layout="topleft"
                              left="15"
                              name="fs_heading_shaders"
-                             top="720"
+                             top="746"
                              width="340">
                                 Shaders
                             </text>
@@ -16698,7 +16710,7 @@
                              left="370"
                              name="reset_fs_heading_shaders"
                              tool_tip="Set every option in &quot;Shaders&quot; back to its default value."
-                             top="719"
+                             top="745"
                              width="120">
                                 <button.commit_callback
                                  function="FSExperimental.ResetSection"
@@ -16713,7 +16725,7 @@
                              left="15"
                              name="fs_fsperfparallelshadercompile"
                              tool_tip="EXPERIMENTAL. Shorter pauses when graphics settings change and shaders are rebuilt, because the graphics driver compiles them on several threads at once. Needs a driver that supports parallel shader compile (current NVIDIA and AMD drivers, Mesa). Without that support nothing changes. Applies from the next shader rebuild."
-                             top="746"
+                             top="772"
                              width="475" />
                         </panel>
                     </scroll_container>

@@ -84,6 +84,9 @@
 #include <emmintrin.h>
 
 int FSParallelGeometry::sDepth = 0;
+bool FSParallelGeometry::sBatching = false;
+U32 FSParallelGeometry::sSerialFaces = 0;
+U32 FSParallelGeometry::sSerialVerts = 0;
 
 namespace
 {
@@ -451,9 +454,45 @@ void FSParallelGeometry::Scope::end()
     if (mOpen)
     {
         mOpen = false;
+        if (!sBatching)
+        {
+            flush(); // in a batch, endBatch runs them
+        }
+        --sDepth;
+    }
+}
+
+//static
+bool FSParallelGeometry::beginBatch()
+{
+    static LLCachedControl<bool> enabled(gSavedSettings, "FSPerfParallelGeometry", false);
+    static LLCachedControl<bool> across(gSavedSettings, "FSPerfParallelGeometryAcrossGroups", false);
+    if (!enabled || !across || sBatching)
+    {
+        return false;
+    }
+    sBatching = true;
+    ++sDepth;
+    return true;
+}
+
+//static
+void FSParallelGeometry::endBatch()
+{
+    if (sBatching)
+    {
+        sBatching = false;
         flush();
         --sDepth;
     }
+}
+
+//static
+void FSParallelGeometry::takeSerialCounts(U32& faces, U32& verts)
+{
+    faces = sSerialFaces;
+    verts = sSerialVerts;
+    sSerialFaces = sSerialVerts = 0;
 }
 
 //static
@@ -464,6 +503,19 @@ bool FSParallelGeometry::deferFill(LLFace* facep, U16 index_offset, bool force_r
     {
         return false;
     }
+    if (deferFillChecked(facep, index_offset, force_rebuild, no_debug_assert, mesh_group))
+    {
+        return true;
+    }
+    ++sSerialFaces;
+    sSerialVerts += facep->getGeomCount();
+    return false;
+}
+
+//static
+bool FSParallelGeometry::deferFillChecked(LLFace* facep, U16 index_offset, bool force_rebuild,
+                                          bool no_debug_assert, LLSpatialGroup* mesh_group)
+{
 
     LLDrawable* drawablep = facep->getDrawable();
     if (!drawablep || drawablep->isState(LLDrawable::ANIMATED_CHILD))

@@ -6990,7 +6990,13 @@ void LLVolumeGeometryManager::rebuildMesh(LLSpatialGroup* group)
 
             {
                 LL_PROFILE_ZONE_NAMED_CATEGORY_VOLUME("rebuildMesh - flush");
-                LLVertexBuffer::flushBuffers();
+                // <FS:Trish> a batch of mesh refills runs its fills and flushes once, after them (fs_rebuild_mesh_groups)
+                //LLVertexBuffer::flushBuffers();
+                if (!FSParallelGeometry::batching())
+                {
+                    LLVertexBuffer::flushBuffers();
+                }
+                // </FS:Trish>
             }
 
             group->clearState(LLSpatialGroup::MESH_DIRTY | LLSpatialGroup::NEW_DRAWINFO);
