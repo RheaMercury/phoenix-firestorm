@@ -40,7 +40,9 @@
 #include "fsrender/avatars/fsanimationlod.h" // FSPerfAnimationLOD
 
 class LLDrawable;
+class LLSpatialBridge;
 class LLVector4a;
+class LLVOAvatar;
 
 // FSPerfProfileLogInterval: the idleUpdate() timers llvoavatar.cpp records under (defined in fsvoavatar.cpp)
 extern LLTrace::BlockTimerStatHandle FTM_FS_AV_OBJECT_IDLE;
@@ -50,6 +52,13 @@ extern LLTrace::BlockTimerStatHandle FTM_FS_AV_PREAMBLE;
 
 // FSPerfAttachmentExtentsCache: true if override_bbox() (llvoavatar.cpp) would leave the drawable exactly as it is
 bool override_bbox_unchanged(LLDrawable* drawable, const LLVector4a* extents);
+
+// A hidden avatar's small attachments (bridge radius under 2 m) are not moved (LLVOAvatar::idleUpdateMisc), so an
+// avatar that rezzed out of view kept their boxes where it first appeared. calculateSpatialExtents stretches the
+// avatar's box over them: an avatar that arrived a kilometre away had a box reaching back there, its centre hundreds
+// of metres off, so its group's distance stayed past the avatar render distance and it never drew again until it
+// relogged. True when the bridge's box centre is over FS_ATTACHMENT_STALE_DISTANCE from the avatar: it is moved then.
+bool fs_attachment_box_stale(const LLVOAvatar* avatar, LLSpatialBridge* bridge);
 
 // FSPerfParallelSkinPalettes: the next matrix palette build serial, shared with the pose workers
 U32 fs_next_palette_build_serial();

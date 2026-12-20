@@ -3606,7 +3606,11 @@ void LLVOAvatar::idleUpdateMisc(bool detailed_update)
 
                 LLSpatialBridge* bridge = attached_object->mDrawable->getSpatialBridge();
 
-                if (visible || !(bridge && bridge->getRadius() < 2.0f))
+                // <FS:Trish> a hidden avatar's small attachment is still moved when its box was left far from the
+                // avatar: the avatar's box stretches over it, and could keep the avatar from drawing for good
+                //if (visible || !(bridge && bridge->getRadius() < 2.0f))
+                if (visible || !(bridge && bridge->getRadius() < 2.0f) || fs_attachment_box_stale(this, bridge))
+                // </FS:Trish>
                 {
                     //override rigged attachments' octree spatial extents with this avatar's bounding box
                     bool rigged = false;

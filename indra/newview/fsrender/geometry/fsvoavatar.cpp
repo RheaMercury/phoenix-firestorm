@@ -37,6 +37,30 @@
 #include "fsrender/geometry/fsvoavatar.h"
 
 #include "llvoavatar.h"
+#include "llspatialpartition.h" // LLSpatialBridge, for fs_attachment_box_stale
+
+namespace
+{
+    constexpr F32 FS_ATTACHMENT_STALE_DISTANCE = 16.f; // metres from the avatar's position
+}
+
+bool fs_attachment_box_stale(const LLVOAvatar* avatar, LLSpatialBridge* bridge)
+{
+    if (!avatar || !bridge || bridge->isDead())
+    {
+        return false;
+    }
+    const LLVector4a* ext = bridge->getSpatialExtents();
+    if (!ext)
+    {
+        return false;
+    }
+    LLVector4a centre;
+    centre.setAdd(ext[0], ext[1]);
+    centre.mul(0.5f);
+    const LLVector3 c(centre.getF32ptr());
+    return dist_vec_squared(c, avatar->getPositionAgent()) > FS_ATTACHMENT_STALE_DISTANCE * FS_ATTACHMENT_STALE_DISTANCE;
+}
 
 #include <algorithm>
 #include <atomic>
