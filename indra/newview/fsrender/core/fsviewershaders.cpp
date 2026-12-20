@@ -46,6 +46,7 @@
 #include "fsrender/post/fsjitter.h"
 #include "fsrender/post/fsfsr.h"
 #include "fsrender/core/fsrenderlifecycle.h"
+#include "fsrender/core/fsframehooks.h"
 #include "fsrender/lighting/fslightcaustics.h"
 #include "fsrender/environment/fsvolumetricfog.h"
 #include "fsrender/environment/fsaerialperspective.h"
@@ -2362,12 +2363,45 @@ bool fs_no_discard_program_failed(LLGLSLShader* shader, bool no_discard)
             return false;
 }
 
+namespace
+{
+    // A load ran before LLEnvironment existed and left the GPU-driven inputs unprepared
+    bool sGDDInputsPending = false;
+
+    bool gdd_inputs_pending()
+    {
+        return sGDDInputsPending && LLEnvironment::instanceExists();
+    }
+
+    // Before the first world frame's draws: the inputs initWindow's load skipped, all in one go. Left to each
+    // program's first draw, every lookup waited for the render thread's backlog separately (a 900 ms frame
+    // after login, 32 waits). Here the first wait empties the queue and the rest are short round trips.
+    void gdd_prepare_pending(FSFrameHookContext&)
+    {
+        sGDDInputsPending = false;
+        fsGDDPrepareInputs();
+    }
+
+    LLTrace::BlockTimerStatHandle FTM_FS_GDD_PREPARE_INPUTS("FS GPU-Driven Prepare Inputs");
+    FSFrameHooks::Registration sGDDPrepareHook(FSFramePoint::BeforeShadows, -1000, "FS GPU-Driven Prepare Inputs",
+                                               FTM_FS_GDD_PREPARE_INPUTS, &gdd_prepare_pending, &gdd_inputs_pending);
+}
+
 void fsAfterShaderLoad(bool loaded)
 {
     // Binding applies LLEnvironment's uniforms, and initWindow's load runs before LLEnvironment exists:
-    // that load leaves the inputs to each program's first draw
-    if (loaded && LLEnvironment::instanceExists())
+    // that load leaves the inputs to the first world frame (gdd_prepare_pending)
+    if (!loaded)
     {
+        return;
+    }
+    if (LLEnvironment::instanceExists())
+    {
+        sGDDInputsPending = false;
         fsGDDPrepareInputs();
+    }
+    else
+    {
+        sGDDInputsPending = true;
     }
 }
