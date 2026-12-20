@@ -558,7 +558,7 @@ void LLVertexBuffer::fsStoreFlush(U32 target, U32 start, U32 end, const void* da
     const FSGeomChunk* chunk = mFSStore.mChunk;
     auto upload = [](U32 buffer, U32 offset, U32 size, const U8* from)
     {
-        constexpr U32 block_size = 65536; // as flush_vbo
+        constexpr U32 block_size = 60 * 1024; // as flush_vbo: a block and its GL stream record header fit one 64 KB chunk
         for (U32 i = 0; i < size; i += block_size)
         {
             const U32 part = llmin(block_size, size - i);

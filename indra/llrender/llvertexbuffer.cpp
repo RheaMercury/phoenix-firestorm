@@ -1781,13 +1781,20 @@ void LLVertexBuffer::flush_vbo(GLenum target, U32 start, U32 end, void* data, U8
             LL_PROFILE_ZONE_NUM(end);
             LL_PROFILE_ZONE_NUM(end-start);
 
-            constexpr U32 block_size = 65536;
+            // <FS:Trish> 60 KB: a block and its GL stream record header fit one 64 KB record chunk (FSGLStream)
+            //constexpr U32 block_size = 65536;
+            constexpr U32 block_size = 60 * 1024;
+            // </FS:Trish>
 
             for (U32 i = start; i <= end; i += block_size)
             {
                 //LL_PROFILE_ZONE_NAMED_CATEGORY_VERTEX("glBufferSubData block");
                 //LL_PROFILE_GPU_ZONE("glBufferSubData");
-                U32 tend = llmin(i + block_size, end);
+                // <FS:Trish> blocks of exactly block_size bytes: i + block_size made each 65537 bytes, overlapping the next
+                // by one, and one byte over the GL stream's 64 KB record chunk (each block then took a 128 KB chunk)
+                //U32 tend = llmin(i + block_size, end);
+                U32 tend = llmin(i + block_size - 1, end);
+                // </FS:Trish>
                 U32 size = tend - i + 1;
                 // <FS:Trish> OpenGL DSA (fe85b9f7a70)
                 //glBufferSubData(target, i, size, (U8*) data + (i-start));
