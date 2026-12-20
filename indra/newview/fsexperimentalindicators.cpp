@@ -812,6 +812,7 @@ namespace
         { "FSRenderMaxFramesQueued", CL, VN },
         { "FSPerfTiledClusteredLights", CS, VN },
         { "FSPerfGroupRebuildBudgetMs", CS, VN },
+        { "FSPerfInViewRebuildBudgetMs", CS, VL },
         { "FSRenderThreadFilter", CS, VN },
         { "FSRenderThreadTextureThread", CL, VN },
         { "FSVBOPoolTightKeepSeconds", CS, VN },

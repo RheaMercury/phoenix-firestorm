@@ -34030,6 +34030,17 @@ Change of this parameter will affect the layout of buttons in notification toast
       <key>Value</key>
       <real>4.0</real>
     </map>
+    <key>FSPerfInViewRebuildBudgetMs</key>
+    <map>
+      <key>Comment</key>
+      <string>Milliseconds a frame may spend rebuilding the geometry of changed groups in view (the priority rebuild queue and the delayed mesh refills) before the rest wait for a later frame, the biggest on screen first. A group that waits keeps drawing its previous geometry, for at most two frames. HUDs, snapshots, avatars and selected or your own linksets are always rebuilt at once. Stops single frames of 100 to 300 ms when a big build is selected or many objects change at once; costs a sort of the queue each frame something is queued. Separate from FSPerfGroupRebuildBudgetMs, which spreads level of detail changes. Rebuilds over 30 ms are logged with their slowest groups (FSRebuildSpike). 0: everything is rebuilt in the frame it changed, as in stock Firestorm.</string>
+      <key>Persist</key>
+      <integer>1</integer>
+      <key>Type</key>
+      <string>F32</string>
+      <key>Value</key>
+      <real>8.0</real>
+    </map>
     <key>FSRegionUpdateBudgetMs</key>
     <map>
       <key>Comment</key>

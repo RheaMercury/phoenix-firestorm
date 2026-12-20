@@ -15703,7 +15703,7 @@
                      bottom="-1">
                         <panel
                          follows="left|top"
-                         height="1066"
+                         height="1094"
                          layout="topleft"
                          left="0"
                          name="experimental_performance_scene_settings"
@@ -15732,7 +15732,7 @@
                              width="120">
                                 <button.commit_callback
                                  function="FSExperimental.ResetSection"
-                                 parameter="FSPerfAlphaResortOnly,FSPerfRebuildTimeBudget,FSPerfRebuildNearestFirst,FSPerfAlphaGlowSkip,FSPerfVertexArrayObjects,FSPerfDSATextureBinds,FSRenderMaxFramesQueued" />
+                                 parameter="FSPerfAlphaResortOnly,FSPerfRebuildTimeBudget,FSPerfRebuildNearestFirst,FSPerfInViewRebuildBudgetMs,FSPerfAlphaGlowSkip,FSPerfVertexArrayObjects,FSPerfDSATextureBinds,FSRenderMaxFramesQueued" />
                             </button>
                             <check_box
                              control_name="FSPerfAlphaResortOnly"
@@ -15767,6 +15767,31 @@
                              tool_tip="When geometry updates (level of detail changes, new objects) can't all be done in one frame, do the ones in view and nearest the camera first, so the objects around you sharpen before distant ones. Off: the standard order."
                              top="88"
                              width="475" />
+                            <text
+                             follows="left|top"
+                             height="18"
+                             layout="topleft"
+                             left="35"
+                             name="fs_fsperfinviewrebuildbudgetms_label"
+                             tool_tip="How many milliseconds a frame may spend rebuilding objects in view that changed (selecting or editing a big build, many objects updating at once) before the rest wait for the next frame, the biggest on screen first. Those that wait keep showing as they were, for at most two frames. What you edit, your avatar and HUDs never wait. Stops single frames of 100 to 300 ms when a large build is selected or changes. 0: all are rebuilt at once, as before."
+                             top="116"
+                             width="285">
+                                Rebuild time for changed objects (ms, 0 off)
+                            </text>
+                            <spinner
+                             control_name="FSPerfInViewRebuildBudgetMs"
+                             decimal_digits="0"
+                             follows="left|top"
+                             height="20"
+                             increment="1"
+                             layout="topleft"
+                             left="330"
+                             max_val="100"
+                             min_val="0"
+                             name="fs_fsperfinviewrebuildbudgetms"
+                             tool_tip="How many milliseconds a frame may spend rebuilding objects in view that changed (selecting or editing a big build, many objects updating at once) before the rest wait for the next frame, the biggest on screen first. Those that wait keep showing as they were, for at most two frames. What you edit, your avatar and HUDs never wait. Stops single frames of 100 to 300 ms when a large build is selected or changes. 0: all are rebuilt at once, as before."
+                             top="114"
+                             width="100" />
                             <check_box
                              control_name="FSPerfAlphaGlowSkip"
                              follows="left|top"
@@ -15776,7 +15801,7 @@
                              left="15"
                              name="fs_fsperfalphaglowskip"
                              tool_tip="EXPERIMENTAL. Transparent faces get drawn a second time for glow whenever any face near them has glow, even when they have none themselves. Skip that second draw for faces without glow; it adds nothing to the picture."
-                             top="114"
+                             top="142"
                              width="475" />
                             <check_box
                              control_name="FSPerfVertexArrayObjects"
@@ -15787,7 +15812,7 @@
                              left="15"
                              name="fs_fsperfvertexarrayobjects"
                              tool_tip="Vertex buffers drawn more than once keep a vertex array object per shader layout, so a draw binds one object instead of setting up its buffers and attributes again. Off: the standard path."
-                             top="140"
+                             top="168"
                              width="475" />
                             <check_box
                              control_name="FSPerfDSATextureBinds"
@@ -15798,7 +15823,7 @@
                              left="15"
                              name="fs_fsperfdsatexturebinds"
                              tool_tip="EXPERIMENTAL. Draws bind their textures with one call that names the texture unit, instead of switching the active unit first: about one OpenGL call fewer per texture bound. Only on OpenGL 4.5 (not macOS). Off: the standard path."
-                             top="166"
+                             top="194"
                              width="475" />
                             <text
                              follows="left|top"
@@ -15807,7 +15832,7 @@
                              left="35"
                              name="fs_fsrendermaxframesqueued_label"
                              tool_tip="Most frames that may wait in the graphics driver's queue (1 to 7, 0 no limit). Without a limit, a very high uncapped frame rate keeps the queue full: input lags and the desktop stutters. 1 gives the lowest input latency, 2 keeps the CPU and GPU overlapping. Takes effect at once."
-                             top="194"
+                             top="222"
                              width="285">
                                 Most frames queued in the driver (0 no limit)
                             </text>
@@ -15823,7 +15848,7 @@
                              min_val="0"
                              name="fs_fsrendermaxframesqueued"
                              tool_tip="Most frames that may wait in the graphics driver's queue (1 to 7, 0 no limit). Without a limit, a very high uncapped frame rate keeps the queue full: input lags and the desktop stutters. 1 gives the lowest input latency, 2 keeps the CPU and GPU overlapping. Takes effect at once."
-                             top="192"
+                             top="220"
                              width="100" />
                             <text
                              follows="left|top"
@@ -15832,7 +15857,7 @@
                              layout="topleft"
                              left="15"
                              name="fs_heading_occlusion"
-                             top="234"
+                             top="262"
                              width="340">
                                 Occlusion
                             </text>
@@ -15844,7 +15869,7 @@
                              left="370"
                              name="reset_fs_heading_occlusion"
                              tool_tip="Set every option in &quot;Occlusion&quot; back to its default value."
-                             top="233"
+                             top="261"
                              width="120">
                                 <button.commit_callback
                                  function="FSExperimental.ResetSection"
@@ -15859,7 +15884,7 @@
                              left="15"
                              name="fs_fsperfrepresentativefragmenttest"
                              tool_tip="EXPERIMENTAL. Lets NVIDIA Turing and newer graphics cards stop drawing an occlusion test box as soon as one pixel of it is found visible, which makes the hidden-object checks cheaper. Visibility results stay the same. Has no effect on other graphics cards."
-                             top="260"
+                             top="288"
                              width="475" />
                             <check_box
                              control_name="FSRenderOcclusionAfterOpaque"
@@ -15870,7 +15895,7 @@
                              left="15"
                              name="fs_fsrenderocclusionafteropaque"
                              tool_tip="EXPERIMENTAL. The occlusion test that skips hidden groups of objects runs after every opaque surface is drawn, so alpha masked surfaces (foliage, fences), grass, trees, avatars and animesh hide what is behind them too. Draws less in busy scenes. Something revealed by a moving avatar or a swaying plant can show up a frame late."
-                             top="286"
+                             top="314"
                              width="475" />
                             <check_box
                              control_name="FSRenderAsyncOcclusionReadback"
@@ -15881,7 +15906,7 @@
                              left="15"
                              name="fs_fsrenderasyncocclusionreadback"
                              tool_tip="With the render thread on: hidden-object test results are read from what the render thread has already collected, never with a read that makes the main thread wait for it. A test it no longer tracks (after a shader build) isn't waited for: its objects show until a new test answers, which can cost a little more drawing for a frame. Off: as before."
-                             top="312"
+                             top="340"
                              width="475" />
                             <text
                              follows="left|top"
@@ -15890,7 +15915,7 @@
                              layout="topleft"
                              left="15"
                              name="perf_heading_lightingandreflections"
-                             top="354"
+                             top="382"
                              width="340">
                                 Lighting
                             </text>
@@ -15902,7 +15927,7 @@
                              left="370"
                              name="reset_perf_heading_lightingandreflections"
                              tool_tip="Set every option in &quot;Lighting&quot; back to its default value."
-                             top="353"
+                             top="381"
                              width="120">
                                 <button.commit_callback
                                  function="FSExperimental.ResetSection"
@@ -15917,7 +15942,7 @@
                              left="15"
                              name="perf_lightrescanthrottle"
                              tool_tip="EXPERIMENTAL. Rescan the scene for the nearest local lights 10 times a second, or when the camera moves, instead of every frame."
-                             top="380"
+                             top="408"
                              width="475" />
                             <check_box
                              control_name="FSPerfBatchedLocalLights"
@@ -15928,7 +15953,7 @@
                              left="15"
                              name="fs_fsperfbatchedlocallights"
                              tool_tip="EXPERIMENTAL. Draws point lights in a few instanced calls instead of one call per light, cutting CPU time where hundreds of lights are visible (clubs, cities). Lighting should look the same. Spotlights and projectors are unchanged. Rebuilds shaders when changed."
-                             top="406"
+                             top="434"
                              width="475" />
                             <check_box
                              control_name="FSPerfBatchedSpotLights"
@@ -15939,7 +15964,7 @@
                              left="15"
                              name="fs_fsperfbatchedspotlights"
                              tool_tip="EXPERIMENTAL. Draws projectors (spotlights) that are not casting shadows in a few instanced calls per projector texture instead of one call per light, and draws the ones the camera is inside of over their light volume instead of the whole screen. Cuts CPU and GPU time in crowds full of projector facelights. Lighting should look the same; shadowed projectors are unchanged. Rebuilds shaders when changed."
-                             top="432"
+                             top="460"
                              width="475" />
                             <text
                              follows="left|top"
@@ -15948,7 +15973,7 @@
                              layout="topleft"
                              left="15"
                              name="fs_heading_post_passes"
-                             top="474"
+                             top="502"
                              width="340">
                                 Post processing
                             </text>
@@ -15960,7 +15985,7 @@
                              left="370"
                              name="reset_fs_heading_post_passes"
                              tool_tip="Set every option in &quot;Post processing&quot; back to its default value."
-                             top="473"
+                             top="501"
                              width="120">
                                 <button.commit_callback
                                  function="FSExperimental.ResetSection"
@@ -15975,7 +16000,7 @@
                              left="15"
                              name="fs_fsrendermergepostpasses"
                              tool_tip="EXPERIMENTAL. Draws post-processing passes that can be one as one full screen pass, with the same math: the sun rays (or underwater rays) together with the volumetric projector light when both are on, and the vignette inside the lens effects pass when both are on. Saves a full screen pass for each pair, about 0.05 to 0.2 ms of graphics card time at 1440p. The picture stays the same apart from the last bit of rounding."
-                             top="500"
+                             top="528"
                              width="475" />
                             <check_box
                              control_name="FSPerfSinglePassDownsample"
@@ -15986,7 +16011,7 @@
                              left="15"
                              name="fs_fsperfsinglepassdownsample"
                              tool_tip="EXPERIMENTAL. Needs OpenGL 4.3. The depth pyramid of the screen-space reflections and the mips the auto exposure measures the scene with are each built by one compute pass (after AMD's FidelityFX Single Pass Downsampler) instead of one pass per level with a wait between each. The same values, so nothing looks different; saves a little graphics card time when those features are on."
-                             top="526"
+                             top="554"
                              width="475" />
                             <check_box
                              control_name="FSPerfTiledSoftenLight"
@@ -15997,7 +16022,7 @@
                              left="15"
                              name="fs_fsperftiledsoftenlight"
                              tool_tip="EXPERIMENTAL. Needs OpenGL 4.3. The sun light pass is drawn in 16x16 pixel tiles (after Uncharted 4's tile classified deferred lighting): a quick compute pass sorts the tiles into sky only, PBR only, legacy only or everything, and each kind is lit by a smaller version of the shader without the parts none of its pixels need. Every pixel is lit by the same code as before, so nothing looks different; saves graphics card time in the sun light pass, most with a lot of sky or with all-PBR or all-legacy scenes. Main view only. The first frame with it on builds four shaders."
-                             top="552"
+                             top="580"
                              width="475" />
                             <check_box
                              control_name="FSPerfTiledClusteredLights"
@@ -16009,7 +16034,7 @@
                              left="35"
                              name="fs_fsperftiledclusteredlights"
                              tool_tip="EXPERIMENTAL. With tiles and clustered local lights on: the point lights are lit inside the per tile sun light pass instead of a full screen pass of their own, which saves reading the screen again. Same picture. Falls back to the separate pass while the lights per tile debug view is on, or with local light shadows or skin translucency from local lights. The first frame with it on builds four shaders."
-                             top="578"
+                             top="606"
                              width="455" />
                             <text
                              follows="left|top"
@@ -16018,7 +16043,7 @@
                              layout="topleft"
                              left="15"
                              name="perf_heading_while_moving"
-                             top="620"
+                             top="648"
                              width="340">
                                 While moving
                             </text>
@@ -16030,7 +16055,7 @@
                              left="370"
                              name="reset_perf_heading_while_moving"
                              tool_tip="Set every option in &quot;While moving&quot; back to its default value."
-                             top="619"
+                             top="647"
                              width="120">
                                 <button.commit_callback
                                  function="FSExperimental.ResetSection"
@@ -16045,7 +16070,7 @@
                              left="15"
                              name="fs_fsrenderlighterwhilemoving"
                              tool_tip="EXPERIMENTAL. Walking and running never counted as moving for the motion throttles, which only reacted to turning faster than 35 degrees a second or travelling faster than 20 m/s, so every step changed object detail, re-rendered the far sun shadows and filled texture memory. This adds a walking tier (walking, running, gentle turns) that the options below use; each must be on as well. Off: everything as before."
-                             top="646"
+                             top="674"
                              width="475" />
                             <check_box
                              control_name="FSRenderMovingRebuildBudget"
@@ -16057,7 +16082,7 @@
                              left="35"
                              name="fs_fsrendermovingrebuildbudget"
                              tool_tip="EXPERIMENTAL. While moving, the group rebuild throttle (debug setting FSPerfGroupRebuildBudgetMs) also works at walking speed, with a budget of what the last frame left of the target frame time (the frame rate limit, or 60), at least 1 ms. Bursts of detail changes are spread over several frames instead of 20-30 ms spikes. What is in view and nearest sharpens first."
-                             top="672"
+                             top="700"
                              width="455" />
                             <check_box
                              control_name="FSRenderMovingLODHold"
@@ -16069,7 +16094,7 @@
                              left="35"
                              name="fs_fsrendermovinglodhold"
                              tool_tip="EXPERIMENTAL. While moving, objects don't drop to a lower level of detail, and only go up once clearly past the threshold (15%), so objects at the edge don't flip back and forth. Held changes are applied once the camera is still. Objects you walk towards may sharpen a moment later; objects behind you keep their detail until you stop."
-                             top="698"
+                             top="726"
                              width="455" />
                             <check_box
                              control_name="FSRenderMovingLODKeepDetail"
@@ -16081,7 +16106,7 @@
                              left="35"
                              name="fs_fsrendermovinglodkeepdetail"
                              tool_tip="While moving, objects, avatars' attachments and terrain keep their level of detail instead of dropping to a lower one, and catch up 2 seconds after you stop. Nothing looks worse: objects that come nearer still sharpen at once. Orbiting the camera around a point used to drop and raise the detail of objects as they went away and came back, rebuilding them and redrawing the far shadows each time. 'Hold level of detail changes while moving', when on, holds both ways instead."
-                             top="724"
+                             top="752"
                              width="455" />
                             <check_box
                              control_name="FSRenderMovingShadowReduce"
@@ -16093,7 +16118,7 @@
                              left="35"
                              name="fs_fsrendermovingshadowreduce"
                              tool_tip="EXPERIMENTAL. Needs 'Fewer small shadows while the camera moves fast' (Shadows &gt; Performance). While walking, running or turning gently, the far sun shadow maps leave out objects twice as small as they otherwise would. Small distant shadows may pop back in when you stop."
-                             top="750"
+                             top="778"
                              width="455" />
                             <check_box
                              control_name="FSRenderMovingTextureBiasHold"
@@ -16105,7 +16130,7 @@
                              left="35"
                              name="fs_fsrendermovingtexturebiashold"
                              tool_tip="EXPERIMENTAL. While moving, texture memory nearing its limit doesn't raise the discard bias and loaded textures aren't shrunk (each shrunk texture is a new texture, thousands of them mid-walk). The bias carries on once you stop. Running out of memory still lowers texture resolution at once."
-                             top="776"
+                             top="804"
                              width="455" />
                             <check_box
                              control_name="FSRenderMovingShadowHold"
@@ -16117,7 +16142,7 @@
                              left="35"
                              name="fs_fsrendermovingshadowhold"
                              tool_tip="EXPERIMENTAL. Needs 'Update far sun shadows every N frames' above 1 (Shadows &gt; Performance). Moving 2% of the shadow range or turning 3 degrees used to render every far shadow map, every frame while walking. Now a far map keeps its interval while what the view needs from it (the visible surfaces in its range, with a few texels to spare, and its depth range) still fits inside it; when it doesn't, all are rendered at once as before. Distant moving objects' shadows follow at the interval, as when still."
-                             top="802"
+                             top="830"
                              width="455" />
                             <check_box
                              control_name="FSRenderMovingShadowCache"
@@ -16129,7 +16154,7 @@
                              left="35"
                              name="fs_fsrendermovingshadowcache"
                              tool_tip="EXPERIMENTAL. Needs 'Cache static far shadows' (Shadows &gt; Performance). The cache ignores changes of objects too small to cast into it, lets level of detail changes wait while the camera moves (2 seconds at most, or until it stops), keeps its map from shrinking while moving, and is stored while moving. A distant object's shadow may show its previous level of detail for up to 2 seconds."
-                             top="828"
+                             top="856"
                              width="455" />
                             <check_box
                              control_name="FSRenderMovingProbeHold"
@@ -16141,7 +16166,7 @@
                              left="35"
                              name="fs_fsrendermovingprobehold"
                              tool_tip="EXPERIMENTAL. While moving, reflection probes that already have a picture aren't refreshed; they are once you stop. New probes and probes a sky change needs are still captured. Reflections of things that changed while you walked update when you stop."
-                             top="854"
+                             top="882"
                              width="455" />
                             <text
                              follows="left|top"
@@ -16150,7 +16175,7 @@
                              left="35"
                              name="fs_fsperfgrouprebuildbudgetms_label"
                              tool_tip="While the camera turns or travels fast: when rebuilding objects in view took longer than this many milliseconds a frame, apply fewer detail changes in the next frames so they spread out. Detail catches up once the camera settles. 0 turns this off."
-                             top="882"
+                             top="910"
                              width="285">
                                 Spread detail changes above (ms per frame)
                             </text>
@@ -16166,7 +16191,7 @@
                              min_val="0"
                              name="fs_fsperfgrouprebuildbudgetms"
                              tool_tip="While the camera turns or travels fast: when rebuilding objects in view took longer than this many milliseconds a frame, apply fewer detail changes in the next frames so they spread out. Detail catches up once the camera settles. 0 turns this off."
-                             top="880"
+                             top="908"
                              width="100" />
                             <text
                              follows="left|top"
@@ -16175,7 +16200,7 @@
                              layout="topleft"
                              left="15"
                              name="perf_heading_scene_impostors"
-                             top="920"
+                             top="948"
                              width="340">
                                 Scene impostors
                             </text>
@@ -16188,7 +16213,7 @@
                              left="15"
                              name="fs_fsrendersceneimpostors"
                              tool_tip="EXPERIMENTAL. Far groups of static objects are drawn as pictures (impostors) made from the camera, the way far avatars are, instead of their full geometry. The pictures keep their depth and materials, so sun, shadows, lights and haze still light them. Each is remade when you have moved enough to see it from another angle. Groups with transparency, glow or full bright faces keep their geometry. Saves the most with a long draw distance over busy regions."
-                             top="946"
+                             top="974"
                              width="475" />
                             <text
                              enabled_control="FSRenderSceneImpostors"
@@ -16198,7 +16223,7 @@
                              left="35"
                              name="fs_fsrendersceneimpostordistance_label"
                              tool_tip="EXPERIMENTAL. Objects whose nearest point is further away than this, in metres, can be drawn as impostors."
-                             top="974"
+                             top="1002"
                              width="285">
                                 From distance (m)
                             </text>
@@ -16215,7 +16240,7 @@
                              min_val="64"
                              name="fs_fsrendersceneimpostordistance"
                              tool_tip="EXPERIMENTAL. Objects whose nearest point is further away than this, in metres, can be drawn as impostors."
-                             top="972"
+                             top="1000"
                              width="100" />
                             <text
                              enabled_control="FSRenderSceneImpostors"
@@ -16225,7 +16250,7 @@
                              left="35"
                              name="fs_fsrendersceneimpostorangle_label"
                              tool_tip="EXPERIMENTAL. How far, in degrees, the direction to an impostor may turn as you move before it is remade. Smaller is more accurate and remakes more often."
-                             top="1002"
+                             top="1030"
                              width="285">
                                 Remake after turning (degrees)
                             </text>
@@ -16242,7 +16267,7 @@
                              min_val="0.5"
                              name="fs_fsrendersceneimpostorangle"
                              tool_tip="EXPERIMENTAL. How far, in degrees, the direction to an impostor may turn as you move before it is remade. Smaller is more accurate and remakes more often."
-                             top="1000"
+                             top="1028"
                              width="100" />
                             <text
                              enabled_control="FSRenderSceneImpostors"
@@ -16252,7 +16277,7 @@
                              left="35"
                              name="fs_fsrendersceneimpostorupdates_label"
                              tool_tip="EXPERIMENTAL. How many impostors may be made each frame. More catches up faster after a teleport, at a frame time cost."
-                             top="1030"
+                             top="1058"
                              width="285">
                                 Impostors made per frame
                             </text>
@@ -16269,7 +16294,7 @@
                              min_val="1"
                              name="fs_fsrendersceneimpostorupdates"
                              tool_tip="EXPERIMENTAL. How many impostors may be made each frame. More catches up faster after a teleport, at a frame time cost."
-                             top="1028"
+                             top="1056"
                              width="100" />
                         </panel>
                     </scroll_container>
