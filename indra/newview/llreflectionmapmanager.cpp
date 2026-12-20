@@ -63,6 +63,7 @@
 #include "fsrender/lighting/fsprobeblend.h" // <FS:Trish/> FSRenderProbeRefreshBlend
 #include "fsrender/lighting/fsproberelight.h" // <FS:Trish/> FSPerfProbeRelight
 #include "fsrender/lighting/fsreflectionmapmanager.h" // <FS:Trish/> fork helpers and state
+#include "fsrender/lighting/fsautoprobes.h" // <FS:Trish/> FSRenderProbeAutoInterior, FSRenderProbeVisibility
 
 LLPointer<LLImageGL> gEXRImage;
 
@@ -1087,6 +1088,7 @@ void LLReflectionMapManager::updateProbeFace(LLReflectionMap* probe, U32 face)
         // <FS:Trish> FSRenderProbeAvatars (fsreflectionmapmanager.cpp)
         //probe->update(mRenderTarget.getWidth(), face);
         fsUpdateLocalProbeFace(probe, face);
+        FSAutoProbes::captureFace(probe, face); // FSRenderProbeVisibility: its depth into the probe's visibility cube
         // </FS:Trish>
     }
 
@@ -1595,7 +1597,7 @@ void LLReflectionMapManager::updateUniforms()
             refmap->mFadeIn, // fade in weight
             // <FS:Trish> Reflections: Guard probe sampling and SSR tracing against NaN and index overflow
             //oa.getF32ptr()[2] - refmap->mRadius); // z near
-            0.f); // unused
+            FSAutoProbes::uboParam(refmap, refmap == mDefaultProbe)); // indoor tag and visibility cube (fsautoprobes.h), -1 none
             // </FS:Trish>
 
         S32 ni = nc; // neighbor ("index") - index into refNeighbor to write indices for current reflection probe's neighbors

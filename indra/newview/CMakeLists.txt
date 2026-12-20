@@ -1073,6 +1073,7 @@ set(viewer_FSRENDER_SOURCE_FILES
     fsrender/gpudriven/fsgpudrivenmaterials.cpp
     fsrender/gpudriven/fsgpudrivenpbr.cpp
     fsrender/gpudriven/fsgpudrivenshadowalpha.cpp
+    fsrender/lighting/fsautoprobes.cpp
     fsrender/lighting/fsclusteredlights.cpp
     fsrender/lighting/fsheroprobemanager.cpp
     fsrender/lighting/fslightcaustics.cpp
@@ -2136,6 +2137,7 @@ set(viewer_FSRENDER_HEADER_FILES
     fsrender/gpudriven/fsgpudrivenmaterials.h
     fsrender/gpudriven/fsgpudrivenpbr.h
     fsrender/gpudriven/fsgpudrivenshadowalpha.h
+    fsrender/lighting/fsautoprobes.h
     fsrender/lighting/fsclusteredlights.h
     fsrender/lighting/fsheroprobemanager.h
     fsrender/lighting/fslightcaustics.h

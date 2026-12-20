@@ -32,6 +32,7 @@
 #include "llviewerregion.h"
 #include "llworld.h"
 #include "llshadermgr.h"
+#include "fsrender/lighting/fsautoprobes.h" // <FS:Trish/> FSRenderProbeAutoPlacement
 
 extern F32SecondsImplicit gFrameTimeSeconds;
 
@@ -174,6 +175,8 @@ void LLReflectionMap::autoAdjustOrigin()
             // make sure near clip doesn't poke through ground
             fp[2] = llmax(fp[2], height+mRadius*0.5f);
 
+            FSAutoProbes::refine(*this); // <FS:Trish/> FSRenderProbeAutoPlacement: a place in open space, and its near clip
+
         }
     }
     else if (mViewerObject && !mViewerObject->isDead())
@@ -237,7 +240,11 @@ F32 LLReflectionMap::getNearClip() const
     else if (mGroup || mOrphaned) // <FS:Trish/> an orphaned probe is an automatic probe
     // </FS:Trish>
     {
-        ret = mRadius * 0.5f; // default to half radius for automatic object probes
+        // <FS:Trish> FSRenderProbeAutoPlacement: a placed probe captures from half way to its nearest surface
+        //ret = mRadius * 0.5f; // default to half radius for automatic object probes
+        const F32 fs_near = FSAutoProbes::nearClip(*this);
+        ret = fs_near > 0.f ? fs_near : mRadius * 0.5f; // default to half radius for automatic object probes
+        // </FS:Trish>
     }
     else
     {
