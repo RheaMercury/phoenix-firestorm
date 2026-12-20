@@ -287,8 +287,8 @@ public:
 
     F32             mDistanceWRTCamera;
 
-    // <FS:Trish> FSRenderEffectiveDrawDistance (fs_update_distance_cull): past the distance its linkset's size earns it, so
-    // its faces are left out of its group's batches
+    // <FS:Trish> FSRenderEffectiveDrawDistance (fs_update_distance_cull): past the distance its linkset's size earns it,
+    // or (FSRenderVerticalCullDistance) too far above or below the camera, so its faces are left out of its group's batches
     bool            mFSDistanceHidden = false;
     // </FS:Trish>
 

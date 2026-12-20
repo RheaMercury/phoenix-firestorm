@@ -564,6 +564,8 @@ namespace
         }
         root->mFSLinksetCenter = (lo + hi) * 0.5f;
         root->mFSLinksetRadius = any ? (hi - lo).length() * 0.5f : 0.f;
+        root->mFSLinksetMinZ = lo.mV[VZ];
+        root->mFSLinksetMaxZ = hi.mV[VZ];
     }
 }
 
@@ -576,10 +578,14 @@ void fs_update_distance_cull(LLVOVolume* vol)
     }
     static LLCachedControl<F32> near_dist(gSavedSettings, "FSRenderEffectiveDrawDistance", 0.f);
     static LLCachedControl<F32> scale(gSavedSettings, "FSRenderEffectiveDrawDistanceScale", 128.f);
+    // FSRenderVerticalCullDistance: a linkset wholly this far above or below the camera is hidden the same way, so a
+    // long draw distance doesn't bring in the skyboxes overhead (or, from a skybox, the ground)
+    static LLCachedControl<F32> vertical_dist(gSavedSettings, "FSRenderVerticalCullDistance", 400.f);
     const F32 far_dist = gAgentCamera.mDrawDistance;
+    const bool by_distance = near_dist > 0.f && near_dist < far_dist;
+    const bool by_height = vertical_dist > 0.f && vertical_dist < far_dist;
     bool hide = false;
-    if (near_dist > 0.f && near_dist < far_dist && !gCubeSnapshot && !drawable->isState(LLDrawable::RIGGED) &&
-        !vol->isSelected())
+    if ((by_distance || by_height) && !gCubeSnapshot && !drawable->isState(LLDrawable::RIGGED) && !vol->isSelected())
     {
         LLDrawable* root_drawable = drawable->getRoot();
         LLVOVolume* root = root_drawable ? root_drawable->getVOVolume() : nullptr;
@@ -596,19 +602,32 @@ void fs_update_distance_cull(LLVOVolume* vol)
                     fs_measure_linkset(root);
                     root->mFSLinksetMeasured = now;
                 }
-                const F32 limit = llclamp(root->mFSLinksetRadius * (F32)scale, (F32)near_dist, far_dist);
+                const LLVector3 camera = LLViewerCamera::getInstance()->getOrigin();
+                const F32 limit = by_distance ? llclamp(root->mFSLinksetRadius * (F32)scale, (F32)near_dist, far_dist)
+                                              : far_dist;
                 if (limit >= far_dist)
                 {
                     root->mFSLinksetHidden = false; // big enough for the whole draw distance
                 }
                 else
                 {
-                    const F32 dist = (root->mFSLinksetCenter - LLViewerCamera::getInstance()->getOrigin()).length() -
-                                     root->mFSLinksetRadius;
+                    const F32 dist = (root->mFSLinksetCenter - camera).length() - root->mFSLinksetRadius;
                     root->mFSLinksetHidden = dist > (root->mFSLinksetHidden ? limit * FS_SHOW_MARGIN : limit);
                 }
+                if (by_height)
+                {
+                    // the gap between the camera's height and the linkset's box; negative while the camera is
+                    // level with any part of it
+                    const F32 gap = llmax(root->mFSLinksetMinZ - camera.mV[VZ], camera.mV[VZ] - root->mFSLinksetMaxZ);
+                    const F32 vlimit = (F32)vertical_dist;
+                    root->mFSLinksetHeightHidden = gap > (root->mFSLinksetHeightHidden ? vlimit * FS_SHOW_MARGIN : vlimit);
+                }
+                else
+                {
+                    root->mFSLinksetHeightHidden = false;
+                }
             }
-            hide = root->mFSLinksetHidden;
+            hide = root->mFSLinksetHidden || root->mFSLinksetHeightHidden;
         }
     }
     if (hide != drawable->mFSDistanceHidden)

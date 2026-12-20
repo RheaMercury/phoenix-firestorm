@@ -29688,6 +29688,17 @@ Change of this parameter will affect the layout of buttons in notification toast
       <key>Value</key>
       <real>128.0</real>
     </map>
+    <key>FSRenderVerticalCullDistance</key>
+    <map>
+      <key>Comment</key>
+      <string>Metres above or below the camera past which an object is not drawn: a linkset whose whole box lies more than this far above or below the camera is left out of its groups' batches (no drawing, no shadow, no textures requested), the same way as FSRenderEffectiveDrawDistance hides it, and shows again once 10% inside. With a long draw distance (RenderFarClip) this keeps skyboxes overhead out of view, and the ground out of view from a skybox. Costs one check per linkset each frame, and saves the drawing of what it hides. Avatars, attachments, animated objects, HUDs, selected objects, what you sit on and anything the camera is inside always show. 0 turns it off, as in stock Firestorm.</string>
+      <key>Persist</key>
+      <integer>1</integer>
+      <key>Type</key>
+      <string>F32</string>
+      <key>Value</key>
+      <real>400.0</real>
+    </map>
     <key>FSRenderGTAO</key>
     <map>
       <key>Comment</key>

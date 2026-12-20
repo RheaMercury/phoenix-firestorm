@@ -406,6 +406,7 @@ namespace
         { "FSRenderTerrainAntiTilingNoRotation", CL, VN },
         { "FSRenderEffectiveDrawDistance", CS, VN },
         { "FSRenderEffectiveDrawDistanceScale", CS, VN },
+        { "FSRenderVerticalCullDistance", CS, VM },
         { "FSMeshLODRebuild", CL, VL },
         { "FSMeshLODRebuildMinRatio", CL, VM },
         { "FSMeshLODRebuildCacheMB", CL, VN },
