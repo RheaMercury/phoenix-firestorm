@@ -249,6 +249,11 @@ namespace
 
     LLSpatialBridge* fs_group_bridge(LLSpatialGroup* group)
     {
+        // a dead group's partition may already be deleted (a removed linkset's bridge, a removed region)
+        if (group->isDead())
+        {
+            return nullptr;
+        }
         LLSpatialPartition* part = group->getSpatialPartition();
         return part ? part->asBridge() : nullptr;
     }
@@ -698,7 +703,14 @@ void LLPipeline::rebuildPriorityGroups()
          iter != mGroupQ1.end(); ++iter)
     {
         LLSpatialGroup* group = *iter;
-        // <FS:Trish> still IN_BUILD_Q1, so markRebuild won't queue it twice
+        // <FS:Trish> A group that waited from an earlier frame can have died since (its linkset or region removed),
+        // and its partition may be deleted: drop it, as stock does (rebuildGeom does nothing for a dead group)
+        if (group->isDead())
+        {
+            group->clearState(LLSpatialGroup::IN_BUILD_Q1);
+            continue;
+        }
+        // still IN_BUILD_Q1, so markRebuild won't queue it twice
         if (rebuild_budget && fs_can_defer_group_rebuild(group))
         {
             deferred_groups.push_back(group);
