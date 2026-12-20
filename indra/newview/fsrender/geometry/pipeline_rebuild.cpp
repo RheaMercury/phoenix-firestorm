@@ -190,21 +190,27 @@ static bool fs_is_priority_drawable_rebuild(LLDrawable* drawablep)
 // Changed groups the camera sees were all rebuilt in the frame they changed, however many and however big: selecting a
 // big build in edit, or many objects updating at once, gave single frames of 150 to 300 ms. Past the budget, the rest
 // of the priority groups and of the delayed mesh refills wait for a later frame, the most important first, and keep
-// drawing their previous geometry meanwhile, as a group in the normal rebuild queue does. None waits more than
-// FS_REBUILD_MAX_WAIT_FRAMES. Groups that never wait: HUDs, snapshots, avatars, and selected or the agent's own
-// linksets (their bridges), so what you edit follows at once.
+// drawing their previous geometry meanwhile, as a group in the normal rebuild queue does. A group that has waited
+// FS_REBUILD_MAX_WAIT_SECONDS goes ahead past the budget, oldest first, up to FS_REBUILD_FORCED_BUDGETS budgets in
+// all; past that even those wait, unless they have waited FS_REBUILD_HARD_WAIT_SECONDS. (Every group that had waited
+// two frames used to go ahead whatever the frame had spent: under a steady load the budget only delayed the work and
+// released it in lumps of 40 to 80 ms, and two frames were 14 ms at 144 fps but 100 ms at 20.) Groups that never wait:
+// HUDs, snapshots, avatars, and selected or the agent's own linksets (their bridges), so what you edit follows at once.
 namespace
 {
     constexpr F32 FS_REBUILD_SPIKE_MS = 30.f;       // a pass over this is logged, with its three slowest groups
     constexpr F32 FS_REBUILD_LOG_INTERVAL = 10.f;   // seconds between two spike lines, and between two stats lines
-    constexpr U32 FS_REBUILD_MAX_WAIT_FRAMES = 2;
+    constexpr F32 FS_REBUILD_MAX_WAIT_SECONDS = 0.1f;
+    constexpr F32 FS_REBUILD_HARD_WAIT_SECONDS = 0.5f;
+    constexpr F32 FS_REBUILD_FORCED_BUDGETS = 3.f;
     constexpr U32 FS_REBUILD_BATCH_BYTES = 2u * 1024u * 1024u; // geometry queued before a batch's fills run
 
     U32 sFSBudgetFrame = U32_MAX;
     F32 sFSBudgetSpentMs = 0.f;     // this frame's rebuilds in the budget, priority groups and mesh refills together
     F32 sFSBudgetWorstMs = 0.f;     // the most a frame spent, since the last stats line
-    U32 sFSBudgetWaited = 0;        // times a group waited for a later frame, since the last stats line
+    U32 sFSBudgetWaited = 0;        // frames a group waited (once a frame each), since the last stats line
     U32 sFSBudgetForced = 0;        // rebuilds over the budget because the group had waited its limit
+    U32 sFSBudgetHeld = 0;          // groups past their wait held back again by the forced ceiling
     F32 sFSBudgetLastLog = -1.f;
     F32 sFSSpikeLastLog = -100.f;
     U32 sFSSpikesUnlogged = 0;
@@ -229,13 +235,14 @@ namespace
             if (sFSBudgetWaited || sFSBudgetForced)
             {
                 LL_INFOS("FSRebuildBudget") << "Rebuilds of changed objects in view, last " << (S32)(now - sFSBudgetLastLog)
-                                            << " s: " << sFSBudgetWaited << " times a group waited for a later frame, "
+                                            << " s: groups waited " << sFSBudgetWaited << " frames in all, "
                                             << sFSBudgetForced << " rebuilt over the budget after waiting "
-                                            << FS_REBUILD_MAX_WAIT_FRAMES << " frames; the most a frame spent "
+                                            << (S32)(FS_REBUILD_MAX_WAIT_SECONDS * 1000.f) << " ms, " << sFSBudgetHeld
+                                            << " times one that had waited was held by the ceiling; the most a frame spent "
                                             << sFSBudgetWorstMs << " ms" << LL_ENDL;
             }
             sFSBudgetLastLog = now;
-            sFSBudgetWaited = sFSBudgetForced = 0;
+            sFSBudgetWaited = sFSBudgetForced = sFSBudgetHeld = 0;
             sFSBudgetWorstMs = 0.f;
         }
     }
@@ -246,20 +253,61 @@ namespace
         return part ? part->asBridge() : nullptr;
     }
 
-    bool fs_group_waited_enough(const LLSpatialGroup* group, U32 frame)
+    F32 fs_group_waited_seconds(const LLSpatialGroup* group, F32 now)
     {
-        return group->mFSRebuildWaitFrame != 0 && frame - group->mFSRebuildWaitFrame >= FS_REBUILD_MAX_WAIT_FRAMES;
+        return group->mFSRebuildWaitSince > 0.f ? now - group->mFSRebuildWaitSince : 0.f;
     }
 
-    // a group that is rebuilt whatever the budget
-    bool fs_group_rebuilds_now(LLSpatialGroup* group, U32 frame)
+    bool fs_group_waited_enough(const LLSpatialGroup* group, F32 now)
     {
-        if (gSnapshot || group->isHUDGroup() || fs_group_waited_enough(group, frame))
+        return group->mFSRebuildWaitSince > 0.f && fs_group_waited_seconds(group, now) >= FS_REBUILD_MAX_WAIT_SECONDS;
+    }
+
+    // a group that is rebuilt whatever the frame has spent
+    bool fs_group_rebuilds_now(LLSpatialGroup* group, F32 now)
+    {
+        if (gSnapshot || group->isHUDGroup() || fs_group_waited_seconds(group, now) >= FS_REBUILD_HARD_WAIT_SECONDS)
         {
             return true;
         }
         LLSpatialBridge* bridge = fs_group_bridge(group);
         return bridge && bridge->mDrawable && fs_is_priority_drawable_rebuild(bridge->mDrawable);
+    }
+
+    // Whether the group is rebuilt now: inside the budget anything is; past it, those that never wait, and those that
+    // have waited their time while the frame is under the forced ceiling. counted: when it is let through over the
+    // budget for having waited.
+    bool fs_group_may_rebuild(LLSpatialGroup* group, F32 now, F32 budget_ms, bool& forced)
+    {
+        forced = false;
+        if (sFSBudgetSpentMs < budget_ms || fs_group_rebuilds_now(group, now))
+        {
+            return true;
+        }
+        if (fs_group_waited_enough(group, now))
+        {
+            if (sFSBudgetSpentMs < budget_ms * FS_REBUILD_FORCED_BUDGETS)
+            {
+                forced = true;
+                return true;
+            }
+            ++sFSBudgetHeld;
+        }
+        return false;
+    }
+
+    // a group left for a later frame: when it started waiting, and its wait counted once a frame
+    void fs_group_wait(LLSpatialGroup* group, F32 now, U32 frame)
+    {
+        if (group->mFSRebuildWaitSince <= 0.f)
+        {
+            group->mFSRebuildWaitSince = llmax(now, 1e-3f);
+        }
+        if (group->mFSRebuildWaitFrame != frame)
+        {
+            group->mFSRebuildWaitFrame = frame;
+            ++sFSBudgetWaited;
+        }
     }
 
     // the group's size as seen from the camera: its radius over its distance
@@ -282,35 +330,77 @@ namespace
         return radius / llmax((centre - eye).length() - radius, 1.f);
     }
 
-    // those rebuilt whatever the budget first, then the biggest on screen
-    void fs_order_for_rebuild(LLSpatialGroup::sg_vector_t& groups, U32 frame)
+    // those rebuilt whatever the budget first, then those that waited their time (oldest first), then the biggest on
+    // screen. The lists are ordered several times a frame (the shared shadow sort, then postSort): one already ordered
+    // this frame and not changed since is left as it is.
+    void fs_order_for_rebuild(LLSpatialGroup::sg_vector_t& groups, F32 now)
     {
         if (groups.size() < 2)
         {
             return;
         }
+        struct Ordered
+        {
+            const void* mList = nullptr;
+            U32 mFrame = U32_MAX;
+            size_t mSize = 0;
+            const LLSpatialGroup* mFront = nullptr;
+            const LLSpatialGroup* mBack = nullptr;
+        };
+        static Ordered sOrdered[2];
+        const U32 frame = LLFrameTimer::getFrameCount();
+        for (const Ordered& o : sOrdered)
+        {
+            if (o.mList == &groups && o.mFrame == frame && o.mSize == groups.size() && o.mFront == groups.front().get() &&
+                o.mBack == groups.back().get())
+            {
+                return;
+            }
+        }
         const LLVector3 eye = LLViewerCamera::getInstance()->getOrigin();
-        std::vector<std::pair<F32, U32> > keys;
+        struct Key
+        {
+            S32 mTier;  // 2 rebuilt whatever, 1 waited its time, 0 the rest, -1 dead
+            F32 mValue; // waited seconds, or the on-screen size
+            U32 mIndex;
+        };
+        static std::vector<Key> keys;
+        keys.clear();
         keys.reserve(groups.size());
         for (U32 i = 0; i < (U32)groups.size(); ++i)
         {
             LLSpatialGroup* group = groups[i].get();
-            F32 key = 0.f;
+            Key key{ -1, 0.f, i };
             if (group && !group->isDead())
             {
-                key = fs_group_rebuilds_now(group, frame) ? 1.0e30f : fs_group_rebuild_score(group, eye);
+                if (fs_group_rebuilds_now(group, now))
+                {
+                    key.mTier = 2;
+                }
+                else if (fs_group_waited_enough(group, now))
+                {
+                    key.mTier = 1;
+                    key.mValue = fs_group_waited_seconds(group, now);
+                }
+                else
+                {
+                    key.mTier = 0;
+                    key.mValue = fs_group_rebuild_score(group, eye);
+                }
             }
-            keys.emplace_back(key, i);
+            keys.push_back(key);
         }
-        std::stable_sort(keys.begin(), keys.end(),
-                         [](const std::pair<F32, U32>& a, const std::pair<F32, U32>& b) { return a.first > b.first; });
+        std::stable_sort(keys.begin(), keys.end(), [](const Key& a, const Key& b)
+                         { return a.mTier != b.mTier ? a.mTier > b.mTier : a.mValue > b.mValue; });
         LLSpatialGroup::sg_vector_t ordered;
         ordered.reserve(groups.size());
-        for (const std::pair<F32, U32>& key : keys)
+        for (const Key& key : keys)
         {
-            ordered.push_back(groups[key.second]);
+            ordered.push_back(groups[key.mIndex]);
         }
         groups.swap(ordered);
+        Ordered& slot = sOrdered[sOrdered[0].mList == &groups ? 0 : 1];
+        slot = Ordered{ &groups, frame, groups.size(), groups.front().get(), groups.back().get() };
     }
 
     // One pass over a rebuild list: its total, and its three slowest groups for the spike log
@@ -427,6 +517,13 @@ namespace
 }
 
 // postSort and the shared shadow sort: the delayed mesh refills (LLSpatialGroup::rebuildMesh), within the budget.
+// Rebuilds done outside the budgeted loops still use the frame: the in-view groups after them get what is left.
+void fs_rebuild_budget_charge(F32 ms)
+{
+    fs_budget_frame();
+    sFSBudgetSpentMs += ms;
+}
+
 // Groups that wait stay in groups for the next call.
 void fs_rebuild_mesh_groups(LLSpatialGroup::sg_vector_t& groups)
 {
@@ -437,10 +534,11 @@ void fs_rebuild_mesh_groups(LLSpatialGroup::sg_vector_t& groups)
     static LLCachedControl<F32> budget_ms(gSavedSettings, "FSPerfInViewRebuildBudgetMs", 8.f);
     fs_budget_frame();
     const U32 frame = LLFrameTimer::getFrameCount();
+    const F32 now = (F32)gFrameTimeSeconds;
     const bool budgeted = budget_ms > 0.f && !gSnapshot;
     if (budgeted)
     {
-        fs_order_for_rebuild(groups, frame);
+        fs_order_for_rebuild(groups, now);
     }
     LLSpatialGroup::sg_vector_t waiting;
     FSRebuildPass pass("delayed mesh refills");
@@ -506,18 +604,15 @@ void fs_rebuild_mesh_groups(LLSpatialGroup::sg_vector_t& groups)
         {
             run_batch(); // its time counts against the budget before the next group is let through
         }
-        if (budgeted && sFSBudgetSpentMs >= budget_ms && !fs_group_rebuilds_now(group, frame))
+        bool forced = false;
+        if (budgeted && !fs_group_may_rebuild(group, now, budget_ms, forced))
         {
-            if (!group->mFSRebuildWaitFrame)
-            {
-                group->mFSRebuildWaitFrame = frame;
-            }
-            ++sFSBudgetWaited;
+            fs_group_wait(group, now, frame);
             waiting.push_back(group);
             continue;
         }
-        const bool waited = group->mFSRebuildWaitFrame != 0;
-        if (budgeted && sFSBudgetSpentMs >= budget_ms && fs_group_waited_enough(group, frame))
+        const bool waited = group->mFSRebuildWaitSince > 0.f;
+        if (forced)
         {
             ++sFSBudgetForced;
         }
@@ -528,7 +623,7 @@ void fs_rebuild_mesh_groups(LLSpatialGroup::sg_vector_t& groups)
         timer.reset();
         group->rebuildMesh();
         const F32 ms = timer.getElapsedTimeF32().value() * 1000.f;
-        group->mFSRebuildWaitFrame = 0;
+        group->mFSRebuildWaitSince = 0.f;
         sFSBudgetSpentMs += ms;
         sFSGroupRebuildMs += ms;
         if (in_batch)
@@ -586,9 +681,10 @@ void LLPipeline::rebuildPriorityGroups()
     static LLCachedControl<F32> fs_inview_budget(gSavedSettings, "FSPerfInViewRebuildBudgetMs", 8.f);
     fs_budget_frame();
     const bool fs_budgeted = fs_inview_budget > 0.f && !gSnapshot;
+    const F32 fs_now = (F32)gFrameTimeSeconds;
     if (fs_budgeted)
     {
-        fs_order_for_rebuild(mGroupQ1, fs_frame);
+        fs_order_for_rebuild(mGroupQ1, fs_now);
     }
     FSRebuildPass fs_pass("priority groups");
     LLTimer fs_group_timer;
@@ -609,22 +705,18 @@ void LLPipeline::rebuildPriorityGroups()
             continue;
         }
         // FSPerfInViewRebuildBudgetMs: one that waits is still IN_BUILD_Q1 too, and keeps its old draw infos
-        const bool fs_over_budget = fs_budgeted && sFSBudgetSpentMs >= fs_inview_budget;
-        if (fs_over_budget && !fs_group_rebuilds_now(group, fs_frame))
+        bool fs_forced = false;
+        if (fs_budgeted && !fs_group_may_rebuild(group, fs_now, fs_inview_budget, fs_forced))
         {
-            if (!group->mFSRebuildWaitFrame)
-            {
-                group->mFSRebuildWaitFrame = fs_frame;
-            }
-            ++sFSBudgetWaited;
+            fs_group_wait(group, fs_now, fs_frame);
             deferred_groups.push_back(group);
             continue;
         }
-        if (fs_over_budget && fs_group_waited_enough(group, fs_frame))
+        if (fs_forced)
         {
             ++sFSBudgetForced;
         }
-        const bool fs_waited = group->mFSRebuildWaitFrame != 0;
+        const bool fs_waited = group->mFSRebuildWaitSince > 0.f;
         fs_group_timer.reset();
         // </FS:Trish>
         group->rebuildGeom();
@@ -637,7 +729,7 @@ void LLPipeline::rebuildPriorityGroups()
             LLVertexBuffer::flushBuffers();
         }
         const F32 fs_ms = fs_group_timer.getElapsedTimeF32().value() * 1000.f;
-        group->mFSRebuildWaitFrame = 0;
+        group->mFSRebuildWaitSince = 0.f;
         sFSBudgetSpentMs += fs_ms;
         fs_pass.note(group, fs_ms, fs_waited);
         // </FS:Trish>

@@ -366,7 +366,11 @@ public:
     F32 mLastUpdateDistance;
     F32 mLastUpdateTime;
     U32 mFSMainVisibleFrame = 0; // <FS:Trish/> FSTextureNewlyVisibleFirst: last frame the main camera's state sort saw it
-    U32 mFSRebuildWaitFrame = 0; // <FS:Trish/> FSPerfInViewRebuildBudgetMs: the frame its rebuild first waited, 0 when not waiting
+    // <FS:Trish> FSPerfInViewRebuildBudgetMs: when its rebuild first waited (gFrameTimeSeconds, 0 when not waiting), and
+    // the last frame its wait was counted (the lists are gone over several times a frame)
+    F32 mFSRebuildWaitSince = 0.f;
+    U32 mFSRebuildWaitFrame = 0;
+    // </FS:Trish>
 
     F32 mPixelArea;
     F32 mRadius;

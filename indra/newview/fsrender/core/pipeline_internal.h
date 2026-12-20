@@ -335,6 +335,8 @@ bool fs_merge_post_passes();
 extern F32 sFSGroupRebuildMs;
 // the delayed mesh refills within FSPerfInViewRebuildBudgetMs; those that wait for a later frame stay in groups
 void fs_rebuild_mesh_groups(LLSpatialGroup::sg_vector_t& groups);
+// charges rebuild time spent outside the budgeted loops (the shared shadow sort's) to this frame's budget
+void fs_rebuild_budget_charge(F32 ms);
 
 
 

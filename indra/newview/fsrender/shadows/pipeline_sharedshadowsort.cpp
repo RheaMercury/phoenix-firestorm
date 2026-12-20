@@ -91,6 +91,7 @@ void LLPipeline::fsShadowSharedSortBegin(LLCamera& camera, LLCullResult& union_r
     // (rebuildPriorityGroups and the delayed mesh rebuilds below add their own.)
     LLTimer rebuild_timer;
     F32 rebuild_ms = 0.f;
+    F32 fs_charged_ms = 0.f; // <FS:Trish/> rebuild_ms already charged to FSPerfInViewRebuildBudgetMs
 
     // stateSort's part: mesh rebuilds, and the LOD state sort of the render-by-group partitions (its
     // stateSort(drawable) only sets the drawables visible; they have no face pools to fill)
@@ -131,6 +132,10 @@ void LLPipeline::fsShadowSharedSortBegin(LLCamera& camera, LLCullResult& union_r
     }
     }
     rebuild_ms += rebuild_timer.getElapsedTimeF32().value() * 1000.f;
+    // <FS:Trish> FSPerfInViewRebuildBudgetMs: the priority groups next get what these rebuilds left of the budget
+    fs_rebuild_budget_charge(rebuild_ms);
+    fs_charged_ms = rebuild_ms;
+    // </FS:Trish>
     {
     FS_RECORD_BLOCK_TIME(FTM_FS_SHADOW_SHARED_PRIORITY);
     rebuildPriorityGroups();
@@ -265,6 +270,7 @@ void LLPipeline::fsShadowSharedSortBegin(LLCamera& camera, LLCullResult& union_r
     }
 
     sFSGroupRebuildMs += rebuild_ms; // see rebuild_timer above
+    fs_rebuild_budget_charge(rebuild_ms - fs_charged_ms); // <FS:Trish/> FSPerfInViewRebuildBudgetMs counts these too
 
     // postSort's delayed mesh rebuilds
     {
