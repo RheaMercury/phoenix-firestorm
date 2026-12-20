@@ -1299,6 +1299,7 @@ bool LLShaderMgr::saveCachedProgramBinary(LLGLSLShader* shader)
             {
                 binary_info.mLastUsedTime = (F32)LLTimer::getTotalSeconds();
                 mShaderBinaryCache.insert_or_assign(shader->mShaderHash, binary_info);
+                mFSCacheIndexDirtySince = LLTimer::getTotalSeconds(); // in the index soon, if not built in a load
                 return true;
             }
             // </FS:Trish>
@@ -1312,6 +1313,7 @@ bool LLShaderMgr::saveCachedProgramBinary(LLGLSLShader* shader)
                 binary_info.mLastUsedTime = (F32)LLTimer::getTotalSeconds();
 
                 mShaderBinaryCache.insert_or_assign(shader->mShaderHash, binary_info);
+                mFSCacheIndexDirtySince = LLTimer::getTotalSeconds(); // <FS:Trish/> in the index soon (fsPersistCacheIndexIfDirty)
                 return true;
             }
         }

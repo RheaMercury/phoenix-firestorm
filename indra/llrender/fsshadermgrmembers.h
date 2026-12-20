@@ -96,6 +96,14 @@ public:
     U32 mFSProgramsNotReused = 0;               // had a kept program, but a changed global define or shader class reaches it
     F64 mFSCacheLoadSeconds = 0.0;              // time spent in loadCachedProgramBinary in this load
 
+    // The binary cache's index (shaderdata.llsd) is written at the end of a shader load (persistShaderCacheMetadata).
+    // A program built after that (the tiled sun light's class programs, built at their first use) saved its binary
+    // but stayed out of the index, so it was compiled again at every launch: seconds of a frozen first frame.
+    // saveCachedProgramBinary marks the index dirty; fsPersistCacheIndexIfDirty() writes it on the disk thread once
+    // nothing was saved for a few seconds. The end of a load, which wrote it, marks it clean.
+    F64 mFSCacheIndexDirtySince = 0.0;          // 0 clean, else when the last binary was saved
+    void fsPersistCacheIndexIfDirty();
+
     // Shader load timing (logged with the FSShaderLoad line): per program, the main thread's time to submit it
     // (reading files, glShaderSource, glCompileShader, glLinkProgram calls), the time the driver took to finish
     // it after that, and the main thread's time to resolve it (link status, uniforms); per batched phase, the

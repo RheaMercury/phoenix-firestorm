@@ -39,6 +39,7 @@
 #include "lldir.h"
 #include "lltimer.h"
 #include "llstring.h"
+#include "llsdserialize.h"
 
 #include <algorithm>
 #include <cstring>
@@ -46,6 +47,7 @@
 #include <iterator>
 #include <memory>
 #include <set>
+#include <sstream>
 
 // Parallel shader compile: every object compiled while a batch runs. A failed batch must delete
 // them, not detach them like the shared objects of earlier phases, although they are in the object maps too.
@@ -283,6 +285,71 @@ bool fsWriteProgramBinaryAsync(const std::string& path, const std::vector<U8>& d
             filep.close();
         }
     });
+}
+
+// The binary cache's index, as persistShaderCacheMetadata writes it (without its pruning of old entries, which the
+// next load does), for programs built after a load. Built here, written on the disk thread through a temporary file
+// so a reader never sees half of it; written in place when the disk thread is off.
+void LLShaderMgr::fsPersistCacheIndexIfDirty()
+{
+    constexpr F64 QUIET_SECONDS = 5.0; // a batch of programs built together is written once
+    if (mFSCacheIndexDirtySince == 0.0 || LLTimer::getTotalSeconds() - mFSCacheIndexDirtySince < QUIET_SECONDS)
+    {
+        return;
+    }
+    mFSCacheIndexDirtySince = 0.0;
+    if (!mShaderCacheEnabled || mShaderCacheVersion.isNull() || mShaderCacheDir.empty() || mShaderBinaryCache.empty())
+    {
+        return;
+    }
+
+    LLSD out;
+    out["version"] = mShaderCacheVersion;
+    out["shaders"] = LLSD::emptyMap();
+    LLSD& shaders = out["shaders"];
+    for (const auto& entry : mShaderBinaryCache)
+    {
+        LLSD data = LLSD::emptyMap();
+        data["binary_format"] = LLSD::Integer(entry.second.mBinaryFormat);
+        data["binary_size"] = LLSD::Integer(entry.second.mBinaryLength);
+        data["last_used"] = LLSD::Real(entry.second.mLastUsedTime);
+        shaders[entry.first.asString()] = data;
+    }
+    auto bytes = std::make_shared<std::string>();
+    {
+        std::ostringstream stream;
+        LLSDSerialize::toBinary(out, stream);
+        *bytes = stream.str();
+    }
+    const std::string path = gDirUtilp->add(mShaderCacheDir, "shaderdata.llsd");
+    auto write = [path, bytes]()
+    {
+        const std::string temp = path + ".tmp";
+        std::error_code ec;
+        {
+            LLFile filep = LLFile(temp, LLFile::out | LLFile::binary, ec);
+            if (!filep)
+            {
+                return;
+            }
+            filep.write(bytes->data(), bytes->size(), ec);
+            filep.close();
+        }
+        if (!ec)
+        {
+            LLFile::rename(temp, path);
+        }
+        else
+        {
+            LLFile::remove(temp, ENOENT);
+        }
+    };
+    if (!FSDiskThread::post(write))
+    {
+        write();
+    }
+    LL_INFOS("FSShaderLoad") << "Shader binary cache index written again for programs built after the load ("
+                             << shaders.size() << " entries)" << LL_ENDL;
 }
 
 void fsAddReservedUniforms(std::vector<std::string>& mReservedUniforms)
@@ -529,6 +596,7 @@ void LLShaderMgr::fsBeginLoadStats(bool parallel_requested)
 void LLShaderMgr::fsEndLoadStats()
 {
     const F64 seconds = LLTimer::getTotalSeconds() - mFSLoadStart;
+    mFSCacheIndexDirtySince = 0.0; // setShaders has just written the index (persistShaderCacheMetadata)
 
     // Global defines reach every program's hash, so a changed one makes every program miss the
     // binary cache. Name them, so a full recompile can be traced to the setting behind it.

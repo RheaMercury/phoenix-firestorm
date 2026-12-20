@@ -32,6 +32,7 @@
 #include "fsrender/core/fsviewershaders.h"
 
 #include "llviewershadermgr.h"
+#include "llappviewer.h"
 #include "llviewercontrol.h"
 #include "llenvironment.h"
 #include "llviewercamera.h"
@@ -2385,6 +2386,23 @@ namespace
     LLTrace::BlockTimerStatHandle FTM_FS_GDD_PREPARE_INPUTS("FS GPU-Driven Prepare Inputs");
     FSFrameHooks::Registration sGDDPrepareHook(FSFramePoint::BeforeShadows, -1000, "FS GPU-Driven Prepare Inputs",
                                                FTM_FS_GDD_PREPARE_INPUTS, &gdd_prepare_pending, &gdd_inputs_pending);
+
+    // Programs built after a load (the tiled sun light's, at their first use) into the binary cache's index, so the
+    // next launch loads them instead of compiling them (LLShaderMgr::fsPersistCacheIndexIfDirty). A second viewer
+    // leaves the index alone, as setShaders does.
+    bool cache_index_dirty()
+    {
+        return LLViewerShaderMgr::instance()->mFSCacheIndexDirtySince != 0.0 && !LLAppViewer::instance()->isSecondInstance();
+    }
+
+    void persist_cache_index(FSFrameHookContext&)
+    {
+        LLViewerShaderMgr::instance()->fsPersistCacheIndexIfDirty();
+    }
+
+    LLTrace::BlockTimerStatHandle FTM_FS_SHADER_CACHE_INDEX("FS Shader Cache Index");
+    FSFrameHooks::Registration sCacheIndexHook(FSFramePoint::AfterPresent, 1000, "FS Shader Cache Index",
+                                               FTM_FS_SHADER_CACHE_INDEX, &persist_cache_index, &cache_index_dirty);
 }
 
 void fsAfterShaderLoad(bool loaded)
