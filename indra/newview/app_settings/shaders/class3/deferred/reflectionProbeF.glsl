@@ -629,6 +629,8 @@ uniform samplerCubeArray fs_probe_vis;
 float fs_pix_interior = -1.0;   // the pixel's indoor mask, -1 not known
 float fs_pix_fade = 0.0;        // how much of it holds, fading out at the roof map's edge
 vec3 fs_probe_norm = vec3(0.0); // the pixel's normal, 0 when the walk didn't give it
+float fs_auto_w_seen = 0.0;     // the automatic probes' weights in this pixel's walks before the visibility test,
+float fs_auto_w_kept = 0.0;     // and after it, for the sky probe's share (fsAutoProbeWeight)
 // </FS:Trish>
 
 // <FS:Trish> FSRenderProbeInteriorMask (fsfoginterior.cpp): interior masks for the sky probe, after Patry, "Ghost of
@@ -715,6 +717,8 @@ void fsSetProbeInterior(vec3 pos, vec3 norm)
     fs_interior_k = 0.0;
     fs_pix_interior = -1.0;
     fs_probe_norm = norm;
+    fs_auto_w_seen = 0.0;
+    fs_auto_w_kept = 0.0;
     bool sky = fs_probe_interior.x > 0.0 && probeInfluences > 0 && fsGetProbeIndex(probeInfluences - 1) == 0;
     if (sky || fs_probe_auto.x > 0.0)
     {
@@ -770,11 +774,22 @@ bool fsAutoProbeVis(int i)
 // a room, an indoor one on the street), and where the pixel lies past what the probe saw in its direction, behind
 // a wall from it (Chebyshev's inequality on the mean and mean square distance it saw there, cubed, as in DDGI).
 // Never quite to 0: the walk divides by the summed weights, so a pixel no other probe reaches keeps this one.
+// The sky probe (index 0, always last in the walk) is scaled by the share of the automatic probes' weight the
+// visibility test kept. Otherwise a pixel none of them sees directly (an underside, the back of an object, the
+// inside of a dense build) went over to the sky probe, which sees only sky and land and is far brighter than the
+// buildings around it: shaded places came out lit by the open sky. As in DDGI, the test only moves light between
+// the local probes. The indoor tag still hands an outdoor pixel to the sky, as it should.
 void fsAutoProbeWeight(int i, vec3 pos, inout float w, inout float dw)
 {
     float code = refParams[i].w;
     if (code < -0.5)
     {
+        if (i == 0 && fs_auto_w_seen > 0.0)
+        {
+            float share = clamp(fs_auto_w_kept / fs_auto_w_seen, 0.0, 1.0);
+            w *= share;
+            dw *= share;
+        }
         return;
     }
     bool vis = code > 7.5;
@@ -785,6 +800,7 @@ void fsAutoProbeWeight(int i, vec3 pos, inout float w, inout float dw)
         float diff = abs(fs_pix_interior - tag) * fs_pix_fade;
         k *= 1.0 - fs_probe_auto.x * 0.98 * smoothstep(0.25, 0.75, diff);
     }
+    float k_tag = k;
     if (vis && fs_probe_auto.y > 0.0)
     {
         vec3 d = pos + fs_probe_norm * fs_probe_auto.w - refSphere[i].xyz;
@@ -803,6 +819,8 @@ void fsAutoProbeWeight(int i, vec3 pos, inout float w, inout float dw)
             }
         }
     }
+    fs_auto_w_seen += w * k_tag;
+    fs_auto_w_kept += w * k;
     w *= k;
     dw *= k;
 }
