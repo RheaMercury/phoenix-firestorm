@@ -40,6 +40,7 @@ public:
     // batch submits the compile and link and returns; fsResolveShader() finishes the program
     // once the driver is done.
     bool fsResolveShader();
+    bool fsIsPending() const { return mFSPending; } // linked inside a batch, not resolved yet (reload reuse skips it)
 
     // Build serial (LLVOAvatar::MatrixPaletteCache::mFSBuildSerial) of the skinning palette
     // last uploaded to this program by LLRenderPass::uploadMatrixPalette, 0 = unknown. Shadow passes

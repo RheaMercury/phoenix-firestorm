@@ -33,18 +33,26 @@
 #include "llshadermgr.h"
 #include "llrender.h"
 #include "llgl.h"
+#include "llfile.h"
+#include "fsdiskthread.h"
+#include "hbxxh.h"
+#include "lldir.h"
 #include "lltimer.h"
 #include "llstring.h"
 
 #include <algorithm>
 #include <cstring>
 #include <functional>
+#include <iterator>
+#include <memory>
 #include <set>
 
 // Parallel shader compile: every object compiled while a batch runs. A failed batch must delete
 // them, not detach them like the shared objects of earlier phases, although they are in the object maps too.
 std::vector<GLuint> sFSBatchObjects;
 
+// A global define read here, in fsAddFeatureShaderCode, fsAddDiffuseLookupLod or the fsAttach*Fails functions
+// reaches every program: list it in FS_REUSE_ALWAYS too (shader reload reuse, below)
 void fsAddGlobalShaderDefines(GLchar** extra_code_text, GLuint& extra_code_count, std::map<std::string, std::string>* defines)
 {
     // Shader binary cache hardening and rigged mesh defines (ad57913d7d1)
@@ -262,6 +270,21 @@ void fsCheckShaderCacheSupport(bool& mShaderCacheEnabled)
     }
 }
 
+bool fsWriteProgramBinaryAsync(const std::string& path, const std::vector<U8>& data)
+{
+    auto bytes = std::make_shared<std::vector<U8>>(data); // a copy: tens of KB, freed on the disk thread
+    return FSDiskThread::post([path, bytes]()
+    {
+        std::error_code ec;
+        LLFile filep = LLFile(path, LLFile::out | LLFile::binary, ec);
+        if (filep)
+        {
+            filep.write(bytes->data(), bytes->size(), ec);
+            filep.close();
+        }
+    });
+}
+
 void fsAddReservedUniforms(std::vector<std::string>& mReservedUniforms)
 {
     // Coloured shadows
@@ -304,7 +327,12 @@ bool LLShaderMgr::fsRunBatched(const std::function<bool()>& load_phase)
     mFSBatchPrograms.clear();
 
     // Submit: every compile and link of the phase goes to the driver without a status query
+    const F64 phase_start = LLTimer::getTotalSeconds();
     bool success = load_phase();
+    const F64 phase_submitted = LLTimer::getTotalSeconds();
+    const size_t phase_programs = mFSPendingPrograms.size();
+    const size_t phase_objects = mFSPendingObjects.size();
+    const std::string phase_name = mFSBatchPrograms.empty() ? std::string("shared objects") : mFSBatchPrograms.front()->mName;
 
     // Resolve: nothing below adds new work to the batch
     mFSBatching = false;
@@ -320,6 +348,8 @@ bool LLShaderMgr::fsRunBatched(const std::function<bool()>& load_phase)
             success = false;
         }
     }
+    const F64 phase_objects_done = LLTimer::getTotalSeconds();
+    F64 phase_blocked = 0.0;
 
     // Programs are finished in the order the driver completes them, so the main thread maps
     // uniforms of finished programs while the driver threads still link the others.
@@ -334,10 +364,12 @@ bool LLShaderMgr::fsRunBatched(const std::function<bool()>& load_phase)
             if (done == GL_TRUE)
             {
                 mFSPendingPrograms.erase(mFSPendingPrograms.begin() + i);
+                const F64 seen = LLTimer::getTotalSeconds();
                 if (!shader->fsResolveShader())
                 {
                     mFSBatchFailed = true;
                 }
+                fsTimingResolved(shader, seen, LLTimer::getTotalSeconds(), false);
                 resolved_any = true;
             }
             else
@@ -351,14 +383,25 @@ bool LLShaderMgr::fsRunBatched(const std::function<bool()>& load_phase)
             // Nothing finished yet: wait on the oldest (the link status query blocks)
             LLGLSLShader* shader = mFSPendingPrograms.front();
             mFSPendingPrograms.erase(mFSPendingPrograms.begin());
+            const F64 seen = LLTimer::getTotalSeconds();
             if (!shader->fsResolveShader())
             {
                 mFSBatchFailed = true;
             }
+            const F64 resolved = LLTimer::getTotalSeconds();
+            phase_blocked += resolved - seen;
+            // the link status query blocked until the driver finished: count that as its wait
+            fsTimingResolved(shader, resolved, resolved, true);
         }
     }
 
     success = success && !mFSBatchFailed;
+
+    const F64 phase_end = LLTimer::getTotalSeconds();
+    mFSPhaseTimings.push_back(llformat("%s (%u programs, %u shared objects): submit %.0f ms, shared objects %.0f ms, programs %.0f ms (blocked %.0f ms)%s",
+        phase_name.c_str(), (U32)phase_programs, (U32)phase_objects,
+        (phase_submitted - phase_start) * 1000.0, (phase_objects_done - phase_submitted) * 1000.0,
+        (phase_end - phase_objects_done) * 1000.0, phase_blocked * 1000.0, success ? "" : ", failed: loaded again"));
 
     if (!success)
     {
@@ -424,6 +467,7 @@ bool LLShaderMgr::fsRunBatched(const std::function<bool()>& load_phase)
 void LLShaderMgr::fsAddPendingProgram(LLGLSLShader* shader)
 {
     mFSPendingPrograms.push_back(shader);
+    fsTimingSubmitted(shader);
 }
 
 void LLShaderMgr::fsForgetPendingProgram(LLGLSLShader* shader)
@@ -438,6 +482,8 @@ bool LLShaderMgr::fsResolvePendingProgram(LLGLSLShader* shader)
     const bool batching = mFSBatching;
     mFSBatching = false;
     const bool success = shader->fsResolveShader();
+    const F64 resolved = LLTimer::getTotalSeconds();
+    fsTimingResolved(shader, resolved, resolved, true); // used before its batch ended: it waited for the driver
     mFSBatching = batching;
     if (!success)
     {
@@ -468,6 +514,12 @@ void LLShaderMgr::fsBeginLoadStats(bool parallel_requested)
     mFSParallelRequested = parallel_requested;
     mFSProgramsCompiled = 0;
     mFSProgramsCached = 0;
+    mFSProgramsReused = 0;
+    mFSProgramsNotReused = 0;
+    mFSCacheLoadSeconds = 0.0;
+    mFSTimingOpen.clear();
+    mFSTimings.clear();
+    mFSPhaseTimings.clear();
     mFSObjectsCompiled = 0;
     mFSBatchRetries = 0;
     mFSProgramRetries = 0;
@@ -508,12 +560,51 @@ void LLShaderMgr::fsEndLoadStats()
 
     const bool parallel = mFSParallelRequested && gGLManager.mHasParallelShaderCompile;
     // Its own tag: logcontrol.xml keeps ShaderLoading to errors, which hid this line and the batch retries
+    // mFSProgramsCached counts the reused programs too (createShader marks both as already linked)
     LL_INFOS("FSShaderLoad") << "Shader load took " << llformat("%.3f", seconds) << " s: "
-        << mFSProgramsCompiled << " programs compiled, " << mFSProgramsCached << " loaded from binary cache, "
+        << mFSProgramsCompiled << " programs compiled, " << mFSProgramsReused << " kept from the last load ("
+        << mFSProgramsNotReused << " not kept: a changed global define or shader class reaches them), "
+        << (mFSProgramsCached - mFSProgramsReused) << " loaded from binary cache in " << llformat("%.3f", mFSCacheLoadSeconds) << " s, "
         << mFSObjectsCompiled << " shader objects compiled; parallel compile "
         << (parallel ? "on" : (mFSParallelRequested ? "unavailable" : "off"))
         << ", programs built again on their own " << mFSProgramRetries << ", batch retries " << mFSBatchRetries
         << "; global defines changed:" << (changed.empty() ? std::string(" none") : changed) << LL_ENDL;
+
+    // Where the time went: each batched phase, then the programs that took longest. submit: the main thread
+    // reading files and handing the compiles and the link to the driver; driver: from then until the main thread
+    // saw it finished (or, "waited", sat blocked on it); resolve: reading its link status and uniforms after.
+    for (const std::string& phase : mFSPhaseTimings)
+    {
+        LL_INFOS("FSShaderLoad") << "Shader load phase " << phase << LL_ENDL;
+    }
+    if (!mFSTimings.empty())
+    {
+        std::vector<FSProgramTiming> slowest = mFSTimings;
+        std::sort(slowest.begin(), slowest.end(), [](const FSProgramTiming& a, const FSProgramTiming& b)
+        {
+            return a.mSubmitMs + a.mWaitMs + a.mResolveMs > b.mSubmitMs + b.mWaitMs + b.mResolveMs;
+        });
+        F64 submit_total = 0.0;
+        F64 resolve_total = 0.0;
+        for (const FSProgramTiming& timing : mFSTimings)
+        {
+            submit_total += timing.mSubmitMs;
+            resolve_total += timing.mResolveMs;
+        }
+        std::string list;
+        for (size_t i = 0; i < slowest.size() && i < 10; ++i)
+        {
+            const FSProgramTiming& timing = slowest[i];
+            list += llformat("%s%s (submit %.0f, driver %.0f%s, resolve %.0f)", i ? "; " : " ", timing.mName.c_str(),
+                timing.mSubmitMs, timing.mWaitMs, timing.mWaited ? " waited" : "", timing.mResolveMs);
+        }
+        LL_INFOS("FSShaderLoad") << "Shader load, " << mFSTimings.size() << " batched programs: main thread submit "
+            << llformat("%.0f", submit_total) << " ms and resolve " << llformat("%.0f", resolve_total)
+            << " ms in all; slowest, ms:" << list << LL_ENDL;
+    }
+    mFSTimingOpen.clear();
+    mFSTimings.clear();
+    mFSPhaseTimings.clear();
 }
 
 // LLShaderMgr::attachShaderFeatures(), hasShadows: true when the program can't be built.
@@ -566,4 +657,332 @@ bool LLShaderMgr::fsBatchShaderObject(GLenum error, GLuint ret)
         return true;
     }
     return false;
+}
+
+// Shader reload reuse (FSPerfShaderReuse)
+namespace
+{
+    // Global defines that reach every program, whatever shared objects it links: the ones fsAddGlobalShaderDefines
+    // puts into every shader object, the ones fsAddFeatureShaderCode and fsAddDiffuseLookupLod inject code for, and
+    // the ones that decide
+    // whether fsAttachShadowFadeFails and fsAttachFogFails link an object. A new global
+    // define used that way must be added here, or a program could keep a build from before it changed.
+    const char* const FS_REUSE_ALWAYS[] = {
+        "RIGGED_PRECISE_MATH", "SKIN_PRECISE", "REVERSE_Z", "FS_WEATHER",
+        "FS_SKIN_SSS", "FS_FOLIAGE", "FS_ALPHA_COVERAGE", "FS_JITTER_LOD_BIAS",
+        "FS_SHADOW_EDGE_FADE", "FS_HEIGHT_FOG", "FS_AERIAL_LUT",
+    };
+
+    // LLGLSLShader::hash() without the global defines: what a kept program is found by
+    LLUUID fs_reuse_key(const LLGLSLShader* shader)
+    {
+        HBXXH128 hash_obj;
+        hash_obj.update(shader->mName);
+        hash_obj.update(&shader->mShaderGroup, sizeof(shader->mShaderGroup));
+        hash_obj.update(&shader->mShaderLevel, sizeof(shader->mShaderLevel));
+        for (const auto& file : shader->mShaderFiles)
+        {
+            hash_obj.update(file.first);
+            hash_obj.update(&file.second, sizeof(GLenum));
+        }
+        for (const auto& define : shader->mDefines)
+        {
+            hash_obj.update(define.first);
+            hash_obj.update(define.second);
+        }
+        hash_obj.update(&shader->mFeatures, sizeof(LLShaderFeatures));
+        const U8 norm_hdr = LLRender::sGBufferNormHDR ? 1 : 0;
+        hash_obj.update(&norm_hdr, sizeof(norm_hdr));
+        hash_obj.update(gGLManager.mGLVendor);
+        hash_obj.update(gGLManager.mGLRenderer);
+        hash_obj.update(gGLManager.mGLVersionString);
+        hash_obj.update(gGLManager.mDriverVersionVendorString);
+        return hash_obj.digest();
+    }
+}
+
+// setShaders, with the GL context on this thread, before the old programs are unloaded and before the shared
+// shader object maps are cleared. LLGLSLShader::sGlobalDefines still holds what the old programs were built with.
+void LLShaderMgr::fsRetireProgramsForReuse(bool enabled, const LLUUID& source_version)
+{
+    // Edited shader files (or the setting off): nothing kept may be used again. The reuse key leaves the
+    // sources out, so this check is what keeps a program from outliving an edit of its files.
+    // Leftovers of a load that didn't finish were built with other global defines than the snapshot taken below
+    fsDeleteRetiredPrograms();
+    if (!enabled || source_version != mFSReuseSourceVersion)
+    {
+        mFSFileWords.clear();
+    }
+    mFSReuseSourceVersion = source_version;
+    if (!enabled)
+    {
+        mFSObjectPath.clear();
+        mFSObjectPathByName.clear();
+        mFSKeptPrograms.clear();
+        return;
+    }
+
+    // The shader objects by handle, to name what each program linked (the program's own files are among them)
+    std::map<GLuint, std::string> shared;
+    for (const auto& entry : mVertexShaderObjects)
+    {
+        shared[entry.second] = entry.first;
+    }
+    for (const auto& entry : mFragmentShaderObjects)
+    {
+        shared[entry.second] = entry.first;
+    }
+
+    for (LLGLSLShader* shader : LLGLSLShader::sInstances)
+    {
+        // A program still waiting in a batch, or one never hashed, is unloaded as before
+        if (!shader->mProgramObject || shader->fsIsPending() || shader->mShaderHash.isNull())
+        {
+            continue;
+        }
+        FSRetiredProgram retired;
+        retired.mProgram = shader->mProgramObject;
+
+        // A linked program keeps working without its shader objects. Detach them now and delete them: the
+        // shared ones (basic shaders) are compiled again by the reload, and unload() below would otherwise
+        // have deleted them along with the program.
+        GLuint attached[1024];
+        GLsizei count = 0;
+        glGetAttachedShaders(retired.mProgram, 1024, &count, attached);
+        auto kept = mFSKeptPrograms.find(retired.mProgram);
+        if (count == 0)
+        {
+            // kept by the last load: what it linked then; else loaded from the binary cache: unknown
+            if (kept != mFSKeptPrograms.end())
+            {
+                retired.mSharedFiles = kept->second.mSharedFiles;
+                retired.mFilesUnknown = kept->second.mFilesUnknown;
+            }
+            else
+            {
+                retired.mFilesUnknown = true;
+            }
+        }
+        for (GLsizei i = 0; i < count; ++i)
+        {
+            auto name = shared.find(attached[i]);
+            if (name != shared.end())
+            {
+                auto path = mFSObjectPath.find(attached[i]);
+                retired.mSharedFiles.emplace_back(name->second, path != mFSObjectPath.end() ? path->second : std::string());
+            }
+            glDetachShader(retired.mProgram, attached[i]);
+            glDeleteShader(attached[i]); // still attached to another program: deleted when that one lets go
+        }
+
+        const LLUUID key = fs_reuse_key(shader);
+        auto old = mFSRetiredPrograms.find(key);
+        if (old != mFSRetiredPrograms.end())
+        {
+            glDeleteProgram(old->second.mProgram); // two programs with one key: keep the newer
+        }
+        mFSRetiredPrograms[key] = std::move(retired);
+        shader->mProgramObject = 0; // unload() leaves the GL program alone now
+    }
+    mFSKeptPrograms.clear(); // every program is retired or unloaded now
+    mFSRetiredGlobals = LLGLSLShader::sGlobalDefines;
+    mFSChangedGlobalsKnown = false;
+    // the objects of the load that follows are noted afresh
+    mFSObjectPath.clear();
+    mFSObjectPathByName.clear();
+}
+
+void LLShaderMgr::fsNoteObjectFile(const std::string& name, const std::string& path, GLuint object)
+{
+    mFSObjectPath[object] = path;
+    mFSObjectPathByName[name] = path;
+}
+
+void LLShaderMgr::fsDeleteRetiredPrograms()
+{
+    for (const auto& retired : mFSRetiredPrograms)
+    {
+        glDeleteProgram(retired.second.mProgram);
+    }
+    mFSRetiredPrograms.clear();
+    mFSChangedGlobals.clear();
+    mFSChangedGlobalsKnown = false;
+}
+
+// The words (identifiers) in a shared object's files, at every shader class it could have been read from: a
+// global define its source tests is among them. Read once per shader source version.
+const std::vector<std::string>& LLShaderMgr::fsFileWords(const std::string& name)
+{
+    auto found = mFSFileWords.find(name);
+    if (found != mFSFileWords.end())
+    {
+        return found->second;
+    }
+    std::vector<std::string>& words = mFSFileWords[name];
+    const std::string file = name.substr(0, name.find('#')); // FS_GDD_SKIN_OBJECT: the key carries its permutation
+    std::set<std::string> unique;
+    for (S32 gpu_class = 1; gpu_class <= 3; ++gpu_class)
+    {
+        const std::string path = getShaderDirPrefix() + std::to_string(gpu_class) + gDirUtilp->getDirDelimiter() + file;
+        llifstream in(path.c_str());
+        if (!in.is_open())
+        {
+            continue;
+        }
+        std::string text((std::istreambuf_iterator<char>(in)), std::istreambuf_iterator<char>());
+        size_t i = 0;
+        while (i < text.size())
+        {
+            const char ch = text[i];
+            if (isalpha((unsigned char)ch) || ch == '_')
+            {
+                size_t j = i + 1;
+                while (j < text.size() && (isalnum((unsigned char)text[j]) || text[j] == '_'))
+                {
+                    ++j;
+                }
+                unique.insert(text.substr(i, j - i));
+                i = j;
+            }
+            else
+            {
+                ++i;
+            }
+        }
+    }
+    words.assign(unique.begin(), unique.end()); // sorted
+    return words;
+}
+
+// Whether something that changed since the kept program was built can reach it: one of its shader objects is now
+// read from another file (another shader class), or a global define that changed reaches it
+bool LLShaderMgr::fsGlobalsReach(const FSRetiredProgram& retired)
+{
+    for (const auto& file : retired.mSharedFiles)
+    {
+        // Objects of this load so far: the shared ones (loadBasicShaders runs first). The program's own files
+        // aren't compiled yet; they follow from its key. A name another program read at another class reads as
+        // changed, which only costs a compile.
+        auto now = mFSObjectPathByName.find(file.first);
+        if (now != mFSObjectPathByName.end() && now->second != file.second)
+        {
+            return true;
+        }
+    }
+
+    if (!mFSChangedGlobalsKnown)
+    {
+        mFSChangedGlobalsKnown = true;
+        mFSChangedGlobals.clear();
+        const LLGLSLShader::defines_map_t& now = LLGLSLShader::sGlobalDefines;
+        for (const auto& define : now)
+        {
+            auto old = mFSRetiredGlobals.find(define.first);
+            if (old == mFSRetiredGlobals.end() || old->second != define.second)
+            {
+                mFSChangedGlobals.push_back(define.first);
+            }
+        }
+        for (const auto& define : mFSRetiredGlobals)
+        {
+            if (!now.count(define.first))
+            {
+                mFSChangedGlobals.push_back(define.first);
+            }
+        }
+    }
+    if (retired.mFilesUnknown && !mFSChangedGlobals.empty())
+    {
+        return true; // as the full program hash would: any changed global define
+    }
+    for (const std::string& define : mFSChangedGlobals)
+    {
+        for (const char* always : FS_REUSE_ALWAYS)
+        {
+            if (define == always)
+            {
+                return true;
+            }
+        }
+        for (const auto& file : retired.mSharedFiles)
+        {
+            const std::vector<std::string>& words = fsFileWords(file.first);
+            if (std::binary_search(words.begin(), words.end(), define))
+            {
+                return true;
+            }
+        }
+    }
+    return false;
+}
+
+// LLGLSLShader::createShader(), after the hash and the new empty program: true when shader->mProgramObject is
+// linked already (kept from the last load, or loaded from the binary cache), so nothing is compiled or linked.
+bool LLShaderMgr::fsReuseOrLoadCached(LLGLSLShader* shader)
+{
+    fsTimingStart(shader);
+    if (!mFSRetiredPrograms.empty() && shader->mProgramObject)
+    {
+        auto retired = mFSRetiredPrograms.find(fs_reuse_key(shader));
+        if (retired != mFSRetiredPrograms.end())
+        {
+            if (!fsGlobalsReach(retired->second))
+            {
+                // Same name, files, defines, features, G-buffer format and driver as a program of the last load,
+                // from the same shader files, and no changed global define reaches it: compiling again would give
+                // the same program. mapAttributes and mapUniforms run as for a binary cache hit, which sets the
+                // samplers again; the C++ uniform caches start empty, so every other value is sent again at its
+                // first use.
+                glDeleteProgram(shader->mProgramObject); // the empty program createShader just made
+                shader->mProgramObject = retired->second.mProgram;
+                mFSKeptPrograms[shader->mProgramObject] = std::move(retired->second);
+                mFSRetiredPrograms.erase(retired);
+                ++mFSProgramsReused;
+                return true;
+            }
+            ++mFSProgramsNotReused; // left for fsDeleteRetiredPrograms
+        }
+    }
+
+    const F64 start = LLTimer::getTotalSeconds();
+    const bool loaded = loadCachedProgramBinary(shader);
+    mFSCacheLoadSeconds += LLTimer::getTotalSeconds() - start;
+    return loaded;
+}
+
+// ---- shader load timing ----
+
+void LLShaderMgr::fsTimingStart(const LLGLSLShader* shader)
+{
+    FSProgramTiming& timing = mFSTimingOpen[shader];
+    timing = FSProgramTiming();
+    timing.mName = shader->mName;
+    timing.mStart = LLTimer::getTotalSeconds();
+}
+
+void LLShaderMgr::fsTimingSubmitted(const LLGLSLShader* shader)
+{
+    auto open = mFSTimingOpen.find(shader);
+    if (open != mFSTimingOpen.end())
+    {
+        open->second.mSubmitted = LLTimer::getTotalSeconds();
+        open->second.mSubmitMs = (F32)((open->second.mSubmitted - open->second.mStart) * 1000.0);
+    }
+}
+
+// done: when the main thread saw the driver had finished it (or began waiting for it); resolved: after its link
+// status and uniforms were read
+void LLShaderMgr::fsTimingResolved(const LLGLSLShader* shader, F64 done, F64 resolved, bool waited)
+{
+    auto open = mFSTimingOpen.find(shader);
+    if (open == mFSTimingOpen.end() || open->second.mSubmitted <= 0.0)
+    {
+        return;
+    }
+    FSProgramTiming timing = open->second;
+    mFSTimingOpen.erase(open);
+    timing.mWaitMs = (F32)((done - timing.mSubmitted) * 1000.0);
+    timing.mResolveMs = (F32)((resolved - done) * 1000.0);
+    timing.mWaited = waited;
+    mFSTimings.push_back(timing);
 }

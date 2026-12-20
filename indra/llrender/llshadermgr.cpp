@@ -953,6 +953,7 @@ GLuint LLShaderMgr::loadShaderFile(const std::string& filename, S32 & shader_lev
     if (ret)
     {
         ++mFSObjectsCompiled; // <FS:Trish/>
+        fsNoteObjectFile(filename, open_file_name, ret); // <FS:Trish/> shader reload reuse: which class's file it read (fsshadermgr.cpp)
         // Add shader file to map
         if (type == GL_VERTEX_SHADER) {
             mVertexShaderObjects[filename] = ret;
@@ -1293,6 +1294,14 @@ bool LLShaderMgr::saveCachedProgramBinary(LLGLSLShader* shader)
         if (error == GL_NO_ERROR)
         {
             std::string out_path = gDirUtilp->add(mShaderCacheDir, shader->mShaderHash.asString() + ".shaderbin");
+            // <FS:Trish> The file is written on the disk thread when it runs: a full compile writes hundreds (fsshadermgr.cpp)
+            if (fsWriteProgramBinaryAsync(out_path, program_binary))
+            {
+                binary_info.mLastUsedTime = (F32)LLTimer::getTotalSeconds();
+                mShaderBinaryCache.insert_or_assign(shader->mShaderHash, binary_info);
+                return true;
+            }
+            // </FS:Trish>
             std::error_code ec;
             LLFile filep = LLFile(out_path, LLFile::out | LLFile::binary, ec);
             if (filep)

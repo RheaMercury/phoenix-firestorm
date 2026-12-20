@@ -597,6 +597,7 @@ void LLViewerShaderMgr::setShaders()
                 gDirUtilp->getExpandedFilename(LL_PATH_APP_SETTINGS, "shaders") + "/");
             // </FS:Trish>
             current_cache_version = hash_obj.digest();
+            fsRetireShadersForReuse(*this, current_cache_version); // <FS:Trish/> reload: keep unchanged programs (fsviewershaders.cpp)
 
             old_cache_version = LLUUID(gSavedSettings.getString("RenderShaderCacheVersion"));
             gSavedSettings.setString("RenderShaderCacheVersion", current_cache_version.asString());
@@ -609,6 +610,8 @@ void LLViewerShaderMgr::setShaders()
 #if LL_WINDOWS
         use_shader_cache = use_shader_cache &&
             !(gGLManager.mIsAMD && gSavedSettings.getBOOL("RenderAMDDisableShaderCache"));
+        // AMD: compiling again in parallel is faster than loading the cache one program at a time (fsviewershaders.cpp)
+        use_shader_cache = use_shader_cache && !fsCompileBeatsShaderCache();
 #endif
         LL_INFOS("ShaderLoading") << "Shader binary cache enabled: " << use_shader_cache << LL_ENDL;
         // </FS:Trish>
@@ -876,6 +879,7 @@ void LLViewerShaderMgr::setShaders()
     // </FS:Trish>
 
     fsAfterShaderLoad(loaded); // <FS:Trish/> per-program setup now, not at each program's first draw
+    fsDeleteRetiredPrograms(); // <FS:Trish/> reload reuse: the old programs this load did not take back
     fsEndLoadStats(); // <FS:Trish/>
 
     reentrance = false;

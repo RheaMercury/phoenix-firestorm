@@ -533,6 +533,23 @@ static void fs_remove_local_light_shadows(LLGLSLShader& shader)
                 files.end());
 }
 
+// setShaders: see fsviewershaders.h. AMD's Windows driver loads each cached program binary one after another and
+// slowly (about 85 ms each on an RX 7900 XTX), while the parallel batch compiles the whole set on all the driver's
+// compiler threads in less than half the time. Other drivers keep the cache.
+bool fsCompileBeatsShaderCache()
+{
+    static LLCachedControl<bool> amd_compile(gSavedSettings, "FSPerfAMDCompileOverShaderCache", true);
+    static LLCachedControl<bool> parallel(gSavedSettings, "FSPerfParallelShaderCompile", true);
+    return amd_compile && parallel && gGLManager.mIsAMD && gGLManager.mHasParallelShaderCompile;
+}
+
+// setShaders: see fsviewershaders.h
+void fsRetireShadersForReuse(LLViewerShaderMgr& mgr, const LLUUID& source_version)
+{
+    static LLCachedControl<bool> reuse(gSavedSettings, "FSPerfShaderReuse", true);
+    mgr.fsRetireProgramsForReuse(reuse, source_version);
+}
+
 // Hash sorted relative names and contents, including shared GLSL helpers. Run once
 // per reload so same-version developer edits cannot reuse stale program binaries.
 bool hashShaderSources(HBXXH128& hash, const std::string& root, const std::string& relative)

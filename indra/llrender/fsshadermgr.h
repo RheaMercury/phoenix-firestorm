@@ -58,6 +58,8 @@ bool fsAttachFogFails(LLGLSLShader* shader);        // water fog: FS_HEIGHT_FOG,
 
 // LLShaderMgr::initShaderCache: turns the binary cache off when the driver can't store programs
 void fsCheckShaderCacheSupport(bool& mShaderCacheEnabled);
+// LLShaderMgr::saveCachedProgramBinary: false when the disk thread is off (the caller writes the file itself)
+bool fsWriteProgramBinaryAsync(const std::string& path, const std::vector<U8>& data);
 
 // LLShaderMgr::initAttribsAndUniforms: the fork's reserved uniforms at the end of the list
 void fsAddReservedUniforms(std::vector<std::string>& mReservedUniforms);

@@ -73,6 +73,12 @@ void fs_attach_avatar_weather(LLGLSLShader& shader);
 
 // setShaders: the binary cache key hashes the shader sources, and a failed phase reverts new shader settings
 bool hashShaderSources(HBXXH128& hash, const std::string& root, const std::string& relative = "");
+// setShaders: true when the program binary cache should be skipped because the driver compiles in parallel faster
+// than it loads cached binaries (FSPerfAMDCompileOverShaderCache)
+bool fsCompileBeatsShaderCache();
+// setShaders, before the old programs are unloaded: keeps their linked programs for the reload to take back
+// (FSPerfShaderReuse, LLShaderMgr::fsRetireProgramsForReuse)
+void fsRetireShadersForReuse(LLViewerShaderMgr& mgr, const LLUUID& source_version);
 bool fsRecoverFromShaderFailure(const char* phase);
 // true when the settings were reverted and setShaders ran again (the caller returns)
 bool fs_retry_after_failed_load(LLViewerShaderMgr& mgr, const char* phase, bool& reentrance);

@@ -367,6 +367,11 @@ void LLGLSLShader::unloadInternal()
         LLShaderMgr::instance()->fsForgetPendingProgram(this);
     }
     mFSLinked = false;
+    // Shader reload reuse: a kept program deleted here no longer carries what it linked (its handle may come back)
+    if (mProgramObject && LLShaderMgr::fsInstanceOrNull())
+    {
+        LLShaderMgr::fsInstanceOrNull()->mFSKeptPrograms.erase(mProgramObject);
+    }
     // </FS:Trish>
 
     stop_glerror();
@@ -465,7 +470,10 @@ bool LLGLSLShader::createShader()
 
     bool success = true;
 
-    mUsingBinaryProgram =  LLShaderMgr::instance()->loadCachedProgramBinary(this);
+    // <FS:Trish> Reload: a program whose inputs did not change keeps its old linked program, else the binary cache as before (fsshadermgr.cpp)
+    //mUsingBinaryProgram =  LLShaderMgr::instance()->loadCachedProgramBinary(this);
+    mUsingBinaryProgram = LLShaderMgr::instance()->fsReuseOrLoadCached(this);
+    // </FS:Trish>
 
     bool fs_result = false; if (fsSubmitIfBatching(fs_result)) { return fs_result; } // <FS:Trish/> Parallel shader compile (fsglslshader.cpp)
     if (!mUsingBinaryProgram)

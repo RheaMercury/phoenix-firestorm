@@ -57,6 +57,66 @@ public:
     // FS_GDD_RIGGED (LLViewerShaderMgr::loadBasicShaders), attached instead of it for LLShaderFeatures::mFSGDDSkinning
     static constexpr const char* FS_GDD_SKIN_OBJECT = "avatar/objectSkinV.glsl#FS_GDD_RIGGED";
 
+    // Shader reload reuse (FSPerfShaderReuse). Before a reload unloads the programs, fsRetireProgramsForReuse()
+    // takes each linked program away from its LLGLSLShader and keeps it under its reuse key: the program hash
+    // without the global defines. createShader() then asks fsReuseOrLoadCached(): a program whose key comes out
+    // the same takes its old linked program back, with no compile and no binary cache load, unless a global
+    // define that changed since can reach it (fsGlobalsReach: the defines every shader object gets, and those
+    // the shared objects it had linked mention). fsDeleteRetiredPrograms() deletes what nothing took back, at the
+    // end of the load. A change to any shader file (the source version) drops every kept program first.
+    void fsRetireProgramsForReuse(bool enabled, const LLUUID& source_version);
+    void fsDeleteRetiredPrograms();
+    bool fsReuseOrLoadCached(LLGLSLShader* shader); // createShader(): true when the program is linked already
+    struct FSRetiredProgram
+    {
+        GLuint mProgram = 0;
+        // the shader objects it had linked: their name, and the file (which shader class) each was read from
+        std::vector<std::pair<std::string, std::string>> mSharedFiles;
+        // No objects to name: loaded from the binary cache (nothing attached). Any changed global define counts.
+        bool mFilesUnknown = false;
+    };
+    // Programs kept by the last load, by handle: their objects were detached when they were kept, so what they
+    // linked is carried over from there to the next reload
+    std::map<GLuint, FSRetiredProgram> mFSKeptPrograms;
+    // loadShaderFile: the file each object of this load was read from, by handle and by name. A setting can pick
+    // another shader class for a shared object (RenderScreenSpaceReflections, RenderReflectionsEnabled) without
+    // the object's name, or the program's key, changing.
+    void fsNoteObjectFile(const std::string& name, const std::string& path, GLuint object);
+    std::map<GLuint, std::string> mFSObjectPath;
+    std::map<std::string, std::string> mFSObjectPathByName;
+    std::map<LLUUID, FSRetiredProgram> mFSRetiredPrograms;
+    std::map<std::string, std::string> mFSRetiredGlobals;   // the global defines the kept programs were built with
+    std::vector<std::string> mFSChangedGlobals;             // those that differ now, worked out at the first reuse
+    bool mFSChangedGlobalsKnown = false;
+    std::map<std::string, std::vector<std::string>> mFSFileWords; // per shared object name: the words in its files, sorted
+    const std::vector<std::string>& fsFileWords(const std::string& name);
+    bool fsGlobalsReach(const FSRetiredProgram& retired);
+    LLUUID mFSReuseSourceVersion;
+    U32 mFSProgramsReused = 0;
+    U32 mFSProgramsNotReused = 0;               // had a kept program, but a changed global define or shader class reaches it
+    F64 mFSCacheLoadSeconds = 0.0;              // time spent in loadCachedProgramBinary in this load
+
+    // Shader load timing (logged with the FSShaderLoad line): per program, the main thread's time to submit it
+    // (reading files, glShaderSource, glCompileShader, glLinkProgram calls), the time the driver took to finish
+    // it after that, and the main thread's time to resolve it (link status, uniforms); per batched phase, the
+    // submit, the wait for the shared objects and the wait for the programs.
+    struct FSProgramTiming
+    {
+        std::string mName;
+        F64 mStart = 0.0;
+        F64 mSubmitted = 0.0;
+        F32 mSubmitMs = 0.f;
+        F32 mWaitMs = 0.f;
+        F32 mResolveMs = 0.f;
+        bool mWaited = false;   // the main thread blocked on it (nothing else had finished)
+    };
+    std::map<const LLGLSLShader*, FSProgramTiming> mFSTimingOpen;
+    std::vector<FSProgramTiming> mFSTimings;
+    std::vector<std::string> mFSPhaseTimings;
+    void fsTimingStart(const LLGLSLShader* shader);
+    void fsTimingSubmitted(const LLGLSLShader* shader);
+    void fsTimingResolved(const LLGLSLShader* shader, F64 done, F64 resolved, bool waited);
+
     // Parallel shader compile state
     bool mFSParallelRequested = false;          // FSPerfParallelShaderCompile, set per load
     bool mFSBatching = false;                   // a batch is open: compiles are not checked yet
