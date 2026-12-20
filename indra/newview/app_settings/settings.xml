@@ -31118,50 +31118,6 @@ Change of this parameter will affect the layout of buttons in notification toast
       <key>Value</key>
       <real>0.8</real>
     </map>
-    <key>FSRenderProbeAutoPlacement</key>
-    <map>
-      <key>Comment</key>
-      <string>EXPERIMENTAL. Automatic reflection probes: place each one better inside its 16 m cell. Several spots in the cell are tested with a few ray casts each, a spot with clear space around it is picked, on the same side of a roof as most of the cell (indoors when the cell is mostly indoors), and the probe's near clip shrinks to the space around it, so a probe in a small room no longer sees through its walls to the outside. Costs about 400 short ray casts per probe, once, when the probe is placed. Uses the roof map of FSRenderProbeInteriorMask (cast even when that setting is off). Manual probes are untouched. Off: probes are placed as before.</string>
-      <key>Persist</key>
-      <integer>1</integer>
-      <key>Type</key>
-      <string>Boolean</string>
-      <key>Value</key>
-      <integer>0</integer>
-    </map>
-    <key>FSRenderProbeAutoInterior</key>
-    <map>
-      <key>Comment</key>
-      <string>EXPERIMENTAL. Automatic reflection probes: tag each one as indoor or outdoor from the roof map, and at each pixel favour probes on the pixel's own side of a roof, so rooms stop picking up sky light from outdoor probes nearby and the street stops picking up dark interiors. 0 is off, 1 is the full effect (probes on the wrong side still count a little where nothing else covers the pixel). A few instructions per probe per pixel in the lighting pass. Works with FSRenderProbeVisibility and FSRenderProbeAutoPlacement, or alone. Off: as before.</string>
-      <key>Persist</key>
-      <integer>1</integer>
-      <key>Type</key>
-      <string>F32</string>
-      <key>Value</key>
-      <real>0.0</real>
-    </map>
-    <key>FSRenderProbeVisibility</key>
-    <map>
-      <key>Comment</key>
-      <string>EXPERIMENTAL. Automatic reflection probes: each probe keeps a tiny map of the distance to the walls around it (16 by 16 per face, made from the depth of its own capture), and a pixel behind a wall, as seen from the probe, takes little or none of its light. This is what stops light leaking through walls and floors between rooms. 0 is off, 1 is the full effect. Costs one small extra texture lookup per probe per pixel in the lighting pass, a few KB of video memory per probe, and a tiny pass after each probe face is captured. Manual probes are untouched. Off: as before.</string>
-      <key>Persist</key>
-      <integer>1</integer>
-      <key>Type</key>
-      <string>F32</string>
-      <key>Value</key>
-      <real>0.0</real>
-    </map>
-    <key>FSRenderProbeAutoParallax</key>
-    <map>
-      <key>Comment</key>
-      <string>EXPERIMENTAL. Automatic reflection probes: use the distance maps of FSRenderProbeVisibility to correct where reflections land, so a shiny floor reflects the walls of its own room at the right place instead of as if they were infinitely far away. Needs FSRenderProbeVisibility above 0. A few extra instructions per probe per pixel for reflections. Off: reflections from automatic probes as before.</string>
-      <key>Persist</key>
-      <integer>1</integer>
-      <key>Type</key>
-      <string>Boolean</string>
-      <key>Value</key>
-      <integer>0</integer>
-    </map>
     <key>FSRenderProbeSHDering</key>
     <map>
       <key>Comment</key>

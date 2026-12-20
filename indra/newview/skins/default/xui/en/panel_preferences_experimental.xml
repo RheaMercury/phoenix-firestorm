@@ -3544,7 +3544,7 @@
                      bottom="-1">
                         <panel
                          follows="left|top"
-                         height="1804"
+                         height="1692"
                          layout="topleft"
                          left="0"
                          name="experimental_rendering_reflections_settings"
@@ -4006,7 +4006,7 @@
                              width="120">
                                 <button.commit_callback
                                  function="FSExperimental.ResetSection"
-                                 parameter="FSRenderProbeSHBoost,FSRenderProbeSHBoostStrength,FSRenderProbeSHAdaptiveDering,FSRenderProbeSHDering,FSRenderProbeInteriorMask,FSRenderProbeInteriorMaskStrength,FSRenderProbeAutoPlacement,FSRenderProbeAutoInterior,FSRenderProbeVisibility,FSRenderProbeAutoParallax" />
+                                 parameter="FSRenderProbeSHBoost,FSRenderProbeSHBoostStrength,FSRenderProbeSHAdaptiveDering,FSRenderProbeSHDering,FSRenderProbeInteriorMask,FSRenderProbeInteriorMaskStrength" />
                             </button>
                             <check_box
                              control_name="FSRenderProbeSHBoost"
@@ -4120,78 +4120,6 @@
                              tool_tip="EXPERIMENTAL. How much of the sky probe's light is replaced inside buildings."
                              top="722"
                              width="100" />
-                            <check_box
-                             control_name="FSRenderProbeAutoPlacement"
-                             follows="left|top"
-                             height="20"
-                             label="Place automatic probes in open space, on the right side of walls"
-                             layout="topleft"
-                             left="15"
-                             name="fs_fsrenderprobeautoplacement"
-                             tool_tip="EXPERIMENTAL. Moves each automatic reflection probe to a spot with room around it, indoors when most of its area is indoors, and stops it seeing through nearby walls. Fixes rooms that show the outside world in their reflections. A short burst of CPU work when a probe is placed, nothing per frame. Manual probes are not changed."
-                             top="750"
-                             width="475" />
-                            <text
-                             follows="left|top"
-                             height="18"
-                             layout="topleft"
-                             left="35"
-                             name="fs_fsrenderprobeautointerior_label"
-                             tool_tip="EXPERIMENTAL. Indoors, light comes mostly from probes that are indoors too, and outdoors from probes outside, so rooms stop picking up sky light through the walls and the street stops picking up dark rooms. 0 is off. Uses the same map of roofs as the interior masks above. Very little graphics card time."
-                             top="780"
-                             width="285">
-                                Keep indoor and outdoor probes apart
-                            </text>
-                            <spinner
-                             control_name="FSRenderProbeAutoInterior"
-                             decimal_digits="2"
-                             follows="left|top"
-                             height="20"
-                             increment="0.05"
-                             layout="topleft"
-                             left="330"
-                             max_val="1"
-                             min_val="0"
-                             name="fs_fsrenderprobeautointerior"
-                             tool_tip="EXPERIMENTAL. Indoors, light comes mostly from probes that are indoors too, and outdoors from probes outside, so rooms stop picking up sky light through the walls and the street stops picking up dark rooms. 0 is off. Uses the same map of roofs as the interior masks above. Very little graphics card time."
-                             top="778"
-                             width="100" />
-                            <text
-                             follows="left|top"
-                             height="18"
-                             layout="topleft"
-                             left="35"
-                             name="fs_fsrenderprobevisibility_label"
-                             tool_tip="EXPERIMENTAL. Each automatic probe remembers how far away the walls around it are, and a spot hidden behind a wall from the probe gets little or none of its light. Stops light and reflections leaking between rooms and through floors. 0 is off. A little graphics card time per pixel and a few KB of video memory per probe."
-                             top="808"
-                             width="285">
-                                Stop probe light leaking through walls
-                            </text>
-                            <spinner
-                             control_name="FSRenderProbeVisibility"
-                             decimal_digits="2"
-                             follows="left|top"
-                             height="20"
-                             increment="0.05"
-                             layout="topleft"
-                             left="330"
-                             max_val="1"
-                             min_val="0"
-                             name="fs_fsrenderprobevisibility"
-                             tool_tip="EXPERIMENTAL. Each automatic probe remembers how far away the walls around it are, and a spot hidden behind a wall from the probe gets little or none of its light. Stops light and reflections leaking between rooms and through floors. 0 is off. A little graphics card time per pixel and a few KB of video memory per probe."
-                             top="806"
-                             width="100" />
-                            <check_box
-                             control_name="FSRenderProbeAutoParallax"
-                             follows="left|top"
-                             height="20"
-                             label="Line up reflections from automatic probes with the room"
-                             layout="topleft"
-                             left="15"
-                             name="fs_fsrenderprobeautoparallax"
-                             tool_tip="EXPERIMENTAL. Uses the wall distances from the option above to put reflections where the walls really are, so a shiny floor reflects its own room in the right place. Only works while the leak option above is above 0. A little graphics card time per pixel."
-                             top="834"
-                             width="475" />
                             <text
                              follows="left|top"
                              font="SansSerifBold"
@@ -4199,7 +4127,7 @@
                              layout="topleft"
                              left="15"
                              name="fs_heading_reflection_probes"
-                             top="876"
+                             top="764"
                              width="340">
                                 Reflection probes
                             </text>
@@ -4211,7 +4139,7 @@
                              left="370"
                              name="reset_fs_heading_reflection_probes"
                              tool_tip="Set every option in &quot;Reflection probes&quot; back to its default value."
-                             top="875"
+                             top="763"
                              width="120">
                                 <button.commit_callback
                                  function="FSExperimental.ResetSection"
@@ -4224,7 +4152,7 @@
                              left="35"
                              name="fs_fsrenderprobefilterquality_label"
                              tool_tip="EXPERIMENTAL. How many samples are used to blur probe reflections for rough surfaces. 1 is standard. Higher removes faint ghost copies of bright objects in semi-rough reflections; lower is slightly cheaper and blurrier. Only costs time when a probe finishes updating."
-                             top="904"
+                             top="792"
                              width="285">
                                 Rough reflection filter quality
                             </text>
@@ -4240,7 +4168,7 @@
                              min_val="0.25"
                              name="fs_fsrenderprobefilterquality"
                              tool_tip="EXPERIMENTAL. How many samples are used to blur probe reflections for rough surfaces. 1 is standard. Higher removes faint ghost copies of bright objects in semi-rough reflections; lower is slightly cheaper and blurrier. Only costs time when a probe finishes updating."
-                             top="902"
+                             top="790"
                              width="100" />
                             <text
                              follows="left|top"
@@ -4249,7 +4177,7 @@
                              left="35"
                              name="fs_fsrenderprobeblendsmooth_label"
                              tool_tip="EXPERIMENTAL. How softly reflections fade between overlapping reflection probes. 0 is standard (a straight fade); 1 is the smoothest, hiding the visible seam where one probe's area ends and another's begins."
-                             top="932"
+                             top="820"
                              width="285">
                                 Probe edge blending smoothness
                             </text>
@@ -4265,7 +4193,7 @@
                              min_val="0"
                              name="fs_fsrenderprobeblendsmooth"
                              tool_tip="EXPERIMENTAL. How softly reflections fade between overlapping reflection probes. 0 is standard (a straight fade); 1 is the smoothest, hiding the visible seam where one probe's area ends and another's begins."
-                             top="930"
+                             top="818"
                              width="100" />
                             <check_box
                              control_name="FSRenderProbeRefreshBlend"
@@ -4276,7 +4204,7 @@
                              left="15"
                              name="fs_fsrenderproberefreshblend"
                              tool_tip="EXPERIMENTAL. When a reflection probe is retaken, blend its new reflections and ambient light in over a moment instead of switching at once, so shiny floors and walls don't jump each time a probe nearby refreshes, or in a wave after the sun moves. Needs OpenGL 4.3. Turning it on or off retakes all probes once."
-                             top="958"
+                             top="846"
                              width="475" />
                             <text
                              enabled_control="FSRenderProbeRefreshBlend"
@@ -4286,7 +4214,7 @@
                              left="35"
                              name="fs_fsrenderproberefreshblendtime_label"
                              tool_tip="EXPERIMENTAL. How long, in seconds, a refreshed reflection probe takes to blend from its old reflections to the new ones."
-                             top="986"
+                             top="874"
                              width="285">
                                 Probe blend time (s)
                             </text>
@@ -4303,7 +4231,7 @@
                              min_val="0.05"
                              name="fs_fsrenderproberefreshblendtime"
                              tool_tip="EXPERIMENTAL. How long, in seconds, a refreshed reflection probe takes to blend from its old reflections to the new ones."
-                             top="984"
+                             top="872"
                              width="100" />
                             <check_box
                              control_name="FSRenderProbeAvatars"
@@ -4314,7 +4242,7 @@
                              left="15"
                              name="fs_fsrenderprobeavatars"
                              tool_tip="EXPERIMENTAL. Reflection probes capture avatars and animesh too. Off, they leave them out: every probe face redrew the whole crowd, and a probe only refreshes every few seconds, so the reflected avatars stood where they were then."
-                             top="1012"
+                             top="900"
                              width="475" />
                             <text
                              follows="left|top"
@@ -4323,7 +4251,7 @@
                              left="35"
                              name="fs_fsrenderprobenewfacesperframe_label"
                              tool_tip="Cube faces drawn per frame for a reflection probe in view that has no map yet (1 to 12; a full capture is 12). Higher fills newly visible areas sooner, at some frame time while they catch up. Refreshes of complete probes stay at one face a frame."
-                             top="1040"
+                             top="928"
                              width="285">
                                 Faces per frame for new probes
                             </text>
@@ -4339,7 +4267,7 @@
                              min_val="1"
                              name="fs_fsrenderprobenewfacesperframe"
                              tool_tip="Cube faces drawn per frame for a reflection probe in view that has no map yet (1 to 12; a full capture is 12). Higher fills newly visible areas sooner, at some frame time while they catch up. Refreshes of complete probes stay at one face a frame."
-                             top="1038"
+                             top="926"
                              width="100" />
                             <text
                              follows="left|top"
@@ -4348,7 +4276,7 @@
                              left="35"
                              name="fs_fsrenderprobeocclusionkeepdistance_label"
                              tool_tip="Reflection probes whose influence comes within this many metres of the camera are never dropped by occlusion culling. 0: only when the camera is inside them."
-                             top="1068"
+                             top="956"
                              width="285">
                                 Never hide probes closer than (m)
                             </text>
@@ -4364,7 +4292,7 @@
                              min_val="0"
                              name="fs_fsrenderprobeocclusionkeepdistance"
                              tool_tip="Reflection probes whose influence comes within this many metres of the camera are never dropped by occlusion culling. 0: only when the camera is inside them."
-                             top="1066"
+                             top="954"
                              width="100" />
                             <text
                              follows="left|top"
@@ -4373,7 +4301,7 @@
                              layout="topleft"
                              left="15"
                              name="fs_heading_probe_updates"
-                             top="1108"
+                             top="996"
                              width="340">
                                 Probe updates
                             </text>
@@ -4385,7 +4313,7 @@
                              left="370"
                              name="reset_fs_heading_probe_updates"
                              tool_tip="Set every option in &quot;Probe updates&quot; back to its default value."
-                             top="1107"
+                             top="995"
                              width="120">
                                 <button.commit_callback
                                  function="FSExperimental.ResetSection"
@@ -4400,7 +4328,7 @@
                              left="15"
                              name="fs_fsperfprobeupdatepriority"
                              tool_tip="EXPERIMENTAL. Refreshes the reflection probes you can see, and the ones near you, before the ones off screen or far away. Probes that are out of sight still get refreshed, just less often. Off: the standard order."
-                             top="1134"
+                             top="1022"
                              width="475" />
                             <check_box
                              control_name="FSPerfProbeSkipUnchanged"
@@ -4411,7 +4339,7 @@
                              left="15"
                              name="fs_fsperfprobeskipunchanged"
                              tool_tip="EXPERIMENTAL. Does not re-render a reflection probe while nothing around it has changed: same sun position and sky light, no objects or terrain near it built or changed. Saves the GPU time of re-rendering the scene for probes in a static scene. Each probe is still refreshed at least every 'Longest time between refreshes', and every probe refreshes when the sky changes."
-                             top="1160"
+                             top="1048"
                              width="475" />
                             <text
                              follows="left|top"
@@ -4420,7 +4348,7 @@
                              left="35"
                              name="fs_fsperfprobemaxstaleseconds_label"
                              tool_tip="EXPERIMENTAL. With 'Skip refreshing unchanged probes', the longest a probe is left alone even when nothing seems to have changed. Lower catches changes the check misses sooner; higher saves more."
-                             top="1188"
+                             top="1076"
                              width="285">
                                 Longest time between refreshes (s)
                             </text>
@@ -4437,7 +4365,7 @@
                              min_val="10"
                              name="fs_fsperfprobemaxstaleseconds"
                              tool_tip="EXPERIMENTAL. With 'Skip refreshing unchanged probes', the longest a probe is left alone even when nothing seems to have changed. Lower catches changes the check misses sooner; higher saves more."
-                             top="1186"
+                             top="1074"
                              width="100" />
                             <text
                              follows="left|top"
@@ -4446,7 +4374,7 @@
                              left="35"
                              name="fs_fsperfprobesunanglethreshold_label"
                              tool_tip="EXPERIMENTAL. With 'Skip refreshing unchanged probes', how far the sun or moon may move before probes are refreshed. The default day cycle moves the sun about 1.5 degrees a minute."
-                             top="1216"
+                             top="1104"
                              width="285">
                                 Sun movement before refresh (degrees)
                             </text>
@@ -4463,7 +4391,7 @@
                              min_val="0.5"
                              name="fs_fsperfprobesunanglethreshold"
                              tool_tip="EXPERIMENTAL. With 'Skip refreshing unchanged probes', how far the sun or moon may move before probes are refreshed. The default day cycle moves the sun about 1.5 degrees a minute."
-                             top="1214"
+                             top="1102"
                              width="100" />
                             <text
                              follows="left|top"
@@ -4472,7 +4400,7 @@
                              left="35"
                              name="fs_fsperfproberealtimefacesperframe_label"
                              tool_tip="EXPERIMENTAL. With reflection detail set to Real-time, how many of the six sides of the real-time probe are rendered each frame. 6 is standard. 1 or 2 spreads the work over several frames for a large frame-time saving; the probe updates a little less often but never shows a half-finished cube."
-                             top="1244"
+                             top="1132"
                              width="285">
                                 Real-time probe faces per frame
                             </text>
@@ -4488,7 +4416,7 @@
                              min_val="1"
                              name="fs_fsperfproberealtimefacesperframe"
                              tool_tip="EXPERIMENTAL. With reflection detail set to Real-time, how many of the six sides of the real-time probe are rendered each frame. 6 is standard. 1 or 2 spreads the work over several frames for a large frame-time saving; the probe updates a little less often but never shows a half-finished cube."
-                             top="1242"
+                             top="1130"
                              width="100" />
                             <text
                              follows="left|top"
@@ -4497,7 +4425,7 @@
                              left="35"
                              name="fs_renderreflectionproberefreshframeinterval_label"
                              tool_tip="While refreshing a reflection probe that is already complete, render one cube face every this many frames. New probes, the sky probe and moving probes still update every frame. 1 is standard."
-                             top="1272"
+                             top="1160"
                              width="285">
                                 Frames per face when refreshing a probe
                             </text>
@@ -4513,7 +4441,7 @@
                              min_val="1"
                              name="fs_renderreflectionproberefreshframeinterval"
                              tool_tip="While refreshing a reflection probe that is already complete, render one cube face every this many frames. New probes, the sky probe and moving probes still update every frame. 1 is standard."
-                             top="1270"
+                             top="1158"
                              width="100" />
                             <text
                              follows="left|top"
@@ -4522,7 +4450,7 @@
                              left="35"
                              name="fs_renderreflectionprobeminrefresh_label"
                              tool_tip="A complete reflection probe that doesn't move is not re-rendered until this many seconds after its last refresh. Sky changes still refresh it. 0 is standard."
-                             top="1300"
+                             top="1188"
                              width="285">
                                 Shortest time between probe refreshes (s)
                             </text>
@@ -4538,7 +4466,7 @@
                              min_val="0"
                              name="fs_renderreflectionprobeminrefresh"
                              tool_tip="A complete reflection probe that doesn't move is not re-rendered until this many seconds after its last refresh. Sky changes still refresh it. 0 is standard."
-                             top="1298"
+                             top="1186"
                              width="100" />
                             <check_box
                              control_name="RenderReflectionProbeSharedShadows"
@@ -4549,7 +4477,7 @@
                              left="15"
                              name="fs_renderreflectionprobesharedshadows"
                              tool_tip="Render the sun shadows once per reflection probe update and share them between its 12 face renders, instead of rendering them for every face. Off: the standard path."
-                             top="1326"
+                             top="1214"
                              width="475" />
                             <check_box
                              control_name="FSPerfProbeFastLights"
@@ -4560,7 +4488,7 @@
                              left="15"
                              name="fs_fsperfprobefastlights"
                              tool_tip="EXPERIMENTAL. Reflection probe captures light their scene with the clustered point lights and the batched spotlights, where those options are on, instead of drawing every local light on its own in each of the probe's faces. Saves GPU time in places with many lights. Reflections look the same."
-                             top="1352"
+                             top="1240"
                              width="475" />
                             <check_box
                              control_name="FSPerfProbeReuseIrradiance"
@@ -4571,7 +4499,7 @@
                              left="15"
                              name="fs_fsperfprobereuseirradiance"
                              tool_tip="EXPERIMENTAL. When a reflection probe is refreshed and nothing near it has changed (same sun and sky light, no objects or terrain near it rebuilt), keep its diffuse lighting from the last refresh and render only the six reflection faces, half the work. The diffuse lighting is still redone at least every 'Longest time to keep diffuse lighting'."
-                             top="1378"
+                             top="1266"
                              width="475" />
                             <text
                              enabled_control="FSPerfProbeReuseIrradiance"
@@ -4581,7 +4509,7 @@
                              left="35"
                              name="fs_fsperfprobeirradiancemaxage_label"
                              tool_tip="EXPERIMENTAL. With 'Keep probe diffuse lighting while nothing changes', the longest a probe keeps its diffuse lighting before it is rendered again anyway. Catches changes the check misses, such as a light switched on."
-                             top="1406"
+                             top="1294"
                              width="285">
                                 Longest time to keep diffuse lighting (s)
                             </text>
@@ -4598,7 +4526,7 @@
                              min_val="10"
                              name="fs_fsperfprobeirradiancemaxage"
                              tool_tip="EXPERIMENTAL. With 'Keep probe diffuse lighting while nothing changes', the longest a probe keeps its diffuse lighting before it is rendered again anyway. Catches changes the check misses, such as a light switched on."
-                             top="1404"
+                             top="1292"
                              width="100" />
                             <check_box
                              control_name="FSPerfProbeSlowSky"
@@ -4609,7 +4537,7 @@
                              left="15"
                              name="fs_fsperfprobeslowsky"
                              tool_tip="EXPERIMENTAL. While the sun, moon and sky light haven't moved on since the last capture, retake the sky probe (the reflection of the sky, water and terrain) every 'Unchanged sky retake interval' instead of every 2 seconds. Drifting clouds show up in reflections a little later."
-                             top="1432"
+                             top="1320"
                              width="475" />
                             <text
                              enabled_control="FSPerfProbeSlowSky"
@@ -4619,7 +4547,7 @@
                              left="35"
                              name="fs_fsperfprobeskyunchangedperiod_label"
                              tool_tip="EXPERIMENTAL. With 'Retake the sky probe less often while the sky is unchanged', seconds between sky probe captures while the sun and sky light stay put."
-                             top="1460"
+                             top="1348"
                              width="285">
                                 Unchanged sky retake interval (s)
                             </text>
@@ -4636,7 +4564,7 @@
                              min_val="2"
                              name="fs_fsperfprobeskyunchangedperiod"
                              tool_tip="EXPERIMENTAL. With 'Retake the sky probe less often while the sky is unchanged', seconds between sky probe captures while the sun and sky light stay put."
-                             top="1458"
+                             top="1346"
                              width="100" />
                             <check_box
                              control_name="FSPerfProbeRelight"
@@ -4647,7 +4575,7 @@
                              left="15"
                              name="fs_fsperfproberelight"
                              tool_tip="EXPERIMENTAL. Reflection probes keep what each side saw (its surfaces, without lighting). When a probe is retaken and nothing it can see has changed, for example after the sun or sky changed, or for the second half of every probe refresh, only the lighting is redone on what was kept instead of drawing the scene again. Reflections look the same. Anything near the probe that moves, appears, disappears or is rebuilt makes that probe draw its scene again, as does a kept view older than 'Longest time between refreshes'. Uses video memory, up to 'Probe relight memory'."
-                             top="1486"
+                             top="1374"
                              width="475" />
                             <text
                              enabled_control="FSPerfProbeRelight"
@@ -4657,7 +4585,7 @@
                              left="35"
                              name="fs_fsperfproberelightbudgetmb_label"
                              tool_tip="EXPERIMENTAL. With 'Relight probes from what they saw', the video memory in MB kept for it. Each probe takes about 32 MB at the default probe resolution (44 MB with the emissive buffer); when full, the probe used longest ago gives up its memory."
-                             top="1514"
+                             top="1402"
                              width="285">
                                 Probe relight memory (MB)
                             </text>
@@ -4674,7 +4602,7 @@
                              min_val="64"
                              name="fs_fsperfproberelightbudgetmb"
                              tool_tip="EXPERIMENTAL. With 'Relight probes from what they saw', the video memory in MB kept for it. Each probe takes about 32 MB at the default probe resolution (44 MB with the emissive buffer); when full, the probe used longest ago gives up its memory."
-                             top="1512"
+                             top="1400"
                              width="100" />
                             <text
                              enabled_control="FSPerfProbeRelight"
@@ -4684,7 +4612,7 @@
                              left="35"
                              name="fs_fsperfproberelightminhitrate_label"
                              tool_tip="When fewer than this share of the probe faces of the last 30 seconds were relit from storage, the storage is freed and storing pauses for 60 seconds (doubling up to 10 minutes while it stays useless). 0 keeps the storage regardless."
-                             top="1542"
+                             top="1430"
                              width="285">
                                 Free the storage below this reuse rate
                             </text>
@@ -4701,7 +4629,7 @@
                              min_val="0"
                              name="fs_fsperfproberelightminhitrate"
                              tool_tip="When fewer than this share of the probe faces of the last 30 seconds were relit from storage, the storage is freed and storing pauses for 60 seconds (doubling up to 10 minutes while it stays useless). 0 keeps the storage regardless."
-                             top="1540"
+                             top="1428"
                              width="100" />
                             <text
                              enabled_control="FSPerfProbeRelight"
@@ -4711,7 +4639,7 @@
                              left="35"
                              name="fs_fsperfproberelightreach_label"
                              tool_tip="Metres (8 to 1024) around a probe within which an added, removed, moved or edited object makes its stored faces unusable. At least twice the probe's radius, at most its draw distance. Changes further out reach the probe when its stored faces age out."
-                             top="1570"
+                             top="1458"
                              width="285">
                                 Changes this near spoil stored faces (m)
                             </text>
@@ -4728,7 +4656,7 @@
                              min_val="8"
                              name="fs_fsperfproberelightreach"
                              tool_tip="Metres (8 to 1024) around a probe within which an added, removed, moved or edited object makes its stored faces unusable. At least twice the probe's radius, at most its draw distance. Changes further out reach the probe when its stored faces age out."
-                             top="1568"
+                             top="1456"
                              width="100" />
                             <text
                              follows="left|top"
@@ -4737,7 +4665,7 @@
                              layout="topleft"
                              left="15"
                              name="fs_heading_mirrors"
-                             top="1610"
+                             top="1498"
                              width="340">
                                 Mirrors
                             </text>
@@ -4749,7 +4677,7 @@
                              left="370"
                              name="reset_fs_heading_mirrors"
                              tool_tip="Set every option in &quot;Mirrors&quot; back to its default value."
-                             top="1609"
+                             top="1497"
                              width="120">
                                 <button.commit_callback
                                  function="FSExperimental.ResetSection"
@@ -4762,7 +4690,7 @@
                              left="35"
                              name="fs_fsrendermirrorplanarscale_label"
                              tool_tip="EXPERIMENTAL. Resolution of a planar mirror against its size on screen. 1 matches the screen; the mirror renders at the next of 256, 512, 1024 or 2048 pixels, up to the largest size below."
-                             top="1638"
+                             top="1526"
                              width="285">
                                 Planar mirror resolution scale
                             </text>
@@ -4778,7 +4706,7 @@
                              min_val="0.25"
                              name="fs_fsrendermirrorplanarscale"
                              tool_tip="EXPERIMENTAL. Resolution of a planar mirror against its size on screen. 1 matches the screen; the mirror renders at the next of 256, 512, 1024 or 2048 pixels, up to the largest size below."
-                             top="1636"
+                             top="1524"
                              width="100" />
                             <text
                              follows="left|top"
@@ -4787,7 +4715,7 @@
                              left="35"
                              name="fs_fsrendermirrorplanarmaxresolution_label"
                              tool_tip="EXPERIMENTAL. Largest render target a planar mirror may use, 256 to 2048 pixels. Larger is sharper for mirrors that fill the screen and takes more video memory."
-                             top="1666"
+                             top="1554"
                              width="285">
                                 Largest planar mirror resolution
                             </text>
@@ -4803,7 +4731,7 @@
                              min_val="256"
                              name="fs_fsrendermirrorplanarmaxresolution"
                              tool_tip="EXPERIMENTAL. Largest render target a planar mirror may use, 256 to 2048 pixels. Larger is sharper for mirrors that fill the screen and takes more video memory."
-                             top="1664"
+                             top="1552"
                              width="100" />
                             <text
                              follows="left|top"
@@ -4812,7 +4740,7 @@
                              left="35"
                              name="fs_fsrendermirrordrawdistance_label"
                              tool_tip="EXPERIMENTAL. How far a planar mirror reflects, never past your draw distance; 0 uses the draw distance. Mirrors as reflection cubes reflect 64 m (RenderReflectionProbeDrawDistance)."
-                             top="1694"
+                             top="1582"
                              width="285">
                                 Planar mirror draw distance (m)
                             </text>
@@ -4828,7 +4756,7 @@
                              min_val="0"
                              name="fs_fsrendermirrordrawdistance"
                              tool_tip="EXPERIMENTAL. How far a planar mirror reflects, never past your draw distance; 0 uses the draw distance. Mirrors as reflection cubes reflect 64 m (RenderReflectionProbeDrawDistance)."
-                             top="1692"
+                             top="1580"
                              width="100" />
                             <check_box
                              control_name="FSRenderMirrorAvatars"
@@ -4839,7 +4767,7 @@
                              left="15"
                              name="fs_fsrendermirroravatars"
                              tool_tip="EXPERIMENTAL. Avatars (your own included), animesh and particles show in every mirror, not only in mirrors whose creator ticked Dynamic. Costs more where a mirror sees many avatars."
-                             top="1720"
+                             top="1608"
                              width="475" />
                             <check_box
                              control_name="FSPerfHeroProbeSkipHiddenFaces"
@@ -4850,7 +4778,7 @@
                              left="15"
                              name="perf_heroprobeskiphiddenfaces"
                              tool_tip="EXPERIMENTAL. Do not render the sides of a mirror's reflection cube that face away from the mirror surface or, for a flat mirror, that no reflection off it can reach (usually 3 or 4 of the 6). When the sides left fit in the faces per frame the mirror update rate allows, they are all rendered every frame, so the reflection doesn't lag or show seams."
-                             top="1746"
+                             top="1634"
                              width="475" />
                             <check_box
                              control_name="FSPerfProbeUniformCache"
@@ -4861,7 +4789,7 @@
                              left="15"
                              name="perf_probeuniformcache"
                              tool_tip="EXPERIMENTAL. Do not update the mirror (hero) probe data a second time in each render pass; the reflection probe update already includes it."
-                             top="1772"
+                             top="1660"
                              width="475" />
                         </panel>
                     </scroll_container>

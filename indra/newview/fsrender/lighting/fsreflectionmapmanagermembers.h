@@ -37,7 +37,6 @@ public:
 
 private:
     friend class FSProbeBlend; // FSRenderProbeRefreshBlend
-    friend class FSAutoProbes; // FSRenderProbeVisibility: the cube array's size
 
     void assignCubeIndex(LLReflectionMap* probe);
     void releaseCubeIndex(LLReflectionMap* probe, const char* reason);

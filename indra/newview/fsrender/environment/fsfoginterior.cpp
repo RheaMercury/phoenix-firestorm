@@ -30,7 +30,6 @@
 #include "fsrender/environment/fsfoginterior.h"
 #include "fsrender/core/fsframedata.h" // render-architecture: FSFrameData::isScenePass
 #include "fsrender/environment/fsvolumetricfog.h"
-#include "fsrender/lighting/fsautoprobes.h" // FSAutoProbes::wantsRoofMap
 
 #include "llagent.h"
 #include "lldrawable.h"
@@ -958,13 +957,10 @@ void FSFogInterior::uploadProbeInteriorMask(LLGLSLShader& shader)
     static LLCachedControl<bool> enabled(gSavedSettings, "FSRenderProbeInteriorMask", false);
     static LLCachedControl<F32> strength_setting(gSavedSettings, "FSRenderProbeInteriorMaskStrength", 0.8f);
     const F32 strength = llclamp((F32)strength_setting, 0.f, 1.f);
-    // The sky probe's mask, and the automatic probes' indoor tags and placement (fsautoprobes.cpp), share the map.
-    // With only the latter on, the sky probe's strength (x) is 0 and the map is still bound (z, its side, above 0).
-    const bool sky_mask = enabled && strength > 0.f;
-    if (!sky_mask && !FSAutoProbes::wantsRoofMap())
+    if (!enabled || strength <= 0.f)
     {
         shader.uniform4f(sProbeInterior, 0.f, 0.f, 0.f, 0.f);
-        if (sRoof.mTexture || !sRoof.mHeights.empty())
+        if (!enabled && (sRoof.mTexture || !sRoof.mHeights.empty()))
         {
             roof_reset(); // frees the map; it is cast anew when turned back on
         }
@@ -1020,68 +1016,7 @@ void FSFogInterior::uploadProbeInteriorMask(LLGLSLShader& shader)
     shader.uniform1i(sProbeInteriorMap, (GLint)ROOF_UNIT);
     shader.uniformMatrix4fv(sProbeInteriorMat, 1, GL_FALSE, glm::value_ptr(view_to_map));
     shader.uniform4f(sProbeInteriorWin, cam_u, cam_v, ROOF_FADE_START / ROOF_MAP_M, ROOF_FADE_END / ROOF_MAP_M);
-    shader.uniform4f(sProbeInterior, sky_mask ? strength : 0.f, ROOF_FALLBACK, ROOF_MAP_M, ROOF_NORMAL_OFFSET);
-}
-
-F32 FSFogInterior::interiorAt(const LLVector3& pos_agent)
-{
-    if (!sRoof.mHaveBand || sRoof.mHeights.size() != (size_t)(ROOF_SIZE * ROOF_SIZE))
-    {
-        return -1.f;
-    }
-    const LLVector3d g = gAgent.getPosGlobalFromAgent(pos_agent);
-
-    // Nothing known until the tile over the point was cast for this window and height band
-    const S32 tx = (S32)floor(g.mdV[VX] / ROOF_TILE);
-    const S32 ty = (S32)floor(g.mdV[VY] / ROOF_TILE);
-    const RoofTile& tile = sRoof.mTiles[positive_mod(ty, ROOF_TILES) * ROOF_TILES + positive_mod(tx, ROOF_TILES)];
-    if (tile.mX != tx || tile.mY != ty || !tile.mCast)
-    {
-        return -1.f;
-    }
-
-    // The map as the shader samples it: linear, repeating, texel i's centre at global i + 0.5
-    auto height = [](F64 x, F64 y) -> F32
-    {
-        const F64 fx = x - 0.5;
-        const F64 fy = y - 0.5;
-        const F64 x0 = floor(fx);
-        const F64 y0 = floor(fy);
-        const F32 tx = (F32)(fx - x0);
-        const F32 ty = (F32)(fy - y0);
-        const S32 c0 = positive_mod((S32)x0, ROOF_SIZE);
-        const S32 c1 = positive_mod((S32)x0 + 1, ROOF_SIZE);
-        const S32 r0 = positive_mod((S32)y0, ROOF_SIZE);
-        const S32 r1 = positive_mod((S32)y0 + 1, ROOF_SIZE);
-        const std::vector<F32>& h = sRoof.mHeights;
-        const F32 a = lerp(h[(size_t)(r0 * ROOF_SIZE + c0)], h[(size_t)(r0 * ROOF_SIZE + c1)], tx);
-        const F32 b = lerp(h[(size_t)(r1 * ROOF_SIZE + c0)], h[(size_t)(r1 * ROOF_SIZE + c1)], tx);
-        return lerp(a, b, ty);
-    };
-    // fsRoofBlocked: how much the map lies above height z, softly
-    auto blocked = [&height](F64 x, F64 y, F64 z) -> F32
-    {
-        const F32 t = llclamp((F32)((F64)height(x, y) - z) / 0.5f, 0.f, 1.f);
-        return t * t * (3.f - 2.f * t);
-    };
-
-    const F64 x = g.mdV[VX];
-    const F64 y = g.mdV[VY];
-    const F64 z = g.mdV[VZ];
-    const F32 up = blocked(x, y, z);
-    if (up <= 0.f)
-    {
-        return 0.f;
-    }
-    static const F32 dirs[8][2] = { { 1.f, 0.f }, { 0.7071068f, 0.7071068f }, { 0.f, 1.f }, { -0.7071068f, 0.7071068f },
-                                    { -1.f, 0.f }, { -0.7071068f, -0.7071068f }, { 0.f, -1.f }, { 0.7071068f, -0.7071068f } };
-    F32 open_dirs = 0.f;
-    for (const auto& d : dirs)
-    {
-        const F32 b = llmax(blocked(x + d[0] * 1.5, y + d[1] * 1.5, z + 0.9), blocked(x + d[0] * 4.0, y + d[1] * 4.0, z + 2.4));
-        open_dirs += 1.f - b;
-    }
-    return up * (1.f - open_dirs * 0.125f);
+    shader.uniform4f(sProbeInterior, strength, ROOF_FALLBACK, ROOF_MAP_M, ROOF_NORMAL_OFFSET);
 }
 
 void FSFogInterior::releaseGL()

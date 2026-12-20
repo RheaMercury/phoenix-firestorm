@@ -109,20 +109,6 @@
     <key>description</key><string>Halves the number of reflection probes kept. Fewer probes are updated and searched for each pixel of the lighting pass.</string>
   </map>
   <map>
-    <key>id</key><string>probe_visibility_off</string>
-    <key>bound</key><string>gpu</string>
-    <key>zones</key><array><string>gpu:atmospherics</string><string>gpu:probe visibility</string></array>
-    <key>min_ms</key><real>1.5</real>
-    <key>fraction</key><real>0.08</real>
-    <key>when</key><array><string>FSRenderProbeVisibility gt 0</string></array>
-    <key>set</key><array>
-      <map><key>setting</key><string>FSRenderProbeVisibility</string><key>value</key><string>0</string></map>
-      <map><key>setting</key><string>FSRenderProbeAutoParallax</string><key>value</key><string>0</string></map>
-    </array>
-    <key>looks</key><string>Light and reflections from automatic probes can leak through walls again, and reflections in rooms are no longer lined up with the walls</string>
-    <key>description</key><string>Turns off the wall-distance test of automatic reflection probes, saving a texture lookup per probe for each pixel of the lighting pass.</string>
-  </map>
-  <map>
     <key>id</key><string>ssr_half_res</string>
     <key>bound</key><string>gpu</string>
     <key>zones</key><array><string>gpu:SSR trace</string><string>gpu:SSR alpha</string><string>gpu:SSR water</string><string>gpu:SSR mip chain</string></array>

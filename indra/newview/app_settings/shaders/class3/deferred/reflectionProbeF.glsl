@@ -616,23 +616,6 @@ float fsParallaxLod(float lod, vec3 pos, vec3 v, vec3 c)
 }
 // </FS:Trish>
 
-// <FS:Trish> Automatic probes that keep their light on their own side of a wall (fsautoprobes.h): refParams[i].w is -1 for
-// nothing to do (the sky probe, manual probes, the features off), else the probe's indoor tag (0 outdoors to 1, 2 unknown)
-// plus 8 once its visibility cube (fs_probe_vis, the same layer as its own cube) is whole. fsAutoProbeWeight and
-// fsAutoParallax below; the pixel's own indoor mask and normal are set with the sky probe's (fsSetProbeInterior).
-uniform vec4 fs_probe_auto; // x: indoor tag strength, y: visibility strength, z: parallax (0 or 1), w: offset off the surface (m)
-#if __VERSION__ >= 420
-layout(binding = 53) uniform samplerCubeArray fs_probe_vis;
-#else
-uniform samplerCubeArray fs_probe_vis;
-#endif
-float fs_pix_interior = -1.0;   // the pixel's indoor mask, -1 not known
-float fs_pix_fade = 0.0;        // how much of it holds, fading out at the roof map's edge
-vec3 fs_probe_norm = vec3(0.0); // the pixel's normal, 0 when the walk didn't give it
-float fs_auto_w_seen = 0.0;     // the automatic probes' weights in this pixel's walks before the visibility test,
-float fs_auto_w_kept = 0.0;     // and after it, for the sky probe's share (fsAutoProbeWeight)
-// </FS:Trish>
-
 // <FS:Trish> FSRenderProbeInteriorMask (fsfoginterior.cpp): interior masks for the sky probe, after Patry, "Ghost of
 // Tsushima" (SIGGRAPH 2021 Advances), where authored interior volumes keep the sky's light out of buildings. Where no
 // local probe covers a point indoors, the sky probe (index 0, sky, terrain, water and clouds only) lights it, and
@@ -666,19 +649,16 @@ float fsRoofBlocked(vec2 uv, float z)
     return smoothstep(0.0, 0.5, textureLod(fs_probe_interior_map, uv, 0.0).r - z);
 }
 
-// 0 in the open to 1 deep inside a building, at view space pos with normal norm, before the fade at the map's
-// edge (fade, 0 to 1). The map is bound while its side (z) is above 0: for the sky probe's mask (strength x above
-// 0) or the automatic probes' indoor tags (fs_probe_auto.x).
-float fsProbeInteriorMaskFade(vec3 pos, vec3 norm, out float fade)
+// 0 in the open to 1 deep inside a building, at view space pos with normal norm
+float fsProbeInteriorMask(vec3 pos, vec3 norm)
 {
-    fade = 0.0;
-    if (fs_probe_interior.z <= 0.0)
+    if (fs_probe_interior.x <= 0.0)
     {
         return 0.0;
     }
     vec3 q = (fs_probe_interior_mat * vec4(pos + norm * fs_probe_interior.w, 1.0)).xyz;
     vec2 dc = abs(q.xy - fs_probe_interior_win.xy);
-    fade = 1.0 - smoothstep(fs_probe_interior_win.z, fs_probe_interior_win.w, max(dc.x, dc.y));
+    float fade = 1.0 - smoothstep(fs_probe_interior_win.z, fs_probe_interior_win.w, max(dc.x, dc.y));
     if (fade <= 0.0)
     {
         return 0.0;
@@ -700,39 +680,16 @@ float fsProbeInteriorMaskFade(vec3 pos, vec3 norm, out float fade)
         float blocked = max(fsRoofBlocked(q.xy + d * 1.5, q.z + 0.9), fsRoofBlocked(q.xy + d * 4.0, q.z + 2.4));
         open_dirs += 1.0 - blocked;
     }
-    return up * (1.0 - open_dirs * 0.125);
+    return fade * up * (1.0 - open_dirs * 0.125);
 }
 
-float fsProbeInteriorMask(vec3 pos, vec3 norm)
-{
-    float fade;
-    float m = fsProbeInteriorMaskFade(pos, norm, fade);
-    return m * fade;
-}
-
-// Sets fs_interior_k for a walk that includes the sky probe (preProbeSample adds it last, when at all), and the
-// pixel's own mask and normal for the automatic probes (fsAutoProbeWeight)
+// Sets fs_interior_k for a walk that includes the sky probe (preProbeSample adds it last, when at all)
 void fsSetProbeInterior(vec3 pos, vec3 norm)
 {
     fs_interior_k = 0.0;
-    fs_pix_interior = -1.0;
-    fs_probe_norm = norm;
-    fs_auto_w_seen = 0.0;
-    fs_auto_w_kept = 0.0;
-    bool sky = fs_probe_interior.x > 0.0 && probeInfluences > 0 && fsGetProbeIndex(probeInfluences - 1) == 0;
-    if (sky || fs_probe_auto.x > 0.0)
+    if (fs_probe_interior.x > 0.0 && probeInfluences > 0 && fsGetProbeIndex(probeInfluences - 1) == 0)
     {
-        float fade;
-        float m = fsProbeInteriorMaskFade(pos, norm, fade);
-        if (sky)
-        {
-            fs_interior_k = clamp(m * fade * fs_probe_interior.x, 0.0, 1.0);
-        }
-        if (fs_probe_auto.x > 0.0 && fade > 0.0)
-        {
-            fs_pix_interior = m;
-            fs_pix_fade = fade;
-        }
+        fs_interior_k = clamp(fsProbeInteriorMask(pos, norm) * fs_probe_interior.x, 0.0, 1.0);
     }
 }
 
@@ -763,108 +720,6 @@ vec3 fsSkyProbeLevel()
 }
 // </FS:Trish>
 
-// <FS:Trish> Automatic probes that keep their light on their own side of a wall (fsautoprobes.h)
-// Whether probe i's visibility cube is whole
-bool fsAutoProbeVis(int i)
-{
-    return fs_probe_auto.y > 0.0 && refParams[i].w > 7.5;
-}
-
-// Scales probe i's weights at pos: down where its indoor tag disagrees with the pixel's mask (an outdoor probe on
-// a room, an indoor one on the street), and where the pixel lies past what the probe saw in its direction, behind
-// a wall from it (Chebyshev's inequality on the mean and mean square distance it saw there, cubed, as in DDGI).
-// Never quite to 0: the walk divides by the summed weights, so a pixel no other probe reaches keeps this one.
-// The sky probe (index 0, always last in the walk) is scaled by the share of the automatic probes' weight the
-// visibility test kept. Otherwise a pixel none of them sees directly (an underside, the back of an object, the
-// inside of a dense build) went over to the sky probe, which sees only sky and land and is far brighter than the
-// buildings around it: shaded places came out lit by the open sky. As in DDGI, the test only moves light between
-// the local probes. The indoor tag still hands an outdoor pixel to the sky, as it should.
-void fsAutoProbeWeight(int i, vec3 pos, inout float w, inout float dw)
-{
-    float code = refParams[i].w;
-    if (code < -0.5)
-    {
-        if (i == 0 && fs_auto_w_seen > 0.0)
-        {
-            float share = clamp(fs_auto_w_kept / fs_auto_w_seen, 0.0, 1.0);
-            w *= share;
-            dw *= share;
-        }
-        return;
-    }
-    bool vis = code > 7.5;
-    float tag = vis ? code - 8.0 : code;
-    float k = 1.0;
-    if (fs_probe_auto.x > 0.0 && fs_pix_interior >= 0.0 && tag <= 1.0)
-    {
-        float diff = abs(fs_pix_interior - tag) * fs_pix_fade;
-        k *= 1.0 - fs_probe_auto.x * 0.98 * smoothstep(0.25, 0.75, diff);
-    }
-    float k_tag = k;
-    if (vis && fs_probe_auto.y > 0.0)
-    {
-        vec3 d = pos + fs_probe_norm * fs_probe_auto.w - refSphere[i].xyz;
-        float dist2 = dot(d, d);
-        if (dist2 > 1e-6)
-        {
-            float dist = sqrt(dist2);
-            vec2 m = textureLod(fs_probe_vis, vec4(env_mat * (d / dist), refIndex[i].x), 0.0).rg;
-            float t = dist / max(refSphere[i].w, 0.01);
-            if (t > m.x)
-            {
-                float variance = max(m.y - m.x * m.x, 1e-4);
-                float dt = t - m.x;
-                float p = variance / (variance + dt * dt);
-                k *= mix(1.0, max(p * p * p, 0.02), fs_probe_auto.y);
-            }
-        }
-    }
-    fs_auto_w_seen += w * k_tag;
-    fs_auto_w_kept += w * k;
-    w *= k;
-    dw *= k;
-}
-
-// Where a ray from pos along dir meets the room automatic probe i saw (FSRenderProbeAutoParallax), as a point to
-// look the probe up toward, in place of stock's 4096 m sphere (fallback). Twice: the distance the probe saw toward
-// the ray's direction gives a sphere to meet, and the distance toward that meeting point a better one.
-vec3 fsAutoParallax(int i, vec3 pos, vec3 dir, vec3 c, vec3 fallback)
-{
-    if (fs_probe_auto.z <= 0.0 || !fsAutoProbeVis(i))
-    {
-        return fallback;
-    }
-    float r = max(refSphere[i].w, 0.01);
-    vec3 o = pos - c;
-    vec3 look = dir;
-    vec3 hit = fallback;
-    for (int k = 0; k < 2; ++k)
-    {
-        float sky = textureLod(fs_probe_vis, vec4(env_mat * look, refIndex[i].x), 0.0).r;
-        if (sky > 3.9)
-        {
-            return fallback; // the sky that way: nothing nearer to correct for
-        }
-        float rr = sky * r;
-        // the far root of |o + dir t| = rr; past the sphere (b2 < 0, the pixel outside what it saw) nothing to correct
-        float b = dot(o, dir);
-        float b2 = b * b - (dot(o, o) - rr * rr);
-        if (b2 < 0.0)
-        {
-            return fallback;
-        }
-        float t = -b + sqrt(b2);
-        if (t <= 0.0)
-        {
-            return fallback;
-        }
-        hit = pos + dir * t;
-        look = hit - c;
-    }
-    return hit;
-}
-// </FS:Trish>
-
 vec3 tapRefMap(vec3 pos, vec3 dir, out float w, out float dw, float lod, vec3 c, int i)
 {
     // parallax adjustment
@@ -889,8 +744,6 @@ vec3 tapRefMap(vec3 pos, vec3 dir, out float w, out float dw, float lod, vec3 c,
                 rr);
 
         w = sphereWeight(pos, dir, refSphere[i].xyz, r, refParams[i], dw);
-        fsAutoProbeWeight(i, pos, w, dw); // <FS:Trish/> automatic probes behind a wall, or indoors versus outdoors
-        if (refIndex[i].w < 1) { v = fsAutoParallax(i, pos, dir, c, v); } // <FS:Trish/> FSRenderProbeAutoParallax
     }
 
     // <FS:Trish> FSRenderProbeParallaxRoughness, manual probes only (see fsParallaxLod)
@@ -986,7 +839,6 @@ vec3 tapIrradianceMap(vec3 pos, vec3 dir, out float w, out float dw, vec3 c, int
                 rr);
 
         w = sphereWeight(pos, dir, refSphere[i].xyz, r, refParams[i], dw);
-        fsAutoProbeWeight(i, pos, w, dw); // <FS:Trish/> automatic probes behind a wall, or indoors versus outdoors
     }
 
     v -= c;
@@ -1359,13 +1211,6 @@ void sampleProbesAmbientAndGloss(vec3 pos, vec3 norm, vec3 refDir, float lod, ve
             // </FS:Trish>
 
             w = sphereWeight(pos, refDir, c, r, refParams[i], dw);
-            // <FS:Trish> FSRenderProbeVisibility, FSRenderProbeAutoInterior, FSRenderProbeAutoParallax (fsAutoProbeWeight, fsAutoParallax)
-            fsAutoProbeWeight(i, pos, w, dw);
-            if (refIndex[i].w < 1)
-            {
-                vr = fsAutoParallax(i, pos, refDir, c, vr);
-            }
-            // </FS:Trish>
         }
 
         // <FS:Trish> The legacy environment lobe, as tapRefMap fetches it at lod 0

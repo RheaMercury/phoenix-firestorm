@@ -29,7 +29,6 @@
 #define FS_FOGINTERIOR_H
 
 class LLGLSLShader;
-class LLVector3;
 
 // The height fog (fsHeightFogF.glsl) knows nothing about walls and roofs, so it fills rooms and
 // glows with sky and sun light there. With FSRenderHeightFogInteriors on, a few times per second a
@@ -60,12 +59,6 @@ namespace FSFogInterior
     // samples the reflection probes, from LLReflectionMapManager::applyProbeShaderUniforms). While
     // rendering the main view this also updates the map, once per frame. Zero strength when off.
     void uploadProbeInteriorMask(LLGLSLShader& shader);
-
-    // How far indoors a point is by the roof map, 0 (outdoors) to 1, with the test reflectionProbeF.glsl's
-    // fsProbeInteriorMask runs per pixel (without its normal offset and its fade at the window's edge): for
-    // the automatic probes' indoor tags (fsautoprobes.cpp). -1 where the map holds nothing cast there yet,
-    // or there is no map.
-    F32 interiorAt(const LLVector3& pos_agent);
 
     // Frees the roof map's texture (LLPipeline::releaseGL)
     void releaseGL();

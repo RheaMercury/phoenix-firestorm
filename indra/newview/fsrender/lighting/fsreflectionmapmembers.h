@@ -53,15 +53,6 @@ public:
 
     // automatic probe completely covered by a manual probe
     bool mInsideManualProbe = false;
-    // FSAutoProbes (fsautoprobes.cpp): the place FSRenderProbeAutoPlacement chose and the near clip it captures with
-    // (0: the stock one), and which faces of its FSRenderProbeVisibility cube are captured, for which cube slot
-    F32 mFSNearClip = 0.f;
-    bool mFSPlaced = false;
-    bool mFSPlacedBlind = false;    // placed before the roof map reached it: placed again once it does
-    LLVector4a mFSPlacedOrigin;
-    F32 mFSPlacedRadius = 0.f;
-    U8 mFSVisFaces = 0;
-    S32 mFSVisIndex = -1;
 
     // influence volume the neighbor list was built against
     LLVector4a mNeighborOrigin;

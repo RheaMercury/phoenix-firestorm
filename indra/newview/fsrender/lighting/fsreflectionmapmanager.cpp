@@ -62,7 +62,6 @@
 #include "llworld.h"
 #include "pipeline.h"
 #include "fsrender/environment/fsfoginterior.h" // FSRenderProbeInteriorMask
-#include "fsrender/lighting/fsautoprobes.h" // FSRenderProbeAutoInterior, FSRenderProbeVisibility
 #include "fsrender/lighting/fsprobeblend.h" // FSRenderProbeRefreshBlend
 #include "fsrender/lighting/fsproberelight.h" // FSPerfProbeRelight
 #include "fsrender/budget/fslighterwhilemoving.h" // FSRenderMovingProbeHold
@@ -919,8 +918,6 @@ void LLReflectionMapManager::applyProbeShaderUniforms()
         shader->uniform1f(sHorizonCone, llclamp((F32)horizon_cone_strength, 0.f, 1.f));
         // FSRenderProbeInteriorMask: the roof map and its uniforms (fsfoginterior.cpp)
         FSFogInterior::uploadProbeInteriorMask(*shader);
-        // FSRenderProbeAutoInterior, FSRenderProbeVisibility, FSRenderProbeAutoParallax (fsautoprobes.cpp)
-        FSAutoProbes::bindForSampling(*shader);
     }
     static LLCachedControl<F32> blend_smooth(gSavedSettings, "FSRenderProbeBlendSmooth", 0.f);
     const F32 smooth = llclamp((F32)blend_smooth, 0.f, 1.f);
@@ -1242,11 +1239,6 @@ void LLReflectionMapManager::fsOnHardReset()
 {
     // The cube array may have just been reallocated
     clearSlotOwners();
-    // FSRenderProbeAutoPlacement, FSRenderProbeVisibility: every probe placed and captured anew
-    for (auto& probe : mProbes)
-    {
-        FSAutoProbes::onHardReset(probe);
-    }
     if (cullLogEnabled())
     {
         LL_INFOS("ProbeCull") << "hard reset: all " << mProbes.size() << " probes dropped (" << mReflectionProbeCount << " slots)" << LL_ENDL;
