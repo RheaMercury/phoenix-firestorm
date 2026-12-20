@@ -1476,6 +1476,15 @@ void tapHeroProbe(inout vec3 glossenv, vec3 pos, vec3 norm, float glossiness)
         return;
     }
 
+    // <FS> 2026-12-20: A disabled or fully faded view has no valid
+    // contribution. Even a zero-weight mix can propagate a non-finite tap.
+#if defined(FS_HERO_PLANAR)
+    if (fs_hero_planar_params.x < -0.5 || fs_hero_planar_params.x == 1.0)
+    {
+        return;
+    }
+#endif
+    // </FS>
     float clipDist = dot(pos.xyz, clipPlane.xyz) + clipPlane.w;
     float w = 0;
     float dw = 0;
@@ -1499,6 +1508,12 @@ void tapHeroProbe(inout vec3 glossenv, vec3 pos, vec3 norm, float glossiness)
     clipDist = clamp(clipDist * falloffMult, 0, 1);
     w = clamp(w * falloffMult * clipDist, 0, 1);
     w = mix(0, w, clamp(glossiness - 0.75, 0, 1) * 4); // We only generate a quarter of the mips for the hero probes.  Linearly interpolate between normal probes and hero probes based upon glossiness.
+    // <FS> 2026-12-20: Most of the screen is outside the mirror volume.
+    if (w <= 0.0)
+    {
+        return;
+    }
+    // </FS>
     // <FS:Trish> Planar mirrors: the same world space direction the cube is read along, in the
     // planar view. Directions outside it (normal maps, the very edge) fade to the ordinary reflection.
 #if defined(FS_HERO_PLANAR)
@@ -1512,16 +1527,16 @@ void tapHeroProbe(inout vec3 glossenv, vec3 pos, vec3 norm, float glossiness)
         vec2 fs_uv = fs_clip.xy / fs_clip.w * 0.5 + 0.5;
         vec2 fs_edge = min(fs_uv, vec2(1.0) - fs_uv);
         float fs_fade = clamp(min(fs_edge.x, fs_edge.y) / max(fs_hero_planar_params.w, 1e-4), 0.0, 1.0);
+        if (fs_fade <= 0.0)
+        {
+            return;
+        }
         // The cube's blur for this roughness, as an angle, in the planar view's texels: sharp when
         // glossy instead of the cube's pre-blurred texels, as soft as the cube when rough
         float fs_rough = clamp(1.0 - glossiness, 0.0, 1.0);
         float fs_lod = log2(1.0 + fs_hero_planar_params.z * (exp2(fs_rough * fs_hero_planar_params.y) - 1.0));
         fs_fade *= clamp(fs_hero_planar_params.x - 1.0, 0.0, 1.0);
         glossenv = mix(glossenv, textureLod(fs_hero_planar, clamp(fs_uv, vec2(0.0), vec2(1.0)), max(fs_lod, 0.0)).rgb, w * fs_fade);
-        return;
-    }
-    else if (fs_hero_planar_params.x < -0.5)
-    {
         return;
     }
 #endif
@@ -1877,7 +1892,13 @@ void fsSampleReflectionProbesLegacy(inout vec3 ambenv, inout vec3 glossenv, inou
 #endif
 
     tapHeroProbe(glossenv, pos, norm, glossiness);
-    tapHeroProbe(legacyenv, pos, norm, 1.0);
+    // <FS> 2026-12-20: The sharp lobe is unused without environment shine.
+    //tapHeroProbe(legacyenv, pos, norm, 1.0);
+    if (envIntensity > 0.0)
+    {
+        tapHeroProbe(legacyenv, pos, norm, 1.0);
+    }
+    // </FS>
 }
 
 void sampleReflectionProbesLegacy(inout vec3 ambenv, inout vec3 glossenv, inout vec3 legacyenv,
@@ -1927,7 +1948,13 @@ void fsSampleReflectionProbesLegacyEnv(inout vec3 legacyenv, vec2 tc, vec3 pos, 
     }
 #endif
 
-    tapHeroProbe(legacyenv, pos, norm, 1.0);
+    // <FS> 2026-12-20: The sharp lobe is unused without environment shine.
+    //tapHeroProbe(legacyenv, pos, norm, 1.0);
+    if (envIntensity > 0.0)
+    {
+        tapHeroProbe(legacyenv, pos, norm, 1.0);
+    }
+    // </FS>
 }
 // </FS:Trish>
 
@@ -1938,7 +1965,11 @@ void applyGlossEnv(inout vec3 color, vec3 glossenv, vec4 spec, vec3 pos, vec3 no
     fresnel *= fresnel;
     fresnel *= spec.a;
     glossenv *= spec.rgb*fresnel;
-    glossenv *= vec3(1.0) - color; // fake energy conservation
+    // <FS> 2026-12-20: An HDR channel above white has no remaining
+    // headroom. A negative multiplier turned bright reflections black.
+    //glossenv *= vec3(1.0) - color; // fake energy conservation
+    glossenv *= max(vec3(1.0) - color, vec3(0.0));
+    // </FS>
     color.rgb += glossenv*0.5;
 }
 

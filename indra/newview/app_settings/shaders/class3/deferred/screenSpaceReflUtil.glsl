@@ -219,8 +219,12 @@ float ssrHitConfidence(vec3 hit, vec3 viewRay, float overshoot, out float hitDep
     vec3 posL = fsSSRScenePosition((vec2(pL) + 0.5) / screen_res, texelFetch(sceneDepth, pL, 0).r).xyz;
     vec3 posD = fsSSRScenePosition((vec2(pD) + 0.5) / screen_res, texelFetch(sceneDepth, pD, 0).r).xyz;
     vec3 posU = fsSSRScenePosition((vec2(pU) + 0.5) / screen_res, texelFetch(sceneDepth, pU, 0).r).xyz;
-    vec3 dx = abs(posR.z - centre.z) < abs(centre.z - posL.z) ? posR - centre : centre - posL;
-    vec3 dy = abs(posD.z - centre.z) < abs(centre.z - posU.z) ? posD - centre : centre - posU;
+    // A clamped neighbour equals the centre. It always won the smaller
+    // depth difference and made the facing normal zero at the screen edge.
+    bool right = px.x == 0 || (px.x < maxPixel.x && abs(posR.z - centre.z) < abs(centre.z - posL.z));
+    bool down  = px.y == 0 || (px.y < maxPixel.y && abs(posD.z - centre.z) < abs(centre.z - posU.z));
+    vec3 dx = right ? posR - centre : centre - posL;
+    vec3 dy = down  ? posD - centre : centre - posU;
     vec3 normal = cross(dx, dy);
     // Turned toward the eye, not toward +z: off the middle of the screen a surface the camera sees can
     // face away from +z (seen at a slant toward the edge), and flipping it would reject valid hits on its front
@@ -282,9 +286,12 @@ vec4 hiZTrace(vec3 origin, vec3 dir, vec3 viewRay, int maxIterations, out float 
 {
     int maxLevel = hizMipCount - 1;
 
-    // Guard near-zero Z direction: treat as Z+ epsilon.
+    // <FS> 2026-12-20: Preserve the direction of shallow camera-facing rays.
+    //if (abs(dir.z) < 1e-7)
+    //    dir.z = 1e-7;
     if (abs(dir.z) < 1e-7)
-        dir.z = 1e-7;
+        dir.z = dir.z < 0.0 ? -1e-7 : 1e-7;
+    // </FS>
 
     // Normalize direction so |dir.z| = 1.
     // This makes depth_t = (cellDepth - origin.z) * zDir directly comparable
@@ -311,9 +318,16 @@ vec4 hiZTrace(vec3 origin, vec3 dir, vec3 viewRay, int maxIterations, out float 
     // </FS:Trish>
 
     // Compute t_max: parametric T to the screen edge where we stop tracing.
-    vec2 t0 = (vec2(0.0) - origin.xy) / rayDir.xy;
-    vec2 t1 = (vec2(1.0) - origin.xy) / rayDir.xy;
-    vec2 t2 = max(t0, t1);
+    // <FS> 2026-12-20: Either sign of zero is parallel to the cell
+    // boundary. A negative zero divisor used to send the march backwards.
+    // Use the same sign as cellStep and reuse the reciprocal in the loop.
+    //vec2 t0 = (vec2(0.0) - origin.xy) / rayDir.xy;
+    //vec2 t1 = (vec2(1.0) - origin.xy) / rayDir.xy;
+    //vec2 t2 = max(t0, t1);
+    vec2 invRay = cellStep / max(abs(rayDir.xy), vec2(1e-20));
+    vec2 upper = max(cellStep, vec2(0.0));
+    vec2 t2 = mix((upper - origin.xy) * invRay, vec2(1e20), equal(rayDir.xy, vec2(0.0)));
+    // </FS>
     float tMax = min(t2.x, t2.y);
 
     // Initial advance: push past origin cell to avoid self-intersection.
@@ -322,7 +336,10 @@ vec4 hiZTrace(vec3 origin, vec3 dir, vec3 viewRay, int maxIterations, out float 
         vec2 cellIndex = floor(origin.xy * screen_res);
         vec2 newCellIndex = cellIndex + clamp(cellStep, vec2(0.0), vec2(1.0));
         vec2 newCellPos = (newCellIndex / screen_res) + cellStep * 0.000001;
-        vec2 posT = (newCellPos - origin.xy) / rayDir.xy;
+        // <FS> Reuse the guarded reciprocal for both cell crossings.
+        //vec2 posT = (newCellPos - origin.xy) / rayDir.xy;
+        vec2 posT = (newCellPos - origin.xy) * invRay;
+        // </FS>
         t = min(posT.x, posT.y);
     }
 
@@ -357,7 +374,10 @@ vec4 hiZTrace(vec3 origin, vec3 dir, vec3 viewRay, int maxIterations, out float 
         // Parametric T to the nearest cell boundary in XY.
         vec2 newCellIndex = vec2(cellIndex) + clamp(cellStep, vec2(0.0), vec2(1.0));
         vec2 newCellPos = (newCellIndex / cellCount) + cellStep * 0.000001;
-        vec2 posT = (newCellPos - origin.xy) / rayDir.xy;
+        // <FS> Reuse the guarded reciprocal for both cell crossings.
+        //vec2 posT = (newCellPos - origin.xy) / rayDir.xy;
+        vec2 posT = (newCellPos - origin.xy) * invRay;
+        // </FS>
         float edgeT = min(posT.x, posT.y);
 
         // Hit detection (matches Godot exactly):
@@ -388,10 +408,15 @@ vec4 hiZTrace(vec3 origin, vec3 dir, vec3 viewRay, int maxIterations, out float 
             // GCP: the thickness grows with the view depth, and a grazing ray, which moves further in depth
             // across one cell than the surface is thick, may have crossed it within that step. Full weight
             // within one allowance, faded by two, passed behind it beyond that.
-            vec3 exitPos = origin + rayDir * edgeT;
-            float rayStepZ = abs(fsSSRScenePosition(exitPos.xy, ssrStdDepth(exitPos.z)).z - z1);
-            float thickness = max(ssrThickness(z0), rayStepZ);
-            overshoot = max(z0 - z1, 0.0) / max(thickness, 1e-4);
+            // A ray still in front of the surface has zero overshoot.
+            // Only reconstruct the exit point when it can affect the test.
+            if (z0 > z1)
+            {
+                vec3 exitPos = origin + rayDir * edgeT;
+                float rayStepZ = abs(fsSSRScenePosition(exitPos.xy, ssrStdDepth(exitPos.z)).z - z1);
+                float thickness = max(ssrThickness(z0), rayStepZ);
+                overshoot = (z0 - z1) / max(thickness, 1e-4);
+            }
             if (overshoot > 2.0)
             {
                 hit = false;
@@ -741,10 +766,12 @@ float tapScreenSpaceReflection(
 
         // <FS:Trish> GCP: hits that used most of the screen room in their direction fade gradually, so the
         // coverage approaches the screen exit softly instead of stopping on a line
-        vec2 roomDir = normalize(ssDir.xy + vec2(1e-7));
-        vec2 roomT = max((vec2(0.0) - ssOrigin.xy) / roomDir, (vec2(1.0) - ssOrigin.xy) / roomDir);
-        float roomLen = max(min(roomT.x, roomT.y), 1e-4);
-        edgeFade *= 1.0 - smoothstep(0.5, 1.0, rayLen / roomLen);
+        // Fraction of the distance to the first screen edge. Hit and
+        // origin are on the same ray, so the common length cancels out.
+        vec2 travel = hitTC - ssOrigin.xy;
+        vec2 room = mix(ssOrigin.xy, 1.0 - ssOrigin.xy, greaterThan(travel, vec2(0.0)));
+        vec2 used = abs(travel) / max(room, vec2(1e-7));
+        edgeFade *= 1.0 - smoothstep(0.5, 1.0, max(used.x, used.y));
         // </FS:Trish>
 
         float zFadeStart = maxZDepth * 0.8;

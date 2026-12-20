@@ -194,14 +194,6 @@ vec3 fsDepthSlopeNormal(vec2 tc, vec3 pos, vec3 fallback, out float radius)
             // - Past 8 m the probe was off, but a zoomed in camera sees a head 8 m away as sharply as one
             //   at 1 m. The probe already fades out as it gets short on screen, so the distance limit,
             //   for the depth buffer's precision, is now 16 m.
-            vec3 plane_n = n;
-            if (GET_GBUFFER_FLAG(getNormRaw(tc).w, GBUFFER_FLAG_HAS_PBR))
-            {
-                vec3 g = getGeoNorm(tc);
-                float g2 = dot(g, g);
-                g = g2 > 1.0e-8 ? g * inversesqrt(g2) : n;
-                plane_n = dot(g, n) > 0.95 ? g : n;
-            }
             // 2026-12-19: on legacy surfaces (most avatar skin) the facet plane's tilt still moved the drop with
             // the camera, and a few texels of a face in its own sun shadow lit up and danced as the camera
             // turned. Both sides of each chord are now probed: averaging the two drops cancels the tilt (it
@@ -214,6 +206,15 @@ vec3 fsDepthSlopeNormal(vec2 tc, vec3 pos, vec3 fallback, out float radius)
             float min_drop = 0.001 * clamp(-pos.z * 0.5, 0.25, 1.0);
             if (t2 > 0.25 && -pos.z < 16.0 && -pos.z > 0.05)
             {
+                // 2026-12-20: Only fetch the material flag and geometric normal for active probes.
+                vec3 plane_n = n;
+                if (GET_GBUFFER_FLAG(getNormRaw(tc).w, GBUFFER_FLAG_HAS_PBR))
+                {
+                    vec3 g = getGeoNorm(tc);
+                    float g2 = dot(g, g);
+                    g = g2 > 1.0e-8 ? g * inversesqrt(g2) : n;
+                    plane_n = dot(g, n) > 0.95 ? g : n;
+                }
                 // probes 0 and 1: 3 cm towards and away from the light; 2 and 3: the same at 1.5 cm
                 float pdrop[4];
                 float pchord[4];
@@ -244,7 +245,14 @@ vec3 fsDepthSlopeNormal(vec2 tc, vec3 pos, vec3 fallback, out float radius)
                         // tangent is the near side of the curve hiding the point aimed at, whose drop is too
                         // small (it made a head's curvature vanish from some cameras). It fades out rather
                         // than switching off, so neighbouring pixels along a shadow edge don't step.
-                        palong[i] = smoothstep(0.35, 0.6, dir * dot(delta, tangent) / span);
+                        // 2026-12-20: Across a tight convex ridge the chord turns
+                        // away from the tangent. Its drop still measures curvature
+                        // even when its tangent projection is short. Only credit
+                        // that drop within the intended reach, fading through 1.2
+                        // spans so a distant surface cannot supply the extra support.
+                        float local = 1.0 - smoothstep(1.0, 1.44, pchord[i] / (span * span));
+                        float reach = max(dir * dot(delta, tangent), pdrop[i] * local);
+                        palong[i] = smoothstep(0.35, 0.6, reach / span);
                         pok[i] = !sky && pchord[i] < 0.01 && pdrop[i] > -0.5 * span && palong[i] > 0.0;
                     }
                 }
@@ -280,6 +288,19 @@ vec3 fsDepthSlopeNormal(vec2 tc, vec3 pos, vec3 fallback, out float radius)
                                 chord2 = pchord[i];
                                 steps2 = psteps[i];
                                 along = palong[i];
+                                // 2026-12-20: If the opposite side is occluded, the
+                                // long and short samples on this side still measure
+                                // a bend. Cancel the facet's linear tilt using
+                                // drop(l) = tilt*l + curvature*l*l/2. Require a
+                                // resolved long drop and well separated samples.
+                                if (!both_long && i < 2 && pok[i+2] && drop > min_drop)
+                                {
+                                    float ratio = sqrt(pchord[i+2] / max(chord2, 1e-10));
+                                    float paired = (ratio * drop - pdrop[i+2]) / max(ratio * (1.0 - ratio), 0.01);
+                                    float trust = smoothstep(0.25, 0.4, ratio) * (1.0 - smoothstep(0.6, 0.75, ratio))
+                                                * palong[i+2] * smoothstep(4.0, 16.0, psteps[i+2]);
+                                    drop = mix(drop, clamp(paired, drop, 2.0 * drop), trust);
+                                }
                             }
                         }
                     }
