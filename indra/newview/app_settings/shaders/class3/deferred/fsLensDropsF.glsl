@@ -7,12 +7,13 @@
 //    and leave a short thin wet trail above them; merged drops are lumpier. Refraction, rim and highlight follow the
 //    uneven outline.
 //  - the film (fsweather::LensFilm): a soft wet sheen with a few downward streaks in rain, frost in snow, a dusty film
-//    with specks in a sandstorm. The frost grows in from the edges, furthest in the corners, along an uneven front;
-//    fern-like crystals (a stem with side branches at 60 degrees, one per cell, pointing inward) reach ahead of it, and
-//    small flat facets near the front bend the view a little. It scatters rather than paints: the scene behind is
-//    blurred and a cool white is added by the scene's own brightness, so at night it is dim, not a white frame. Thin
-//    frost is mostly a haze, thick frost near the edge more opaque. As the frost level (fs_lens_film.y) falls the front
-//    moves back out, so it melts from the inside first, without a pop.
+//    with specks in a sandstorm. The frost is a frozen-screen sheet: a gradient that is 0 in the middle and grows
+//    toward the edges and corners, made uneven by a cloudy noise, is thresholded by the frost level (fs_lens_film.y),
+//    so the frost creeps in from the edges and melts back out the same way, without a pop. Past the threshold: a soft
+//    milky haze with a grainy fill, faint broken crack veins (the edges of a jittered cell pattern, broken open by a
+//    noise) in the thicker part, and a few frozen droplets. It scatters rather than paints, like frosted glass: the
+//    scene behind is blurred more where the frost is thicker, and a cool white is added by the scene's own brightness,
+//    so at night it is dim, not a white frame. Each part is worked out only where it can show.
 // Every pattern is fixed per drop or fixed on the screen, and everything is smooth: no noise, dither or jitter that
 // would change from frame to frame.
 
@@ -67,67 +68,60 @@ float lens_noise(vec2 p, int salt)
     return mix(mix(a, b, f.x), mix(d, e, f.x), f.y);
 }
 
-// The frost's crystals around p (screen heights; aspect correct, so they are not stretched), fixed on the lens: one
-// fern per cell of a 14 per screen height grid, rooted at a point in the cell and growing toward the screen's centre
-// (centre) at its own slight angle: a tapering stem with side branches at 60 degrees, shorter toward its tip. The
-// lines are antialiased over pxh (a pixel in screen heights). Returns how much line covers p, 0..1. facet_n: the
-// tilt of the flat facet p is on (the nearest root's cell), facet_glint whether it catches the light, 0..1.
-float frost_ferns(vec2 p, vec2 centre, float pxh, out vec2 facet_n, out float facet_glint)
+// A crooked crack network in the ice around p (screen heights), fixed on the lens: the edges between the cells of a
+// jittered grid of `cells` per screen height (the gap between the nearest and second nearest cell point), so the
+// cracks meet in uneven polygons. The gap is not an exact distance, so the lines swell and thin a little along their
+// length, as painted veins do. width is the half width in screen heights, antialiased over pxh.
+float frost_veins(vec2 p, float cells, float width, float pxh, int salt)
 {
-    const float CELL = 14.0;
-    ivec2 c0 = ivec2(floor(p * CELL));
-    float best = 0.0;
-    float nearest = 1.0e9;
-    facet_n = vec2(0.0);
-    facet_glint = 0.0;
+    vec2 q = p * cells;
+    ivec2 c0 = ivec2(floor(q));
+    float f1 = 1.0e9;
+    float f2 = 1.0e9;
     for (int j = -1; j <= 1; ++j)
     {
         for (int i = -1; i <= 1; ++i)
         {
             ivec2 c = c0 + ivec2(i, j);
-            float h1 = lens_hash(c, 41);
-            float h2 = lens_hash(c, 42);
-            vec2 root = (vec2(c) + vec2(0.15) + 0.7 * vec2(h1, h2)) / CELL;
-            vec2 local = p - root;
-            float dd = dot(local, local);
-            if (dd < nearest)
-            {
-                nearest = dd;
-                facet_n = vec2(fract(h1 * 7.31 + h2 * 3.17), fract(h1 * 2.71 + h2 * 9.43)) - 0.5;
-                facet_glint = fract(h1 * 5.13 + h2 * 11.7);
-            }
-            vec2 in_dir = centre - root;
-            float il = length(in_dir);
-            in_dir = il > 1.0e-4 ? in_dir / il : vec2(0.0, 1.0);
-            vec2 dir = normalize(in_dir + vec2(-in_dir.y, in_dir.x) * (1.6 * fract(h1 * 3.97 + h2 * 1.31) - 0.8));
-            float len = (0.9 + 0.6 * fract(h1 * 13.1 + h2 * 5.7)) / CELL;
-            float a = dot(local, dir);                  // along the stem from its root
-            float b = dot(local, vec2(-dir.y, dir.x));  // across it
-            if (a < -0.2 / CELL || a > len + 0.2 / CELL || abs(b) > 0.6 * len)
-            {
-                continue; // nowhere near this fern
-            }
-            float taper = 1.0 - 0.6 * clamp(a / len, 0.0, 1.0);
-            float ws = (0.0011 + 0.0008 * fract(h1 * 17.3 + h2 * 2.9)) * taper; // half width, screen heights
-            float sd = a < 0.0 ? length(vec2(a, b)) : (a > len ? length(vec2(a - len, b)) : abs(b));
-            float m = 1.0 - smoothstep(ws - pxh, ws + pxh, sd);
-            // the side branch through p, if any: from a point a0 on the stem, at 60 degrees toward the tip
-            float v = abs(b);
-            float spacing = len * (0.16 + 0.08 * fract(h1 * 23.1 + h2 * 7.7));
-            float k = clamp(floor((a - 0.577 * v) / spacing + 0.5), 1.0, max(floor(len / spacing), 1.0));
-            float a0 = k * spacing;
-            float u = a - a0;
-            float t = u * 0.5 + v * 0.866;              // along the branch
-            float branch_len = 0.42 * max(len - a0, 0.0);
-            if (t > 0.0 && t < branch_len)
-            {
-                float bw = 0.7 * ws * (1.0 - 0.7 * t / branch_len);
-                m = max(m, 1.0 - smoothstep(bw - pxh, bw + pxh, abs(u * 0.866 - v * 0.5)));
-            }
-            best = max(best, m);
+            vec2 at = vec2(c) + vec2(0.1) + 0.8 * vec2(lens_hash(c, salt), lens_hash(c, salt + 1));
+            float d = length(q - at);
+            f2 = d < f1 ? f1 : min(f2, d);
+            f1 = min(f1, d);
         }
     }
-    return best;
+    float e = 0.5 * (f2 - f1) / cells;
+    return 1.0 - smoothstep(width - pxh, width + pxh, e);
+}
+
+// Frozen spatter around p: at most one round dot per cell of a grid of `cells` per screen height, of its own size;
+// share (0..1) is how many of the cells have one, so they thicken as the frost does
+float frost_dots(vec2 p, float cells, float share, float pxh, int salt)
+{
+    vec2 q = p * cells;
+    ivec2 c = ivec2(floor(q));
+    if (lens_hash(c, salt) >= share)
+    {
+        return 0.0;
+    }
+    vec2 at = vec2(c) + vec2(0.3) + 0.4 * vec2(lens_hash(c, salt + 1), lens_hash(c, salt + 2));
+    float h = lens_hash(c, salt + 3);
+    float rad = (0.05 + 0.15 * h * h) / cells;
+    float d = length(q - at) / cells;
+    return 1.0 - smoothstep(0.5 * rad - pxh, 1.2 * rad + pxh, d); // soft edged, like frozen droplets
+}
+
+// The scene behind frosted glass at uv: a disc blur of radius_px pixels (px: a pixel in uv), 16 taps on a golden angle
+// spiral turned by rot, so the taps' pattern differs from pixel to pixel (fixed on the screen) instead of banding
+vec3 frost_blur(vec2 uv, float radius_px, vec2 px, float rot)
+{
+    vec3 sum = vec3(0.0);
+    for (int i = 0; i < 16; ++i)
+    {
+        float r = sqrt((float(i) + 0.5) / 16.0) * radius_px;
+        float a = float(i) * 2.39996 + rot;
+        sum += textureLod(diffuseRect, clamp(uv + vec2(cos(a), sin(a)) * r * px, vec2(0.0), vec2(1.0)), 0.0).rgb;
+    }
+    return sum / 16.0;
 }
 
 // A drop's own constants from its seed, 0..1 each (fixed while the drop lives)
@@ -195,48 +189,67 @@ void main()
     // ---- the film over the whole lens ----
     if (wet > 0.0 || frost > 0.0 || dust > 0.0)
     {
-        // frost: in from the edges, furthest in the corners, along an uneven front fixed on the lens
+        // frost: a soft milky haze along the border, faint broken crack veins in it that thicken toward the edges,
+        // and a few frozen droplets, all over a gradient from the middle out that the frost level thresholds. Each
+        // part is worked out only where it can show, so the clear middle costs next to nothing.
         float frost_mask = 0.0;  // how much frost covers this pixel, 0..1
-        float frost_thick = 0.0; // how thick it is: 0 a thin haze at the front, 1 matte toward the edge
-        float fern = 0.0;
-        vec2 facet_n = vec2(0.0);
-        float facet_w = 0.0;     // the facets show near the front
-        float glint = 0.0;
+        float frost_thick = 0.0; // the milky haze: 0 clear, 1 thick toward the edge
+        float frost_dens = 0.0;  // the veins and the droplets, 0..1
         if (frost > 0.0)
         {
-            // distance in from the nearest edges (screen heights); the corners' two edges blend (a smooth minimum), so
-            // the frost reaches further in there
-            float ex = min(uv.x, 1.0 - uv.x) * aspect;
-            float ey = min(uv.y, 1.0 - uv.y);
-            const float CORNER = 0.12;
-            float hk = clamp(0.5 + 0.5 * (ey - ex) / CORNER, 0.0, 1.0);
-            float edge = mix(ey, ex, hk) - CORNER * hk * (1.0 - hk);
-            // the front's organic wander: two octaves of smooth noise warp how far in this point counts as
-            float wander = lens_noise(p * 3.0, 11) - 0.5 + 0.5 * (lens_noise(p * 9.0, 12) - 0.5);
-            // (at least 0.0025 in: with the level at 0 nothing is left, so the last of it never pops off)
-            float g = max(edge, 0.0) * (1.0 + 0.9 * wander) + 0.03 * wander + 0.025;
-            float front = 0.3 * frost;
-            float reach = front - g; // positive inside the frost
-            if (reach > -0.06)
+            float pxh = 1.0 / max(screen_res.y, 1.0);
+            // the gradient: 0 in the middle, about 1 at the edges' middles and more in the corners; distance in from
+            // the nearest edge (screen heights) blended with an oval, so the clear part is wide like the screen; a
+            // cloudy noise (at most +-0.275) makes its front wander like a watercolour edge
+            float edge = min(min(uv.x, 1.0 - uv.x) * aspect, min(uv.y, 1.0 - uv.y));
+            float level = 0.5 * (1.0 - 2.0 * edge) + 0.425 * length(uv * 2.0 - 1.0);
+            // the frost level moves the threshold: at 1 a wide clear oval stays in the middle, at 0 nothing is left
+            float threshold = 1.6 - 1.05 * frost;
+            // nothing shows below over = -0.1, so pixels that cannot get there even with the most cloud stop here
+            if (level + 0.275 - threshold > -0.1)
             {
-                frost_thick = smoothstep(0.04, 0.22, reach);
-                // the crystals, near the front only: deep in, the thick frost is a matte mass
-                if (reach < 0.25)
+                float cloud = 0.5 * lens_noise(p * 3.0, 55) + 0.3 * lens_noise(p * 7.0, 56) + 0.2 * lens_noise(p * 16.0, 57);
+                float over = level + 0.55 * (cloud - 0.5) - threshold;
+                if (over > -0.1)
                 {
-                    float glint_raw;
-                    fern = frost_ferns(p, vec2(0.5 * aspect, 0.5), 1.0 / max(screen_res.y, 1.0), facet_n, glint_raw);
-                    // the branches reach a little ahead of the front, faded in with the frost so nothing pops
-                    fern *= smoothstep(-0.06, 0.0, reach) * (1.0 - frost_thick * 0.6) * smoothstep(0.0, 0.1, frost);
-                    facet_w = smoothstep(-0.01, 0.03, reach) * (1.0 - smoothstep(0.06, 0.16, reach));
-                    glint = smoothstep(0.86, 0.95, glint_raw) * facet_w;
+                    float fade_in = smoothstep(0.0, 0.05, frost);
+                    // the haze, and between the veins a grainy frost fill that starts a little ahead of it
+                    // (turned off the noise's grid, which shows as blocks once its contrast is raised)
+                    vec2 pr = mat2(0.8, -0.6, 0.6, 0.8) * p;
+                    float fill = smoothstep(0.25, 0.85, 0.55 * lens_noise(pr * 45.0, 74) + 0.45 * lens_noise(pr.yx * 110.0, 75));
+                    frost_thick = clamp(smoothstep(-0.05, 0.3, over) * (0.7 + 0.3 * cloud)
+                                        + 0.4 * fill * smoothstep(-0.1, 0.2, over), 0.0, 1.0) * fade_in;
+
+                    // the veins, only in the thicker frost: warped so they run crooked and jagged, wider toward the
+                    // edge; a noise breaks the cell edges open so only scattered pieces show, branching and ending, a
+                    // few more deep in the corners where a third, finer layer tangles with them
+                    float veins = 0.0;
+                    if (over > 0.0)
+                    {
+                        vec2 w = p + vec2(lens_noise(p * 6.0, 58) - 0.5, lens_noise(p * 6.0, 59) - 0.5) * 0.06
+                                   + vec2(lens_noise(p * 30.0, 60) - 0.5, lens_noise(p * 30.0, 66) - 0.5) * 0.008;
+                        float width = (0.5 + 1.1 * clamp(over + 0.15, 0.0, 1.0)) * pxh;
+                        float tangle = smoothstep(0.3, 0.8, over);
+                        float open1 = max(smoothstep(0.55, 0.7, lens_noise(w * 9.0, 71)), 0.5 * tangle);
+                        float open2 = max(smoothstep(0.58, 0.72, lens_noise(w * 20.0, 72)), 0.5 * tangle);
+                        veins = max(frost_veins(w, 6.0, 1.4 * width, pxh, 61) * open1,
+                                    0.8 * frost_veins(w * 1.1 + vec2(3.7, 1.9), 15.0, width, pxh, 63) * open2);
+                        if (tangle > 0.0)
+                        {
+                            veins = max(veins, 0.7 * tangle * frost_veins(w * 0.9 + vec2(1.3, 5.1), 34.0, 0.8 * width, pxh, 73));
+                        }
+                        veins *= smoothstep(0.0, 0.2, over);
+                    }
+                    // a few faint frozen droplets, only inside the haze
+                    float dots = frost_dots(p, 45.0, 0.12 * smoothstep(0.1, 0.4, over), pxh, 65);
+                    frost_dens = max(0.12 * veins, 0.25 * dots) * fade_in; // very faint veins
+                    frost_mask = max(frost_thick, frost_dens);
                 }
-                float mass = smoothstep(0.0, 0.06, reach); // the frost behind the front
-                frost_mask = max(mass, fern);
             }
         }
 
-        // one soft blur shared by the effects: wider in thick frost, a little in the sheen and the dust
-        float blur_px = max(max(3.0 * wet, (4.0 + 8.0 * frost_thick) * frost_mask), 2.0 * dust);
+        // one soft blur shared by the sheen and the dust
+        float blur_px = max(3.0 * wet, 2.0 * dust); // (the frost blurs with its own wider blur)
         vec3 soft = col;
         if (blur_px > 0.25)
         {
@@ -302,24 +315,18 @@ void main()
             }
         }
 
-        // the frost scatters the light through it: the scene blurred, bent a little by the facets, and a cool white
-        // as bright as the scene behind it (dim at night), more of it where the frost is thick; the ferns and the
-        // facets that face the light sparkle by the same brightness
+        // the frost scatters the light through it, like frosted glass: the scene behind blurred more the thicker the
+        // frost (up to 2.5 % of the screen height), and a cool white as bright as the scene behind it (dim at night),
+        // more of it in the haze and on the veins
         if (frost_mask > 0.0)
         {
-            vec3 view = soft;
-            if (facet_w > 0.0)
-            {
-                vec2 bent = uv + facet_n * px * (6.0 * facet_w);
-                // textureLod: in a branch that varies per pixel, where implicit derivatives are undefined
-                view = mix(textureLod(diffuseRect, clamp(bent, vec2(0.0), vec2(1.0)), 0.0).rgb, soft, 0.5 * frost_thick);
-            }
-            float lum = lens_luma(soft);
-            vec3 white = lens_tinted(vec3(0.86, 0.92, 1.0), 0.5) * (0.03 + 1.1 * lum); // tinted snow freezes tinted
-            vec3 ice = mix(view, white, 0.25 + 0.5 * frost_thick)
-                     + vec3(0.9, 0.95, 1.0) * lum * (0.35 * fern + 0.5 * glint);
-            float opacity = max(frost_mask * (0.4 + 0.5 * frost_thick), 0.85 * fern);
-            col = mix(col, ice, opacity);
+            float blur_r = screen_res.y * (0.004 + 0.021 * frost_thick) * frost_mask;
+            vec3 frosted = frost_blur(uv, blur_r, px, TAU * lens_hash(ivec2(gl_FragCoord.xy), 80));
+            vec3 view = mix(col, frosted, smoothstep(0.0, 0.5, frost_mask));
+            float lum = lens_luma(frosted);
+            vec3 white = lens_tinted(vec3(0.82, 0.96, 0.98), 0.5) * min(0.12 + 1.5 * lum, 1.0); // a cool cyan white; tinted snow freezes tinted
+            vec3 ice = mix(view, white, 0.65 * frost_thick); // the blurred scene shows through the haze
+            col = mix(ice, white * 1.08, 0.85 * frost_dens);
         }
     }
 
