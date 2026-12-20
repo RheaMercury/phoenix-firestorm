@@ -2067,6 +2067,13 @@ void LLWorld::releaseNonAdjacentRegionExperimental()
     // Then forget it locally exactly as process_disable_simulator does.
     removeRegion(host);
     msg->disableCircuit(host);
+    // A neighbour's circuit has no circuit code, so disableCircuit leaves its data in place. Connected again, the
+    // region would carry on with the old packet numbers, the old unacknowledged messages and the old list of packets
+    // it drops as duplicates: its region handshake never came through and the region stayed empty. Start it afresh.
+    if (msg->mCircuitInfo.findCircuit(host))
+    {
+        msg->mCircuitInfo.removeCircuitData(host);
+    }
     mReleasedRegions[handle] = now;
 
     LL_INFOS("FSRegionRelease") << "Released " << name << "; " << mRegionList.size() << " regions remain connected" << LL_ENDL;
