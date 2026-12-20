@@ -21,6 +21,7 @@
  * $/LicenseInfo$
  */
 
+// Modified 2026-12-20: isolate colour and glow and reject overflowing layers.
 /*[EXTRA_CODE_HERE]*/
 
 // Off-screen low resolution particles (FSRenderLowResParticles, fslowresparticles.h), at full
@@ -81,51 +82,73 @@ void main()
     ivec2 base = ivec2(floor(pos));
     vec2 f = pos - vec2(base); // never 0 or 1 for a divisor of 2 or 4: every weight is positive
 
+    // Gather at the shared corner. The wzxy swizzle puts the taps
+    // in row order, matching the four colour fetches below.
+    vec2 corner = vec2(base + 1) / vec2(low_size);
+    vec4 glows = textureGather(emissiveRect, corner, 3).wzxy;
+#ifndef FS_LRP_MASK
+    // A glow-only draw cannot add anything outside the glowing layer.
+    if (fs_lrp_glow != 0 && all(equal(glows, vec4(0.0))))
+    {
+        discard;
+    }
+#endif
+    vec4 depths = textureGather(specularRect, corner, 0).wzxy;
+    // Both passes use the same four depth tests. A mask pixel only
+    // survives if none match. Avoid reading any colour for the usual case.
+    vec4 weights;
+    for (int i = 0; i < 4; ++i)
+    {
+        bool matches = lrpMatch(depth, dist, depths[i]);
+#ifdef FS_LRP_MASK
+        if (matches)
+        {
+            discard;
+        }
+#else
+        float w = ((i & 1) == 1 ? f.x : 1.0 - f.x) * (i >= 2 ? f.y : 1.0 - f.y);
+        weights[i] = matches ? w : 0.0;
+#endif
+    }
+
+    bool any_particle = any(greaterThan(glows, vec4(1e-5)));
     vec4 colour = vec4(0.0);
     float glow = 0.0;
     float total = 0.0;
-    bool any_particle = false;
     for (int i = 0; i < 4; ++i)
     {
         ivec2 offset = ivec2(i & 1, i >> 1);
         ivec2 texel = clamp(base + offset, ivec2(0), low_size - 1);
         vec4 c = texelFetch(diffuseRect, texel, 0);
-        float g = texelFetch(emissiveRect, texel, 0).a;
-        any_particle = any_particle || c.a < 0.9999 || max(max(c.r, c.g), c.b) > 1e-5 || g > 1e-5;
-
-        float w = (offset.x == 1 ? f.x : 1.0 - f.x) * (offset.y == 1 ? f.y : 1.0 - f.y);
-        if (lrpMatch(depth, dist, texelFetch(specularRect, texel, 0).r))
+        any_particle = any_particle || c.a < 0.9999 || max(max(c.r, c.g), c.b) > 1e-5;
+#ifndef FS_LRP_MASK
+        if (weights[i] > 0.0)
         {
-            colour += c * w;
-            glow += g * w;
-            total += w;
+            colour += c * weights[i];
+            glow += glows[i] * weights[i];
+            total += weights[i];
         }
+#endif
     }
-
-    bool edge = total <= 0.0;
-
-#ifdef FS_LRP_MASK
-    if (!edge || !any_particle)
+    if (!any_particle)
     {
         discard;
     }
+#ifdef FS_LRP_MASK
     gl_FragDepth = depth;
     frag_color = vec4(0.0); // colour writes are masked off
 #else
-    if (edge || !any_particle)
+    if (total <= 0.0)
     {
         discard;
     }
     colour /= total;
     glow /= total;
-    // a NaN from the layer would spread into the scene: take the pixel as uncovered
-    if (any(fsIsNaN(colour)) || fsIsNaN(glow))
-    {
-        discard;
-    }
+    // Colour and glow are independent draws. A bad value in the
+    // unused attachment must not discard the other draw.
     if (fs_lrp_glow != 0)
     {
-        if (glow <= 0.0)
+        if (glow <= 0.0 || fsIsNaN(glow) || fsIsInf(glow))
         {
             discard;
         }
@@ -133,6 +156,10 @@ void main()
     }
     else
     {
+        if (any(fsIsNaN(colour)) || any(fsIsInf(colour)))
+        {
+            discard;
+        }
         frag_color = vec4(max(colour.rgb, vec3(0.0)), clamp(colour.a, 0.0, 1.0));
     }
 #endif

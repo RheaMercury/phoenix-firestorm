@@ -23,6 +23,7 @@
  * $/LicenseInfo$
  */
 
+// Modified 2026-12-20: remove positive bias and motion from present noise.
 /*[EXTRA_CODE_HERE]*/
 
 out vec4 frag_color;
@@ -76,6 +77,7 @@ vec3 clampHDRRange(vec3 color);
 #ifdef HAS_NOISE
 uniform float fs_deband;    // > 0: triangular debanding dither (fsDebandF.glsl) replaces the noise
 vec3 fsDeband(vec3 c);
+vec3 fsPresentNoise(vec3 c); // <FS/> Stable fallback dither
 #endif
 
 
@@ -90,10 +92,13 @@ void main()
     }
     else
     {
-    vec2 tc = vary_fragcoord.xy*screen_res*4.0;
-    vec3 seed = (diff.rgb+vec3(1.0))*vec3(tc.xy, tc.x+tc.y);
-    vec3 nz = vec3(noise(seed.rg), noise(seed.gb), noise(seed.rb));
-    diff.rgb += nz*0.003;
+        // <FS> Stable present dither from fsDebandF.glsl
+        // vec2 tc = vary_fragcoord.xy*screen_res*4.0;
+        // vec3 seed = (diff.rgb+vec3(1.0))*vec3(tc.xy, tc.x+tc.y);
+        // vec3 nz = vec3(noise(seed.rg), noise(seed.gb), noise(seed.rb));
+        // diff.rgb += nz*0.003;
+        diff.rgb = fsPresentNoise(diff.rgb);
+        // </FS>
     }
 #endif
 

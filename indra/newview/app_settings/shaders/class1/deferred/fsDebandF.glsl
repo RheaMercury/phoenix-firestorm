@@ -1,3 +1,4 @@
+// Modified 2026-12-20: add stable zero-mean fallback dither.
 // Debanding dither: triangular noise of about one output step, added to display encoded colour
 // just before it is written to an 8 bit target, so smooth gradients (sky, fog, soft lighting)
 // dither between steps instead of banding. Linked into the passes that may do that write: the
@@ -12,6 +13,15 @@ uniform float fs_deband;    // dither amplitude, in output units (strength / 255
 float fsDebandIGN(vec2 p)
 {
     return fract(52.9829189 * fract(dot(p, vec2(0.06711056, 0.00583715))));
+}
+
+// Present without triangular debanding. The fallback was always positive,
+// and using the scene colour in its seed moved the pattern with lighting.
+// A single screen-space value gives neutral greys a neutral dither.
+vec3 fsPresentNoise(vec3 c)
+{
+    vec3 room = max(min(c, 1.0 - c), vec3(0.0));
+    return c + (fsDebandIGN(gl_FragCoord.xy) - 0.5) * min(2.0 * room, vec3(1.0 / 255.0));
 }
 
 // Uniform [0, 1) to a triangular distribution on [-1, 1]. Triangular dither of +-1 step makes

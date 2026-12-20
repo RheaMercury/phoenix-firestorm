@@ -1,4 +1,5 @@
 // Joint bilateral upsample of the half-resolution GTAO (FSRenderGTAOHalfRes)
+// Modified 2026-12-20 to reuse tent weights and select sky and folded normals without branching.
 
 // Linked into the deferred sun program in place of fsGTAOF.glsl when the half-resolution pass
 // is on, so sunLightSSAOF.glsl's FS_GTAO hook calls this fsCalcGTAO unchanged and the result
@@ -20,18 +21,11 @@ uniform float fs_gtao_up_phase;   // full pixel offset of each texel's sample in
 #define FS_GTAO_UP_DEPTH_TOL_FACING  0.01
 #define FS_GTAO_UP_DEPTH_TOL_GRAZING 0.06
 
-vec2 fsGTAOUpSignNotZero(vec2 v)
-{
-    return vec2(v.x >= 0.0 ? 1.0 : -1.0, v.y >= 0.0 ? 1.0 : -1.0);
-}
-
 vec3 fsGTAOOctDecode(vec2 e)
 {
     vec3 n = vec3(e, 1.0 - abs(e.x) - abs(e.y));
-    if (n.z < 0.0)
-    {
-        n.xy = (1.0 - abs(n.yx)) * fsGTAOUpSignNotZero(n.xy);
-    }
+    vec2 folded = mix(abs(n.yx) - 1.0, 1.0 - abs(n.yx), greaterThanEqual(n.xy, vec2(0.0)));
+    n.xy = n.z < 0.0 ? folded : n.xy;
     return normalize(n);
 }
 
@@ -54,6 +48,10 @@ float fsCalcGTAO(vec3 pos, vec3 norm, vec2 pos_screen)
     float facing = clamp(dot(n, normalize(-pos)), 0.0, 1.0);
     float inv_tol = 1.0 / (z * mix(FS_GTAO_UP_DEPTH_TOL_GRAZING, FS_GTAO_UP_DEPTH_TOL_FACING, facing));
 
+    // Each axis repeats four weights across the 4x4 window. Since f
+    // is in [0,1), none of these tent weights can be negative.
+    vec4 wx = 1.0 - abs(vec4(-1.0, 0.0, 1.0, 2.0) - f.x) * 0.5;
+    vec4 wy = 1.0 - abs(vec4(-1.0, 0.0, 1.0, 2.0) - f.y) * 0.5;
     float sum_w = 0.0;
     float sum_ao = 0.0;
 
@@ -61,23 +59,17 @@ float fsCalcGTAO(vec3 pos, vec3 norm, vec2 pos_screen)
     {
         ivec2 o = ivec2(i & 3, i >> 2) - ivec2(1);
         vec4 s = texelFetch(occlusionMap, clamp(base + o, ivec2(0), lo_max), 0);
-        if (s.g < 0.0)
-        {
-            continue; // only sky under that texel
-        }
-
         float rel = abs(s.g - z) * inv_tol;
         float nd = max(dot(fsGTAOOctDecode(s.ba), n), 0.0);
         float w_n = nd * nd;
         w_n *= w_n; // nd^4: legacy surfaces' normal carries their normal map, so not stricter
 
-        vec2 tent = max(vec2(1.0) - abs(vec2(o) - f) * 0.5, vec2(0.0));
         // 2026-12-19: normalization gave a distant wall full weight when a
         // thin foreground feature missed every sample. Reject unrelated depths.
         float support = 1.0 - smoothstep(3.0, 6.0, rel);
-        float w = tent.x * tent.y * w_n * support / (1.0 + rel * rel);
+        float w = s.g < 0.0 ? 0.0 : wx[i & 3] * wy[i >> 2] * w_n * support / (1.0 + rel * rel);
         sum_w += w;
-        sum_ao += w * s.r;
+        sum_ao += w * (s.g < 0.0 ? 0.0 : s.r);
     }
 
     // Ease out the last weak tap without a jump at zero weight.

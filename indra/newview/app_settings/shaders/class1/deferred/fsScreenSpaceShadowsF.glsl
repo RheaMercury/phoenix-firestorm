@@ -25,6 +25,7 @@
  * $/LicenseInfo$
  */
 
+// Modified 2026-12-20: fade unsupported contact shadows at silhouettes.
 /*[EXTRA_CODE_HERE]*/
 
 // Drawn over the light map with a multiplying blend (destination times source): the output is (visibility, 1, 1, 1),
@@ -98,7 +99,7 @@ uniform sampler2D diffuseRect;      // the compute pass's visibility (R8)
 // and specularRect holds the view distance each of its texels was traced from (the nearest of its 2x2 block,
 // fsScreenSpaceShadowsDownC.glsl). A pixel blends the four half-size texels around it, bilinearly, but only
 // those at its own distance: across a silhouette the other side's texels drop out, so neither side's shadow
-// bleeds onto the other. With none close enough, the nearest in distance is taken.
+// bleeds onto the other. With no support the existing sun shadow is left alone.
 
 uniform sampler2D specularRect;     // the half-size view distances (R32F)
 float fsSSSDistanceAt(ivec2 p);     // fsScreenSpaceShadowsUtil.glsl: the full-size depth here
@@ -123,8 +124,6 @@ float fsSSSUpsample(ivec2 px)
 
     float sum = 0.0;
     float acc = 0.0;
-    float best_err = FS_SSS_NONE * 4.0;
-    float best_vis = 1.0;
     for (int i = 0; i < 4; ++i)
     {
         ivec2 o = ivec2(i & 1, i >> 1);
@@ -135,13 +134,10 @@ float fsSSSUpsample(ivec2 px)
         float w = bw2.x * bw2.y * max(1.0 - err * inv_tol, 0.0);
         acc += w * vis;
         sum += w;
-        if (err < best_err)
-        {
-            best_err = err;
-            best_vis = vis;
-        }
     }
-    return sum > 1.0e-4 ? acc / sum : best_vis;
+    // Renormalizing a vanishing tap made it cast a full shadow until
+    // the depth cutoff. A single exact match carries at least 1/16.
+    return mix(1.0, acc / max(sum, 1e-6), smoothstep(0.0, 0.0625, sum));
 }
 
 #endif

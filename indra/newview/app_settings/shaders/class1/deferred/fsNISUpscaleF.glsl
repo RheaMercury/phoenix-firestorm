@@ -46,6 +46,7 @@
 // IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN
 // CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 
+// Modified 2026-12-20: use the shared present dither.
 /*[EXTRA_CODE_HERE]*/
 
 // NIS present: replaces postDeferredNoDoFF.glsl (noise variant) when the post-processed scene
@@ -314,20 +315,7 @@ float AddDirFilters(float p[36], float phase_x_frac, float phase_y_frac, int pha
     return f;
 }
 
-// Dither noise as the stock present adds it
-float hash(vec2 p) { return fract(1e4 * sin(17.0 * p.x + p.y * 0.1) * (0.1 + abs(sin(p.y * 13.0 + p.x)))); }
-
-float noise(vec2 x)
-{
-    vec2 i = floor(x);
-    vec2 f = fract(x);
-    float a = hash(i);
-    float b = hash(i + vec2(1.0, 0.0));
-    float c = hash(i + vec2(0.0, 1.0));
-    float d = hash(i + vec2(1.0, 1.0));
-    vec2 u = f * f * (3.0 - 2.0 * f);
-    return mix(a, b, u.x) + (c - a) * u.y * (1.0 - u.x) + (d - b) * u.x * u.y;
-}
+vec3 fsPresentNoise(vec3 c); // fsDebandF.glsl
 
 void main()
 {
@@ -387,9 +375,7 @@ void main()
     }
     else
     {
-        vec2 tc = uv * screen_res * 4.0;
-        vec3 seed = (color + vec3(1.0)) * vec3(tc.xy, tc.x + tc.y);
-        color += vec3(noise(seed.rg), noise(seed.gb), noise(seed.rb)) * 0.003;
+        color = fsPresentNoise(color);
     }
 
     // Same guard as clampHDRRange in the stock present

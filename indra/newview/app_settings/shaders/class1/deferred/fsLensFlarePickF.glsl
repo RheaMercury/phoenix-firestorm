@@ -9,6 +9,7 @@
 //   row 1  rgb its colour, largest channel 1
 // The select pass then keeps the strongest few.
 
+// Modified 2026-12-20: stabilize peak placement, contrast and energy at frame edges.
 /*[EXTRA_CODE_HERE]*/
 
 out vec4 frag_color;
@@ -50,14 +51,19 @@ float lumAt(sampler2D tex, ivec2 p, ivec2 size)
 vec2 refine(sampler2D tex, vec2 uv, int r)
 {
     ivec2 size = textureSize(tex, 0);
-    ivec2 c = ivec2(uv * vec2(size));
+    ivec2 c = clamp(ivec2(uv * vec2(size)), ivec2(0), size - 1);
     ivec2 best = c;
-    float best_l = -1.0;
+    float best_l = lumAt(tex, c, size);
     for (int y = -r; y <= r; ++y)
     {
         for (int x = -r; x <= r; ++x)
         {
-            float l = lumAt(tex, c + ivec2(x, y), size);
+            ivec2 p = c + ivec2(x, y);
+            if (any(lessThan(p, ivec2(0))) || any(greaterThanEqual(p, size)))
+            {
+                continue;
+            }
+            float l = lumAt(tex, p, size);
             if (l > best_l)
             {
                 best_l = l;
@@ -65,13 +71,23 @@ vec2 refine(sampler2D tex, vec2 uv, int r)
             }
         }
     }
+    // An empty level supplies no position. For equal peaks keep the
+    // centre candidate instead of drifting toward the first scan row.
+    if (best_l <= 0.0)
+    {
+        return uv;
+    }
     vec2 sum = vec2(0.0);
     float w_sum = 0.0;
     for (int y = -1; y <= 1; ++y)
     {
         for (int x = -1; x <= 1; ++x)
         {
-            ivec2 p = clamp(best + ivec2(x, y), ivec2(0), size - 1);
+            ivec2 p = best + ivec2(x, y);
+            if (any(lessThan(p, ivec2(0))) || any(greaterThanEqual(p, size)))
+            {
+                continue;
+            }
             float l = lumAt(tex, p, size);
             float w = l * l;
             sum += (vec2(p) + 0.5) * w;
@@ -98,7 +114,12 @@ bool pickAt(ivec2 best, float peak, ivec2 size, out vec4 pick, out vec3 color)
     {
         for (int x = -1; x <= 1; ++x)
         {
-            energy += lumAt(diffuseRect, best + ivec2(x, y), size);
+            // Count each on-screen texel once, including at corners.
+            ivec2 p = best + ivec2(x, y);
+            if (all(greaterThanEqual(p, ivec2(0))) && all(lessThan(p, size)))
+            {
+                energy += lumAt(diffuseRect, p, size);
+            }
         }
     }
     energy *= fs_pick_area;
@@ -134,8 +155,21 @@ float scanTile(ivec2 lo, ivec2 hi, ivec2 size, ivec2 skip, out ivec2 best, out f
             {
                 continue;
             }
-            float ring = (lumAt(diffuseRect, p + ivec2(2, 0), size) + lumAt(diffuseRect, p - ivec2(2, 0), size) +
-                          lumAt(diffuseRect, p + ivec2(0, 2), size) + lumAt(diffuseRect, p - ivec2(0, 2), size)) * 0.25;
+            // Compare with the ring actually visible. Clamping an
+            // off-screen tap back to the peak made edge lamps fade.
+            float ring = 0.0;
+            float count = 0.0;
+            for (int k = 0; k < 4; ++k)
+            {
+                ivec2 q = p;
+                q[k / 2] += (k & 1) == 0 ? -2 : 2;
+                if (all(greaterThanEqual(q, ivec2(0))) && all(lessThan(q, size)))
+                {
+                    ring += lumAt(diffuseRect, q, size);
+                    count += 1.0;
+                }
+            }
+            ring = count > 0.0 ? ring / count : l;
             float peak = clamp(1.0 - ring / l, 0.0, 1.0);
             float score = l * peak * peak;
             if (score > best_score)

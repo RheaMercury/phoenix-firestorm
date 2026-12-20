@@ -30,9 +30,10 @@
 // target the lens effects pass reads in place of the selected lights (fsLensFlareSelectF):
 //   row 0: xy the light's place in screen heights around the frame centre, z its eased strength
 //          after exposure, w 1 for a light, 0 for an empty slot
-//   row 1: the light's colour, as the select pass kept it
+//   row 1: the light's colour, stabilized for small variations
 // The expressions are those fsLensEffectsF.glsl used per pixel, so the values match it exactly.
 
+// Modified 2026-12-20: preserve stationary matches and smooth small tint changes.
 /*[EXTRA_CODE_HERE]*/
 
 out vec4 frag_color;
@@ -123,6 +124,25 @@ void main()
                 bool same_colour = pass == 0 || distance(cur_colour, texelFetch(sceneMap, ivec2(j, 1), 0).rgb) < 0.5;
                 if (prev[j].w > 0.0 && !used[j] && d < best && same_colour)
                 {
+                    // Reserve a close match for a nearer candidate. A
+                    // brighter newcomer may otherwise steal a steady lamp.
+                    bool nearer = false;
+                    if (pass == 0)
+                    {
+                        for (int t = 0; t < KEEP; ++t)
+                        {
+                            if (cur[t].w > 0.0 && match[t] < 0 && t != i &&
+                                distance(cur[t].xy, prev[j].xy) < d)
+                            {
+                                nearer = true;
+                                break;
+                            }
+                        }
+                    }
+                    if (nearer)
+                    {
+                        continue;
+                    }
                     best = d;
                     match[i] = j;
                 }
@@ -139,6 +159,17 @@ void main()
         if (texel.y != 0)
         {
             frag_color = texelFetch(bloomMap, ivec2(k, 1), 0);
+            int old = match[k];
+            if (old >= 0)
+            {
+                // Stabilize small colour variations from jitter. Follow
+                // a real colour change immediately and preserve peak gain.
+                vec3 prior = texelFetch(sceneMap, ivec2(old, 1), 0).rgb;
+                float delta = distance(frag_color.rgb, prior);
+                float keep = fs_flare_history.x * (1.0 - smoothstep(0.2, 0.5, delta));
+                vec3 tint = mix(frag_color.rgb, prior, keep);
+                frag_color.rgb = tint / max(max(tint.r, tint.g), max(tint.b, 1e-4));
+            }
             return;
         }
         vec4 result = cur[k];
@@ -170,14 +201,16 @@ void main()
     {
         if (prev[j].w > 0.0 && !used[j])
         {
+            // Expired lights no longer consume a fade-out slot.
+            float a = prev[j].z * fs_flare_history.x;
+            if (a <= 0.002)
+            {
+                continue;
+            }
             if (n == 0)
             {
-                float a = prev[j].z * fs_flare_history.x; // fades out
-                if (a > 0.002)
-                {
-                    result = vec4(prev[j].xy, a, 1.0);
-                    colour_slot = j;
-                }
+                result = vec4(prev[j].xy, a, 1.0);
+                colour_slot = j;
                 break;
             }
             --n;

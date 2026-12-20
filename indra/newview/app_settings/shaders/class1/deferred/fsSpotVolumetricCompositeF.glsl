@@ -1,5 +1,6 @@
 // Volumetric projector light: filter the reduced resolution scattering up to full size
 
+// Modified 2026-12-20: continuous default volumetric upsampling.
 /*[EXTRA_CODE_HERE]*/
 
 // Drawn with additive blending over the HDR scene. The joint bilateral upsample of
@@ -24,9 +25,8 @@ vec4 getPositionWithDepth(vec2 pos_screen, float depth);
 
 #ifdef FS_BICUBIC
 // FSRenderBicubicUpsample: the 4x4 texels around the point, weighted by fsUpsampleWeight (zero two texels out)
-// instead of the 3x3 Gaussian, whose window jumped by a texel as the reduced grid moved under the pixels
-// The weight is separable (fsUpsampleWeight(d.x) * fsUpsampleWeight(d.y)), so each axis's
-// four weights are taken once, from the same clamped texel coordinates the taps use
+// The default 3x3 path uses a Gaussian whose outer taps fade out. Both filters reach zero with zero
+// slope at the support boundary, so changing the tap window during a pan is continuous.
 float fsUpsampleWeight(float x); // fsBicubicF.glsl
 #define FS_UP_LAST 2
 #else
@@ -45,11 +45,22 @@ void main()
     ivec2 base = ivec2(floor(low_pos));     // taps -1 to +2
 #else
     ivec2 base = ivec2(floor(low_pos + 0.5));
+    // Offsets from the nearest texel are in [-0.5, 0.5]. The Gaussian of the
+    // 3x3 window (sigma one reduced texel) smooths the march's per pixel start
+    // offsets; each outer tap fades to zero as it reaches 1.5 texels, where it
+    // leaves the window, so the window moving during a pan is continuous.
+    vec2 f = low_pos - vec2(base);
+    vec2 dl = 1.0 + f;
+    vec2 dr = 1.0 - f;
+    vec2 left = exp(-0.5 * dl * dl) * (1.0 - smoothstep(1.0, 1.5, dl));
+    vec2 right = exp(-0.5 * dr * dr) * (1.0 - smoothstep(1.0, 1.5, dr));
+    vec2 middle = exp(-0.5 * f * f);
+    vec3 wx = vec3(left.x, middle.x, right.x);
+    vec3 wy = vec3(left.y, middle.y, right.y);
 #endif
 
     vec3 total = vec3(0.0);
     float weight_sum = 0.0;
-    vec3 best_value = vec3(0.0);
     float best_rel = 1.0e20;
 #ifdef FS_BICUBIC
     float wx[4];
@@ -64,33 +75,30 @@ void main()
     {
         for (int x = -1; x <= FS_UP_LAST; ++x)
         {
+            // A zero-weight tap must not reset the depth reference and
+            // underflow every contributing tap on a thin silhouette.
+            float spatial = wx[x + 1] * wy[y + 1];
             ivec2 p = clamp(base + ivec2(x, y), ivec2(0), size - ivec2(1));
             vec4 tap = texelFetch(diffuseRect, p, 0);
             // Relative distance difference, so the same tolerance works near and far
-            float rel = abs(tap.a - center_dist) / max(center_dist, 0.1);
+            float rel = spatial > 0.0 ? abs(tap.a - center_dist) / max(center_dist, 0.1) : best_rel;
             // The weights are kept relative to the best distance match so far (the running form of a
             // softmax): the same filter, but where no tap matches the point they can't all underflow and
             // leave the first tap to win every tie; the filter then spreads over the best matches.
-            if (rel < best_rel)
-            {
-                float rescale = exp(-10.0 * (best_rel - rel));
-                total *= rescale;
-                weight_sum *= rescale;
-                best_rel = rel;
-                best_value = tap.rgb;
-            }
-#ifdef FS_BICUBIC
-            float w = (wx[x + 1] * wy[y + 1]) * exp(-10.0 * (rel - best_rel));
-#else
-            vec2 d = vec2(base + ivec2(x, y)) - low_pos; // the tap's own place: only its read is clamped to the edge
-            float w = exp(-0.5 * dot(d, d) - 10.0 * (rel - best_rel));
-#endif
-            total += tap.rgb * w;
+            // One ratio serves both cases. A new closest tap has unit
+            // depth weight and rescales the accumulated taps instead.
+            float ratio = exp(-10.0 * abs(rel - best_rel));
+            bool closer = rel < best_rel;
+            float rescale = closer ? ratio : 1.0;
+            total *= rescale;
+            weight_sum *= rescale;
+            best_rel = min(rel, best_rel);
+            float w = spatial * (closer ? 1.0 : ratio);
+            total += (w > 0.0 ? tap.rgb : vec3(0.0)) * w;
             weight_sum += w;
         }
     }
 
-    // A tap of no weight at all (only where the best match sits on the cubic's zero): the closest match
-    vec3 scattered = weight_sum > 0.0 ? total / weight_sum : best_value;
+    vec3 scattered = total / max(weight_sum, 1e-30);
     frag_color = vec4(max(scattered, vec3(0.0)) * vol_strength, 0.0);
 }

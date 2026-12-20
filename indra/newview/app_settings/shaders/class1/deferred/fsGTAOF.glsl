@@ -1,4 +1,5 @@
 // Ground-truth ambient occlusion: horizon-based visibility for the sun light map's AO channel
+// Modified 2026-12-20 to defer normal reconstruction and simplify horizon updates.
 
 // Jimenez, Wu, Pesce and Jarabo 2016, "Practical Real-Time Strategies for Accurate Indirect
 // Occlusion". Linked as an extra fragment object into the deferred sun program when FS_GTAO is
@@ -86,16 +87,10 @@ float fsGTAOHorizon(vec2 tc, vec3 pos, vec3 v, float low_cos, float falloff_mul,
     float weight = valid ? clamp(dist * falloff_mul + falloff_add, 0.0, 1.0) : 0.0;
     float sample_cos = mix(low_cos, raw_cos, weight);
 
-    if (sample_cos > horizon_cos)
-    {
-        return sample_cos;
-    }
-    // Only a sample the depth buffer shows below the horizon is seen past the occluder and pulls
-    // the horizon down. One standing above it that only the falloff took out (an avatar a metre
-    // in front of the wall this pixel is on) says nothing about the occluder's thickness, and
-    // pulling on it wore away the wall's occlusion in a bright band around the avatar.
-    return (valid && raw_cos > horizon_cos) ? horizon_cos
-                                            : max(mix(horizon_cos, sample_cos, FS_GTAO_THICKNESS), low_cos);
+    // Only a sample below the horizon in the depth buffer can
+    // erode it. A foreground surface faded by distance cannot.
+    float decay = valid && raw_cos > horizon_cos ? 0.0 : FS_GTAO_THICKNESS;
+    return max(max(mix(horizon_cos, sample_cos, decay), low_cos), sample_cos);
 }
 
 // View-space position of a neighbour, false for sky (which unprojects to infinity)
@@ -154,8 +149,6 @@ float fsCalcGTAO(vec3 pos, vec3 norm, vec2 pos_screen)
         return 1.0;
     }
 
-    vec3 v = normalize(-pos);
-    vec3 n = fsGTAODepthNormal(pos_screen, pos, normalize(norm));
     float view_depth = max(-pos.z, 1e-4);
 
     // World radius to screen. ndc.xy = P00 x / -z, P11 y / -z and inv_proj holds 1/P00, 1/P11.
@@ -170,6 +163,10 @@ float fsCalcGTAO(vec3 pos, vec3 norm, vec2 pos_screen)
     { // the whole search disc is inside this pixel
         return 1.0;
     }
+
+    // The search covers at least a pixel. Only now fetch the normal neighbours.
+    vec3 v = normalize(-pos);
+    vec3 n = fsGTAODepthNormal(pos_screen, pos, normalize(norm));
 
     // Falloff on the radius actually searched once the pixel ceiling has shrunk it
     float radius = fs_gtao_radius * clamp_scale;

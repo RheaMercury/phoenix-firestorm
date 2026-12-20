@@ -21,6 +21,7 @@
  * $/LicenseInfo$
  */
 
+// Modified 2026-12-20: match edge support and use the shared present dither.
 /*[EXTRA_CODE_HERE]*/
 
 // Dynamic resolution present: replaces postDeferredNoDoFF.glsl (noise variant) when the
@@ -44,20 +45,7 @@ bool fsIsInf(float v); bvec2 fsIsInf(vec2 v); bvec3 fsIsInf(vec3 v); bvec4 fsIsI
 
 vec3 fsDeband(vec3 c);      // fsDebandF.glsl
 
-// Dither noise as the stock present adds it
-float hash(vec2 p) { return fract(1e4 * sin(17.0 * p.x + p.y * 0.1) * (0.1 + abs(sin(p.y * 13.0 + p.x)))); }
-
-float noise(vec2 x)
-{
-    vec2 i = floor(x);
-    vec2 f = fract(x);
-    float a = hash(i);
-    float b = hash(i + vec2(1.0, 0.0));
-    float c = hash(i + vec2(0.0, 1.0));
-    float d = hash(i + vec2(1.0, 1.0));
-    vec2 u = f * f * (3.0 - 2.0 * f);
-    return mix(a, b, u.x) + (c - a) * u.y * (1.0 - u.x) + (d - b) * u.x * u.y;
-}
+vec3 fsPresentNoise(vec3 c); // fsDebandF.glsl
 
 vec3 catmullRom(vec2 uv)
 {
@@ -101,11 +89,15 @@ void main()
 
     // The four source texels around this output pixel
     ivec2 size = ivec2(screen_res);
-    ivec2 base = clamp(ivec2(floor(uv * screen_res - 0.5)), ivec2(0), size - 2);
-    vec3 t00 = texelFetch(diffuseRect, base, 0).rgb;
-    vec3 t10 = texelFetch(diffuseRect, base + ivec2(1, 0), 0).rgb;
-    vec3 t01 = texelFetch(diffuseRect, base + ivec2(0, 1), 0).rgb;
-    vec3 t11 = texelFetch(diffuseRect, base + ivec2(1, 1), 0).rgb;
+    // Clamp both endpoints separately. At a border the sampler can
+    // repeat the edge texel and the clamp must not include an extra row.
+    ivec2 base = ivec2(floor(uv * screen_res - 0.5));
+    ivec2 a = clamp(base, ivec2(0), size - 1);
+    ivec2 b = clamp(base + 1, ivec2(0), size - 1);
+    vec3 t00 = texelFetch(diffuseRect, a, 0).rgb;
+    vec3 t10 = texelFetch(diffuseRect, ivec2(b.x, a.y), 0).rgb;
+    vec3 t01 = texelFetch(diffuseRect, ivec2(a.x, b.y), 0).rgb;
+    vec3 t11 = texelFetch(diffuseRect, b, 0).rgb;
     vec3 mn = min(min(t00, t10), min(t01, t11));
     vec3 mx = max(max(t00, t10), max(t01, t11));
 
@@ -127,9 +119,7 @@ void main()
     }
     else
     {
-        vec2 tc = uv * screen_res * 4.0;
-        vec3 seed = (color + vec3(1.0)) * vec3(tc.xy, tc.x + tc.y);
-        color += vec3(noise(seed.rg), noise(seed.gb), noise(seed.rb)) * 0.003;
+        color = fsPresentNoise(color);
     }
 
     // Same guard as clampHDRRange in the stock present
