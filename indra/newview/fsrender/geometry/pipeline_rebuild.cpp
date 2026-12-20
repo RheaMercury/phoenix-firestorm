@@ -334,11 +334,23 @@ namespace
         F32 mFillMs = 0.f;
         F32 mUploadMs = 0.f;
         U32 mBatches = 0;
+        // buffers other code had left mapped, uploaded before the pass so no group of it is charged for them
+        F32 mPendingMs = 0.f;
         // faces filled on the main thread, which the workers can't take
         U32 mSerialFaces = 0;
         U32 mSerialVerts = 0;
 
         explicit FSRebuildPass(const char* what) : mWhat(what) {}
+
+        // Uploads what is still mapped (rebuildGeom leaves its buffers mapped for the next flush), timed apart
+        void flushPending()
+        {
+            LLTimer timer;
+            LLVertexBuffer::flushBuffers();
+            const F32 ms = timer.getElapsedTimeF32().value() * 1000.f;
+            mPendingMs += ms;
+            mTotalMs += ms;
+        }
 
         void note(LLSpatialGroup* group, F32 ms, bool waited)
         {
@@ -391,6 +403,10 @@ namespace
                     << (n.mBridge ? ", a linkset of its own" : ", static") << (n.mSelected ? ", selected" : "")
                     << (n.mWaited ? ", had waited" : "") << ");";
             }
+            if (mPendingMs >= 0.1f)
+            {
+                out << " uploads left mapped by earlier work " << mPendingMs << " ms;";
+            }
             if (mBatches)
             {
                 out << " main thread " << mQueueMs << " ms, " << mBatches << " batched fills " << mFillMs
@@ -432,6 +448,10 @@ void fs_rebuild_mesh_groups(LLSpatialGroup::sg_vector_t& groups)
     U32 serial_faces = 0;
     U32 serial_verts = 0;
     FSParallelGeometry::takeSerialCounts(serial_faces, serial_verts); // count from here on
+    if (budgeted)
+    {
+        pass.flushPending(); // what earlier rebuilds left mapped, not charged to these groups
+    }
 
     // FSPerfParallelGeometryAcrossGroups: the groups' fills are queued, and run together once about
     // FS_REBUILD_BATCH_BYTES of geometry is queued and at the end, followed by one buffer flush. A group's time is its
@@ -572,6 +592,10 @@ void LLPipeline::rebuildPriorityGroups()
     }
     FSRebuildPass fs_pass("priority groups");
     LLTimer fs_group_timer;
+    if (fs_budgeted)
+    {
+        fs_pass.flushPending();
+    }
     // </FS:Trish>
     // Iterate through all drawables on the priority build queue,
     for (LLSpatialGroup::sg_vector_t::iterator iter = mGroupQ1.begin();
@@ -605,7 +629,13 @@ void LLPipeline::rebuildPriorityGroups()
         // </FS:Trish>
         group->rebuildGeom();
         group->clearState(LLSpatialGroup::IN_BUILD_Q1);
-        // <FS:Trish> FSPerfInViewRebuildBudgetMs and the spike log
+        // <FS:Trish> FSPerfInViewRebuildBudgetMs and the spike log. With the budget on, the group's upload is counted
+        // with it: rebuildGeom leaves its buffers mapped, and the next flush (the first mesh refill in postSort) took
+        // every group's upload, 30 to 40 ms after a big build changed, outside any budget.
+        if (fs_budgeted)
+        {
+            LLVertexBuffer::flushBuffers();
+        }
         const F32 fs_ms = fs_group_timer.getElapsedTimeF32().value() * 1000.f;
         group->mFSRebuildWaitFrame = 0;
         sFSBudgetSpentMs += fs_ms;
