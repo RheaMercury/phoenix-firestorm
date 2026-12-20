@@ -1075,10 +1075,6 @@
       <integer>0</integer>
       <key>RenderShadowMinCasterTexels</key>
       <real>4.0</real>
-      <key>RenderShadowPCSS</key>
-      <boolean>0</boolean>
-      <key>RenderShadowPCSSLightSize</key>
-      <real>1.0</real>
       <key>RenderShadowSplitExponent</key>
       <array>
         <real>3</real>

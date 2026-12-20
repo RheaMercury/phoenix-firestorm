@@ -486,19 +486,6 @@ bool fs_texture_anim_skipped(LLVOVolume* vol, bool& mTextureAnimWasVisible, bool
     return true;
 }
 
-// LLVOVolume::notifyMeshLoaded: Vulkanstorm 7aaa6d2e6f, a skin given up on is taken when the mesh turns out to have one
-void fs_retake_skin_info(LLVOVolume* vol, const LLUUID& mesh_id, LLConstPointer<LLMeshSkinInfo>& mSkinInfo, bool& mSkinInfoUnavaliable)
-{
-            if (gMeshRepo.hasSkinInfo(mesh_id))
-            {
-                mSkinInfoUnavaliable = false;
-                if (const LLMeshSkinInfo* skin = gMeshRepo.getSkinInfo(mesh_id, vol))
-                {
-                    mSkinInfo = skin;
-                }
-            }
-}
-
 // ---- FSRenderEffectiveDrawDistance ----
 extern bool gCubeSnapshot;
 

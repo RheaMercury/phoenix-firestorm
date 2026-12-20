@@ -827,10 +827,9 @@ void LLGLTexMemBar::draw()
                     LLMeshRepository::sMeshRequestCount, LLMeshRepository::sHTTPRequestCount, LLMeshRepository::sHTTPLargeRequestCount,
                     LLMeshRepository::sHTTPRetryCount, LLMeshRepository::sHTTPErrorCount,
                     (U32)LLMeshRepository::sCacheReads, (U32)LLMeshRepository::sCacheWrites,
-                    // <FS:Trish> Vulkanstorm 98ca4fb558: atomics now
+                    // <FS:Trish> the water marks are atomic now, so they are loaded for the format call
                     //LLMeshRepoThread::sRequestLowWater, LLMeshRepoThread::sRequestWaterLevel, LLMeshRepoThread::sRequestHighWater);
-                    LLMeshRepoThread::sRequestLowWater.load(std::memory_order_relaxed), LLMeshRepoThread::sRequestWaterLevel.load(std::memory_order_relaxed),
-                    LLMeshRepoThread::sRequestHighWater.load(std::memory_order_relaxed));
+                    LLMeshRepoThread::sRequestLowWater.load(), LLMeshRepoThread::sRequestWaterLevel.load(), LLMeshRepoThread::sRequestHighWater.load());
                     // </FS:Trish>
     LLFontGL::getFontMonospace()->renderUTF8(text, 0, 0, v_offset + line_height*2,
                                              text_color, LLFontGL::LEFT, LLFontGL::TOP);

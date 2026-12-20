@@ -38,6 +38,7 @@
 #include "fsrender/core/fsgpu.h"
 #include "fsrender/core/fsshaderutil.h" // render-architecture: shared compute program build
 
+#include "fsgl.h"
 #include "fsglstream.h"
 
 #include "lldir.h"
@@ -276,7 +277,7 @@ namespace FSSPD
         pass.storage(FS_SPD_COUNTER_BINDING, sCounter.name());
         // point sampling and no comparison for a depth texture; a texture's own (mipmapped) filtering otherwise,
         // which lets texelFetch reach the level read
-        const GLuint depth_sampler = src_is_depth ? gGL.getDepthFetchSampler() : 0;
+        const GLuint depth_sampler = src_is_depth ? fsDepthValueSampler() : 0;
 
         GLuint cur_src = src;
         GLint cur_lod = src_lod;

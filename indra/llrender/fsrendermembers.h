@@ -30,11 +30,6 @@
 // Included inside class LLRender (llrender.h), once, at the end of the class body: no include guard.
 
 public:
-    // Vulkanstorm 0df59c8a39: sampler object (GL 3.3) that reads a depth texture as plain depth: compare
-    // mode off, nearest filtering, clamp to edge, whatever the texture's own state. Created on
-    // first use; 0 below GL 3.3.
-    U32 getDepthFetchSampler();
-
     // FSRenderUICap: while on, the two factor blendFunc blends alpha as coverage
     // (one, one minus source alpha), so a UI drawn into a cleared buffer comes out premultiplied
     // and composites over the scene exactly as drawing it there directly would
@@ -53,6 +48,3 @@ public:
     // same decision that picks the format, because llrender cannot read settings and a shader
     // compiled against the wrong assumption unpacks noise.
     static bool sGBufferNormHDR;
-
-private:
-    U32             mDepthFetchSampler = 0; // Vulkanstorm 0df59c8a39: see getDepthFetchSampler()

@@ -252,7 +252,7 @@ public:
 
     bool postSortBuildRenderMapParallel(LLCamera& camera); // FSPerfParallelPostSort
 
-    void bindShadowDepthFetch(LLGLSLShader& shader, bool bind); // Vulkanstorm aeb07d7666a: PCSS raw depth units
+    void fsBindSunDepthValues(LLGLSLShader& shader, bool on); // shadowDepth0/1: sun cascades 0 and 1 as stored depth (skin translucency)
 
     bool mFSPassUniformsSet = false;    // bindReflectionProbes: skip the uniforms, bind the textures
 
@@ -562,7 +562,6 @@ public:
     bool                    fsBindExtraSpotShadow(LLGLSLShader& shader, U32 slot);
     void                    fsEndExtraSpotShadows();
     S32                     mFSSpotShadowUnit = -1;                         // texture unit of fs_spot_shadow_map, -1 when unused
-    S32                     mFSSpotDepthUnit = -1;                          // ...of fs_spot_shadow_depth (PCSS), -1 when unused
 
     // Coloured projector shadows (FSRenderColoredShadows and
     // FSRenderColoredShadowsProjectors). Every shadow slot gets an RGBA8 colour map sharing the
@@ -591,8 +590,6 @@ public:
     LLRenderTarget              mFSTagDepth;
     U32                         mFSTagDepthFrame = 0;
 
-    static bool RenderShadowPCSS;          // Vulkanstorm ec84e25cfb9: PCSS soft shadows
-    static F32 RenderShadowPCSSLightSize;  // Vulkanstorm ec84e25cfb9: PCSS light size multiplier
 
 private:
     // pipeline.cpp's fork steps in allocating and releasing the screen and shadow targets

@@ -580,25 +580,12 @@
     <key>zones</key><array><string>gpu:sun program</string></array>
     <key>min_ms</key><real>0.5</real>
     <key>fraction</key><real>0.15</real>
-    <key>when</key><array><string>RenderShadowDetail ge 1</string><string>RenderShadowPCSS eq 0</string><string>FSRenderShadowFastFilter eq 0</string></array>
+    <key>when</key><array><string>RenderShadowDetail ge 1</string><string>FSRenderShadowFastFilter eq 0</string></array>
     <key>set</key><array>
       <map><key>setting</key><string>FSRenderShadowFastFilter</string><key>value</key><string>1</string></map>
     </array>
     <key>looks</key><string>None expected</string>
     <key>description</key><string>Sun shadows take 3 lookups instead of 5 where an area is clearly fully lit or fully shadowed, and all 5 only near shadow edges.</string>
-  </map>
-  <map>
-    <key>id</key><string>shadow_pcss_off</string>
-    <key>bound</key><string>gpu</string>
-    <key>zones</key><array><string>gpu:sun program</string><string>gpu:soften shadow</string></array>
-    <key>min_ms</key><real>1.2</real>
-    <key>fraction</key><real>0.35</real>
-    <key>when</key><array><string>RenderShadowDetail ge 1</string><string>RenderShadowPCSS eq 1</string></array>
-    <key>set</key><array>
-      <map><key>setting</key><string>RenderShadowPCSS</string><key>value</key><string>0</string></map>
-    </array>
-    <key>looks</key><string>Shadows lose their soft edges that widen away from the caster</string>
-    <key>description</key><string>Soft shadows (PCSS) off: the sun and projector shadows are filtered with the plain kernel instead of the blocker search and the wide filter.</string>
   </map>
   <map>
     <key>id</key><string>colored_shadows_off</string>

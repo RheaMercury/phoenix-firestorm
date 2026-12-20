@@ -39,9 +39,6 @@
 #include "llgl.h"
 #include "patch_dct.h"
 #include "patch_code.h"
-// <FS:Trish> Vulkanstorm fd9aafe4f1
-#include "llbitpack.h" // Vulkanstorm: isOverrun()
-// </FS:Trish>
 
 // viewer
 #include "noise.h"
@@ -112,9 +109,6 @@ void LLWind::decompress(LLBitPack &bitpack, LLGroupHeader *group_headerp)
     decode_patch_header(bitpack, &patch_header, false);
 // </FS:CR> Aurora Sim
     decode_patch(bitpack, buffer);
-    // <FS:Trish> Vulkanstorm fd9aafe4f1
-    if (bitpack.isOverrun()) return; // Vulkanstorm: truncated packet
-    // </FS:Trish>
     decompress_patch(mVelX, buffer, &patch_header);
 
     // Y component
@@ -123,9 +117,6 @@ void LLWind::decompress(LLBitPack &bitpack, LLGroupHeader *group_headerp)
     decode_patch_header(bitpack, &patch_header, false);
 // </FS:CR> Aurora Sim
     decode_patch(bitpack, buffer);
-    // <FS:Trish> Vulkanstorm fd9aafe4f1
-    if (bitpack.isOverrun()) return; // Vulkanstorm: truncated packet
-    // </FS:Trish>
     decompress_patch(mVelY, buffer, &patch_header);
 
     S32 i, j, k;

@@ -75,6 +75,7 @@
 
 #include "llmenuoptionpathfindingrebakenavmesh.h"
 #include "llpathfindingmanager.h"
+#include "llcallbacklist.h" // <FS:Trish/> doOnIdleOneTime
 
 //============================================================================
 /*
@@ -437,20 +438,31 @@ LLLocationInputCtrl::LLLocationInputCtrl(const LLLocationInputCtrl::Params& p)
     mAddLandmarkObserver    = new LLAddLandmarkObserver(this);
     gInventory.addObserver(mRemoveLandmarkObserver);
     gInventory.addObserver(mAddLandmarkObserver);
-    // <FS:Trish> Vulkanstorm 82f3efb4a5
-    // <Vulkanstorm> bulk landmark reads finish asynchronously; refresh the star then
-    // only once the inventory is usable: at login a batch could finish before it loaded, and the star's lookup of the
-    // landmark, favorites and trash folders warned that they didn't exist (the star is refreshed when it loads anyway)
-    //mLandmarksLoadedConnection = gLandmarkList.setLandmarksLoadedCallback(
-    //    boost::bind(&LLLocationInputCtrl::updateAddLandmarkButton, this));
-    mLandmarksLoadedConnection = gLandmarkList.setLandmarksLoadedCallback(
-        [this]()
+
+    // <FS:Trish> The star's scan of the landmarks skips those not loaded yet, which load a few frames later
+    // (FSPerfDiskThread) or from the network: check it again after they arrive. A login loads hundreds, so the
+    // check runs once on the next idle, not once per landmark, and only once the inventory is usable (before that
+    // its folder lookups warn; the star is checked again when the inventory loads anyway).
+    mFSLandmarkLoadedConnection = LLLandmarkList::fsOnLandmarkLoaded([this]()
+    {
+        if (mFSStarRecheckQueued)
         {
-            if (gInventory.isInventoryUsable())
+            return;
+        }
+        mFSStarRecheckQueued = true;
+        LLHandle<LLView> handle = getHandle();
+        doOnIdleOneTime([handle]()
+        {
+            if (LLLocationInputCtrl* self = static_cast<LLLocationInputCtrl*>(handle.get()))
             {
-                updateAddLandmarkButton();
+                self->mFSStarRecheckQueued = false;
+                if (gInventory.isInventoryUsable())
+                {
+                    self->updateAddLandmarkButton();
+                }
             }
         });
+    });
     // </FS:Trish>
 
     mParcelChangeObserver = new LLParcelChangeObserver(this);
@@ -484,9 +496,7 @@ LLLocationInputCtrl::~LLLocationInputCtrl()
     mParcelPropertiesControlConnection.disconnect();
     mParcelMgrConnection.disconnect();
     mLocationHistoryConnection.disconnect();
-    // <FS:Trish> Vulkanstorm 82f3efb4a5
-    mLandmarksLoadedConnection.disconnect(); // <Vulkanstorm>
-    // </FS:Trish>
+    mFSLandmarkLoadedConnection.disconnect(); // <FS:Trish/>
 }
 
 void LLLocationInputCtrl::setEnabled(bool enabled)

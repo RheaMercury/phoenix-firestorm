@@ -59,7 +59,7 @@
 // With GPU-driven drawing on, the recorded opaque non-rigged casters go out as multi-draws, and (the GPU-driven
 // alpha tested shadow pass) the recorded alpha masked non-rigged ones (fsgpudrivenshadowalpha.cpp).
 //
-// The consumers of the shadow maps (shadowUtil.glsl, PCSS, blur, coloured shadows, cloud and contact
+// The consumers of the shadow maps (shadowUtil.glsl, blur, coloured shadows, cloud and contact
 // shadows) read the same textures as before and are unchanged. The cost is the atlas (one more depth
 // buffer the size of all four cascade maps) and one full screen depth merge per cascade.
 

@@ -2452,10 +2452,7 @@ bool LLViewerFetchedTexture::processFetchResults(S32& desired_discard, S32 curre
                 return false;
             }
 
-            // <FS:Trish> Vulkanstorm 95c781b500: good data starts the failure count over and lifts a hold at a level
-            mFSFetchRetry.clear();
-            mMinDiscardLevel = 0;
-            // </FS:Trish>
+            fsResetFetchFailures(); // <FS:Trish/> data arrived: earlier fetches without data are forgotten
 
             mIsRawImageValid = true;
 
@@ -2534,13 +2531,13 @@ bool LLViewerFetchedTexture::processFetchResults(S32& desired_discard, S32 curre
             && mFetchState > 1) // 1 - initial, make sure fetcher did at least something
         {
             // We finished but received no data
-            // <FS:Trish> Vulkanstorm 95c781b500, 507dfde3de: asked again a few times before giving up (fsDecideFetchGiveUp)
-            bool fs_give_up = true;
-            fsDecideFetchGiveUp(fs_give_up);
-            // </FS:Trish>
-            // <FS:Trish> Vulkanstorm 95c781b500 (Anne Skydancer)
+            // <FS:Trish> Unless the failure is final, the texture is asked for again after a pause before it is
+            // marked missing or held at its level below (fsviewertexture.cpp)
             //if (getDiscardLevel() < 0)
-            if (fs_give_up && getDiscardLevel() < 0) // <FS:Trish/> Vulkanstorm 95c781b500
+            if (fsScheduleFetchRetry())
+            {
+            }
+            else if (getDiscardLevel() < 0)
             // </FS:Trish>
             {
                 if (getFTType() != FTT_MAP_TILE)
@@ -2556,10 +2553,7 @@ bool LLViewerFetchedTexture::processFetchResults(S32& desired_discard, S32 curre
                 setIsMissingAsset();
                 desired_discard = -1;
             }
-            // <FS:Trish> Vulkanstorm 95c781b500 (Anne Skydancer)
-            //else
-            else if (fs_give_up) // <FS:Trish/> Vulkanstorm 95c781b500
-            // </FS:Trish>
+            else
             {
                 //LL_WARNS() << mID << ": Setting min discard to " << current_discard << LL_ENDL;
                 if (current_discard >= 0)
@@ -2573,22 +2567,8 @@ bool LLViewerFetchedTexture::processFetchResults(S32& desired_discard, S32 curre
                     mMinDiscardLevel = dis_level;
                     //desired_discard = dis_level;
                 }
-                // <FS:Trish> Vulkanstorm 95c781b500
-                LL_INFOS("Texture") << mID << " held at discard level " << mMinDiscardLevel << " after "
-                                    << FSTextureFetchRetry::ATTEMPTS << " retries without data, stats "
-                                    << mLastHttpGetStatus.toHex() << " worker state " << mFetchState << LL_ENDL;
-                // </FS:Trish>
             }
             destroyRawImage();
-
-            // <FS:Trish> Vulkanstorm 95c781b500: the worker has finished, delete it now so that the retry
-            // makes a fresh request when it is due (setIsMissingAsset has already deleted it if it gave up)
-            if (mHasFetcher)
-            {
-                LLAppViewer::getTextureFetch()->deleteRequest(getID(), true);
-                mHasFetcher = false;
-            }
-            // </FS:Trish>
         }
         else if (mRawImage.notNull())
         {
@@ -2754,10 +2734,10 @@ bool LLViewerFetchedTexture::updateFetch()
         LL_PROFILE_ZONE_NAMED_CATEGORY_TEXTURE("vftuf - current < min");
         make_request = false;
     }
-    // <FS:Trish> Vulkanstorm 95c781b500: waiting to ask again after a fetch that finished without data
-    else if (!mIsFetching && !mFSFetchRetry.ready(sCurrentTime))
+    // <FS:Trish> The pause before a fetch that ended without data is asked for again (fsScheduleFetchRetry)
+    else if (!mIsFetching && fsFetchRetryPending())
     {
-        LL_PROFILE_ZONE_NAMED_CATEGORY_TEXTURE("vftuf - retry wait");
+        LL_PROFILE_ZONE_NAMED_CATEGORY_TEXTURE("vftuf - retry pause");
         make_request = false;
     }
     // </FS:Trish>
@@ -2933,10 +2913,7 @@ void LLViewerFetchedTexture::clearFetchedResults()
 {
     // <FS:Ansariel> For texture refresh
     mIsMissingAsset = false;
-    // <FS:Trish> Vulkanstorm 95c781b500: and the level failed fetches held it at, with any retry wait
-    mMinDiscardLevel = 0;
-    mFSFetchRetry.clear();
-    // </FS:Trish>
+    fsResetFetchFailures(); // <FS:Trish/> and the level that failed fetches held it at
 
     if(mNeedsCreateTexture || mIsFetching)
     {

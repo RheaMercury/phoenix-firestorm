@@ -90,7 +90,6 @@ void fsAfterShaderLoad(bool loaded);
 void fsAddSkinningDefines(std::map<std::string, std::string>& attribs);
 void fsAddGlobalDefines(std::map<std::string, std::string>& attribs); // also notes sRiggedLocalOrigin and sFSHeightFog
 void fsLoadSkinObjectVariants(LLViewerShaderMgr& mgr, std::map<std::string, std::string>& attribs);
-std::string fsLoadPCSSShadowUtil(LLViewerShaderMgr& mgr, std::map<std::string, std::string>& attribs); // the failed file
 
 // loadShadersWater
 void fs_add_water_features(LLGLSLShader& shader, bool underwater);

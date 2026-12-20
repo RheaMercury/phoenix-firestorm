@@ -33,6 +33,7 @@
 
 #include "fsglstream.h" // FSRenderThread (LLRender::clearErrors)
 #include "fsreversez.h" // FSRenderReverseZ (LLRender::syncMatrices)
+#include "fsgl.h"       // sampler objects (LLTexUnit::refreshState, LLRender::shutdown)
 
 class LLGLSLShader;
 

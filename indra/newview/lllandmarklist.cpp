@@ -35,12 +35,19 @@
 #include "llagent.h"
 #include "llfilesystem.h"
 #include "llviewerstats.h"
-// <FS:Trish> Vulkanstorm 82f3efb4a5
-#include "workqueue.h"
-// </FS:Trish>
 
 // Globals
 LLLandmarkList gLandmarkList;
+
+// <FS:Trish> fsOnLandmarkLoaded
+static boost::signals2::signal<void()> sFSLandmarkLoaded;
+
+// static
+boost::signals2::connection LLLandmarkList::fsOnLandmarkLoaded(const std::function<void()>& cb)
+{
+    return sFSLandmarkLoaded.connect(cb);
+}
+// </FS:Trish>
 
 ////////////////////////////////////////////////////////////////////////////
 // LLLandmarkList
@@ -51,10 +58,7 @@ LLLandmarkList::~LLLandmarkList()
     mList.clear();
 }
 
-// <FS:Trish> Vulkanstorm 82f3efb4a5
-//LLLandmark* LLLandmarkList::getAsset(const LLUUID& asset_uuid, loaded_callback_t cb)
-LLLandmark* LLLandmarkList::getAsset(const LLUUID& asset_uuid, loaded_callback_t cb, bool async)
-// </FS:Trish>
+LLLandmark* LLLandmarkList::getAsset(const LLUUID& asset_uuid, loaded_callback_t cb)
 {
     LLLandmark* landmark = get_ptr_in_map(mList, asset_uuid);
     if(landmark)
@@ -94,48 +98,6 @@ LLLandmark* LLLandmarkList::getAsset(const LLUUID& asset_uuid, loaded_callback_t
             }
         }
 
-        // <FS:Trish> Vulkanstorm 82f3efb4a5
-        // <Vulkanstorm> bulk scans: read the cache file on the General thread
-        if (async)
-        {
-            if (mAsyncPending.count(asset_uuid) || mRequestedList.count(asset_uuid))
-            {
-                // already on its way; a scan never re-posts, or the loaded signal could loop
-                return NULL;
-            }
-            LL::WorkQueue::ptr_t main_queue = LL::WorkQueue::getInstance("mainloop");
-            LL::WorkQueue::ptr_t general_queue = LL::WorkQueue::getInstance("General");
-            if (main_queue && general_queue)
-            {
-                mAsyncPending.insert(asset_uuid);
-                main_queue->postTo(
-                    general_queue,
-                    [asset_uuid]() // General thread: only the uuid is captured
-                    {
-                        std::string data;
-                        LLFileSystem file(asset_uuid, LLAssetType::AT_LANDMARK, LLFileSystem::READ);
-                        S32 size = file.getSize();
-                        if (size > 0)
-                        {
-                            data.resize(size);
-                            if (!file.read((U8*)&data[0], size))
-                            {
-                                data.clear();
-                            }
-                        }
-                        return data;
-                    },
-                    [asset_uuid](std::string data) // main thread
-                    {
-                        gLandmarkList.onCacheRead(asset_uuid, data);
-                    });
-                return NULL;
-            }
-            // no queues: fall through to the synchronous path
-        }
-        // </Vulkanstorm>
-
-        // </FS:Trish>
         mRequestedList[asset_uuid] = gFrameTimeSeconds;
 
         // Note that getAssetData can callback immediately and cleans mRequestedList
@@ -147,83 +109,6 @@ LLLandmark* LLLandmarkList::getAsset(const LLUUID& asset_uuid, loaded_callback_t
     return NULL;
 }
 
-// <FS:Trish> Vulkanstorm 82f3efb4a5
-// <Vulkanstorm> Factored out of processGetAssetReply: builds the landmark from its text.
-void LLLandmarkList::onLandmarkData(const LLUUID& uuid, const std::string& data)
-{
-    if (!data.empty())
-    {
-        LLLandmark* landmark = LLLandmark::constructFromString(data.c_str(), static_cast<S32>(data.size() + 1));
-        if (landmark)
-        {
-            mList[uuid] = landmark;
-            mRequestedList.erase(uuid);
-
-            LLVector3d pos;
-            if (!landmark->getGlobalPos(pos))
-            {
-                LLUUID region_id;
-                if (landmark->getRegionID(region_id))
-                {
-                    LLLandmark::requestRegionHandle(
-                        gMessageSystem,
-                        gAgent.getRegionHost(),
-                        region_id,
-                        boost::bind(&LLLandmarkList::onRegionHandle, this, uuid));
-                }
-
-                // the callback will be called when we get the region handle.
-            }
-            else
-            {
-                makeCallbacks(uuid);
-            }
-        }
-        else
-        {
-            // failed to parse, shouldn't happen
-            LL_WARNS("Landmarks") << "Failed to parse landmark " << uuid << LL_ENDL;
-            eraseCallbacks(uuid);
-        }
-    }
-    else
-    {
-        // got a good status, but no file, shouldn't happen
-        LL_WARNS("Landmarks") << "Empty buffer for landmark " << uuid << LL_ENDL;
-        eraseCallbacks(uuid);
-    }
-}
-
-// Main thread: a cache read posted by getAsset(..., async = true) is done.
-void LLLandmarkList::onCacheRead(const LLUUID& uuid, const std::string& data)
-{
-    mAsyncPending.erase(uuid);
-
-    if (mList.count(uuid) == 0 && mBadList.count(uuid) == 0)
-    {
-        if (!data.empty())
-        {
-            onLandmarkData(uuid, data);
-        }
-        else if (mRequestedList.count(uuid) == 0)
-        {
-            // not in the cache: today's network path
-            mRequestedList[uuid] = gFrameTimeSeconds;
-            gAssetStorage->getAssetData(uuid,
-                                        LLAssetType::AT_LANDMARK,
-                                        LLLandmarkList::processGetAssetReply,
-                                        NULL);
-        }
-    }
-
-    if (mAsyncPending.empty())
-    {
-        mLandmarksLoadedSignal();
-    }
-}
-// </Vulkanstorm>
-
-// </FS:Trish>
 // static
 void LLLandmarkList::processGetAssetReply(
     const LLUUID& uuid,
@@ -237,61 +122,51 @@ void LLLandmarkList::processGetAssetReply(
         LLFileSystem file(uuid, type);
         S32 file_length = file.getSize();
 
-        // <FS:Trish> Vulkanstorm 82f3efb4a5
-        std::string data;
-        // </FS:Trish>
         if (file_length > 0)
         {
-            // <FS:Trish> Vulkanstorm 82f3efb4a5
-            //std::vector<char> buffer(file_length + 1);
-            //file.read((U8*)&buffer[0], file_length);
-            //buffer[file_length] = 0;
+            std::vector<char> buffer(file_length + 1);
+            file.read((U8*)&buffer[0], file_length);
+            buffer[file_length] = 0;
 
-            //LLLandmark* landmark = LLLandmark::constructFromString(&buffer[0], static_cast<S32>(buffer.size()));
-            //if (landmark)
-            //{
-            //    gLandmarkList.mList[uuid] = landmark;
-            //    gLandmarkList.mRequestedList.erase(uuid);
+            LLLandmark* landmark = LLLandmark::constructFromString(&buffer[0], static_cast<S32>(buffer.size()));
+            if (landmark)
+            {
+                gLandmarkList.mList[uuid] = landmark;
+                gLandmarkList.mRequestedList.erase(uuid);
 
-            //    LLVector3d pos;
-            //    if (!landmark->getGlobalPos(pos))
-            //    {
-            //        LLUUID region_id;
-            //        if (landmark->getRegionID(region_id))
-            //        {
-            //            LLLandmark::requestRegionHandle(
-            //                gMessageSystem,
-            //                gAgent.getRegionHost(),
-            //                region_id,
-            //                boost::bind(&LLLandmarkList::onRegionHandle, &gLandmarkList, uuid));
-            //        }
+                LLVector3d pos;
+                if (!landmark->getGlobalPos(pos))
+                {
+                    LLUUID region_id;
+                    if (landmark->getRegionID(region_id))
+                    {
+                        LLLandmark::requestRegionHandle(
+                            gMessageSystem,
+                            gAgent.getRegionHost(),
+                            region_id,
+                            boost::bind(&LLLandmarkList::onRegionHandle, &gLandmarkList, uuid));
+                    }
 
-            //        // the callback will be called when we get the region handle.
-            //    }
-            //    else
-            //    {
-            //        gLandmarkList.makeCallbacks(uuid);
-            //    }
-            //}
-            //else
-            //{
-            //    // failed to parse, shouldn't happen
-            //    LL_WARNS("Landmarks") << "Failed to parse landmark " << uuid << LL_ENDL;
-            //    gLandmarkList.eraseCallbacks(uuid);
-            //}
-//        }
-//        else
-//        {
-            //// got a good status, but no file, shouldn't happen
-            //LL_WARNS("Landmarks") << "Empty buffer for landmark " << uuid << LL_ENDL;
-            //gLandmarkList.eraseCallbacks(uuid);
-            data.resize(file_length);
-            file.read((U8*)&data[0], file_length);
-            // </FS:Trish>
+                    // the callback will be called when we get the region handle.
+                }
+                else
+                {
+                    gLandmarkList.makeCallbacks(uuid);
+                }
+            }
+            else
+            {
+                // failed to parse, shouldn't happen
+                LL_WARNS("Landmarks") << "Failed to parse landmark " << uuid << LL_ENDL;
+                gLandmarkList.eraseCallbacks(uuid);
+            }
         }
-        // <FS:Trish> Vulkanstorm 82f3efb4a5
-        gLandmarkList.onLandmarkData(uuid, data); // <Vulkanstorm> factored out
-        // </FS:Trish>
+        else
+        {
+            // got a good status, but no file, shouldn't happen
+            LL_WARNS("Landmarks") << "Empty buffer for landmark " << uuid << LL_ENDL;
+            gLandmarkList.eraseCallbacks(uuid);
+        }
 
         // We got this asset, remove it from retry and bad lists.
         gLandmarkList.mRetryList.erase(uuid);
@@ -405,4 +280,6 @@ void LLLandmarkList::makeCallbacks(const LLUUID& landmark_id)
 
         mLoadedCallbackMap.erase(it);
     }
+
+    sFSLandmarkLoaded(); // <FS:Trish/> fsOnLandmarkLoaded
 }

@@ -38,7 +38,7 @@
 #include "httpcommon.h"
 #include "workqueue.h"
 #include "gltf/common.h"
-#include "fstexturefetchretry.h" // <FS:Trish/> Vulkanstorm 95c781b500: back-off for fetches without data
+#include "fstexturefetchretry.h" // <FS:Trish/> FSTextureFetchRetry, a member of LLViewerFetchedTexture
 
 #include <map>
 #include <list>

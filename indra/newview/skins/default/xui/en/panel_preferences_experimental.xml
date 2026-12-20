@@ -12277,7 +12277,7 @@
                      bottom="-1">
                         <panel
                          follows="left|top"
-                         height="461"
+                         height="407"
                          layout="topleft"
                          left="0"
                          name="experimental_shadows_soft_settings"
@@ -12306,7 +12306,7 @@
                              width="120">
                                 <button.commit_callback
                                  function="FSExperimental.ResetSection"
-                                 parameter="FSRenderShadowFastFilter,FSRenderShadowSmoothPCF,RenderShadowPCSS,RenderShadowPCSSLightSize" />
+                                 parameter="FSRenderShadowFastFilter,FSRenderShadowSmoothPCF" />
                             </button>
                             <check_box
                              control_name="FSRenderShadowFastFilter"
@@ -12330,44 +12330,6 @@
                              tool_tip="Nine shadow comparisons in a 4x4 tent instead of five in a rotated pattern, so edges fade evenly instead of in steps, most visible with lower shadow resolutions. With faster filtering on, areas fully in light or shadow still take three; only shadow edges take nine."
                              top="62"
                              width="475" />
-                            <check_box
-                             control_name="RenderShadowPCSS"
-                             follows="left|top"
-                             height="20"
-                             label="Soft sun shadows (PCSS)"
-                             layout="topleft"
-                             left="15"
-                             name="ShadowPCSS"
-                             tool_tip="EXPERIMENTAL. Soft sun, moon and projector shadows (percentage-closer soft shadows): shadow edges are sharp where an object touches the ground and soften with the distance to the object casting them. Uses a wider, rotated filter that the shadow blur smooths out. Needs shadows on (Sun/Moon or Sun/Moon + Projectors). Costs GPU time. Rebuilds shaders when changed."
-                             top="88"
-                             width="475" />
-                            <text
-                             enabled_control="RenderShadowPCSS"
-                             follows="left|top"
-                             height="18"
-                             layout="topleft"
-                             left="35"
-                             name="shadow_pcss_light_size_label"
-                             tool_tip="EXPERIMENTAL. Size of the light for soft shadows, as a multiple of the sun's real size (scaled by the sky's sun scale; the moon uses the same size). Larger values give wider, softer shadow edges away from the casting object. 1 is the real sun."
-                             top="116"
-                             width="285">
-                                Soft shadow light size (x sun)
-                            </text>
-                            <spinner
-                             control_name="RenderShadowPCSSLightSize"
-                             decimal_digits="2"
-                             enabled_control="RenderShadowPCSS"
-                             follows="left|top"
-                             height="20"
-                             increment="0.25"
-                             layout="topleft"
-                             left="330"
-                             max_val="8"
-                             min_val="0.25"
-                             name="shadow_pcss_light_size"
-                             tool_tip="EXPERIMENTAL. Size of the light for soft shadows, as a multiple of the sun's real size (scaled by the sky's sun scale; the moon uses the same size). Larger values give wider, softer shadow edges away from the casting object. 1 is the real sun."
-                             top="114"
-                             width="100" />
                             <text
                              follows="left|top"
                              font="SansSerifBold"
@@ -12375,7 +12337,7 @@
                              layout="topleft"
                              left="15"
                              name="fs_heading_screen_space_shadows"
-                             top="143"
+                             top="89"
                              width="340">
                                 Screen-space contact shadows
                             </text>
@@ -12387,7 +12349,7 @@
                              left="370"
                              name="reset_fs_heading_screen_space_shadows"
                              tool_tip="Set every option in &quot;Screen-space contact shadows&quot; back to its default value."
-                             top="142"
+                             top="88"
                              width="120">
                                 <button.commit_callback
                                  function="FSExperimental.ResetSection"
@@ -12402,7 +12364,7 @@
                              left="15"
                              name="fs_fsrenderscreenspaceshadows"
                              tool_tip="EXPERIMENTAL. Follow each pixel's ray toward the sun a short way across the screen, and shadow it where something is in front of the ray. Adds the small, sharp shadows the shadow maps are too coarse for: under feet and furniture, in the gaps of fences and railings, along the folds of buildings. After Bend Studio's screen-space shadows; a compute pass with OpenGL 4.3, a simpler march per pixel otherwise. Darkens the sun (or moon) light only."
-                             top="169"
+                             top="115"
                              width="475" />
                             <text
                              follows="left|top"
@@ -12411,7 +12373,7 @@
                              left="35"
                              name="fs_fsrenderscreenspaceshadowslength_label"
                              tool_tip="EXPERIMENTAL. How far each ray toward the sun is followed, in metres. The ray also stops after 64 pixels on screen (128 at half resolution), so long rays only reach their full length in the distance. Default 0.5."
-                             top="197"
+                             top="143"
                              width="285">
                                 Ray length (metres)
                             </text>
@@ -12428,7 +12390,7 @@
                              min_val="0.01"
                              name="fs_fsrenderscreenspaceshadowslength"
                              tool_tip="EXPERIMENTAL. How far each ray toward the sun is followed, in metres. The ray also stops after 64 pixels on screen (128 at half resolution), so long rays only reach their full length in the distance. Default 0.5."
-                             top="195"
+                             top="141"
                              width="100" />
                             <text
                              follows="left|top"
@@ -12437,7 +12399,7 @@
                              left="35"
                              name="fs_fsrenderscreenspaceshadowsthickness_label"
                              tool_tip="EXPERIMENTAL. How thick, in metres, whatever is seen in front of a ray is assumed to be. A ray that passes further behind a surface than this is not shadowed by it. Larger values close gaps behind thin things; smaller ones keep thin things from casting shadows they shouldn't. Default 0.25."
-                             top="225"
+                             top="171"
                              width="285">
                                 Assumed thickness (metres)
                             </text>
@@ -12454,7 +12416,7 @@
                              min_val="0.01"
                              name="fs_fsrenderscreenspaceshadowsthickness"
                              tool_tip="EXPERIMENTAL. How thick, in metres, whatever is seen in front of a ray is assumed to be. A ray that passes further behind a surface than this is not shadowed by it. Larger values close gaps behind thin things; smaller ones keep thin things from casting shadows they shouldn't. Default 0.25."
-                             top="223"
+                             top="169"
                              width="100" />
                             <text
                              follows="left|top"
@@ -12463,7 +12425,7 @@
                              left="35"
                              name="fs_fsrenderscreenspaceshadowsstrength_label"
                              tool_tip="EXPERIMENTAL. How dark the contact shadows are. 1 is as dark as the shadow maps' shadows. Default 1."
-                             top="253"
+                             top="199"
                              width="285">
                                 Strength
                             </text>
@@ -12480,7 +12442,7 @@
                              min_val="0"
                              name="fs_fsrenderscreenspaceshadowsstrength"
                              tool_tip="EXPERIMENTAL. How dark the contact shadows are. 1 is as dark as the shadow maps' shadows. Default 1."
-                             top="251"
+                             top="197"
                              width="100" />
                             <text
                              follows="left|top"
@@ -12489,7 +12451,7 @@
                              left="35"
                              name="fs_fsrenderscreenspaceshadowsbias_label"
                              tool_tip="EXPERIMENTAL. How far, in pixel sizes at the surface, each ray is lifted off its own surface, and how much nearer a surface must be than the ray to shadow it. Raise it if surfaces show speckles or stripes; lower it if contact shadows start away from where things touch. Default 1."
-                             top="281"
+                             top="227"
                              width="285">
                                 Bias (pixels)
                             </text>
@@ -12506,7 +12468,7 @@
                              min_val="0"
                              name="fs_fsrenderscreenspaceshadowsbias"
                              tool_tip="EXPERIMENTAL. How far, in pixel sizes at the surface, each ray is lifted off its own surface, and how much nearer a surface must be than the ray to shadow it. Raise it if surfaces show speckles or stripes; lower it if contact shadows start away from where things touch. Default 1."
-                             top="279"
+                             top="225"
                              width="100" />
                             <check_box
                              control_name="FSRenderScreenSpaceShadowsHalfRes"
@@ -12518,7 +12480,7 @@
                              left="35"
                              name="fs_fsrenderscreenspaceshadowshalfres"
                              tool_tip="EXPERIMENTAL. Trace the contact shadows at half the screen's width and height, from the nearest depth of each 2x2 block of pixels, and bring them back to full size matching each pixel's distance, so they don't spread across the edges of things. About a quarter of the cost; the shadows are a little softer and each ray reaches twice as far on screen. Only with OpenGL 4.3; the simpler march is always full size. Default on."
-                             top="307"
+                             top="253"
                              width="455" />
                             <text
                              follows="left|top"
@@ -12527,7 +12489,7 @@
                              layout="topleft"
                              left="15"
                              name="fs_heading_coloured_shadows"
-                             top="349"
+                             top="295"
                              width="340">
                                 Coloured shadows
                             </text>
@@ -12539,7 +12501,7 @@
                              left="370"
                              name="reset_fs_heading_coloured_shadows"
                              tool_tip="Set every option in &quot;Coloured shadows&quot; back to its default value."
-                             top="348"
+                             top="294"
                              width="120">
                                 <button.commit_callback
                                  function="FSExperimental.ResetSection"
@@ -12555,7 +12517,7 @@
                              left="15"
                              name="fs_fsrendercoloredshadows"
                              tool_tip="EXPERIMENTAL. Sunlight passing through stained glass, tinted windows and other alpha-blended surfaces takes on their colour, in proportion to their opacity. Works up to the second sun shadow split (the nearest few tens of metres). Uses two extra textures the size of the shadow maps (about 8 MB each at 1920x1080 with shadow resolution 1) and redraws transparent objects into the two nearest shadow maps. Needs sun shadows."
-                             top="375"
+                             top="321"
                              width="475" />
                             <text
                              follows="left|top"
@@ -12564,7 +12526,7 @@
                              left="35"
                              name="fs_fsrendercoloredshadowabsorption_label"
                              tool_tip="EXPERIMENTAL. How much light an opaque-looking transparent surface also blocks. 0 only tints the light; 1 lets a fully opaque surface block it completely. Clear glass is unaffected either way."
-                             top="403"
+                             top="349"
                              width="285">
                                 Absorption
                             </text>
@@ -12581,7 +12543,7 @@
                              min_val="0.0"
                              name="fs_fsrendercoloredshadowabsorption"
                              tool_tip="EXPERIMENTAL. How much light an opaque-looking transparent surface also blocks. 0 only tints the light; 1 lets a fully opaque surface block it completely. Clear glass is unaffected either way."
-                             top="401"
+                             top="347"
                              width="100" />
                             <check_box
                              control_name="FSRenderColoredShadowsProjectors"
@@ -12593,7 +12555,7 @@
                              left="35"
                              name="fs_fsrendercoloredshadowsprojectors"
                              tool_tip="EXPERIMENTAL. Light from shadowed projectors passing through stained glass, tinted windows and other alpha-blended surfaces takes on their colour too. Uses one extra texture per shadowed projector, the size of its shadow map (up to 16 MB each), and redraws transparent objects into each projector shadow map. Needs coloured shadows and projector shadows (Sun/Moon + Projectors)."
-                             top="429"
+                             top="375"
                              width="455" />
                         </panel>
                     </scroll_container>

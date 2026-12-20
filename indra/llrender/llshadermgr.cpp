@@ -245,12 +245,7 @@ bool LLShaderMgr::attachShaderFeatures(LLGLSLShader * shader)
 
     if (features->hasShadows)
     {
-        // <FS:Trish> Vulkanstorm aeb989bc58: a program with the PCSS_SHADOW permutation takes the PCSS build of
-        // shadowUtil.glsl (compiled by the viewer's basic shaders under its own key)
-        //if (!shader->attachFragmentObject("deferred/shadowUtil.glsl"))
-        const char* shadow_util = shader->mDefines.count("PCSS_SHADOW") ? PCSS_SHADOW_UTIL_KEY : "deferred/shadowUtil.glsl";
-        if (!shader->attachFragmentObject(shadow_util))
-        // </FS:Trish>
+        if (!shader->attachFragmentObject("deferred/shadowUtil.glsl"))
         {
             return false;
         }
@@ -1526,12 +1521,8 @@ void LLShaderMgr::initAttribsAndUniforms()
     mReservedUniforms.push_back("depth_cutoff");
     mReservedUniforms.push_back("norm_cutoff");
     mReservedUniforms.push_back("shadow_target_width");
-    mReservedUniforms.push_back("shadow_light_size"); // <FS:Trish/> Vulkanstorm aeb989bc58: PCSS
 
-    // <FS:Trish> Vulkanstorm aeb989bc58: PCSS
-    //llassert(mReservedUniforms.size() == LLShaderMgr::DEFERRED_SHADOW_TARGET_WIDTH + 1);
-    llassert(mReservedUniforms.size() == LLShaderMgr::DEFERRED_SHADOW_LIGHT_SIZE + 1);
-    // </FS:Trish>
+    llassert(mReservedUniforms.size() == LLShaderMgr::DEFERRED_SHADOW_TARGET_WIDTH + 1);
 
     mReservedUniforms.push_back("iterationCount");
     // <FS:Trish> GCP
@@ -1577,13 +1568,11 @@ void LLShaderMgr::initAttribsAndUniforms()
 
     llassert(mReservedUniforms.size() == LLShaderMgr::DEFERRED_SHADOW5+1);
 
-    // <FS:Trish> Vulkanstorm 0df59c8a39: PCSS
+    // <FS:Trish> Sun cascades 0 and 1 read as depth values, not compared (skin translucency)
     mReservedUniforms.push_back("shadowDepth0");
     mReservedUniforms.push_back("shadowDepth1");
-    mReservedUniforms.push_back("shadowDepth4");
-    mReservedUniforms.push_back("shadowDepth5");
 
-    llassert(mReservedUniforms.size() == LLShaderMgr::DEFERRED_SHADOW_DEPTH5+1);
+    llassert(mReservedUniforms.size() == LLShaderMgr::DEFERRED_SHADOW_DEPTH1+1);
     // </FS:Trish>
 
     mReservedUniforms.push_back("positionMap");

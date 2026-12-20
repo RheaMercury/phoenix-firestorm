@@ -66,10 +66,7 @@ public:
         if (!item || item->getType() != LLAssetType::AT_LANDMARK)
             return false;
 
-        // <FS:Trish> Vulkanstorm 82f3efb4a5
-        //LLLandmark* landmark = gLandmarkList.getAsset(item->getAssetUUID());
-        LLLandmark* landmark = gLandmarkList.getAsset(item->getAssetUUID(), nullptr, true); // <Vulkanstorm> async cache read
-        // </FS:Trish>
+        LLLandmark* landmark = gLandmarkList.getAsset(item->getAssetUUID());
         if (!landmark) // the landmark not been loaded yet
             return false;
 
@@ -99,10 +96,7 @@ public:
         if (mFound || !item || item->getType() != LLAssetType::AT_LANDMARK)
             return false;
 
-        // <FS:Trish> Vulkanstorm 82f3efb4a5
-        //LLLandmark* landmark = gLandmarkList.getAsset(item->getAssetUUID());
-        LLLandmark* landmark = gLandmarkList.getAsset(item->getAssetUUID(), nullptr, true); // <Vulkanstorm> async cache read
-        // </FS:Trish>
+        LLLandmark* landmark = gLandmarkList.getAsset(item->getAssetUUID());
         if (!landmark) // the landmark not been loaded yet
             return false;
 
@@ -142,10 +136,7 @@ public:
         if (!item || item->getType() != LLAssetType::AT_LANDMARK)
             return false;
 
-        // <FS:Trish> Vulkanstorm 82f3efb4a5
-        //LLLandmark* landmark = gLandmarkList.getAsset(item->getAssetUUID());
-        LLLandmark* landmark = gLandmarkList.getAsset(item->getAssetUUID(), nullptr, true); // <Vulkanstorm> async cache read
-        // </FS:Trish>
+        LLLandmark* landmark = gLandmarkList.getAsset(item->getAssetUUID());
         if (!landmark) // the landmark not been loaded yet
             return false;
 
@@ -188,10 +179,7 @@ public:
         if (mFounded || !item || item->getType() != LLAssetType::AT_LANDMARK)
             return false;
 
-        // <FS:Trish> Vulkanstorm 82f3efb4a5
-        //LLLandmark* landmark = gLandmarkList.getAsset(item->getAssetUUID());
-        LLLandmark* landmark = gLandmarkList.getAsset(item->getAssetUUID(), nullptr, true); // <Vulkanstorm> async cache read
-        // </FS:Trish>
+        LLLandmark* landmark = gLandmarkList.getAsset(item->getAssetUUID());
         if (!landmark) // the landmark not been loaded yet
             return false;
 
@@ -253,10 +241,7 @@ bool LLLandmarkActions::hasParcelLandmark()
         LLInventoryItem* item = gInventory.getItem(sLastItemID);
         if (item)
         {
-            // <FS:Trish> Vulkanstorm 82f3efb4a5
-            //LLLandmark* landmark = gLandmarkList.getAsset(item->getAssetUUID());
-            LLLandmark* landmark = gLandmarkList.getAsset(item->getAssetUUID(), nullptr, true); // <Vulkanstorm> async cache read
-            // </FS:Trish>
+            LLLandmark* landmark = gLandmarkList.getAsset(item->getAssetUUID());
             if (landmark)
             {
                 LLVector3d landmark_global_pos;

@@ -31,10 +31,6 @@
 #include "llglslshader.h"
 #include <functional> // <FS:Trish/>
 
-// <FS:Trish> Vulkanstorm aeb989bc58: key of the PCSS build of deferred/shadowUtil.glsl among the compiled fragment
-// objects (the same file with PCSS_SHADOW defined); see LLViewerShaderMgr::loadBasicShaders
-#define PCSS_SHADOW_UTIL_KEY "deferred/shadowUtil.glsl#PCSS_SHADOW"
-// </FS:Trish>
 
 class LLShaderMgr
 {
@@ -190,7 +186,6 @@ public:
         DEFERRED_DEPTH_CUTOFF,              //  "depth_cutoff"
         DEFERRED_NORM_CUTOFF,               //  "norm_cutoff"
         DEFERRED_SHADOW_TARGET_WIDTH,       //  "shadow_target_width"
-        DEFERRED_SHADOW_LIGHT_SIZE,         //  "shadow_light_size" <FS:Trish/> Vulkanstorm aeb989bc58: PCSS
 
         DEFERRED_SSR_ITR_COUNT,             //  "iterationCount"
         // <FS:Trish> GCP: the care package's screen-space reflection uniforms
@@ -233,11 +228,9 @@ public:
         DEFERRED_SHADOW3,                   //  "shadowMap3"
         DEFERRED_SHADOW4,                   //  "shadowMap4"
         DEFERRED_SHADOW5,                   //  "shadowMap5"
-        // <FS:Trish> Vulkanstorm 0df59c8a39: PCSS: plain depth reads (sampler object) of shadowMap0/1/4/5
+        // <FS:Trish> Sun cascades 0 and 1 read as depth values, not compared (skin translucency)
         DEFERRED_SHADOW_DEPTH0,             //  "shadowDepth0"
         DEFERRED_SHADOW_DEPTH1,             //  "shadowDepth1"
-        DEFERRED_SHADOW_DEPTH4,             //  "shadowDepth4"
-        DEFERRED_SHADOW_DEPTH5,             //  "shadowDepth5"
         // </FS:Trish>
         DEFERRED_POSITION,                  //  "positionMap"
         DEFERRED_DIFFUSE,                   //  "diffuseRect"

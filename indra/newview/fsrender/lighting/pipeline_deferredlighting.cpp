@@ -216,13 +216,9 @@ void LLPipeline::fsLightSunShadowAndAO(FSLightingFrame& f)
 
             // The existing shadow-only variant also covers zero-strength SSAO, without
             // adding a per-fragment branch to the normal SSAO shader.
-            // <FS:Trish> PCSS soft shadows are built into gDeferredSunProgram alone, so with them on
-            // zero-strength SSAO keeps that program (its SSAO term is then a no-op)
-            const bool skip_ssao = gCubeSnapshot || (RenderDeferredSSAO && RenderSSAOFactor == 0.f && !(RenderShadowPCSS && RenderShadowDetail > 0));
-            // </FS:Trish>
+            const bool skip_ssao = gCubeSnapshot || (RenderDeferredSSAO && RenderSSAOFactor == 0.f);
             LLGLSLShader& sun_shader = skip_ssao ? gDeferredSunProbeProgram : gDeferredSunProgram;
             // <FS:Trish> Half-resolution GTAO; zero-strength SSAO skips it as it skips stock SSAO
-            // (PCSS keeps the SSAO program then, its AO term unused)
             //LLRenderTarget* fs_gtao_half = (skip_ssao || RenderSSAOFactor == 0.f) ? nullptr : fs_render_gtao_half(deferred_light_target);
             // FSRenderGTAOFromSSGI: from the bent normal and indirect light walk when it carries GTAO (attachment 2 of its
             // target), run here early for the soften pass to take; only with the soften pass's atmospherics on, which
@@ -285,25 +281,6 @@ void LLPipeline::fsLightSunShadowAndAO(FSLightingFrame& f)
                                           (GLfloat)deferred_light_target->getWidth(),
                                           (GLfloat)deferred_light_target->getHeight());
 
-            // <Vulkanstorm> PCSS: the shadowing light's angular size, L = 2 tan(half angle):
-            // the physical sun (0.53 degrees) times the sky's sun scale times
-            // RenderShadowPCSSLightSize; the moon uses the same size
-            if (RenderShadowPCSS && !gCubeSnapshot)
-            {
-                static const F32 sun_angular_size = 2.f * tanf(0.5f * 0.53f * DEG_TO_RAD);
-                LLSettingsSky::ptr_t sky = LLEnvironment::instance().getCurrentSky();
-                const F32 sun_scale = sky ? sky->getSunScale() : 1.f;
-                sun_shader.uniform1f(LLShaderMgr::DEFERRED_SHADOW_LIGHT_SIZE, sun_angular_size * sun_scale * RenderShadowPCSSLightSize);
-            }
-            // the blocker search reads cascades 0-1 and both spot maps a second time as
-            // plain depth, through a sampler object (only the PCSS sun program has these units)
-            const bool pcss_depth_fetch = RenderShadowPCSS && !gCubeSnapshot && gGLManager.mGLVersion >= 3.29f;
-            if (pcss_depth_fetch)
-            {
-                bindShadowDepthFetch(sun_shader, true);
-            }
-            // </Vulkanstorm>
-
             {
                 LL_PROFILE_GPU_ZONE("sun shadow shader"); // <FS:Trish/> the shadow and SSAO draw alone, without the GTAO and GI before it
                 LLGLDisable   blend(GL_BLEND);
@@ -311,10 +288,6 @@ void LLPipeline::fsLightSunShadowAndAO(FSLightingFrame& f)
                 mScreenTriangleVB->drawArrays(LLRender::TRIANGLES, 0, 3);
             }
 
-            if (pcss_depth_fetch)
-            {
-                bindShadowDepthFetch(sun_shader, false); // <Vulkanstorm/> PCSS: release the units and the sampler
-            }
             // <FS:Trish> Unbind what unbindDeferredShader doesn't know about: the GTAO occlusion
             // map and the cloud shadow noise
             sun_shader.disableTexture(LLShaderMgr::OCCLUSION_MAP);
@@ -339,21 +312,12 @@ void LLPipeline::fsLightSunShadowAndAO(FSLightingFrame& f)
     }
 }
 
-// The light map's blur (SSAO and PCSS denoise)
+// The light map's blur (SSAO)
 void LLPipeline::fsLightBlurLightMap(FSLightingFrame& f)
 {
     LLRenderTarget*& screen_target = f.screen_target;
     LLRenderTarget*& deferred_light_target = f.deferred_light_target;
-    // <Vulkanstorm> PCSS: the blur is the denoiser of the rotated shadow kernel, so it runs
-    // without SSAO too, and a blur size of 0 skips both passes. Unchanged with PCSS off.
-    const bool pcss_shadows = RenderShadowPCSS && RenderShadowDetail > 0;
-    // <FS:Trish> Keep the existing blur size 0 skip with PCSS off as well
-    //const bool blur_light_map = pcss_shadows ? RenderShadowBlurSize > 0.f : RenderDeferredSSAO;
-    //if (RenderDeferredSSAO && !gCubeSnapshot && RenderShadowBlurSize != 0.f)
-    const bool blur_light_map = (pcss_shadows || RenderDeferredSSAO) && RenderShadowBlurSize != 0.f;
-    // </FS:Trish>
-    if (blur_light_map && !gCubeSnapshot)
-    // </Vulkanstorm>
+    if (RenderDeferredSSAO && !gCubeSnapshot && RenderShadowBlurSize != 0.f)
     {
         // soften direct lighting lightmap
         LL_PROFILE_ZONE_NAMED_CATEGORY_PIPELINE("renderDeferredLighting - soften shadow");

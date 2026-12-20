@@ -59,14 +59,7 @@ public:
     bool fsFilteringOptionWritable(eTextureFilterOptions option, eTextureType tex_type);
     void fsRecordFilteringOption(eTextureFilterOptions option, eTextureType tex_type);
 
-    // Vulkanstorm 0df59c8a39: GL 3.3 sampler objects: bind a sampler object to this unit, where it
-    // overrides the bound texture's own filtering, wrap and compare state; 0 restores the
-    // texture's state. Whoever binds a sampler must bind 0 again after its pass.
-    void bindSampler(U32 sampler);
-    U32 getCurrSampler() const { return mCurrSampler; }
-
 protected:
-    U32                 mCurrSampler = 0; // Vulkanstorm 0df59c8a39: sampler object bound to this unit
     // texture name and target bindFast last bound on this unit (0 = unknown)
     U32                 mFastBoundTex = 0;
     eTextureType        mFastBoundType = TT_NONE;

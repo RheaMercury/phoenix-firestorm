@@ -55,6 +55,7 @@
 #include "v3color.h"
 #include "llui.h"
 #include "llglheaders.h"
+#include "fsgl.h" // sampler objects (fsDepthValueSampler, fsAttachSampler)
 #include "llrender.h"
 #include "fsgputimers.h" // <FS:Trish/> FSRenderGPUTimings
 #include "fsrender/debug/fsgpuworkdiag.h" // <FS:Trish/> FSDiagnosticsGPUWork
@@ -293,7 +294,6 @@ LLRenderTarget* fs_render_gtao_half(LLRenderTarget* light_map);
 LLRenderTarget* fs_render_indirect(LLRenderTarget* screen);
 LLRenderTarget* fs_render_gtao_from_indirect(LLRenderTarget* light_map, LLRenderTarget* screen, LLRenderTarget*& indirect);
 void fs_render_skin_sss(LLRenderTarget* screen, bool tiled);
-LLVector3 fs_shadow_matrix_eye(const glm::mat4& m);
 void fs_unbind_sun_shadow_extras(LLGLSLShader& shader);
 
 // ---- from fsrender/post/pipeline_effects.cpp ----

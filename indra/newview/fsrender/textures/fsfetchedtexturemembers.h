@@ -77,7 +77,7 @@ private:
 protected:
     // The desired discard last sent with a request, so a lower demand reaches the worker
     S32 mLastRequestedDesiredDiscard = -1;
-    FSTextureFetchRetry mFSFetchRetry; // Vulkanstorm 95c781b500: fetches in a row that finished without data, and when to ask again
+    FSTextureFetchRetry mFSFetchRetry; // fetches in a row that ended without data, and when the next may start
     // Back-off for map tiles whose HTTP fetch keeps failing (e.g. no DNS)
     F64 mMapTileRetryTime = 0.0;    // Frame time before which no new request is made
     F32 mMapTileRetryDelay = 0.f;   // Current back-off in seconds, 0 after a successful fetch
@@ -91,7 +91,10 @@ private:
     void fsNoteThreadUpload(const std::shared_ptr<LL::WorkQueue>& mainq); // FSPerfTextureThreadUploadRate and the upload counters
     bool fsProcessNameTagTextureStats(); // true when a nametag portrait settled it
     void fsOnTransientFetchFailure();
-    void fsDecideFetchGiveUp(bool& fs_give_up); // Vulkanstorm 95c781b500, 507dfde3de
+    bool fsScheduleFetchRetry();    // a fetch ended without data: true when it is asked for again after a pause
+    bool fsEmptyFetchIsFinal() const; // a fetch without data that asking again can't change
+    bool fsFetchRetryPending() const; // the pause before asking again isn't over
+    void fsResetFetchFailures();    // data arrived, or Refresh Textures: no pause, no hold at a level
     void fsUpdateRequestPriority(F32 decode_priority);
     void fsApplyDiscardLevelOverride(S32& desired_discard); // TextureDiscardLevel
     void fsQueueReadback();

@@ -83,32 +83,6 @@ bool LLTexUnit::isFilteringOptionCached(eTextureFilterOptions option) const
         && it->second == (FILTER_CACHE_VALID | (mHasMipMaps ? FILTER_CACHE_MIPS : 0) | (U32)option);
 }
 
-// Vulkanstorm 0df59c8a39: sampler objects
-U32 LLRender::getDepthFetchSampler()
-{
-    if (!mDepthFetchSampler && gGLManager.mGLVersion >= 3.29f)
-    {
-        glGenSamplers(1, &mDepthFetchSampler);
-        glSamplerParameteri(mDepthFetchSampler, GL_TEXTURE_COMPARE_MODE, GL_NONE);
-        glSamplerParameteri(mDepthFetchSampler, GL_TEXTURE_MIN_FILTER, GL_NEAREST);
-        glSamplerParameteri(mDepthFetchSampler, GL_TEXTURE_MAG_FILTER, GL_NEAREST);
-        glSamplerParameteri(mDepthFetchSampler, GL_TEXTURE_WRAP_S, GL_CLAMP_TO_EDGE);
-        glSamplerParameteri(mDepthFetchSampler, GL_TEXTURE_WRAP_T, GL_CLAMP_TO_EDGE);
-    }
-    return mDepthFetchSampler;
-}
-
-void LLTexUnit::bindSampler(U32 sampler)
-{
-    if (mIndex < 0 || mCurrSampler == sampler)
-    {
-        return;
-    }
-    gGL.flush();
-    glBindSampler(mIndex, sampler);
-    mCurrSampler = sampler;
-}
-
 // Material shader uniforms that follow FSR's camera jitter, set with the projection (LLRender::syncMatrices).
 void fsSyncJitterUniforms(LLGLSLShader* shader)
 {

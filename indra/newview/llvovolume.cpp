@@ -1552,32 +1552,15 @@ void LLVOVolume::notifyMeshLoaded()
     mSculptChanged = true;
     gPipeline.markRebuild(mDrawable, LLDrawable::REBUILD_GEOMETRY);
 
-    // <FS:Trish> Vulkanstorm 7aaa6d2e6f: a skin given up on (after a failed header that a later request got) is taken
-    // when the mesh turns out to have one, or this volume registers to be given it when it arrives
-    //if (!mSkinInfo && !mSkinInfoUnavaliable)
-    //{
-    //    // Header was loaded, update skin info state from header
-    //    LLUUID mesh_id = getVolume()->getParams().getSculptID();
-    //    if (!gMeshRepo.hasSkinInfo(mesh_id))
-    //    {
-    //        mSkinInfoUnavaliable = true;
-    //    }
-    //}
-    if (!mSkinInfo)
+    if (!mSkinInfo && !mSkinInfoUnavaliable)
     {
+        // Header was loaded, update skin info state from header
         LLUUID mesh_id = getVolume()->getParams().getSculptID();
-        if (mSkinInfoUnavaliable)
+        if (!gMeshRepo.hasSkinInfo(mesh_id))
         {
-            fs_retake_skin_info(this, mesh_id, mSkinInfo, mSkinInfoUnavaliable); // (fsvovolume.cpp)
-        }
-        else if (!gMeshRepo.hasSkinInfo(mesh_id))
-        {
-            // Header was loaded, update skin info state from header
-        // if (!gMeshRepo.hasSkinInfo(mesh_id))
             mSkinInfoUnavaliable = true;
         }
     }
-    // </FS:Trish>
 
     LLVOAvatar *av = getAvatar();
     if (av && !isAnimatedObject())
@@ -4945,11 +4928,7 @@ U32 LLVOVolume::getLODTriangleCount(S32 lod)
     else if (isMesh())
     {
         LLVolume* ref = LLPrimitive::getVolumeManager()->refVolume(volume->getParams(), lod);
-        // <FS:Trish> Vulkanstorm ce9e8e3778: this is polled; it doesn't restart header requests that were given up
-        //if (!ref->isMeshAssetLoaded() || ref->getNumVolumeFaces() == 0)
-        if ((!ref->isMeshAssetLoaded() || ref->getNumVolumeFaces() == 0)
-            && !gMeshRepo.fsHeaderGaveUp(volume->getParams().getSculptID()))
-        // </FS:Trish>
+        if (!ref->isMeshAssetLoaded() || ref->getNumVolumeFaces() == 0)
         {
             gMeshRepo.loadMesh(this, volume->getParams(), lod);
         }

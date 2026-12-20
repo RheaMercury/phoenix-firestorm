@@ -116,10 +116,6 @@
     <integer>2</integer>
     <key>RenderShadowMinCasterTexels</key>
     <real>0.0</real>
-    <key>RenderShadowPCSS</key>
-    <boolean>1</boolean>
-    <key>RenderShadowPCSSLightSize</key>
-    <real>1.5</real>
   </map>
 </map>
 </llsd>

@@ -55,7 +55,6 @@
 #include "llviewerstats.h"
 #include "llvlcomposition.h"
 #include "llvoavatar.h"
-#include "llvoavatarself.h" // <FS:Trish/> Vulkanstorm 7aaa6d2e6f: the agent's avatar leaves a dying region first
 #include "llvocache.h"
 #include "llvosurfacepatch.h" // <FS:Trish/> Skip unchanged terrain visibility updates
 #include "llvowater.h"
@@ -120,6 +119,9 @@ namespace
         sFSDyingRegions.emplace_back();
         FSDyingRegion& dying = sFSDyingRegions.back();
         dying.mRegion = regionp;
+        // the agent's avatar, if it still names this region, moves to the agent's region with its attachments first:
+        // killed deepest first, the attachments would otherwise die before the avatar is moved
+        gObjectList.fsMoveAgentAvatarOut(regionp);
         gObjectList.fsCollectRegionObjects(regionp, dying.mObjects);
         dying.mTotal = (U32)dying.mObjects.size();
         // Killed from the back of the list: the deepest first (attachments' and linksets' child prims, then
@@ -902,13 +904,6 @@ void LLWorld::fsUpdateDyingRegions()
     // one region at a time, the oldest first
     FSDyingRegion& dying = sFSDyingRegions.front();
     const bool overdue = dying.mAge.getElapsedTimeF32().value() > FS_DYING_REGION_MAX_SECONDS;
-    // Vulkanstorm 7aaa6d2e6f: move the agent's avatar, and its attachments with it, to the agent's region before
-    // any of the region's objects: an own attachment reached before the avatar was killed with the region
-    if (isAgentAvatarValid() && gAgentAvatarp->getRegion() == dying.mRegion && gAgent.getRegion() &&
-        gAgent.getRegion() != dying.mRegion)
-    {
-        gAgentAvatarp->setRegion(gAgent.getRegion());
-    }
     while (!dying.mObjects.empty() && (overdue || timer.getElapsedTimeF64().value() < budget))
     {
         LLPointer<LLViewerObject> objectp = std::move(dying.mObjects.back());

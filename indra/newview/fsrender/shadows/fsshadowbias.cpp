@@ -54,6 +54,19 @@ namespace
         const F32 t = llmax(tx, ty);
         return std::isfinite(t) ? llmin(t, 100.f) : 0.f;
     }
+
+    // the sun cascades take fs_shadow_bias_metres rather than shadow_bias
+    bool metric_bias()
+    {
+        static LLCachedControl<bool> metric(gSavedSettings, "FSRenderShadowBiasMetric", true);
+        return metric && !gCubeSnapshot;
+    }
+
+    // Projector shadows end at this camera distance, or the draw distance if nearer, and fade out over the last
+    // quarter of it. Stock faded them between the sun's third and fourth cascade splits on view depth, which follow
+    // what the camera looks at, so the same projector shadow came and went as the camera turned.
+    constexpr F32 SPOT_SHADOW_END = 128.f;
+    constexpr F32 SPOT_SHADOW_FADE_SHARE = 0.25f;
 }
 
 F32 FSShadowBias::cascadeBand()
@@ -73,9 +86,8 @@ void FSShadowBias::bind(LLGLSLShader& shader, const glm::mat4* sun_matrix, const
 
     shader.uniform1f(s_band, cascadeBand());
 
-    static LLCachedControl<bool> metric(gSavedSettings, "FSRenderShadowBiasMetric", true);
     F32 bias[4] = { 0.f, 0.f, 0.f, 0.f };
-    if (metric && !gCubeSnapshot)
+    if (metric_bias())
     {
         static LLCachedControl<F32> metres_setting(gSavedSettings, "FSRenderShadowBiasMetres", 0.05f);
         static LLCachedControl<F32> texels_setting(gSavedSettings, "FSRenderShadowBiasTexels", 1.f);
@@ -97,4 +109,19 @@ void FSShadowBias::bind(LLGLSLShader& shader, const glm::mat4* sun_matrix, const
         }
     }
     shader.uniform4fv(s_bias_metres, 1, bias);
+}
+
+bool FSShadowBias::altitudeTermApplies()
+{
+    // The altitude term (MAINT-653) widened a bias given as a share of each cascade's depth range, by up to 4 times
+    // at 3000 m. The cascades follow the camera, so their precision doesn't change with height; a bias in metres
+    // has nothing to correct, and the wider bias only lifted shadows off their casters in skyboxes.
+    return !metric_bias();
+}
+
+void FSShadowBias::bindSpotFade(LLGLSLShader& shader, F32 draw_distance)
+{
+    static const LLStaticHashedString s_spot_fade("fs_spot_shadow_fade");
+    const F32 end = llclamp(draw_distance, 1.f, SPOT_SHADOW_END);
+    shader.uniform2f(s_spot_fade, end * (1.f - SPOT_SHADOW_FADE_SHARE), end);
 }

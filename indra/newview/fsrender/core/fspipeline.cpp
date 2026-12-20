@@ -44,8 +44,6 @@
 #include "fsrender/geometry/fsspatialpartition.h" // fs_terrain_catch_up
 
 // ---- pipeline.cpp: the fork's cached settings and static members ----
-bool LLPipeline::RenderShadowPCSS;          // Vulkanstorm ec84e25cfb9: PCSS
-F32 LLPipeline::RenderShadowPCSSLightSize;  // Vulkanstorm ec84e25cfb9: PCSS
 LLVector3 LLPipeline::sShadowDistanceOrigin;
 F32     LLPipeline::sShadowMinCasterSize = 0.f;
 bool    LLPipeline::sShelterRender = false; // Weather

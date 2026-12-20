@@ -41,7 +41,7 @@ extern LLGLSLShader gFSPhotoShadowApplyProgram;   // fsPhotoShadowApplyF.glsl
 //
 // The sun is a disc half a degree across, not a point, which is what makes shadows sharp where an
 // object touches the ground and softer the further they fall. One shadow map can only give the
-// shadow of a point light, softened by a filter (PCF, PCSS) that guesses the penumbra, plus the
+// shadow of a point light, softened by a filter (PCF) that guesses the penumbra, plus the
 // stair steps of its texels. Here, every frame the near sun cascades (0 and 1, those around the
 // camera) are drawn with the light coming from another point of the sun's disc (a Halton sequence
 // over the disc) and with the shadow map shifted by a fraction of a texel. The sun shadow each
@@ -64,8 +64,7 @@ extern LLGLSLShader gFSPhotoShadowApplyProgram;   // fsPhotoShadowApplyF.glsl
 // starting over. Avatars only snapshots don't blend.
 //
 // The far cascades (2, 3) keep their light direction and texel grid: the static shadow cache only
-// covers those, so it keeps working. PCSS keeps its filter; with it on, the penumbrae come out a
-// little wider than the disc's.
+// covers those, so it keeps working.
 //
 // Main thread only. With the setting off, or the camera moving, nothing is jittered and nothing is
 // drawn; the two RGBA16F history targets exist only while the setting is on and it has blended.

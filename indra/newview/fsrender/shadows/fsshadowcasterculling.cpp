@@ -38,8 +38,8 @@
 // Footprints over FS_SCC_FINE_MAX cells are tested on a 16x16 grid of 4x4 cell minima instead, which
 // can only keep more.
 //
-// The receivers are widened, never the casters: 32 texels of the cascade (what the shadow filters,
-// the PCSS blocker search and the photo shadow jitter reach, as the near cascade cull footprint in
+// The receivers are widened, never the casters: 32 texels of the cascade (what the shadow filters
+// and the photo shadow jitter reach, as the near cascade cull footprint in
 // generateSunShadow assumes), a quarter metre, and one cell either side for the rounding.
 
 #include "llviewerprecompiledheaders.h"

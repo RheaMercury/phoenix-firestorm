@@ -680,8 +680,6 @@ void LLPipeline::init()
     connectRefreshCachedSettingsSafe("CameraFieldOfView");
     connectRefreshCachedSettingsSafe("RenderShadowNoise");
     connectRefreshCachedSettingsSafe("RenderShadowBlurSize");
-    connectRefreshCachedSettingsSafe("RenderShadowPCSS");          // <FS:Trish/> Vulkanstorm ec84e25cfb9: PCSS
-    connectRefreshCachedSettingsSafe("RenderShadowPCSSLightSize"); // <FS:Trish/> Vulkanstorm ec84e25cfb9: PCSS
     connectRefreshCachedSettingsSafe("RenderSSAOScale");
     connectRefreshCachedSettingsSafe("RenderSSAOMaxScale");
     connectRefreshCachedSettingsSafe("RenderSSAOFactor");
@@ -1453,8 +1451,6 @@ void LLPipeline::refreshCachedSettings()
     CameraFieldOfView = gSavedSettings.getF32("CameraFieldOfView");
     RenderShadowNoise = gSavedSettings.getF32("RenderShadowNoise");
     RenderShadowBlurSize = gSavedSettings.getF32("RenderShadowBlurSize");
-    RenderShadowPCSS = gSavedSettings.getBOOL("RenderShadowPCSS");                    // <FS:Trish/> Vulkanstorm ec84e25cfb9: PCSS
-    RenderShadowPCSSLightSize = gSavedSettings.getF32("RenderShadowPCSSLightSize");  // <FS:Trish/> Vulkanstorm ec84e25cfb9: PCSS
     RenderSSAOScale = gSavedSettings.getF32("RenderSSAOScale");
     RenderSSAOMaxScale = gSavedSettings.getU32("RenderSSAOMaxScale");
     RenderSSAOFactor = gSavedSettings.getF32("RenderSSAOFactor");

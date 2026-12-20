@@ -895,18 +895,6 @@ void LLSurface::decompressDCTPatch(LLBitPack &bitpack, LLGroupHeader *gopp, bool
         {
             break;
         }
-        // <FS:Trish> Vulkanstorm fd9aafe4f1
-        // Vulkanstorm: a truncated packet reads as zeros, which would loop forever
-        if (bitpack.isOverrun())
-        {
-            static LLFrameTimer truncated_timer;
-            if (truncated_timer.checkExpirationAndReset(10.f))
-            {
-                LL_WARNS() << "Truncated terrain packet" << LL_ENDL;
-            }
-            return;
-        }
-        // </FS:Trish>
 
 // <FS:CR> Aurora Sim
         //i = ph.patchids >> 5;
@@ -941,14 +929,11 @@ void LLSurface::decompressDCTPatch(LLBitPack &bitpack, LLGroupHeader *gopp, bool
 
 
         decode_patch(bitpack, patch);
-        // <FS:Trish> Vulkanstorm fd9aafe4f1
-        if (bitpack.isOverrun()) // Vulkanstorm: truncated packet, drop the partial patch
+        // <FS:Trish> A packet cut short: its end reads as zeros, which never give the end-of-patches marker this loop
+        // stops on. The patch that ran out is dropped with the rest.
+        if (bitpack.exhausted())
         {
-            static LLFrameTimer truncated_timer;
-            if (truncated_timer.checkExpirationAndReset(10.f))
-            {
-                LL_WARNS() << "Truncated terrain packet" << LL_ENDL;
-            }
+            LL_WARNS_ONCE("Terrain") << "Terrain layer data ended part way through a patch, the rest is dropped" << LL_ENDL;
             return;
         }
         // </FS:Trish>

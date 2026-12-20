@@ -205,12 +205,6 @@ static bool load_fs_colored_shadow_casters(S32 shader_level)
     return success;
 }
 
-// PCSS soft shadows: the deferred sun program's shadow filter
-static bool use_pcss_shadows()
-{
-    return gSavedSettings.getBOOL("RenderShadowPCSS") && gSavedSettings.getS32("RenderShadowDetail") > 0;
-}
-
 // FSRenderShadowSlopeBias: the deferred sun programs give the sun shadow lookup the
 // surface's normal from the depth buffer (fsShadowSlopeF.glsl)
 void fs_add_shadow_slope_bias(LLGLSLShader& shader)
@@ -479,9 +473,6 @@ void fs_add_skin_lighting(LLGLSLShader& shader, bool sun)
 // Projector shadow slots past the first two (FSRenderSpotShadowCount above 2) are
 // sampled by the projector programs themselves, see fsSpotShadowExtraF.glsl. At the stock two the
 // programs are built exactly as before.
-// With PCSS (RenderShadowPCSS) the extra slots take the same contact hardening filter as the
-// first two: PCSS_SHADOW links the PCSS build of shadowUtil.glsl, and FS_SPOT_PCSS_FETCH mirrors
-// the GL 3.3 condition under which that build has PCSS_SHADOW_FETCH (loadBasicShaders).
 // Coloured projector shadows (FSRenderColoredShadows and FSRenderColoredShadowsProjectors) link
 // fsSpotColoredShadowF.glsl (FS_SPOT_COLORED_SHADOW). With all of them off, nothing is added.
 void fs_add_spot_shadow_extra(LLGLSLShader& shader)
@@ -494,14 +485,6 @@ void fs_add_spot_shadow_extra(LLGLSLShader& shader)
     {
         shader.addPermutation("FS_SPOT_SHADOW_EXTRA", "1");
         shader.mShaderFiles.push_back(make_pair("deferred/fsSpotShadowExtraF.glsl", GL_FRAGMENT_SHADER));
-        if (use_pcss_shadows())
-        {
-            shader.addPermutation("PCSS_SHADOW", "1");
-            if (gGLManager.mGLVersion >= 3.29f)
-            {
-                shader.addPermutation("FS_SPOT_PCSS_FETCH", "1");
-            }
-        }
     }
     if (spot_shadows && colored_shadows && colored_projectors)
     {
@@ -807,35 +790,6 @@ void fsLoadSkinObjectVariants(LLViewerShaderMgr& mgr, std::map<std::string, std:
                                << "meshes are drawn as before" << LL_ENDL;
         }
     }
-}
-
-std::string fsLoadPCSSShadowUtil(LLViewerShaderMgr& mgr, std::map<std::string, std::string>& attribs)
-{
-    // PCSS: a second build of shadowUtil.glsl with PCSS_SHADOW defined, kept under
-    // its own key for the deferred sun program alone (LLShaderMgr::attachShaderFeatures); every
-    // other shadow consumer keeps the build above
-    if (use_pcss_shadows())
-    {
-        const std::string util = "deferred/shadowUtil.glsl";
-        const GLuint plain = mgr.mFragmentShaderObjects[util];
-        std::map<std::string, std::string> pcss_attribs = attribs;
-        pcss_attribs["PCSS_SHADOW"] = "1";
-        if (gGLManager.mGLVersion >= 3.29f)
-        {   // sampler objects (GL 3.3): plain depth reads for the blocker search; without
-            // them the PCSS build is the fixed-radius rotated PCF
-            pcss_attribs["PCSS_SHADOW_FETCH"] = "1";
-        }
-        S32 level = 1;
-        const GLuint pcss = mgr.loadShaderFile(util, level, GL_FRAGMENT_SHADER, &pcss_attribs, -1);
-        mgr.mFragmentShaderObjects[util] = plain;
-        if (pcss == 0)
-        {
-            LL_WARNS("Shader") << "Failed to load fragment shader " << util << " with PCSS_SHADOW" << LL_ENDL;
-            return util;
-        }
-        mgr.mFragmentShaderObjects[PCSS_SHADOW_UTIL_KEY] = pcss;
-    }
-    return std::string();
 }
 
 // ---- loadShadersWater ----
@@ -1169,13 +1123,6 @@ void fs_add_sun_program_extras(LLViewerShaderMgr& mgr, bool use_ao)
     {
         gDeferredSunProgram.mShaderFiles.push_back(make_pair("deferred/fsCreaseAOF.glsl", GL_FRAGMENT_SHADER));
         gDeferredSunProgram.addPermutation("FS_CREASE_AO", "1");
-    }
-
-    // PCSS: the sun program alone (not the probe variant) filters with
-    // the PCSS build of shadowUtil.glsl
-    if (use_pcss_shadows())
-    {
-        gDeferredSunProgram.addPermutation("PCSS_SHADOW", "1");
     }
 }
 

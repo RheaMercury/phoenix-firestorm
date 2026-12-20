@@ -86,6 +86,8 @@ public:
     S32 fsNumDeadObjects() const { return mNumDeadObjects; }
     LLViewerObject* fsDropIfRegionDying(LLViewerObject* objectp, LLViewerRegion* regionp);
     void fsTakeRegionOffMap(LLViewerRegion* regionp);
+    // the agent's avatar and its attachments leave a region that goes away, before its objects are killed
+    void fsMoveAgentAvatarOut(LLViewerRegion* regionp);
     // </FS:Trish>
     void killAllObjects();
 

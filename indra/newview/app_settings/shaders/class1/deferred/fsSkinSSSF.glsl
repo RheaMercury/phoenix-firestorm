@@ -44,7 +44,7 @@
  * skin lit from behind (ears, fingers, nostrils, rims), after Jimenez et al. 2010, "Real-Time
  * Realistic Skin Translucency". The thickness is the distance along the light between the
  * receiver (pushed slightly inside the surface) and the nearest caster in the sun's shadow map,
- * read as raw depth through the PCSS depth-fetch sampler (cascades 0 and 1, where close-ups
+ * read as raw depth through a sampler object with comparison off (cascades 0 and 1, where close-ups
  * are); it goes through the skin profile's transmittance (red survives furthest) times the sun
  * colour, the albedo and max(0.3 + dot(-N, L), 0), times a forward scattering lobe (strongest
  * looking into the light through the skin, gathered on rims), with the thickness scaled down

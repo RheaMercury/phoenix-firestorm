@@ -67,10 +67,6 @@
 #include "fslslpreproc.h"
 #include "llfilesystem.h"
 #include "llsdutil.h"
-
-#include <algorithm> // <FS:Trish/> sPendingRetrievals
-#include <memory>
-#include <vector>
 // </FS:KC>
 
 namespace
@@ -138,29 +134,6 @@ namespace
         // <FS:Ansariel> [LSL PreProc]
         LLScriptQueueData* mData;
     };
-
-    // <FS:Trish> Vulkanstorm 3570c14f3b/3c3c5a878b: owner of the user data handed to the asset request. The asset callback can
-    // fire after the coroutine's timeout returned (a local there dangled), so it lives here until the callback
-    // releases it, or until static destruction if shutdown drops the request without a callback. Main thread only,
-    // like the coroutine that adds to it and the callback that releases from it.
-    std::vector<std::unique_ptr<HandleScriptUserData>> sPendingRetrievals;
-
-    HandleScriptUserData* addPendingRetrieval(HandleScriptUserData* data)
-    {
-        sPendingRetrievals.emplace_back(data);
-        return data;
-    }
-
-    void releasePendingRetrieval(HandleScriptUserData* data)
-    {
-        auto it = std::find_if(sPendingRetrievals.begin(), sPendingRetrievals.end(),
-            [data](const std::unique_ptr<HandleScriptUserData>& p) { return p.get() == data; });
-        if (it != sPendingRetrievals.end())
-        {
-            sPendingRetrievals.erase(it);
-        }
-    }
-    // </FS:Trish>
 
 }
 
@@ -439,6 +412,10 @@ bool LLFloaterCompileQueue::handleHTTPFailureResponse(std::string pumpName, LLSD
 void LLFloaterCompileQueue::handleScriptRetrieval(const LLUUID& assetId,
     LLAssetType::EType type, void* userData, S32 status, LLExtStat extStatus)
 {
+    // <FS:Trish> The request's user data is allocated by processScript and belongs to this callback, which the asset
+    // system calls once per request. processScript can stop waiting (timeout) before it runs.
+    std::unique_ptr<HandleScriptUserData> request_data(static_cast<HandleScriptUserData*>(userData));
+    // </FS:Trish>
     LLSD result(LLSD::emptyMap());
 
     result["asset_id"] = assetId;
@@ -500,9 +477,7 @@ void LLFloaterCompileQueue::handleScriptRetrieval(const LLUUID& assetId,
     }
     // </FS:KC> LSL Preprocessor
 
-    LLEventPumps::instance().post(((HandleScriptUserData *)userData)->getPumpName(), result);
-
-    releasePendingRetrieval((HandleScriptUserData *)userData); // <FS:Trish/> Vulkanstorm 3570c14f3b/3c3c5a878b: the requesting coroutine may be gone (timeout)
+    LLEventPumps::instance().post(((HandleScriptUserData *)userData)->getPumpName(), result); // a pump that is gone ignores it
 }
 
 /*static*/
@@ -668,7 +643,8 @@ bool LLFloaterCompileQueue::processScript(LLHandle<LLFloaterCompileQueue> hfloat
     {
         // <FS:Ansariel> [LSL PreProc]
         //HandleScriptUserData    userData(pump.getName());
-        // <FS:Trish> Vulkanstorm 3570c14f3b/3c3c5a878b: not a local, the asset callback can fire after the timeout below returned
+        // <FS:Trish> On the heap and handed over to handleScriptRetrieval, which deletes it: the callback can come
+        // after the timeout below gave up on it
         //HandleScriptUserData userData;
         HandleScriptUserData* userData = nullptr;
         // </FS:Trish>
@@ -681,12 +657,12 @@ bool LLFloaterCompileQueue::processScript(LLHandle<LLFloaterCompileQueue> hfloat
             LLScriptQueueData* datap = new LLScriptQueueData(hfloater.get()->getKey().asUUID(), object->getID(), experienceId, item);
             datap->mCompileTarget = compile_target; // <FS:Trish/>
             //userData = HandleScriptUserData(pump.getName(), datap);
-            userData = addPendingRetrieval(new HandleScriptUserData(pump.getName(), datap)); // <FS:Trish/> Vulkanstorm 3570c14f3b/3c3c5a878b
+            userData = new HandleScriptUserData(pump.getName(), datap); // <FS:Trish/> deleted by handleScriptRetrieval
         }
         else
         {
             //userData = HandleScriptUserData(pump.getName(), NULL);
-            userData = addPendingRetrieval(new HandleScriptUserData(pump.getName(), NULL)); // <FS:Trish/> Vulkanstorm 3570c14f3b/3c3c5a878b
+            userData = new HandleScriptUserData(pump.getName(), NULL); // <FS:Trish/> deleted by handleScriptRetrieval
         }
         // </FS:Ansariel>
 
@@ -700,7 +676,7 @@ bool LLFloaterCompileQueue::processScript(LLHandle<LLFloaterCompileQueue> hfloat
             item->getAssetUUID(),
             item->getType(),
             &LLFloaterCompileQueue::handleScriptRetrieval,
-            // <FS:Trish> Vulkanstorm 3570c14f3b/3c3c5a878b
+            // <FS:Trish> handed over, see above
             //&userData);
             userData);
             // </FS:Trish>

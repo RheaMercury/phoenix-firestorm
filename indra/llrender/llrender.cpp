@@ -149,12 +149,7 @@ void LLTexUnit::refreshState(void)
         glBindTexture(GL_TEXTURE_2D, 0);
     }
 
-    // <FS:Trish> Vulkanstorm 0df59c8a39: sampler objects
-    if (mCurrSampler)
-    {
-        glBindSampler(mIndex, mCurrSampler);
-    }
-    // </FS:Trish>
+    fsRestoreSampler(mIndex); // <FS:Trish/> a sampler object a pass left attached to this unit (fsgl.h)
 }
 
 void LLTexUnit::activate(void)
@@ -916,13 +911,7 @@ void LLRender::shutdown()
 {
     resetVertexBuffer();
 
-    // <FS:Trish> Vulkanstorm 0df59c8a39: sampler objects
-    if (mDepthFetchSampler)
-    {
-        glDeleteSamplers(1, &mDepthFetchSampler);
-        mDepthFetchSampler = 0;
-    }
-    // </FS:Trish>
+    fsDeleteSamplers(); // <FS:Trish/> sampler objects (fsgl.h)
 }
 
 void LLRender::refreshState(void)

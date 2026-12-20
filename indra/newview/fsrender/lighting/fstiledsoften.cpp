@@ -46,6 +46,7 @@
 #include "fsrender/core/fsshaderutil.h" // render-architecture: shared compute program build
 
 #include "fsrender/lighting/fsclusteredlights.h"
+#include "fsgl.h"
 #include "fsglstream.h"
 
 #include "lldir.h"
@@ -804,7 +805,7 @@ namespace FSTiledSoften
 
         FSComputePass pass(sCompute);
         pass.texture(FS_TILE_UNIT, flags);
-        glBindSampler(FS_TILE_UNIT, gGL.getDepthFetchSampler());   // point sampling, whatever the texture's own
+        glBindSampler(FS_TILE_UNIT, fsDepthValueSampler());   // point sampling, whatever the texture's own
         glUniform1i(sLocFlags, (GLint)FS_TILE_UNIT);
         glUniform2i(sLocScreen, (GLint)width, (GLint)height);
         // Skin tiles go to the full class when the sun light pass lights skin: the sun light program itself, or the

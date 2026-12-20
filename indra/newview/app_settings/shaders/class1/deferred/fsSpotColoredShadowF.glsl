@@ -19,7 +19,7 @@ uniform sampler2D fs_spot_colored_map;
 uniform mat4 fs_spot_colored_matrix;    // view space to this light's shadow map, [0, 1]
 uniform float fs_spot_colored_valid;    // 1 when this light's map was drawn for its current shadow
 uniform float spot_shadow_offset;
-uniform float spot_shadow_reach;        // metres: projector shadows fade out towards this camera distance
+float fsSpotShadowFade(vec3 pos);         // shadowUtil.glsl: the camera distance fade of projector shadows
 uniform float shadow_fade;              // 1 - the slot's fade in, as the shadow itself is faded
 
 // The projector's transmittance (linear rgb, 1 = unfiltered) at view space position pos, normal
@@ -38,8 +38,7 @@ vec3 fsSpotColoredTransmittance(vec3 pos, vec3 norm)
     // shadow instead of up to 4 cm beside it
     pos += norm * fsSpotNormalOffset(fs_spot_colored_matrix, pos);
 
-    float reach = spot_shadow_reach > 1.0 ? spot_shadow_reach : 128.0;
-    float fade = clamp((reach - length(pos)) / (0.2 * reach), 0.0, 1.0);
+    float fade = fsSpotShadowFade(pos);
     fade *= 1.0 - clamp(shadow_fade, 0.0, 1.0);
     if (fade <= 0.0)
     {

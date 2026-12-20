@@ -197,8 +197,9 @@ private:
     boost::signals2::connection mParcelPropertiesControlConnection;
     boost::signals2::connection mParcelMgrConnection;
     boost::signals2::connection mLocationHistoryConnection;
-    // <FS:Trish> Vulkanstorm 82f3efb4a5
-    boost::signals2::connection mLandmarksLoadedConnection; // <Vulkanstorm>
+    // <FS:Trish> Landmarks that finish loading after a scan: the star is checked again, once per batch
+    boost::signals2::connection mFSLandmarkLoadedConnection;
+    bool mFSStarRecheckQueued = false;
     // </FS:Trish>
     boost::signals2::connection mRegionCrossingSlot;
     LLPathfindingNavMesh::navmesh_slot_t mNavMeshSlot;

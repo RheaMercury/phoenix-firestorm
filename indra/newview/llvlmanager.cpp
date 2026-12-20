@@ -115,27 +115,12 @@ void LLVLManager::unpackData(const S32 num_packets)
         LLGroupHeader goph;
 
         decode_patch_group_header(bit_pack, &goph);
-        // <FS:Trish> Vulkanstorm fd9aafe4f1
-        // Vulkanstorm: every layer's decoder (land, wind, and the OpenSim
-        // extended codes, which only widen the patch id) assumes 16x16 patches.
-        // The size comes from the wire; anything else would overflow the
-        // decoders' fixed buffers and the surface patches.
-        if (bit_pack.isOverrun() || goph.patch_size != 16)
+        // <FS:Trish> The patch size is read from the packet, and the decoders below write NORMAL_PATCH_SIZE squared
+        // values into buffers of that size (the wind's) and into the region's patches: drop a layer that says otherwise
+        if (goph.patch_size != NORMAL_PATCH_SIZE || bit_pack.exhausted())
         {
-            static LLFrameTimer bad_patch_timer;
-            if (bad_patch_timer.checkExpirationAndReset(10.f))
-            {
-                if (bit_pack.isOverrun())
-                {
-                    LL_WARNS() << "Ignoring layer data with a truncated layer header (layer type "
-                        << (S32)datap->mType << ")" << LL_ENDL;
-                }
-                else
-                {
-                    LL_WARNS() << "Ignoring layer data with patch size " << (S32)goph.patch_size
-                        << " (layer type " << (S32)datap->mType << "), expected 16" << LL_ENDL;
-                }
-            }
+            LL_WARNS_ONCE("Terrain") << "Layer data of type " << (S32)datap->mType << " with patch size " << (S32)goph.patch_size
+                                     << (bit_pack.exhausted() ? " (cut short)" : "") << " dropped" << LL_ENDL;
             continue;
         }
         // </FS:Trish>

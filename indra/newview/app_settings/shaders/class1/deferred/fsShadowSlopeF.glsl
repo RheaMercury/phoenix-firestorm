@@ -143,10 +143,9 @@ vec3 fsDepthSlopeNormal(vec2 tc, vec3 pos, vec3 fallback, out float radius)
     n /= len;
     n = dot(n, pos) > 0.0 ? -n : n;
 
-    // 2026-12-19: measured for the PCSS build too (it was compiled out under PCSS_SHADOW). Its sun filter bounds
-    // the receiver plane bias by this radius (fsSunPcssLimit, shadowUtil.glsl); without it the bias went
-    // unbounded on every curved receiver, and a head under a hat brim came out lit in patches inside the
-    // brim's shadow, which also changed as the camera moved round.
+    // The sun filter bounds the receiver plane bias by this radius (fs_rpdb_radius, shadowUtil.glsl); without it
+    // the bias went unbounded on every curved receiver, and a head under a hat brim came out lit in patches
+    // inside the brim's shadow, which also changed as the camera moved round.
     if (-pos.z < FS_SLOPE_CURVE_RANGE)
     {
         vec3 light = fsShadowLightDir();

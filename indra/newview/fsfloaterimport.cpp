@@ -71,11 +71,7 @@ struct FSResourceData
     LLWearableType::EType wearable_type;
     bool post_asset_upload;
     LLUUID post_asset_upload_id;
-    // A handle, not a pointer: the floater can be closed (and destroyed) before the inventory, asset-storage or upload
-    // callbacks that carry this struct run (from Vulkanstorm 3c3c5a878b by Anne Skydancer)
-    LLHandle<LLFloater> mFloater;
-
-    FSFloaterImport* getFloater() const { return static_cast<FSFloaterImport*>(mFloater.get()); }
+    LLHandle<FSFloaterImport> mFloater; // the floater can close before the callbacks carrying this struct run
 };
 
 static void resourceDeleter(LLResourceData* resourcedata)
@@ -1294,7 +1290,7 @@ void FSFloaterImport::uploadAsset(LLUUID asset_id, LLUUID inventory_item)
             // create inventory item first
             FSResourceData* ci_data = new FSResourceData;
             ci_data->uuid = asset_id;
-            ci_data->mFloater = getHandle();
+            ci_data->mFloater = getDerivedHandle<FSFloaterImport>();
             ci_data->asset_type = asset_type;
             ci_data->post_asset_upload = false;
             LLPointer<LLInventoryCallback> cb = new FSCreateItemCallback(ci_data);
@@ -1318,7 +1314,7 @@ void FSFloaterImport::uploadAsset(LLUUID asset_id, LLUUID inventory_item)
             // create inventory item first
             FSResourceData* ci_data = new FSResourceData;
             ci_data->uuid = asset_id;
-            ci_data->mFloater = getHandle();
+            ci_data->mFloater = getDerivedHandle<FSFloaterImport>();
             ci_data->asset_type = asset_type;
             ci_data->post_asset_upload = false;
             LLPointer<LLInventoryCallback> cb = new FSCreateItemCallback(ci_data);
@@ -1368,7 +1364,7 @@ void FSFloaterImport::uploadAsset(LLUUID asset_id, LLUUID inventory_item)
             // create inventory item first
             FSResourceData* ci_data = new FSResourceData;
             ci_data->uuid = asset_id;
-            ci_data->mFloater = getHandle();
+            ci_data->mFloater = getDerivedHandle<FSFloaterImport>();
             ci_data->asset_type = asset_type;
             ci_data->post_asset_upload = false;
             LLPointer<LLInventoryCallback> cb = new FSCreateItemCallback(ci_data);
@@ -1484,7 +1480,7 @@ void FSFloaterImport::uploadAsset(LLUUID asset_id, LLUUID inventory_item)
     }
     FSResourceData* fs_data = new FSResourceData;
     fs_data->uuid = asset_id;
-    fs_data->mFloater = getHandle();
+    fs_data->mFloater = getDerivedHandle<FSFloaterImport>();
     fs_data->temporary = temporary;
     fs_data->inventory_item = inventory_item;
     fs_data->wearable_type = wearable_type;
@@ -1536,7 +1532,7 @@ void FSFloaterImport::onAssetUploadComplete(const LLUUID& uuid, void* userdata, 
         LL_WARNS("import")  << "Missing FSResourceData, can not continue." << LL_ENDL;
         return;
     }
-    FSFloaterImport* self = fs_data->getFloater();
+    FSFloaterImport* self = fs_data->mFloater.get(); // null once the floater has closed
     LLUUID asset_id = uuid;
 
     if (result >= 0)
@@ -1827,7 +1823,7 @@ FSCreateItemCallback::FSCreateItemCallback(FSResourceData* data) :
 
 void FSCreateItemCallback::fire(const LLUUID& inv_item)
 {
-    FSFloaterImport* self = mData->getFloater();
+    FSFloaterImport* self = mData->mFloater.get(); // null once the floater has closed
 
     if (inv_item.isNull())
     {
@@ -1845,7 +1841,7 @@ void FSCreateItemCallback::fire(const LLUUID& inv_item)
 
     if (!self)
     {
-        LL_WARNS("import") << "Unable to continue the import, the floater is gone: " << mData->uuid.asString() << LL_ENDL;
+        LL_WARNS("import") << "Import floater closed, not continuing with " << mData->uuid.asString() << LL_ENDL;
         return;
     }
 
@@ -1860,25 +1856,23 @@ void FSCreateItemCallback::fire(const LLUUID& inv_item)
     }
 }
 
-// The floater can be closed (and destroyed) while an upload coroutine is suspended,
-// so the coroutine holds a handle and re-resolves it after every suspend.
+// Marks an upload in progress on the floater for as long as the upload coroutine runs. The coroutine suspends
+// on HTTP, and the floater can close meanwhile, so everything here goes through the handle.
 class UploadFlag
 {
-    LLHandle<LLFloater> mFloater;
+    LLHandle<FSFloaterImport> mFloater;
 public:
-    UploadFlag( FSFloaterImport *aFloater )
+    explicit UploadFlag( const LLHandle<FSFloaterImport>& floater )
+        : mFloater( floater )
     {
-        if( aFloater )
-        {
-            mFloater = aFloater->getHandle();
-            aFloater->startUpload();
-        }
+        if( FSFloaterImport* f = mFloater.get() )
+            f->startUpload();
     }
 
     ~UploadFlag()
     {
-        if( FSFloaterImport* floater = static_cast<FSFloaterImport*>( mFloater.get() ) )
-            floater->uploadDone();
+        if( FSFloaterImport* f = mFloater.get() )
+            f->uploadDone();
     }
 };
 
@@ -1886,13 +1880,13 @@ void uploadCoroutine(LLCoreHttpUtil::HttpCoroutineAdapter::ptr_t& a_httpAdapter,
                      LLAssetType::EType aAssetType, std::shared_ptr<LLResourceData> aResourceData)
 {
     FSResourceData* fs_data = (FSResourceData*)aResourceData->mUserData;
-    FSFloaterImport* self = fs_data->getFloater();
-    LLHandle<LLFloater> hfloater = fs_data->mFloater;
-    UploadFlag uploadDone( self );
+    const LLHandle<FSFloaterImport> floater = fs_data->mFloater;
+    UploadFlag uploadDone( floater );
+    FSFloaterImport* self = nullptr; // looked up again after each suspend below
 
     LLCore::HttpRequest::ptr_t pRequest( new LLCore::HttpRequest() );
     LLSD postResult = a_httpAdapter->postAndSuspend( pRequest, aURL, aBody );
-    self = static_cast<FSFloaterImport*>( hfloater.get() );
+    self = floater.get();
 
     LLSD httpResults = postResult[ LLCoreHttpUtil::HttpCoroutineAdapter::HTTP_RESULTS ];
     LLCore::HttpStatus status = LLCoreHttpUtil::HttpCoroutineAdapter::getStatusFromLLSD(httpResults);
@@ -1934,7 +1928,7 @@ void uploadCoroutine(LLCoreHttpUtil::HttpCoroutineAdapter::ptr_t& a_httpAdapter,
         pRequest.reset( new LLCore::HttpRequest() );
 
         postContentResult = a_httpAdapter->postFileAndSuspend( pRequest, uploader, aAssetId, aAssetType );
-        self = static_cast<FSFloaterImport*>( hfloater.get() );
+        self = floater.get();
         LLSD httpResults = postContentResult[ LLCoreHttpUtil::HttpCoroutineAdapter::HTTP_RESULTS ];
         LLCore::HttpStatus status = LLCoreHttpUtil::HttpCoroutineAdapter::getStatusFromLLSD( httpResults );
 

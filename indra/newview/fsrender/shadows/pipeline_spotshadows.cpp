@@ -1341,12 +1341,11 @@ bool LLPipeline::fsSpotDynamicHeld(U32 slot, LLCamera& shadow_cam, const glm::ma
     return true;
 }
 
-// Whether a projector program can take fs_spot_shadow_map (and fs_spot_shadow_depth) on units
+// Whether a projector program can take fs_spot_shadow_map on a unit
 // past its own, the same test fsBeginExtraSpotShadows makes at draw time.
 bool LLPipeline::fsExtraSpotShadowUnitsFree() const
 {
     static LLStaticHashedString s_spot_shadow_map("fs_spot_shadow_map");
-    static LLStaticHashedString s_spot_shadow_depth("fs_spot_shadow_depth");
 
     const S32 limit = llmin(gGLManager.mNumTextureImageUnits, (S32)LL_NUM_TEXTURE_LAYERS);
     for (LLGLSLShader* shader : { &gDeferredSpotLightProgram, &gDeferredMultiSpotLightProgram })
@@ -1355,8 +1354,7 @@ bool LLPipeline::fsExtraSpotShadowUnitsFree() const
         {
             continue;
         }
-        const S32 needed = (shader->getUniformLocation(s_spot_shadow_depth) >= 0 && gGL.getDepthFetchSampler()) ? 2 : 1;
-        if (shader->mActiveTextureChannels + needed <= limit)
+        if (shader->mActiveTextureChannels + 1 <= limit)
         {
             return true;
         }
@@ -1367,23 +1365,15 @@ bool LLPipeline::fsExtraSpotShadowUnitsFree() const
 // After binding a projector program: when it samples slots 2+ (FS_SPOT_SHADOW_EXTRA), give
 // fs_spot_shadow_map the first texture unit past the program's own, with a depth map bound so
 // the unit never holds a texture of the wrong kind for the draw's samplers.
-// With PCSS (FS_SPOT_PCSS_FETCH) fs_spot_shadow_depth takes the next unit: the same depth texture
-// as fs_spot_shadow_map, read through the depth fetch sampler object (compare mode off). A
-// sampler object belongs to the unit, not the texture, so it stays bound while
-// fsBindExtraSpotShadow rebinds the light's map on both units, and fsEndExtraSpotShadows takes it
-// off again; the texture's own compare state, which the hardware PCF on the other unit needs, is
-// never touched.
 // Coloured projector shadows (FS_SPOT_COLORED_SHADOW) take one more unit for fs_spot_colored_map,
 // white until fsBindSpotColoredShadow binds a light's map.
 void LLPipeline::fsBeginExtraSpotShadows(LLGLSLShader& shader)
 {
     static LLStaticHashedString s_spot_shadow_map("fs_spot_shadow_map");
-    static LLStaticHashedString s_spot_shadow_depth("fs_spot_shadow_depth");
     static LLStaticHashedString s_spot_colored_map("fs_spot_colored_map");
     static LLStaticHashedString s_spot_colored_valid("fs_spot_colored_valid");
 
     mFSSpotShadowUnit = -1;
-    mFSSpotDepthUnit = -1;
     mFSSpotColoredUnit = -1;
 
     S32 next = shader.mActiveTextureChannels;
@@ -1391,9 +1381,7 @@ void LLPipeline::fsBeginExtraSpotShadows(LLGLSLShader& shader)
 
     if (fsSpotShadowCount() > 2 && shader.getUniformLocation(s_spot_shadow_map) >= 0 && mSpotShadow[0].isComplete())
     {
-        const U32 sampler = shader.getUniformLocation(s_spot_shadow_depth) >= 0 ? gGL.getDepthFetchSampler() : 0;
-        const S32 needed = sampler ? 2 : 1;
-        if (next + needed > limit)
+        if (next + 1 > limit)
         {
             LL_WARNS_ONCE("Shadow") << "No texture unit left for projector shadows past the first two" << LL_ENDL;
         }
@@ -1402,14 +1390,6 @@ void LLPipeline::fsBeginExtraSpotShadows(LLGLSLShader& shader)
             shader.uniform1i(s_spot_shadow_map, next);
             gGL.getTexUnit(next)->bind(&mSpotShadow[0], true);
             mFSSpotShadowUnit = next++;
-
-            if (sampler)
-            {
-                shader.uniform1i(s_spot_shadow_depth, next);
-                gGL.getTexUnit(next)->bind(&mSpotShadow[0], true);
-                gGL.getTexUnit(next)->bindSampler(sampler);
-                mFSSpotDepthUnit = next++;
-            }
         }
     }
 
@@ -1440,15 +1420,8 @@ bool LLPipeline::fsBindExtraSpotShadow(LLGLSLShader& shader, U32 slot)
     }
 
     gGL.getTexUnit(mFSSpotShadowUnit)->bind(&mSpotShadow[slot], true);
-    if (mFSSpotDepthUnit >= 0)
-    {
-        gGL.getTexUnit(mFSSpotDepthUnit)->bind(&mSpotShadow[slot], true);
-    }
     shader.uniformMatrix4fv(s_spot_shadow_matrix, 1, GL_FALSE, glm::value_ptr(mFSSpotShadowMatrix[slot]));
-    static LLStaticHashedString s_spot_eye("fs_spot_shadow_eye_extra");
-    const LLVector3 eye = fs_shadow_matrix_eye(mFSSpotShadowMatrix[slot]);
-    shader.uniform3fv(s_spot_eye, 1, eye.mV);
-    // The receiver plane's matrix (shadowUtil.glsl pcfDepthGradient), as fs_upload_shadow_plane_matrices
+    // The receiver plane's matrix (shadowUtil.glsl fsReceiverDepthSlope), as fs_upload_shadow_plane_matrices
     // gives the first two slots theirs; a projector's matrix is a perspective one, invertible
     {
         static LLStaticHashedString s_spot_plane("fs_spot_shadow_plane_matrix");
@@ -1464,12 +1437,6 @@ void LLPipeline::fsEndExtraSpotShadows()
     {
         gGL.getTexUnit(mFSSpotShadowUnit)->unbind(LLTexUnit::TT_TEXTURE);
         mFSSpotShadowUnit = -1;
-    }
-    if (mFSSpotDepthUnit >= 0)
-    {
-        gGL.getTexUnit(mFSSpotDepthUnit)->bindSampler(0);
-        gGL.getTexUnit(mFSSpotDepthUnit)->unbind(LLTexUnit::TT_TEXTURE);
-        mFSSpotDepthUnit = -1;
     }
     if (mFSSpotColoredUnit >= 0)
     {

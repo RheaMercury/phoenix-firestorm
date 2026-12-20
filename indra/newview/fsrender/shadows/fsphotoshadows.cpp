@@ -49,7 +49,7 @@ extern bool gShiftFrame;
 namespace
 {
     constexpr U32 NEAR_CASCADES = 2;            // cascades 0 and 1 are jittered
-    // The sun's angular radius: the physical 0.53 degree disc, as the PCSS light size takes it
+    // The sun's angular radius: the physical 0.53 degree disc
     constexpr F32 SUN_HALF_ANGLE = 0.5f * 0.53f * DEG_TO_RAD;
 
     bool sActive = false;           // this frame blends

@@ -12456,7 +12456,7 @@ Change of this parameter will affect the layout of buttons in notification toast
   <key>RenderShadowBiasError</key>
   <map>
     <key>Comment</key>
-    <string>Unused: the sun shadow bias no longer grows with altitude (the receiver-plane bias of the shadow filter covers slanted surfaces at every altitude). Was: error scale for shadow bias (based on altitude).</string>
+    <string>Error scale for shadow bias (based on altitude). Not used while FSRenderShadowBiasMetric is on: the sun shadow bias is then set in metres, which needs no altitude term.</string>
     <key>Persist</key>
     <integer>1</integer>
     <key>Type</key>
@@ -32786,35 +32786,13 @@ Change of this parameter will affect the layout of buttons in notification toast
     <key>FSRenderShadowFastFilter</key>
     <map>
       <key>Comment</key>
-      <string>With FSRenderShadowSmoothPCF, check the centre and both diagonals of the shadow filter first. Uniform regions take five lookups and edges take nine. Does not affect PCSS or the rotated filter.</string>
+      <string>With FSRenderShadowSmoothPCF, check the centre and both diagonals of the shadow filter first. Uniform regions take five lookups and edges take nine. Does not affect the rotated filter.</string>
       <key>Persist</key>
       <integer>1</integer>
       <key>Type</key>
       <string>Boolean</string>
       <key>Value</key>
       <integer>1</integer>
-    </map>
-    <key>RenderShadowPCSS</key>
-    <map>
-      <key>Comment</key>
-      <string>Soft shadows (PCSS): filter the deferred sun and projector shadows with a rotated Poisson kernel and a receiver-plane bias, denoised by the shadow blur. Needs RenderShadowDetail above 0.</string>
-      <key>Persist</key>
-      <integer>1</integer>
-      <key>Type</key>
-      <string>Boolean</string>
-      <key>Value</key>
-      <integer>0</integer>
-    </map>
-    <key>RenderShadowPCSSLightSize</key>
-    <map>
-      <key>Comment</key>
-      <string>Soft shadows (PCSS): multiplier of the shadowing light's angular size, which is the physical sun (0.53 degrees) times the sky's sun scale; the moon uses the same size.</string>
-      <key>Persist</key>
-      <integer>1</integer>
-      <key>Type</key>
-      <string>F32</string>
-      <key>Value</key>
-      <real>1.0</real>
     </map>
     <key>FSRenderSpotShadowUpdateInterval</key>
     <map>

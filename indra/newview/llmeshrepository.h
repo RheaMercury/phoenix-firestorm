@@ -200,12 +200,6 @@ public:
     bool isDelayed() const;
     U32 getRetries() { return mRetries; }
 
-    // <FS:Trish> Vulkanstorm 7aaa6d2e6f: a request asked again after it failed over HTTP (FSMeshRetry)
-    // waits this long, and carries how many times in a row it has failed that way
-    void fsDelayFor(F32 seconds);
-    U32 mFSHttpFailures = 0;
-    // </FS:Trish>
-
 private:
     U32 mRetries;
     LLFrameTimer mTimer;
@@ -545,14 +539,16 @@ public:
     static std::atomic<S32> sActiveHeaderRequests;
     static std::atomic<S32> sActiveLODRequests;
     static std::atomic<S32> sActiveSkinRequests;
-    static U32 sMaxConcurrentRequests;
-    // <FS:Trish> Vulkanstorm 98ca4fb558: written by the main thread (water marks) or the repo thread (level), read by both
+    // <FS:Trish> the main thread writes these when the mesh settings or the region's protocol change, while the repo
+    // thread reads them in its loop
+    //static U32 sMaxConcurrentRequests;
     //static S32 sRequestLowWater;
     //static S32 sRequestHighWater;
     //static S32 sRequestWaterLevel;          // Stats-use only, may read outside of thread
+    static std::atomic<U32> sMaxConcurrentRequests;
     static std::atomic<S32> sRequestLowWater;
     static std::atomic<S32> sRequestHighWater;
-    static std::atomic<S32> sRequestWaterLevel; // Stats-use only
+    static std::atomic<S32> sRequestWaterLevel;          // Stats-use only, may read outside of thread
     // </FS:Trish>
 
     LLMutex*    mMutex;
@@ -640,16 +636,10 @@ public:
     std::set<UUIDBasedRequest> mPhysicsShapeRequests;
 
     // list of completed Decomposition info requests
-    // <FS:Trish> Decompositions owned by unique_ptr
-    //std::list<LLModel::Decomposition*> mDecompositionQ;
     std::list<std::unique_ptr<LLModel::Decomposition>> mDecompositionQ;
-    // </FS:Trish>
 
     // list of completed Physics Mesh info requests
-    // <FS:Trish> Decompositions owned by unique_ptr
-    //std::list<LLModel::Decomposition*> mPhysicsQ;
     std::list<std::unique_ptr<LLModel::Decomposition>> mPhysicsQ;
-    // </FS:Trish>
 
     //queue of requested headers
     std::queue<HeaderRequest> mHeaderReqQ;
@@ -666,28 +656,6 @@ public:
     //map of pending header requests and currently desired LODs
     typedef std::unordered_map<LLUUID, std::array<S32, LLModel::NUM_LODS> > pending_lod_map;
     pending_lod_map mPendingLOD;
-
-    // <FS:Trish> Vulkanstorm 7aaa6d2e6f, ce9e8e3778: header requests that failed in a row for a mesh, and
-    // whether they were given up (FSMeshRetry). Erased when the header arrives. Guarded by mPendingMutex.
-    struct FSHeaderFailures
-    {
-        U32 mCount = 0;
-        bool mGaveUp = false;
-    };
-    std::unordered_map<LLUUID, FSHeaderFailures> mFSHeaderFailures;
-
-    // Physics shape and decomposition requests that failed: the main thread drops their loading mark at
-    // mWhen (LLTimer::getTotalSeconds), so that the next ask makes a new request. Guarded by mLoadedMutex.
-    struct FSFailedAsk
-    {
-        LLUUID mMeshID;
-        bool mPhysicsShape;
-        F64 mWhen;
-    };
-    std::vector<FSFailedAsk> mFSFailedAsks;
-    // failures in a row per mesh, [0] decompositions, [1] physics shapes. Guarded by mLoadedMutex.
-    std::unordered_map<LLUUID, U32> mFSAskFailures[2];
-    // </FS:Trish>
 
     // map of mesh ID to skin info (mirrors LLMeshRepository::mSkinMap)
     /// NOTE: LLMeshRepository::mSkinMap is accessed very frequently, so maintain a copy here to avoid mutex overhead
@@ -736,30 +704,10 @@ public:
     void loadMeshLOD(const LLVolumeParams& mesh_params, S32 lod);
 
     bool fetchMeshHeader(const LLVolumeParams& mesh_params);
-    // <FS:Trish> Vulkanstorm 7aaa6d2e6f: http_failures, carried by the handler for a retry after a transient failure
-    //bool fetchMeshLOD(const LLVolumeParams& mesh_params, S32 lod);
-    bool fetchMeshLOD(const LLVolumeParams& mesh_params, S32 lod, U32 http_failures = 0);
-    // </FS:Trish>
+    bool fetchMeshLOD(const LLVolumeParams& mesh_params, S32 lod);
     EMeshProcessingResult headerReceived(const LLVolumeParams& mesh_params, U8* data, S32 data_size, U32 flags = 0);
-    // <FS:Trish> Mesh failure cleanup (i-doll fork, Amalthea Skydancer)
     // A terminal header failure clears pending LODs and queues unavailable notifications.
     void headerUnavailable(const LLVolumeParams& mesh_params);
-    // </FS:Trish>
-    // <FS:Trish> Vulkanstorm 7aaa6d2e6f, 8a13ed8eb0, ce9e8e3778, 3406bf4329: a header request failed.
-    // final (404, 410, other 4xx, not a header): the mesh is stored with the no-data stub header, and what
-    // waits for it is released. Otherwise it is asked again (FSMeshRetry), then given up with one warning.
-    void fsHeaderFailed(const LLVolumeParams& mesh_params, bool final);
-    // true while a header request for the mesh is on its way (its LOD wishes are parked in mPendingLOD)
-    bool fsHeaderPending(const LLUUID& mesh_id) const;
-    // true once the header requests of the mesh were given up, until a new LOD request
-    bool fsHeaderGaveUp(const LLUUID& mesh_id) const;
-    // true once the main thread has stored a capability to load meshes from
-    bool fsHasCapabilities() const;
-    // A physics shape (physics_shape) or decomposition request ended without its data. Unless final, its
-    // loading mark is dropped a few seconds later so the next ask tries again (FSMeshRetry); then, or at
-    // once when final, it is given up for the session with one warning.
-    void fsAskFailed(const LLUUID& mesh_id, bool physics_shape, bool final);
-    // </FS:Trish>
     EMeshProcessingResult lodReceived(const LLVolumeParams& mesh_params, S32 lod, U8* data, S32 data_size);
     bool skinInfoReceived(const LLUUID& mesh_id, U8* data, S32 data_size);
     bool decompositionReceived(const LLUUID& mesh_id, U8* data, S32 data_size);
@@ -777,10 +725,7 @@ public:
 
     //send request for skin info, returns true if header info exists
     //  (should hold onto mesh_id and try again later if header info does not exist)
-    // <FS:Trish> Vulkanstorm 7aaa6d2e6f: http_failures, carried by the handler for a retry after a transient failure
-    //bool fetchMeshSkinInfo(const LLUUID& mesh_id);
-    bool fetchMeshSkinInfo(const LLUUID& mesh_id, U32 http_failures = 0);
-    // </FS:Trish>
+    bool fetchMeshSkinInfo(const LLUUID& mesh_id);
 
     //send request for decomposition, returns true if header info exists
     //  (should hold onto mesh_id and try again later if header info does not exist)
@@ -1089,10 +1034,7 @@ public:
     void notifyMeshUnavailable(const LLVolumeParams& mesh_params, S32 request_lod, S32 volume_lod);
     void notifySkinInfoReceived(LLMeshSkinInfo* info);
     void notifySkinInfoUnavailable(const LLUUID& info);
-    // <FS:Trish> Decompositions owned by unique_ptr
-    //void notifyDecompositionReceived(LLModel::Decomposition* info, bool physics_mesh);
     void notifyDecompositionReceived(std::unique_ptr<LLModel::Decomposition> info, bool physics_mesh);
-    // </FS:Trish>
 
     S32 getActualMeshLOD(const LLVolumeParams& mesh_params, S32 lod);
     static S32 getActualMeshLOD(LLMeshHeader& header, S32 lod);
@@ -1102,10 +1044,6 @@ public:
     bool hasPhysicsShape(const LLUUID& mesh_id);
     bool hasSkinInfo(const LLUUID& mesh_id);
     bool hasHeader(const LLUUID& mesh_id) const;
-    // <FS:Trish> Vulkanstorm ce9e8e3778: the header requests of the mesh were given up (a new LOD request
-    // may start them again; something that only polls must not)
-    bool fsHeaderGaveUp(const LLUUID& mesh_id) const;
-    // </FS:Trish>
 
     void buildHull(const LLVolumeParams& params, S32 detail);
     void buildPhysicsMesh(LLModel::Decomposition& decomp);

@@ -60,6 +60,15 @@ namespace FSShadowBias
     // binds. sun_matrix: the four sun cascades' matrices (view space to shadow texture);
     // map_width / map_height: their shadow maps' sizes in texels.
     void bind(LLGLSLShader& shader, const glm::mat4* sun_matrix, const U32* map_width, const U32* map_height);
+
+    // Whether shadow_bias still gets stock's altitude term (RenderShadowBiasError): only while the sun cascades
+    // take shadow_bias itself, that is with FSRenderShadowBiasMetric off and in reflection probe captures.
+    bool altitudeTermApplies();
+
+    // Sets fs_spot_shadow_fade, the camera distances in metres between which projector shadows fade out
+    // (fsSpotShadowFade in shadowUtil.glsl), on a program LLPipeline::bindDeferredShader binds.
+    // draw_distance: RenderFarClip.
+    void bindSpotFade(LLGLSLShader& shader, F32 draw_distance);
 }
 
 #endif // FS_SHADOWBIAS_H

@@ -1106,14 +1106,6 @@ std::string LLViewerShaderMgr::loadBasicShaders()
         }
     }
 
-    // <FS:Trish> Vulkanstorm ec84e25cfb9: PCSS: the PCSS build of shadowUtil.glsl (fsviewershaders.cpp)
-    const std::string fs_failed = fsLoadPCSSShadowUtil(*this, attribs);
-    if (!fs_failed.empty())
-    {
-        return fs_failed;
-    }
-    // </FS:Trish>
-
     return std::string();
 }
 
@@ -2030,7 +2022,7 @@ bool LLViewerShaderMgr::loadShadersDeferred()
         add_sun_shadow_extras(gDeferredSunProgram); // <FS:Trish/> cloud shadows
         fs_add_shadow_slope_bias(gDeferredSunProgram); // <FS:Trish/>
 
-        fs_add_sun_program_extras(*this, use_ao); // <FS:Trish/> GTAO, crease AO, PCSS
+        fs_add_sun_program_extras(*this, use_ao); // <FS:Trish/> GTAO, crease AO
 
         success = gDeferredSunProgram.createShader();
         llassert(success);

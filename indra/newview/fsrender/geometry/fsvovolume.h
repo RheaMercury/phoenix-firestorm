@@ -70,8 +70,6 @@ LLVOAvatar* fs_face_weather_avatar(bool rigged, const LLGLTFMaterial* gltf_mat, 
 // prepared); the object's mTextureAnimWasVisible and mTextureAnimPrepared kept up to date
 bool fs_texture_anim_skipped(LLVOVolume* vol, bool& mTextureAnimWasVisible, bool& mTextureAnimPrepared);
 
-// LLVOVolume::notifyMeshLoaded: a skin given up on is taken when the mesh turns out to have one
-void fs_retake_skin_info(LLVOVolume* vol, const LLUUID& mesh_id, LLConstPointer<LLMeshSkinInfo>& mSkinInfo, bool& mSkinInfoUnavaliable);
 
 // FSRenderEffectiveDrawDistance: past the effective draw distance, an object shows only as far as its linkset's size
 // earns it (FSRenderEffectiveDrawDistanceScale metres per metre of radius, up to the draw distance). A linkset past

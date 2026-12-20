@@ -1426,7 +1426,7 @@ void LLPipeline::fsShadowCascade(FSSunShadowFrame& f, S32 j)
 
         // The snapped window is a square around the whole slice, much wider than the light space footprint
         // of the receivers in it, most of all in cascade 0's thin wedge. Casters outside that footprint
-        // (padded for the shadow filters, the PCSS blocker search and the photo jitter) can't shadow anything in view, so the near
+        // (padded for the shadow filters and the photo jitter) can't shadow anything in view, so the near
         // cascades cull to it. The far ones keep the whole window: the static cache and the hold test
         // count on the map being complete.
         if (j < 2)

@@ -197,3 +197,69 @@ void LLGLManager::fsCheckDSAEntryPoints()
 #endif
 #endif
 }
+
+// ---- sampler objects (fsgl.h) ----
+namespace
+{
+    // One slot per texture unit LLRender manages; a unit past them is never attached to
+    constexpr S32 FS_SAMPLER_UNITS = 32;
+    U32 sAttachedSampler[FS_SAMPLER_UNITS] = {};
+    U32 sDepthValueSampler = 0;
+}
+
+U32 fsDepthValueSampler()
+{
+    if (sDepthValueSampler == 0 && gGLManager.mGLVersion >= 3.29f)
+    {
+        U32 name = 0;
+        glGenSamplers(1, &name);
+        const GLint params[][2] = {
+            { GL_TEXTURE_COMPARE_MODE, GL_NONE },       // the stored depth, not a comparison against it
+            { GL_TEXTURE_MIN_FILTER, GL_NEAREST },      // single texels: depth does not interpolate
+            { GL_TEXTURE_MAG_FILTER, GL_NEAREST },
+            { GL_TEXTURE_WRAP_S, GL_CLAMP_TO_EDGE },
+            { GL_TEXTURE_WRAP_T, GL_CLAMP_TO_EDGE },
+        };
+        for (const auto& p : params)
+        {
+            glSamplerParameteri(name, p[0], p[1]);
+        }
+        sDepthValueSampler = name;
+    }
+    return sDepthValueSampler;
+}
+
+void fsAttachSampler(S32 unit, U32 sampler)
+{
+    if (unit < 0 || unit >= FS_SAMPLER_UNITS || sAttachedSampler[unit] == sampler)
+    {
+        return;
+    }
+    glBindSampler(unit, sampler);
+    sAttachedSampler[unit] = sampler;
+}
+
+void fsRestoreSampler(S32 unit)
+{
+    if (unit >= 0 && unit < FS_SAMPLER_UNITS && sAttachedSampler[unit] != 0)
+    {
+        glBindSampler(unit, sAttachedSampler[unit]);
+    }
+}
+
+void fsDeleteSamplers()
+{
+    for (S32 unit = 0; unit < FS_SAMPLER_UNITS; ++unit)
+    {
+        if (sAttachedSampler[unit] != 0)
+        {
+            glBindSampler(unit, 0);
+            sAttachedSampler[unit] = 0;
+        }
+    }
+    if (sDepthValueSampler != 0)
+    {
+        glDeleteSamplers(1, &sDepthValueSampler);
+        sDepthValueSampler = 0;
+    }
+}

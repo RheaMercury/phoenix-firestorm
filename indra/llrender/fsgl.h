@@ -37,4 +37,17 @@
 extern PFNGLMAXSHADERCOMPILERTHREADSKHRPROC fs_glMaxShaderCompilerThreads;
 #endif
 
+// Sampler objects (GL 3.3 and later). A sampler object attached to a texture unit takes the place of the bound
+// texture's own filtering, wrapping and comparison state on that unit only. Passes use it to read a depth texture
+// as plain values on one unit while another unit keeps its hardware comparison.
+// The shared "depth values" sampler: point filtering, clamped, comparison off. 0 without sampler objects.
+U32 fsDepthValueSampler();
+// Attach sampler (0 detaches) to texture unit unit. Remembered per unit, so LLTexUnit::refreshState puts it back;
+// whoever attaches one detaches it when the pass is done.
+void fsAttachSampler(S32 unit, U32 sampler);
+// LLTexUnit::refreshState: attach again what fsAttachSampler left on unit
+void fsRestoreSampler(S32 unit);
+// LLRender::shutdown: delete the sampler objects
+void fsDeleteSamplers();
+
 #endif // FS_GL_H

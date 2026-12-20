@@ -534,9 +534,8 @@ bool LLAudioEngine::updateBufferForData(LLAudioData *adp, const LLUUID &audio_uu
         }
         else if (adp->hasLocalData())
         {
-            // <FS:Trish> Vulkanstorm c8f31a587a/7a96289526/6168b1ddc0
+            // <FS:Trish> Not again after its decode errored (fs_decode_errored, llaudiodecodemgr.cpp)
             //if (audio_uuid.notNull())
-            // a decode that already failed is not retried (it was marked corrupt)
             if (audio_uuid.notNull() && !adp->hasDecodeFailed())
             // </FS:Trish>
             {
