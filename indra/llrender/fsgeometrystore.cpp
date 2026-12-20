@@ -716,6 +716,22 @@ U32 FSGeometryStore::typeSize(const FSGeomChunk* chunk, U32 type)
     return packedType(chunk, type) ? (U32)sizeof(U32) : LLVertexBuffer::sTypeSize[type];
 }
 
+namespace
+{
+    // x clamped to -lim..lim and rounded to the nearest whole number (NaN gives 0). lrintf did this per component, but
+    // MSVC's saves and restores the floating point exception flags on every call, and packing a scene's normals took
+    // over 300 ms on the main thread at login
+    inline S32 fs_round_clamped(F32 x, F32 lim)
+    {
+        x = x > lim ? lim : (x < -lim ? -lim : x);
+        if (!(x == x))
+        {
+            return 0;
+        }
+        return (S32)(x + (x >= 0.f ? 0.5f : -0.5f));
+    }
+}
+
 void FSGeometryStore::packVectors(const U8* src, U32 src_stride, U32* dst, U32 count)
 {
     for (U32 i = 0; i < count; ++i, src += src_stride)
@@ -728,9 +744,9 @@ void FSGeometryStore::packVectors(const U8* src, U32 src_stride, U32* dst, U32 c
         S32 c[4];
         for (U32 k = 0; k < 3; ++k)
         {
-            c[k] = llclamp((S32)lrintf(v[k] * scale * 511.f), -511, 511);
+            c[k] = fs_round_clamped(v[k] * scale * 511.f, 511.f);
         }
-        c[3] = llclamp((S32)lrintf(v[3]), -1, 1);
+        c[3] = fs_round_clamped(v[3], 1.f);
         dst[i] = ((U32)c[0] & 0x3ffu) | (((U32)c[1] & 0x3ffu) << 10) | (((U32)c[2] & 0x3ffu) << 20) | (((U32)c[3] & 0x3u) << 30);
     }
 }
