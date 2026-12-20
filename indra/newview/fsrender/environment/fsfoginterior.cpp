@@ -75,7 +75,9 @@ namespace
     constexpr F32 MAX_INTERVAL = 1.f;
     constexpr F32 MOVE_RECAST = 4.f;        // moved this far since the last cast: cast again sooner
     constexpr F32 JUMP_SNAP = 16.f;         // moved this far (teleport, camera jump): no smoothing
-    constexpr F32 CAST_BUDGET = 0.004f;     // a cast past this (s) stops and keeps the last result (a dense build)
+    constexpr F32 CAST_BUDGET = 0.004f;     // a cast's time per frame (s); past it the cast goes on next frame
+    constexpr F32 CAST_GIVE_UP = 0.06f;     // a cast's time over all its frames (s); past it the last result stays
+    constexpr S32 NUM_RAYS = 1 + NUM_LEVEL + NUM_DIAGONAL + NUM_SUN;
 
     struct Candidate
     {
@@ -106,6 +108,14 @@ namespace
         U32 mLastFrame = 0;
         bool mHaveCast = false;
         bool mSnap = true;
+        // A cast that ran past CAST_BUDGET goes on in the next frames from where it stopped: its rays so far, where
+        // from, and the time it has taken
+        F32 mResumeRays[NUM_RAYS] = {};
+        S32 mResumeCount = 0;
+        LLVector3 mResumePos;
+        F32 mResumeRange = 0.f;
+        F32 mResumeSpent = 0.f;
+        bool mGaveUpLogged = false;
     };
 
     State sState;
@@ -315,17 +325,38 @@ namespace
 
         Values target;
 
-        // Every ray checks the time first: past CAST_BUDGET the cast stops, its partial result is dropped and the
-        // last one stays (one frame's hitch at most, in a dense build where the 16 rays each walk thousands of faces)
-        bool aborted = cost.getElapsedTimeF32() > CAST_BUDGET;
+        // Every ray checks the time first: past CAST_BUDGET the cast stops for this frame and goes on in the next
+        // one, with the rays done so far kept (in a dense build the 16 rays each walk thousands of faces, and an
+        // object's first ray builds its face octrees). At least one new ray a frame, so a cast always gets on.
+        if (sState.mResumeCount == 0)
+        {
+            sState.mResumePos = pos;
+            sState.mResumeRange = range;
+            sState.mResumeSpent = 0.f;
+        }
+        bool aborted = false;
+        S32 ray_index = 0;
+        S32 new_rays = 0;
         auto ray = [&](const LLVector3& start, const LLVector3& end) -> F32
         {
-            if (aborted || cost.getElapsedTimeF32() > CAST_BUDGET)
+            const S32 n = ray_index++;
+            if (n < sState.mResumeCount)
+            {
+                return sState.mResumeRays[n];
+            }
+            if (aborted || (new_rays > 0 && cost.getElapsedTimeF32() > CAST_BUDGET))
             {
                 aborted = true;
                 return -1.f;
             }
-            return cast_ray(cands, start, end);
+            const F32 d = cast_ray(cands, start, end);
+            ++new_rays;
+            if (n < NUM_RAYS)
+            {
+                sState.mResumeRays[n] = d;
+                sState.mResumeCount = n + 1;
+            }
+            return d;
         };
 
         if (!cands.empty() && !aborted)
@@ -425,12 +456,25 @@ namespace
             target.mSun = llclamp((F32)sun_hits / (F32)NUM_SUN * strength, 0.f, 1.f);
         }
 
+        sState.mResumeSpent += cost.getElapsedTimeF32();
+        const F32 total = sState.mResumeSpent;
+        if (aborted && total < CAST_GIVE_UP)
+        {
+            return; // goes on next frame
+        }
+        sState.mResumeCount = 0;
+        sState.mResumeSpent = 0.f;
         if (aborted)
         {
-            // over budget: the last result stays (outdoors before any), tried again after the longest interval
-            // (mLastCastPos too, so moving on doesn't retry it every few frames)
-            LL_WARNS_ONCE("Rendering") << "FSRenderHeightFogInteriors: a cast ran past its budget (" << cands.size()
-                                       << " objects near the camera); the last result is kept" << LL_ENDL;
+            // past CAST_GIVE_UP over all its frames: the last result stays (outdoors before any), tried again after
+            // the longest interval (mLastCastPos too, so moving on doesn't retry it every few frames)
+            if (!sState.mGaveUpLogged)
+            {
+                sState.mGaveUpLogged = true;
+                LL_WARNS("Rendering") << "FSRenderHeightFogInteriors: a cast took over " << (S32)(CAST_GIVE_UP * 1000.f)
+                                      << " ms over several frames (" << cands.size()
+                                      << " objects near the camera); the last result is kept (logged once)" << LL_ENDL;
+            }
             sState.mLastCastPos = pos;
             sState.mCastTimer.reset();
             sState.mHaveCast = true;
@@ -442,9 +486,10 @@ namespace
         sState.mCastTimer.reset();
         sState.mHaveCast = true;
 
-        // A cast that took t seconds is repeated no sooner than 100 t later (clamped to 0.25 s to 1 s). With the
-        // interval's cap that is about 1% of the time only for casts under 10 ms; CAST_BUDGET bounds the rest.
-        sState.mInterval = llclamp(cost.getElapsedTimeF32() * 100.f, MIN_INTERVAL, MAX_INTERVAL);
+        // A cast that took t seconds (over all its frames) is repeated no sooner than 100 t later (clamped to 0.25 s
+        // to 1 s). With the interval's cap that is about 1% of the time only for casts under 10 ms; CAST_BUDGET
+        // bounds each frame's share of the rest.
+        sState.mInterval = llclamp(total * 100.f, MIN_INTERVAL, MAX_INTERVAL);
     }
 
     void update_frame()
@@ -477,9 +522,20 @@ namespace
             sState.mSnap = true;
         }
 
+        // A cast spread over frames goes on from where it was cast, unless the camera has moved off or the range
+        // changed: then it starts again here
+        if (sState.mResumeCount > 0 &&
+            ((pos - sState.mResumePos).length() > MOVE_RECAST || sState.mResumeRange != range))
+        {
+            sState.mResumeCount = 0;
+        }
+        if (sState.mResumeCount > 0)
+        {
+            cast(sState.mResumePos, range, strength);
+        }
         // Moving recasts sooner, but still no more often than half the cost-based interval
-        if (!sState.mHaveCast || sState.mSnap || since >= sState.mInterval ||
-            (moved > MOVE_RECAST && since >= llmax(0.1f, 0.5f * sState.mInterval)))
+        else if (!sState.mHaveCast || sState.mSnap || since >= sState.mInterval ||
+                 (moved > MOVE_RECAST && since >= llmax(0.1f, 0.5f * sState.mInterval)))
         {
             cast(pos, range, strength);
         }
@@ -516,6 +572,7 @@ void FSFogInterior::uploadUniforms(LLGLSLShader& shader)
         if (!enabled)
         {
             sState.mHaveCast = false; // snap to fresh values when turned back on
+            sState.mResumeCount = 0;
             sState.mSnap = true;
         }
         return;
