@@ -99,6 +99,15 @@ LLFastTimerView::LLFastTimerView(const LLSD& key)
 
 LLFastTimerView::~LLFastTimerView()
 {
+    // <FS:Trish> Free timer bar arrays in LLFastTimerView
+    for (TimerBarRow& row : mTimerBarRows)
+    {
+        delete[] row.mBars;
+        row.mBars = NULL;
+    }
+    delete[] mAverageTimerRow.mBars;
+    mAverageTimerRow.mBars = NULL;
+    // </FS:Trish>
 }
 
 void LLFastTimerView::onPause()
@@ -399,6 +408,9 @@ void LLFastTimerView::draw()
     if (!mPauseHistory)
     {
         mRecording.appendRecording(LLTrace::get_frame_recording().getLastRecording());
+        // <FS:Trish> Free timer bar arrays in LLFastTimerView
+        delete[] mTimerBarRows.back().mBars;
+        // </FS:Trish>
         mTimerBarRows.pop_back();
         mTimerBarRows.push_front(TimerBarRow());
     }
