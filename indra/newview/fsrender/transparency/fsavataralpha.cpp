@@ -170,6 +170,11 @@ namespace
     FSPointerSet sSceneSeen;
     U32 sSceneDraws = 0;                        // summed over the interval, main view
     U32 sSceneCheapDraws = 0;
+    // The in-world alpha stats are gathered on one frame in SCENE_SAMPLE_FRAMES only: they read every alpha group of
+    // the frame (its draws, its screen area, its object), about 0.2 ms a frame, for a line logged every few seconds
+    constexpr U32 SCENE_SAMPLE_FRAMES = 8;
+    bool sSceneSample = false;                  // this frame gathers them
+    U32 sSceneFrames = 0;                       // the frames that did, over the interval
 
     F32 scene_distance()
     {
@@ -246,8 +251,9 @@ namespace
                                g.mPosition.mV[0], g.mPosition.mV[1], g.mPosition.mV[2], g.mArea * 100.f, g.mDraws, (g.mTris + 500) / 1000,
                                g.mDistance, g.mCheap ? "lit cheaply" : "full lighting");
         }
-        LL_INFOS("FSAvatarAlpha") << "In-world alpha (not avatars or particles) per frame over " << sFrames << " frames: "
-                                  << llformat("%.1f draws (%.1f cheap); ", (F64)sSceneDraws * per_frame, (F64)sSceneCheapDraws * per_frame)
+        const F64 per_scene_frame = sSceneFrames ? 1.0 / (F64)sSceneFrames : 0.0;
+        LL_INFOS("FSAvatarAlpha") << "In-world alpha (not avatars or particles) per frame over " << sSceneFrames << " sampled frames: "
+                                  << llformat("%.1f draws (%.1f cheap); ", (F64)sSceneDraws * per_scene_frame, (F64)sSceneCheapDraws * per_scene_frame)
                                   << (scene_dist > 0.f ? llformat("FSRenderCheapAlphaDistance %.0f m", scene_dist) : std::string("FSRenderCheapAlphaDistance off"))
                                   << "; GPU time: the \"alpha\" zones less \"alpha avatars\" and \"alpha particles\". Biggest groups on screen in the last frame:"
                                   << (groups.empty() ? std::string(" none") : groups) << LL_ENDL;
@@ -275,7 +281,7 @@ S32 FSAvatarAlpha::sceneGroup(LLSpatialGroup* group, const LLVector4a* ext, cons
     const bool cheap = distance > 0.f && group->mDistance > distance;
     const S32 flags = cheap ? FSParticleRender::CHEAP : 0;
     sFlaggedThisPass = sFlaggedThisPass || flags != 0;
-    if (!sStatsOn || !log_ok || !main_view() || !sSceneSeen.insert(group))
+    if (!sStatsOn || !sSceneSample || !log_ok || !main_view() || !sSceneSeen.insert(group))
     {
         return flags;
     }
@@ -478,7 +484,9 @@ void FSAvatarAlpha::frame(bool enabled, F32 interval_seconds)
     {
         end_frame();
         ++sFrames;
+        sSceneFrames += sSceneSample ? 1 : 0;
     }
+    sSceneSample = LLFrameTimer::getFrameCount() % SCENE_SAMPLE_FRAMES == 0;
     sSeen.clear();
     sSceneGroups.clear();
     sSceneSeen.clear();     // also when switched off (end_frame didn't run): its groups' addresses can be reused
@@ -490,6 +498,7 @@ void FSAvatarAlpha::frame(bool enabled, F32 interval_seconds)
         sFrames = 0;
         sDraws = sCheapDraws = sAvatars = sCheapAvatars = sUntimedGroups = 0;
         sSceneDraws = sSceneCheapDraws = 0;
+        sSceneFrames = 0;
         sSceneGroupsLast.clear();
         return;
     }
