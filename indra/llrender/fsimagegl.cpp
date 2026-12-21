@@ -188,8 +188,11 @@ bool LLImageGL::fsMakeNameWritable(U32 tex_name, S32 bind_unit, S32 address_mode
         }
         const FSLocked& entry = it->second;
         // The same value again (terrain sets its wrap mode every frame, binds reapply options) changes nothing
+        // A unit that says no mipmaps for the same filtering is one bound with bindManual's default (has_mips false):
+        // the texture keeps its own levels and its filtering with them. Moving it made a copy of every level and left
+        // it without a handle for 5 seconds or more, its draws taking the slow path meanwhile.
         if ((address_mode < 0 || address_mode == entry.mAddressMode) &&
-            (filter_option < 0 || (filter_option == entry.mFilterOption && has_mips == entry.mHasMipMaps)))
+            (filter_option < 0 || (filter_option == entry.mFilterOption && (has_mips == entry.mHasMipMaps || !has_mips))))
         {
             return true;
         }
