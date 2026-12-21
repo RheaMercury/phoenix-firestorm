@@ -2419,9 +2419,16 @@ void LLGroupMgr::processCapGroupMembersResponse(const LLSD& response, const std:
 
     if (page_size && members_loaded >= page_size && member_count > members_before)
     {
-        LLCoros::instance().launch("LLGroupMgr::groupMembersRequestCoro", [&]()
+        // <FS:Trish> Advance page_start when requesting the next group members page
+        //LLCoros::instance().launch("LLGroupMgr::groupMembersRequestCoro", [&]()
+        //    {
+        //        groupMembersRequestCoro(url, group_id, page_size, page_start, sort_column, sort_descending);
+        // Ask for the page after the one we just received.
+        const U32 next_page_start = page_start + (U32)members_loaded;
+        LLCoros::instance().launch("LLGroupMgr::groupMembersRequestCoro", [=]()
             {
-                groupMembersRequestCoro(url, group_id, page_size, page_start, sort_column, sort_descending);
+                groupMembersRequestCoro(url, group_id, page_size, next_page_start, sort_column, sort_descending);
+        // </FS:Trish>
             });
     }
 
