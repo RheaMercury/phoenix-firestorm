@@ -311,7 +311,10 @@ U8 *LLGestureList::deserialize(U8 *buffer, S32 max_size)
 
     htolememcpy(&count, tmp, MVT_S32, 4);
 
-    if (count > MAX_GESTURES)
+    // <FS:Trish> Reject a negative gesture count in LLGestureList::deserialize
+    //if (count > MAX_GESTURES)
+    if (count < 0 || count > MAX_GESTURES)
+    // </FS:Trish>
     {
         LL_WARNS() << "Unreasonably large gesture list count in deserialize: " << count << LL_ENDL;
         return tmp;
