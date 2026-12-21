@@ -793,6 +793,17 @@ ELoadStatus LLBVHLoader::loadBVHFile(const char *buffer, char* error_text, S32 &
             }
         }
 
+        // <FS:Trish> Reject BVH joints with a CHANNELS count other than 3 or 6
+        // The motion parser only understands rotation-only (3) or
+        // position + rotation (6) channels; anything else would read
+        // past the values on a motion line or misalign later joints.
+        if (joint->mNumChannels != 3 && joint->mNumChannels != 6)
+        {
+            strncpy(error_text, line.c_str(), 127);     /*Flawfinder: ignore*/
+            return E_ST_NO_CHANNELS;
+        }
+        // </FS:Trish>
+
         //----------------------------------------------------------------
         // get rotation order
         //----------------------------------------------------------------
