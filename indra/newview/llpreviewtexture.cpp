@@ -483,7 +483,16 @@ void LLPreviewTexture::saveTextureToFile(const std::vector<std::string>& filenam
 void LLPreviewTexture::saveMultipleToFile(const std::string& file_name)
 {
     std::string texture_location(gSavedSettings.getString("TextureSaveLocation"));
-    std::string texture_name = LLDir::getScrubbedFileName(file_name.empty() ? getItem()->getName() : file_name);
+    // <FS:Trish> Don't dereference a missing item in LLPreviewTexture::saveMultipleToFile
+    //std::string texture_name = LLDir::getScrubbedFileName(file_name.empty() ? getItem()->getName() : file_name);
+    std::string base_name = file_name;
+    if (base_name.empty())
+    {
+        const LLInventoryItem* item = getItem();
+        base_name = item ? item->getName() : mItemUUID.asString();
+    }
+    std::string texture_name = LLDir::getScrubbedFileName(base_name);
+    // </FS:Trish>
 
     std::string filepath;
     S32 i = 0;
