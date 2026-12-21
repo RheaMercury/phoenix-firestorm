@@ -426,7 +426,10 @@ protected:
 
     LLFrameTimer                mFrameTimer;
     LLFlashTimer *              mFlashingTimer;
-    bool                        mForceFlashing; // Stick flashing color even if button is pressed
+    // <FS:Trish> Initialise LLButton::mForceFlashing
+    //bool                        mForceFlashing; // Stick flashing color even if button is pressed
+    bool                        mForceFlashing = false; // Stick flashing color even if button is pressed
+    // </FS:Trish>
     bool                        mHandleRightMouse;
 
     // <FS:Zi> Add checkbox control toggle
