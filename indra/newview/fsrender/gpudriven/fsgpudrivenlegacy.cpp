@@ -485,11 +485,28 @@ void fsGDDLegacyReleaseGL()
 //-----------------------------------------------------------------------------
 // The per pass texture handle cache
 
+namespace
+{
+    // The first pass serial of this frame, and the handle epoch then: a texture whose handle a pass looked up since,
+    // with the epoch unchanged, has the handle a lookup would give now. About twenty passes a frame look up mostly
+    // the same textures (a kept pass checks every one of them), and each lookup read the texture's GL state again.
+    U32 sFrameSerialStart = 1;
+    U32 sFrameSerialFrame = U32_MAX;
+    U32 sFrameSerialEpoch = 0;
+}
+
 void fsGDDBeginTexturePass()
 {
     if (++sPassSerial == 0)
     {
         sPassSerial = 1; // 0 is what a texture starts with
+    }
+    const U32 frame = LLFrameTimer::getFrameCount();
+    if (frame != sFrameSerialFrame || sPassSerial < sFrameSerialStart)
+    {
+        sFrameSerialFrame = frame;
+        sFrameSerialStart = sPassSerial;
+        sFrameSerialEpoch = fsGDDHandleEpoch();
     }
 }
 
@@ -497,11 +514,17 @@ U64 fsGDDPassTextureHandle(LLViewerTexture* tex, U32 frame)
 {
     if (tex->mFSGDDPass != sPassSerial)
     {
+        // looked up by an earlier pass of this frame (serials only grow within it), no handle changed since
+        const bool this_frame = tex->mFSGDDPass >= sFrameSerialStart && tex->mFSGDDPass < sPassSerial &&
+                                frame == sFrameSerialFrame && fsGDDHandleEpoch() == sFrameSerialEpoch;
         tex->mFSGDDPass = sPassSerial;
-        tex->mFSGDDHandle = fsGDDTextureHandle(tex, frame);
-        if (tex->mFSGDDHandle)
+        if (!this_frame)
         {
-            tex->setActive();
+            tex->mFSGDDHandle = fsGDDTextureHandle(tex, frame);
+            if (tex->mFSGDDHandle)
+            {
+                tex->setActive();
+            }
         }
         if (sRecordedTextures)
         {

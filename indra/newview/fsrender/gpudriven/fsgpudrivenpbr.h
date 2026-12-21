@@ -68,6 +68,9 @@ bool fsGDDBindlessReady();
 // The resident handle of tex as LLTexUnit would sample it, or 0 if it can't have one (not fetched, not
 // loaded, one or two channels, options pending, media). Main thread.
 U64 fsGDDTextureHandle(LLViewerTexture* tex, U32 frame);
+// Changes whenever a handle is dropped or made non resident (or all are released): a handle looked up before is
+// still the one a lookup would give while it is unchanged, within a frame
+U32 fsGDDHandleEpoch();
 // Idle handles go non resident, later away; does something every 120 frames.
 void fsGDDSweepHandles(U32 frame);
 

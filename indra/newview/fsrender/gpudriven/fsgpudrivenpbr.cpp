@@ -1441,6 +1441,11 @@ U64 fsGDDTextureHandle(LLViewerTexture* tex, U32 frame)
     return (U64)texture_handle(tex, frame);
 }
 
+U32 fsGDDHandleEpoch()
+{
+    return sHandleEpoch;
+}
+
 void fsGDDSweepHandles(U32 frame)
 {
     sweep_handles(frame);
