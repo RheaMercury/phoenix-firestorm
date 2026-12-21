@@ -400,7 +400,12 @@ void LLTextEditor::selectNext(const std::string& search_text_in, bool case_insen
 
     if (mIsSelecting)
     {
-        LLWString selected_text = text.substr(mSelectionEnd, mSelectionStart - mSelectionEnd);
+        // <FS:Trish> The selection runs either way: selectNext() leaves it with the start after the end, one made
+        // with the mouse or keyboard can have it the other way around.
+        //LLWString selected_text = text.substr(mSelectionEnd, mSelectionStart - mSelectionEnd);
+        S32 selection_left = llmin(mSelectionStart, mSelectionEnd);
+        LLWString selected_text = text.substr(selection_left, llabs(mSelectionStart - mSelectionEnd));
+        // </FS:Trish>
 
         if (selected_text == search_text)
         {
@@ -410,12 +415,18 @@ void LLTextEditor::selectNext(const std::string& search_text_in, bool case_insen
             if (search_up)
             {
                 // We already have this word selected, we are searching for the previous.
-                setCursorPos(llmax(0, mCursorPos - 1));
+                // <FS:Trish> the cursor can be at either end of the selection
+                //setCursorPos(llmax(0, mCursorPos - 1));
+                setCursorPos(llmax(0, selection_left - 1));
+                // </FS:Trish>
             }
             else
             {
                 // We already have this word selected, we are searching for the next.
-                setCursorPos(mCursorPos + static_cast<S32>(search_text.size()));
+                // <FS:Trish> the cursor can be at either end of the selection
+                //setCursorPos(mCursorPos + static_cast<S32>(search_text.size()));
+                setCursorPos(selection_left + static_cast<S32>(search_text.size()));
+                // </FS:Trish>
             }
 // [/SL:KB]
         }
@@ -476,7 +487,10 @@ bool LLTextEditor::replaceText(const std::string& search_text_in, const std::str
     if (mIsSelecting)
     {
         LLWString text = getWText();
-        LLWString selected_text = text.substr(mSelectionEnd, mSelectionStart - mSelectionEnd);
+        // <FS:Trish> the selection can run either way, as in selectNext()
+        //LLWString selected_text = text.substr(mSelectionEnd, mSelectionStart - mSelectionEnd);
+        LLWString selected_text = text.substr(llmin(mSelectionStart, mSelectionEnd), llabs(mSelectionStart - mSelectionEnd));
+        // </FS:Trish>
 
         if (case_insensitive)
         {
