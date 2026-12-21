@@ -74,6 +74,13 @@ void LLFontFreeTypeSvgRenderer::OnDataFinalizer(void* objectp)
     LLSvgRenderData* pData = static_cast<LLSvgRenderData*>(glyph_slot->generic.data);
     glyph_slot->generic.data = nullptr;
     glyph_slot->generic.finalizer = nullptr;
+    // <FS:Trish> Free an SVG glyph image that was parsed but never rendered
+    if (pData && pData->pNSvgImage)
+    {
+        // parsed by a preset but never rendered
+        nsvgDelete(pData->pNSvgImage);
+    }
+    // </FS:Trish>
     delete(pData);
 }
 
@@ -93,6 +100,15 @@ FT_Error LLFontFreeTypeSvgRenderer::OnPresetGlypthSlot(FT_GlyphSlot glyph_slot, 
     {
         datap->GlyphIndex = glyph_slot->glyph_index;
         datap->Error = FT_Err_Ok;
+        // <FS:Trish> Free an SVG glyph image that was parsed but never rendered
+        if (datap->pNSvgImage)
+        {
+            // The slot's last glyph was loaded but never rendered (only its metrics were wanted,
+            // or its preset failed): that image is not this glyph's.
+            nsvgDelete(datap->pNSvgImage);
+            datap->pNSvgImage = nullptr;
+        }
+        // </FS:Trish>
     }
 
     // NOTE: nsvgParse modifies the input string so we need a temporary copy
