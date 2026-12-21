@@ -472,7 +472,15 @@ void LLViewerShaderMgr::finalizeShaderList()
     mShaderList.push_back(&gNoPostTonemapGammaCorrectProgram);
     mShaderList.push_back(&gDeferredPostTonemapLegacyGammaCorrectProgram);
     mShaderList.push_back(&gNoPostTonemapLegacyGammaCorrectProgram);
-    mShaderList.push_back(&gCASLegacyGammaProgram);
+    // <FS:Trish> Only list the legacy gamma CAS shader for WL params when it was created
+    //mShaderList.push_back(&gCASLegacyGammaProgram);
+    if (gCASLegacyGammaProgram.isComplete())
+    {
+        // Only created on GL above 4.05. Otherwise it has no name, which no_redundant_shaders()
+        // counts as a duplicate of any other unnamed shader.
+        mShaderList.push_back(&gCASLegacyGammaProgram);
+    }
+    // </FS:Trish>
     mShaderList.push_back(&gDeferredPostGammaCorrectProgram); // for gamma
     mShaderList.push_back(&gLegacyPostGammaCorrectProgram);
     mShaderList.push_back(&gDeferredDiffuseProgram);
@@ -3177,7 +3185,10 @@ bool LLViewerShaderMgr::loadShadersDeferred()
         // llassert(success);
         if (!success)
         {
-            LL_WARNS() << "Failed to create shader '" << gCASProgram.mName << "', disabling!" << LL_ENDL;
+            // <FS:Trish> Only list the legacy gamma CAS shader for WL params when it was created
+            //LL_WARNS() << "Failed to create shader '" << gCASProgram.mName << "', disabling!" << LL_ENDL;
+            LL_WARNS() << "Failed to create shader '" << gCASLegacyGammaProgram.mName << "', disabling!" << LL_ENDL;
+            // </FS:Trish>
             // continue as if this shader never happened
             success = true;
         }
