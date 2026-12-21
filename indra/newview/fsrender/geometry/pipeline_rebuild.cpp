@@ -59,6 +59,24 @@ void LLPipeline::updateGL()
 // <FS:Trish> FSPerfRebuildTimeBudget: rebuildPriorityGroups keeps the groups it held back at the front of the queue
 // and scans them once a frame; clearing the queue ends that
 static U32 sFSRebuildQueueClears = 0;
+// The groups held back (out of view) the main camera cull found visible since the last scan (markNotCulled): between
+// the full scans only these are taken out of the held ones and looked at again. Raw pointers, only compared.
+static std::vector<LLSpatialGroup*> sFSRebuildSeen;
+static bool sFSRebuildSeenOverflow = false;
+// </FS:Trish>
+
+// <FS:Trish>
+void fsNoteRebuildGroupSeen(LLSpatialGroup* group)
+{
+    if (sFSRebuildSeen.size() < 65536)
+    {
+        sFSRebuildSeen.push_back(group);
+    }
+    else
+    {
+        sFSRebuildSeenOverflow = true;  // the next frame scans them all
+    }
+}
 // </FS:Trish>
 
 void LLPipeline::clearRebuildGroups()
@@ -678,24 +696,57 @@ void LLPipeline::rebuildPriorityGroups()
     // before the frame's first scan, and the groups a shadow pass sees are rebuilt by its own postSort loop.
     static U32 s_fs_scan_frame = U32_MAX;
     static size_t s_fs_left_queued = 0;
+    static size_t s_fs_held = 0;    // of those, the first ones: held back out of view (the rest wait for the budget)
     static U32 s_fs_clears = 0;
     const U32 fs_frame = LLFrameTimer::getFrameCount();
-    const bool fs_scanned = rebuild_budget && fs_frame == s_fs_scan_frame && s_fs_clears == sFSRebuildQueueClears &&
-                            mGroupQ1.size() >= s_fs_left_queued;
+    // the queue still starts with what the last call left (markRebuild only appends, clearRebuildGroups counts)
+    const bool fs_intact = rebuild_budget && s_fs_scan_frame != U32_MAX && s_fs_clears == sFSRebuildQueueClears &&
+                           mGroupQ1.size() >= s_fs_left_queued;
+    const bool fs_scanned = fs_intact && fs_frame == s_fs_scan_frame;
     if (fs_scanned && mGroupQ1.size() == s_fs_left_queued)
     {
         return;
     }
-    // Something was queued since: the groups held back earlier this frame are still at the front (markRebuild only
-    // appends), and would be held back again, as nothing that decides it changes within a frame (visibility from
-    // the camera cull, gFrameTimeSeconds, the frame's budget spent). Set them aside unscanned and scan the new ones;
-    // with particles queued in every pass, thousands of waiting groups were scanned again for each shadow pass.
+    // Something was queued since: the groups held back earlier this frame are still at the front, and would be held
+    // back again, as nothing that decides it changes within a frame (visibility from the camera cull,
+    // gFrameTimeSeconds, the frame's budget spent). Set them aside unscanned and scan the new ones; with particles
+    // queued in every pass, thousands of waiting groups were scanned again for each shadow pass.
+    // The first call of a frame: a held back group is let go when it comes into view, which the camera cull notes
+    // (fsNoteRebuildGroupSeen), so only those are taken out of the held ones and scanned, without reading the
+    // thousands of others; every 8th frame, and after the notes overflowed, all of them are scanned again, which also
+    // catches a group seen only by another camera.
+    LLSpatialGroup::sg_vector_t fs_held;
     LLSpatialGroup::sg_vector_t deferred_groups;
     if (fs_scanned && s_fs_left_queued)
     {
-        deferred_groups.assign(std::make_move_iterator(mGroupQ1.begin()),
+        fs_held.assign(std::make_move_iterator(mGroupQ1.begin()),
+                       std::make_move_iterator(mGroupQ1.begin() + s_fs_held));
+        deferred_groups.assign(std::make_move_iterator(mGroupQ1.begin() + s_fs_held),
                                std::make_move_iterator(mGroupQ1.begin() + s_fs_left_queued));
         mGroupQ1.erase(mGroupQ1.begin(), mGroupQ1.begin() + s_fs_left_queued);
+    }
+    else if (fs_intact && s_fs_held && (fs_frame & 7) != 0 && !sFSRebuildSeenOverflow)
+    {
+        std::sort(sFSRebuildSeen.begin(), sFSRebuildSeen.end());
+        size_t kept = 0;
+        fs_held.reserve(s_fs_held);
+        for (size_t i = 0; i < s_fs_held; ++i)
+        {
+            if (std::binary_search(sFSRebuildSeen.begin(), sFSRebuildSeen.end(), mGroupQ1[i].get()))
+            {
+                mGroupQ1[kept++] = std::move(mGroupQ1[i]);
+            }
+            else
+            {
+                fs_held.push_back(std::move(mGroupQ1[i]));
+            }
+        }
+        mGroupQ1.erase(mGroupQ1.begin() + kept, mGroupQ1.begin() + s_fs_held);
+    }
+    if (!fs_scanned)
+    {
+        sFSRebuildSeen.clear();
+        sFSRebuildSeenOverflow = false;
     }
     // </FS:Trish>
 
@@ -717,7 +768,7 @@ void LLPipeline::rebuildPriorityGroups()
             {
                 if (fs_can_defer_group_rebuild(mGroupQ1[i]))
                 {
-                    deferred_groups.push_back(std::move(mGroupQ1[i]));
+                    fs_held.push_back(std::move(mGroupQ1[i]));
                 }
                 else
                 {
@@ -754,7 +805,7 @@ void LLPipeline::rebuildPriorityGroups()
         // still IN_BUILD_Q1, so markRebuild won't queue it twice
         if (rebuild_budget && fs_can_defer_group_rebuild(group))
         {
-            deferred_groups.push_back(group);
+            fs_held.push_back(group);
             continue;
         }
         // FSPerfInViewRebuildBudgetMs: one that waits is still IN_BUILD_Q1 too, and keeps its old draw infos
@@ -794,9 +845,14 @@ void LLPipeline::rebuildPriorityGroups()
     mGroupSaveQ1.swap(mGroupQ1);
     // </FS:Trish>
     mGroupQ1.clear();
-    mGroupQ1.swap(deferred_groups); // <FS:Trish/>
+    // <FS:Trish> what is left queued now is all deferred: the held back first, then the ones waiting for the budget
+    s_fs_held = fs_held.size();
+    fs_held.insert(fs_held.end(), std::make_move_iterator(deferred_groups.begin()),
+                   std::make_move_iterator(deferred_groups.end()));
+    mGroupQ1.swap(fs_held);
+    // </FS:Trish>
     mGroupQ1Locked = false;
-    // <FS:Trish> what is left queued now is all deferred
+    // <FS:Trish>
     s_fs_scan_frame = fs_frame;
     s_fs_left_queued = mGroupQ1.size();
     s_fs_clears = sFSRebuildQueueClears;

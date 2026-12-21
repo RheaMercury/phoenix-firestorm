@@ -377,6 +377,11 @@ void LLPipeline::markNotCulled(LLSpatialGroup* group, LLCamera& camera)
         {
             group->updateDistance(camera);
         }
+        // FSPerfRebuildTimeBudget: a group held back from rebuilding out of view is let go now (rebuildPriorityGroups)
+        if (group->hasState(LLSpatialGroup::IN_BUILD_Q1))
+        {
+            fsNoteRebuildGroupSeen(group);
+        }
         // </FS:Trish>
     }
 

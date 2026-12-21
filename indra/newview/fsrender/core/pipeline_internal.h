@@ -237,6 +237,10 @@ void fs_update_camera_motion();
 extern bool gAvatarBacklight;
 extern bool gCubeSnapshot;
 extern bool gShiftFrame;
+
+// ---- from pipeline_rebuild.cpp ----
+// the main camera cull found a group queued for a rebuild visible (rebuildPriorityGroups lets it go if held back)
+void fsNoteRebuildGroupSeen(LLSpatialGroup* group);
 extern bool gSnapshot;
 extern bool gSnapshotNoPost;
 U32 nhpo2(U32 v);
