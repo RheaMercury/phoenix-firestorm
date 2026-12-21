@@ -698,6 +698,16 @@ struct FSGDDKeptPass
     U32 mLastFrame = 0;
     U32 mBatches = 0;                           // for the statistics
     bool mValid = false;
+    // When a reuse last looked everything up again (fsGDDKeptChecksDue): the frame, the handle epoch and, for the
+    // arena, its epoch, the geometry store's releases and whether every entry was a store view. keepInput and
+    // clear reset them, so the first reuse after a build checks everything.
+    U32 mTexturesCheckedFrame = 0;
+    U32 mTexturesCheckedEpoch = 0;
+    U32 mArenaCheckedFrame = 0;
+    U32 mArenaCheckedEpoch = 0;
+    U32 mArenaCheckedReleases = 0;
+    bool mTexturesChecked = false;
+    bool mArenaChecked = false;                 // and every entry a store view
 };
 
 // The kept passes of one builder: a few, the least recently used given up for a new one, and those not used for

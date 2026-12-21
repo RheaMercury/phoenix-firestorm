@@ -86,6 +86,7 @@
 #include "fsrender/gpudriven/fsgddcommon.h"
 #include "fsrender/gpudriven/fsgpudrivenmaterials.h"
 #include "fsrender/gpudriven/fsgpudrivenpbr.h"
+#include "fsgeometrystore.h"
 #include "fsrender/geometry/fsskinpalettebuffer.h"
 
 #include "lldrawpool.h"
@@ -559,32 +560,63 @@ namespace
     // from, and the matrix table holds its matrices. False, with nothing taken, otherwise.
     bool use_kept(FSGDDKeptPass& kept, FSGDDArena& arena, U32 frame, const glm::mat4& proj, const glm::mat4& view)
     {
-        fsGDDBeginTexturePass();
-        for (const FSGDDTextureUse& use : kept.mTextures)
+        // As the PBR passes check theirs: while the handle table is unchanged every kept handle is still resident and
+        // valid (a handle made non resident or dropped moves the epoch on), so the textures are looked up again only
+        // every few frames (fsGDDKeptCheckFrames), which keeps them in use; a texture given a handle only now, or
+        // other sampler state, shows that much later
+        const U32 every = fsGDDKeptCheckFrames();
+        const U32 handle_epoch = fsGDDHandleEpoch();
+        if (!kept.mTexturesChecked || kept.mTexturesCheckedEpoch != handle_epoch ||
+            frame - kept.mTexturesCheckedFrame >= every)
         {
-            if (fsGDDPassTextureHandle(use.mTex, frame) != use.mHandle)
+            fsGDDBeginTexturePass();
+            for (const FSGDDTextureUse& use : kept.mTextures)
             {
-                return false;
+                if (fsGDDPassTextureHandle(use.mTex, frame) != use.mHandle)
+                {
+                    return false;
+                }
             }
+            kept.mTexturesChecked = true;
+            kept.mTexturesCheckedEpoch = handle_epoch;
+            kept.mTexturesCheckedFrame = frame;
         }
-        const size_t count = kept.mArena.size();
-        for (size_t i = 0; i < count; ++i)
+        // The arena, as the PBR passes check theirs: a pass of store views alone (FSPerfGeometryStore) needs no
+        // lookups while neither the arena's epoch nor the store's releases moved on; still every 16 frames, which
+        // marks the entries used. A copy's room can be given back without the epoch moving, so a pass with copies
+        // is looked up every time.
+        constexpr U32 FS_GDD_ARENA_CHECK_FRAMES = 16;
+        const U32 releases = FSGeometryStore::releases();
+        if (!kept.mArenaChecked || kept.mArenaCheckedEpoch != arena.epoch() || kept.mArenaCheckedReleases != releases ||
+            frame - kept.mArenaCheckedFrame >= FS_GDD_ARENA_CHECK_FRAMES || FSGeometryStore::verify())
         {
-            if (i + 8 < count)
+            const U32 arena_epoch = arena.epoch();
+            bool all_store = true;
+            const size_t count = kept.mArena.size();
+            for (size_t i = 0; i < count; ++i)
             {
-                arena.prefetchBuffer(kept.mArena[i + 8].mBuffer);
+                if (i + 8 < count)
+                {
+                    arena.prefetchBuffer(kept.mArena[i + 8].mBuffer);
+                }
+                if (i + 4 < count)
+                {
+                    arena.prefetchEntry(kept.mArena[i + 4].mBuffer);
+                }
+                const FSGDDArenaUse& use = kept.mArena[i];
+                const FSGDDArenaEntry* entry = arena.find(use.mBuffer, frame);
+                if (!entry || entry->mVertex != use.mVertex || entry->mIndex != use.mIndex ||
+                    entry->mSource != use.mSource) // FSPerfGeometryStore: the same chunk too
+                {
+                    return false;
+                }
+                all_store = all_store && use.mSource;
             }
-            if (i + 4 < count)
-            {
-                arena.prefetchEntry(kept.mArena[i + 4].mBuffer);
-            }
-            const FSGDDArenaUse& use = kept.mArena[i];
-            const FSGDDArenaEntry* entry = arena.find(use.mBuffer, frame);
-            if (!entry || entry->mVertex != use.mVertex || entry->mIndex != use.mIndex ||
-                entry->mSource != use.mSource) // FSPerfGeometryStore: the same chunk too
-            {
-                return false;
-            }
+            // every entry found as it was; an eviction during the lookups left this frame's alone
+            kept.mArenaChecked = all_store;
+            kept.mArenaCheckedEpoch = arena_epoch;
+            kept.mArenaCheckedReleases = releases;
+            kept.mArenaCheckedFrame = frame;
         }
 
         Kept& k = sKept[sCache.slotOf(&kept)];

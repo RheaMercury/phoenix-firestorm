@@ -1168,6 +1168,8 @@ void FSGDDKeptPass::keepInput(U64 key, U64 hash, const uintptr_t* words, size_t 
 {
     mKey = key;
     mHash = hash;
+    mTexturesChecked = false;
+    mArenaChecked = false;
     mInput.assign(words, words + count);
     // assigned in place: a batch kept again keeps its reference instead of letting go and taking it back
     const size_t held = stride ? count / stride : 0;
@@ -1183,6 +1185,8 @@ void FSGDDKeptPass::clear()
     mValid = false;
     mKey = 0;
     mHash = 0;
+    mTexturesChecked = false;
+    mArenaChecked = false;
     mInput.clear();
     mInput.shrink_to_fit();
     mHeld.clear();

@@ -71,6 +71,10 @@ U64 fsGDDTextureHandle(LLViewerTexture* tex, U32 frame);
 // Changes whenever a handle is dropped or made non resident (or all are released): a handle looked up before is
 // still the one a lookup would give while it is unchanged, within a frame
 U32 fsGDDHandleEpoch();
+// Frames between two looks at what a kept pass names while nothing says it changed (the handle epoch, the arena's
+// epoch, the geometry store's releases): up to 8, at most about a quarter second, so its textures still count as
+// bound (LLImageGL::isJustBound, setActive) and their handles' last use stays recent
+U32 fsGDDKeptCheckFrames();
 // Idle handles go non resident, later away; does something every 120 frames.
 void fsGDDSweepHandles(U32 frame);
 

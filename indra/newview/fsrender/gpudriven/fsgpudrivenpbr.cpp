@@ -2520,3 +2520,8 @@ bool draw_pbr(U32 type, bool rigged)
     return true;
 }
 } // namespace
+
+U32 fsGDDKeptCheckFrames()
+{
+    return material_check_frames();
+}
