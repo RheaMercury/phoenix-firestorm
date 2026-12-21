@@ -56,9 +56,15 @@ void LLPipeline::updateGL()
     }
 }
 
+// <FS:Trish> FSPerfRebuildTimeBudget: rebuildPriorityGroups keeps the groups it held back at the front of the queue
+// and scans them once a frame; clearing the queue ends that
+static U32 sFSRebuildQueueClears = 0;
+// </FS:Trish>
+
 void LLPipeline::clearRebuildGroups()
 {
     LL_PROFILE_ZONE_SCOPED_CATEGORY_PIPELINE;
+    ++sFSRebuildQueueClears; // <FS:Trish/>
     LLSpatialGroup::sg_vector_t hudGroups;
 
     mGroupQ1Locked = true;
@@ -672,12 +678,25 @@ void LLPipeline::rebuildPriorityGroups()
     // before the frame's first scan, and the groups a shadow pass sees are rebuilt by its own postSort loop.
     static U32 s_fs_scan_frame = U32_MAX;
     static size_t s_fs_left_queued = 0;
+    static U32 s_fs_clears = 0;
     const U32 fs_frame = LLFrameTimer::getFrameCount();
-    if (rebuild_budget && fs_frame == s_fs_scan_frame && mGroupQ1.size() == s_fs_left_queued)
+    const bool fs_scanned = rebuild_budget && fs_frame == s_fs_scan_frame && s_fs_clears == sFSRebuildQueueClears &&
+                            mGroupQ1.size() >= s_fs_left_queued;
+    if (fs_scanned && mGroupQ1.size() == s_fs_left_queued)
     {
         return;
     }
+    // Something was queued since: the groups held back earlier this frame are still at the front (markRebuild only
+    // appends), and would be held back again, as nothing that decides it changes within a frame (visibility from
+    // the camera cull, gFrameTimeSeconds, the frame's budget spent). Set them aside unscanned and scan the new ones;
+    // with particles queued in every pass, thousands of waiting groups were scanned again for each shadow pass.
     LLSpatialGroup::sg_vector_t deferred_groups;
+    if (fs_scanned && s_fs_left_queued)
+    {
+        deferred_groups.assign(std::make_move_iterator(mGroupQ1.begin()),
+                               std::make_move_iterator(mGroupQ1.begin() + s_fs_left_queued));
+        mGroupQ1.erase(mGroupQ1.begin(), mGroupQ1.begin() + s_fs_left_queued);
+    }
     // </FS:Trish>
 
     mGroupQ1Locked = true;
@@ -780,6 +799,7 @@ void LLPipeline::rebuildPriorityGroups()
     // <FS:Trish> what is left queued now is all deferred
     s_fs_scan_frame = fs_frame;
     s_fs_left_queued = mGroupQ1.size();
+    s_fs_clears = sFSRebuildQueueClears;
     // </FS:Trish>
 
 }
