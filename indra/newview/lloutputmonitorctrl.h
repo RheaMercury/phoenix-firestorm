@@ -149,8 +149,12 @@ private:
     F32             mPower;
     bool            mIsAgentControl;
     bool            mIsModeratorMuted;
-    bool            mIsMuted;
-    bool            mIsTalking;
+    // <FS:Trish> Initialise LLOutputMonitorCtrl mute and talking flags
+    //bool            mIsMuted;
+    //bool            mIsTalking;
+    bool            mIsMuted = false;
+    bool            mIsTalking = false;
+    // </FS:Trish>
     bool            mShowParticipantsSpeaking;
     LLPointer<LLUIImage> mImageMute;
     LLPointer<LLUIImage> mImageOff;
