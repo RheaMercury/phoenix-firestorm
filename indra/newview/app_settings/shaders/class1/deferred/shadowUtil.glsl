@@ -201,6 +201,23 @@ float pcfShadow(sampler2DShadow shadowMap, vec3 norm, vec4 stc, float bias_mul, 
     // corner of each bilinear footprint is nearest the light. Taking
     // absolute offsets biased both sides as if they ran uphill.
     vec2 f = fract(stc.xy * res - 0.5);
+    // <FS:Trish> 2026-12-21: Water passes zero for the receiver normal. It has no
+    // deferred shadow blur, and bright glints expose gaps in the rotated kernel.
+    // Filter with [1 4 6 4 1] on each axis. Pair the six interpolated weights
+    // into three bilinear coordinates per axis, all at the same receiver depth.
+    if (all(equal(norm, vec3(0.0))))
+    {
+        vec2 lo = 5.0 - 4.0 * f;
+        vec2 hi = 1.0 + 4.0 * f;
+        vec2 base = stc.xy - f * texel;
+        vec2 a = base - (1.0 + (1.0 - f) / lo) * texel;
+        vec2 b = base + (0.4 + 0.2 * f) * texel;
+        vec2 c = base + (2.0 + f / hi) * texel;
+#define FS_WATER_ROW(ycoord) (lo.x * texture(shadowMap, vec3(a.x, ycoord, stc.z)) + 10.0 * texture(shadowMap, vec3(b.x, ycoord, stc.z)) + hi.x * texture(shadowMap, vec3(c.x, ycoord, stc.z)))
+        return (lo.y * FS_WATER_ROW(a.y) + 10.0 * FS_WATER_ROW(b.y) + hi.y * FS_WATER_ROW(c.y)) / 256.0;
+#undef FS_WATER_ROW
+    }
+    // </FS:Trish>
     vec2 slope = grad * texel;
     vec2 corner = step(vec2(0.0), slope);
     float centre = dot(slope, corner - f);

@@ -394,7 +394,12 @@ void main()
     float shadow = 1.0f;
 
 #ifdef HAS_SUN_SHADOW
-    shadow = sampleDirectionalShadow(pos.xyz, norm.xyz, distort);
+    // <FS:Trish> 2026-12-21: Water receives shadows but is absent from the caster map.
+    // A ripple normal can bias entire PCF taps past a nearby blocker at grazing angles.
+    // Zero disables receiver-plane bias and keeps the light offset independent of waves.
+    //shadow = sampleDirectionalShadow(pos.xyz, norm.xyz, distort);
+    shadow = sampleDirectionalShadow(pos.xyz, vec3(0.0), distort);
+    // </FS:Trish>
 #endif
 
     vec3 sunlit_linear = sunlit;
