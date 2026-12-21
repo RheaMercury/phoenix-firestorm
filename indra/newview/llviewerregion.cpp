@@ -930,6 +930,16 @@ void LLViewerRegion::saveObjectCache()
         return;
     }
 
+    // <FS:Trish>
+    if (mVOCacheFlushPending)
+    {
+        // The cache file was removed as bad: don't write these entries back to it
+        mVOCacheFlushPending = false;
+        clearVOCacheFromMemory();
+        return;
+    }
+    // </FS:Trish>
+
     if (mImpl->mCacheMap.empty())
     {
         return;
@@ -1797,6 +1807,14 @@ void LLViewerRegion::idleUpdate(F32 max_update_time)
     F32 max_time;
 
     mLastUpdate = LLViewerOctreeEntryData::getCurrentFrame();
+
+    // <FS:Trish>
+    if (mVOCacheFlushPending)
+    {
+        mVOCacheFlushPending = false;
+        clearVOCacheFromMemory();
+    }
+    // </FS:Trish>
 
     // <FS:Trish>
     // static LLCachedControl<bool> pbr_terrain_enabled(gSavedSettings, "RenderTerrainPBREnabled", false);

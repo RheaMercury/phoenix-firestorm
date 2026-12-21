@@ -428,6 +428,10 @@ public:
     void clearCachedVisibleObjects();
     void dumpCache();
     void clearVOCacheFromMemory();
+    // <FS:Trish> Clears the in-memory object cache at the next idleUpdate(), for callers that can be
+    // reached while the cache's entries are in use (see LLVOCache::removeEntry)
+    void requestVOCacheFlush() { mVOCacheFlushPending = true; }
+    // </FS:Trish>
     void unpackRegionHandshake();
 
     void calculateCenterGlobal();
@@ -625,6 +629,7 @@ public:
     // a structure of size 2^14 = 16,000
     bool                                    mCacheLoaded;
     bool                                    mCacheDirty;
+    bool                                    mVOCacheFlushPending = false; // <FS:Trish/>
     bool    mAlive;                 // can become false if circuit disconnects
     bool    mSimulatorFeaturesReceived;
     bool    mReleaseNotesRequested;

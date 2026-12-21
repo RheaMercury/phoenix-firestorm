@@ -1752,10 +1752,16 @@ void LLVOCache::removeEntry(HeaderEntryInfo* entry)
     LL_INFOS() << "Removing entry for region with filename" << filename << LL_ENDL;
 
     // make sure corresponding LLViewerRegion also clears its in-memory cache
+    // <FS:Trish> Not now: this can be reached while the region is using its entries (bogus TE
+    // data found in LLVOVolume::processUpdateMessage while createVisibleObjects() walks the
+    // waiting list and the entry being processed is one of them), so the region clears it on
+    // its next idle update.
     LLViewerRegion* regionp = LLWorld::instance().getRegionFromHandle(entry->mHandle);
     if (regionp)
     {
-        regionp->clearVOCacheFromMemory();
+        // regionp->clearVOCacheFromMemory();
+        regionp->requestVOCacheFlush();
+        // </FS:Trish>
     }
 
     header_entry_queue_t::iterator iter = mHeaderEntryQueue.find(entry);
