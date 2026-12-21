@@ -102,7 +102,10 @@ public:
 
 private:
     std::vector<LLUrlEntryBase *> mUrlEntry;
-    LLUrlEntryBase* mUrlEntryTrusted;
+    // <FS:Trish> Initialise LLUrlRegistry::mUrlEntryTrusted
+    //LLUrlEntryBase* mUrlEntryTrusted;
+    LLUrlEntryBase* mUrlEntryTrusted = nullptr;
+    // </FS:Trish>
     LLUrlEntryBase* mUrlEntryIcon;
     LLUrlEntryBase* mLLUrlEntryInvalidSLURL;
     LLUrlEntryBase* mUrlEntryHTTPLabel;
