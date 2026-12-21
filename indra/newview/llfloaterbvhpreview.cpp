@@ -346,7 +346,10 @@ bool LLFloaterBvhPreview::loadBVH()
                 {
                     LL_WARNS() << "NOTE: No translation table found." << LL_ENDL;
                 }
-                else
+                // <FS:Trish> Don't log an error for a successful BVH load
+                //else
+                else if (load_status != E_ST_OK)
+                // </FS:Trish>
                 {
                     LL_WARNS() << "ERROR: [line: " << line_number << "] " << status << LL_ENDL;
                 }
