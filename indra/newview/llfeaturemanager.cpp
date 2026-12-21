@@ -32,6 +32,7 @@
 #include <boost/regex.hpp>
 
 #include "llfeaturemanager.h"
+#include "fsgpubandwidth.h" // <FS:Trish/> FSPerfSteadyGPUClass
 #include "lldir.h"
 
 #include "llsys.h"
@@ -592,6 +593,7 @@ bool LLFeatureManager::loadGPUClass()
         }
 #endif
 
+        gbps = fsSteadyGPUBandwidth(gbps); // <FS:Trish/> FSPerfSteadyGPUClass: a low start up reading doesn't drop the GPU class
         mGPUMemoryBandwidth = gbps;
 
         // bias by CPU speed
