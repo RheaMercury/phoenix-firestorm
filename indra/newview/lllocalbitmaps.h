@@ -152,7 +152,10 @@ public:
 private:
     std::list<LLLocalBitmap*>    mBitmapList;
     LLLocalBitmapTimer           mTimer;
-    bool                         mNeedsRebake;
+    // <FS:Trish> Initialise LLLocalBitmapMgr::mNeedsRebake
+    //bool                         mNeedsRebake;
+    bool                         mNeedsRebake = false;
+    // </FS:Trish>
     typedef std::list<LLLocalBitmap*>::iterator local_list_iter;
     typedef std::list<LLLocalBitmap*>::const_iterator local_list_citer;
 };
