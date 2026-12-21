@@ -317,7 +317,10 @@ private:
     LLVector3d mPosGlobal;
     LLUUID mParcelId;
     std::string mSimName;
-    bool mFromSearch;
+    // <FS:Trish> Initialise mFromSearch in the classified panels
+    //bool mFromSearch;
+    bool mFromSearch = false;
+    // </FS:Trish>
     bool mInfoLoaded;
     bool mEditMode;
 
