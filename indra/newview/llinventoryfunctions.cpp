@@ -3595,7 +3595,10 @@ void LLInventoryAction::doToSelected(LLInventoryModel* model, LLFolderView* root
     {
         std::set<LLFolderViewItem*>::iterator set_iter = selected_items.begin();
         LLFolderViewModelItemInventory * viewModel = dynamic_cast<LLFolderViewModelItemInventory *>((*set_iter)->getViewModelItem());
-        if (contains_nocopy_items(viewModel->getUUID()))
+        // <FS:Trish> Null-check folder view models in LLInventoryAction::doToSelected
+        //if (contains_nocopy_items(viewModel->getUUID()))
+        if (viewModel && contains_nocopy_items(viewModel->getUUID()))
+        // </FS:Trish>
         {
             LLNotificationsUtil::add("ConfirmCopyToMarketplace", LLSD(), LLSD(), boost::bind(&LLInventoryAction::callback_copySelected, _1, _2, model, root, action));
             return;
@@ -3627,8 +3630,16 @@ void LLInventoryAction::doToSelected(LLInventoryModel* model, LLFolderView* root
                 folder->applyFunctorRecursively(f);
             }
             LLFolderViewModelItemInventory * viewModel = dynamic_cast<LLFolderViewModelItemInventory *>((*it)->getViewModelItem());
+            // <FS:Trish> Null-check folder view models in LLInventoryAction::doToSelected
+            //LLUUID obj_id = viewModel->getUUID();
+            //if (viewModel && gInventory.isObjectDescendentOf(obj_id, marketplacelistings_id))
+            if (!viewModel)
+            {
+                continue;
+            }
             LLUUID obj_id = viewModel->getUUID();
-            if (viewModel && gInventory.isObjectDescendentOf(obj_id, marketplacelistings_id))
+            if (gInventory.isObjectDescendentOf(obj_id, marketplacelistings_id))
+            // </FS:Trish>
             {
                 marketplacelistings_item = true;
                 break;
@@ -4337,6 +4348,12 @@ void LLInventoryAction::onItemsRemovalConfirmation(const LLSD& notification, con
             for (LLFolderView::selected_items_t::iterator it = selectedItems.begin(); it != selectedItems.end(); ++it)
             {
                 LLFolderViewModelItemInventory* viewModel = dynamic_cast<LLFolderViewModelItemInventory*>((*it)->getViewModelItem());
+                // <FS:Trish> Null-check folder view models in LLInventoryAction::doToSelected
+                if (!viewModel)
+                {
+                    continue;
+                }
+                // </FS:Trish>
 
                 LLUUID obj_id = viewModel->getUUID();
                 LLViewerInventoryCategory* cat = gInventory.getCategory(obj_id);
