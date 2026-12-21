@@ -53,6 +53,7 @@
 #include "llviewercamera.h" // FSRenderEffectiveDrawDistance
 #include "llviewerregion.h"
 #include "llviewertexture.h"
+#include "llviewertextureanim.h" // fs_texture_anim_skipped: when updateClass next looks at an off-screen one
 #include "llvoavatarself.h" // FSRenderEffectiveDrawDistance: the object the agent sits on
 #include "message.h"
 #include "pipeline.h"
@@ -460,12 +461,27 @@ LLVOAvatar* fs_face_weather_avatar(bool rigged, const LLGLTFMaterial* gltf_mat, 
 
 // LLVOVolume::animateTextures, in place of its test for a live drawable: true when this call animates nothing. The
 // texture matrix and render batch are prepared once even while off-screen, the animation runs only while visible.
+// One that animates nothing is looked at again (LLViewerTextureAnim::updateClass) only every FS_TEXTURE_ANIM_IDLE_PERIOD
+// frames, each in its own frame of the period: walking every animation in the region each frame only to find most
+// of them off screen cost about 0.4 ms a frame. One coming into view starts at most that many frames late.
+constexpr U32 FS_TEXTURE_ANIM_IDLE_PERIOD = 4;
+static bool fs_texture_anim_idle(LLVOVolume* vol)
+{
+    if (LLViewerTextureAnim* anim = vol->mTextureAnimp)
+    {
+        const U32 frame = (U32)LLFrameTimer::getFrameCount();
+        const U32 phase = (U32)(((uintptr_t)anim >> 6) % FS_TEXTURE_ANIM_IDLE_PERIOD);
+        anim->mFSNextCheckFrame = frame + FS_TEXTURE_ANIM_IDLE_PERIOD - ((frame + phase) % FS_TEXTURE_ANIM_IDLE_PERIOD);
+    }
+    return true;
+}
+
 bool fs_texture_anim_skipped(LLVOVolume* vol, bool& mTextureAnimWasVisible, bool& mTextureAnimPrepared)
 {
     if (vol->isDead() || !vol->mDrawable || !vol->mTextureAnimp || vol->mDrawable->getNumFaces() == 0)
     {
         mTextureAnimWasVisible = false;
-        return true;
+        return fs_texture_anim_idle(vol);
     }
 
     const bool visible = vol->isVisible();
@@ -483,7 +499,7 @@ bool fs_texture_anim_skipped(LLVOVolume* vol, bool& mTextureAnimWasVisible, bool
         mTextureAnimPrepared = true;
         return false;
     }
-    return true;
+    return fs_texture_anim_idle(vol);
 }
 
 // ---- FSRenderEffectiveDrawDistance ----

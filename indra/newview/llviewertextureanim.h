@@ -58,6 +58,8 @@ public:
     F32 mScaleT;
     F32 mRot;
 
+    U32 mFSNextCheckFrame = 0; // <FS:Trish/> off screen: the frame updateClass next looks at it (fs_texture_anim_skipped)
+
 protected:
     LLVOVolume* mVObj;
     LLFrameTimer mTimer;

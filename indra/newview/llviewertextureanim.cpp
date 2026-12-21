@@ -69,8 +69,10 @@ void LLViewerTextureAnim::reset()
 //static
 void LLViewerTextureAnim::updateClass()
 {
+    const U32 fs_frame = (U32)LLFrameTimer::getFrameCount(); // <FS:Trish/> off screen ones are looked at every few frames
     for (std::vector<LLViewerTextureAnim*>::iterator iter = sInstanceList.begin(); iter != sInstanceList.end(); ++iter)
     {
+        if ((S32)(fs_frame - (*iter)->mFSNextCheckFrame) < 0) { continue; } // <FS:Trish/>
         (*iter)->mVObj->animateTextures();
     }
 }
