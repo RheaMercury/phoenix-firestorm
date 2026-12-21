@@ -4756,7 +4756,13 @@ void LLFolderBridge::callback_pasteFromClipboard(const LLSD& notification, const
         for (std::vector<LLUUID>::const_iterator iter = objects.begin(); iter != objects.end(); ++iter)
         {
             const LLInventoryObject* obj = gInventory.getObject(*iter);
-            parent_folders.insert(obj->getParentUUID());
+            // <FS:Trish> Skip missing clipboard objects in LLFolderBridge::callback_pasteFromClipboard
+            //parent_folders.insert(obj->getParentUUID());
+            if (obj)
+            {
+                parent_folders.insert(obj->getParentUUID());
+            }
+            // </FS:Trish>
         }
         perform_pasteFromClipboard();
         for (std::set<LLUUID>::const_iterator iter = parent_folders.begin(); iter != parent_folders.end(); ++iter)
