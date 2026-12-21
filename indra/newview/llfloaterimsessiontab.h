@@ -163,7 +163,10 @@ protected:
 
     void updateUsedEmojis(LLWStringView text);
 
-    S32  mFloaterExtraWidth;
+    // <FS:Trish> Initialise LLFloaterIMSessionTab::mFloaterExtraWidth
+    //S32  mFloaterExtraWidth;
+    S32  mFloaterExtraWidth = 0;
+    // </FS:Trish>
 
     bool mIsNearbyChat;
     bool mIsP2PChat;
