@@ -8710,7 +8710,26 @@ bool callback_script_dialog(const LLSD& notification, const LLSD& response)
         msg->addS32("ChatChannel", notification["payload"]["chat_channel"].asInteger());
         msg->addS32("ButtonIndex", button_idx);
         msg->addString("ButtonLabel", rtn_text);
-        msg->sendReliable(LLHost(notification["payload"]["sender"].asString()));
+        // <FS:Trish> The reply is chat from the avatar, which only its root region handles. A dialog
+        // answered after a region crossing went to the region that sent it, where the avatar is now
+        // a child agent, and was lost even when the object (a vehicle, or one just across the border)
+        // was still right there. While the object is still in view, reply through the current region;
+        // otherwise (after a teleport, say) keep the old destination, so the reply is not chatted
+        // on that channel in an unrelated region.
+        //msg->sendReliable(LLHost(notification["payload"]["sender"].asString()));
+        LLHost reply_host(notification["payload"]["sender"].asString());
+        LLViewerObject* dialog_object = gObjectList.findObject(notification["payload"]["object_id"].asUUID());
+        LLViewerRegion* agent_region = gAgent.getRegion();
+        if (dialog_object && !dialog_object->isDead() && dialog_object->getRegion() && agent_region
+            && agent_region->getHost() != reply_host)
+        {
+            LL_INFOS("Messaging") << "Sending script dialog reply for " << dialog_object->getID()
+                                  << " through the current region " << agent_region->getName()
+                                  << " instead of " << reply_host << LL_ENDL;
+            reply_host = agent_region->getHost();
+        }
+        msg->sendReliable(reply_host);
+        // </FS:Trish>
     }
 
     return false;
