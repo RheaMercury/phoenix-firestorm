@@ -689,6 +689,28 @@ void LLPipeline::rebuildPriorityGroups()
     const F32 fs_now = (F32)gFrameTimeSeconds;
     if (fs_budgeted)
     {
+        // FSPerfRebuildTimeBudget: the groups out of view wait whatever their order (the loop below), and there are
+        // thousands of them: set aside first, so only the rest are ordered. Ordering them all cost about 1 ms a frame.
+        if (rebuild_budget)
+        {
+            size_t kept = 0;
+            for (size_t i = 0; i < mGroupQ1.size(); ++i)
+            {
+                if (fs_can_defer_group_rebuild(mGroupQ1[i]))
+                {
+                    deferred_groups.push_back(std::move(mGroupQ1[i]));
+                }
+                else
+                {
+                    if (kept != i)
+                    {
+                        mGroupQ1[kept] = std::move(mGroupQ1[i]);
+                    }
+                    ++kept;
+                }
+            }
+            mGroupQ1.resize(kept);
+        }
         fs_order_for_rebuild(mGroupQ1, fs_now);
     }
     FSRebuildPass fs_pass("priority groups");
