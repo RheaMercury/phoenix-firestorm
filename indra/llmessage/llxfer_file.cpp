@@ -143,7 +143,10 @@ S32 LLXfer_File::initializeRequest(U64 xfer_id,
 
     if (mBuffer)
     {
-        delete(mBuffer);
+        // <FS:Trish> Free the file xfer buffer with delete[]
+        //delete(mBuffer);
+        delete[] mBuffer;
+        // </FS:Trish>
         mBuffer = NULL;
     }
 
