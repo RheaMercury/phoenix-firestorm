@@ -2413,6 +2413,10 @@ S32 LLTextureCache::setHeaderCacheEntry(const LLUUID& id, Entry& entry, S32 imag
     {
         LL_WARNS() << "Failed to set cache entry for image: " << id << LL_ENDL;
         // We couldn't write to file, switch to read only mode and clear data
+        // <FS:Trish> clearCorruptedCache() expects the header mutex to be held: it clears the lists
+        // that purgeTexturesLazy() walks under that mutex on the texture fetch thread.
+        LLMutexLock lock(&mHeaderMutex);
+        // </FS:Trish>
         setReadOnly(true);
         clearCorruptedCache(); // won't remove files due to "read only"
     }
