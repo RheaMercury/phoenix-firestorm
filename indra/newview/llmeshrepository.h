@@ -119,7 +119,10 @@ public:
 
     typedef std::map<std::string, LLSD> decomp_params;
 
-    class Request : public LLRefCount
+    // <FS:Trish> Referenced from the main, mesh upload and decomposition threads
+    // class Request : public LLRefCount
+    class Request : public LLThreadSafeRefCount
+    // </FS:Trish>
     {
     public:
         //input params
