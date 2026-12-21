@@ -25,6 +25,7 @@
  */
 
 #include "llviewerprecompiledheaders.h"
+#include "fsrender/post/fsmatrixworld.h" // </FS:Trish> Matrix world, 2026-12-20
 
 #include "lldrawpoolavatar.h"
 #include "llskinningutil.h"
@@ -828,7 +829,11 @@ void LLDrawPoolAvatar::renderAvatars(LLVOAvatar* single_avatar, S32 pass)
     if (!single_avatar && !avatarp->isFullyLoaded() )
     {
         LL_PROFILE_ZONE_NAMED_CATEGORY_AVATAR("avatar not loaded"); // <FS:Beq/> Tracy markup
-        if (pass==0 && (!gPipeline.hasRenderType(LLPipeline::RENDER_TYPE_PARTICLES) || LLViewerPartSim::getMaxPartCount() <= 0))
+        // <FS:Trish> The loading silhouette also replaces the no-particles sphere.
+        // if (pass==0 && (!gPipeline.hasRenderType(LLPipeline::RENDER_TYPE_PARTICLES) || LLViewerPartSim::getMaxPartCount() <= 0))
+        if (pass == 0 && !FSMatrixWorld::enabled() &&
+            (!gPipeline.hasRenderType(LLPipeline::RENDER_TYPE_PARTICLES) || LLViewerPartSim::getMaxPartCount() <= 0))
+        // </FS:Trish>
         {
             // debug code to draw a sphere in place of avatar
             gGL.getTexUnit(0)->bind(LLViewerFetchedTexture::sWhiteImagep);

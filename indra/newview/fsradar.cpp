@@ -25,6 +25,7 @@
  */
 
 #include "llviewerprecompiledheaders.h"
+#include "fsrender/post/fsmatrixworld.h" // </FS:Trish> Matrix world, 2026-12-20
 
 #include "fsradar.h"
 
@@ -756,6 +757,10 @@ void FSRadar::updateRadarList()
         {
             if ((sFSRadarShowMutedAndDerendered || !rf.lastIgnore) && mEntryList.find(prevId) == mEntryList.end())
             {
+                if (!rf.lastIgnore)
+                {
+                    FSMatrixWorld::radarLeave(prevId);
+                }
                 if (sRadarReportChatRangeLeave && (rf.lastDistance <= chat_range_say) && rf.lastDistance > AVATAR_UNKNOWN_RANGE)
                 {
                     make_ui_sound("UISndRadarChatLeave"); // <FS:PP> FIRE-6069: Radar alerts sounds

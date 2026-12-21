@@ -25,6 +25,7 @@
  */
 
 #include "llviewerprecompiledheaders.h"
+#include "fsrender/post/fsmatrixworld.h" // </FS:Trish> Matrix world, 2026-12-20
 
 #include "llvoavatar.h"
 #include "fsrender/geometry/fsvoavatar.h" // <FS:Trish/> the fork's LLVOAvatar code
@@ -989,6 +990,7 @@ LLVOAvatar::~LLVOAvatar()
 
 void LLVOAvatar::markDead()
 {
+    FSMatrixWorld::depart(*this); // </FS:Trish>
     if (mNameText)
     {
         mNameText->markDead();
@@ -1276,6 +1278,7 @@ void LLVOAvatar::restoreGL()
 //static
 void LLVOAvatar::destroyGL()
 {
+    FSMatrixWorld::release(); // </FS:Trish>
     deleteCachedImages();
 
     resetImpostors();
@@ -3944,7 +3947,14 @@ void LLVOAvatar::idleUpdateLoadingEffect()
             // do not generate particles for dummy or overly-complex avatars
             if (!mIsDummy && !isTooComplex() && !isTooSlow())
             {
-                setParticleSource(sCloud, getID());
+                if (FSMatrixWorld::enabled() && !isControlAvatar() && !isUIAvatar())
+                {
+                    deleteParticleSource();
+                }
+                else
+                {
+                    setParticleSource(sCloud, getID());
+                }
             }
         }
 // </FS>
@@ -8926,6 +8936,7 @@ void LLVOAvatar::addChild(LLViewerObject *childp)
 
 void LLVOAvatar::removeChild(LLViewerObject *childp)
 {
+    FSMatrixWorld::remember(*this); // </FS:Trish> Before attachment teardown
     LLViewerObject::removeChild(childp);
     if (!detachObject(childp))
     {

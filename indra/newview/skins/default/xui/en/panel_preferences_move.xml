@@ -874,6 +874,20 @@
          name="FSShowBackSLURL"
          width="270"
          control_name="FSShowBackSLURL" />
+        <!-- FS:Trish Matrix world, 2026-12-20 -->
+        <check_box name="FSMatrixWorld" control_name="FSMatrixWorld"
+         label="Load world as a matrix" width="210" height="20" top_pad="15" left="10"
+         tool_tip="Walk with WASD or arrow keys for at least five seconds on inter-region teleports. Overrides Disable Teleport Screens. Also replaces loading clouds and adds fading avatar ghosts."/>
+        <combo_box name="FSMatrixWorldTheme" control_name="FSMatrixWorldTheme"
+         width="205" height="23" left="230" top_delta="0" tool_tip="Teleport and avatar theme">
+            <combo_box.item label="Matrix Rain" value="0"/>
+            <combo_box.item label="Ethereal Veil" value="1"/>
+            <combo_box.item label="Android White" value="2"/>
+            <combo_box.item label="Divine Sun" value="3"/>
+            <combo_box.item label="Infernal Fire" value="4"/>
+            <combo_box.item label="Aurora Ice" value="5"/>
+            <combo_box.item label="Neon Eclipse" value="6"/>
+        </combo_box>
     </panel>
 
     <!-- Map & Minimap -->

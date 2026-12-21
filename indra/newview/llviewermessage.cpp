@@ -25,6 +25,7 @@
  */
 
 #include "llviewerprecompiledheaders.h"
+#include "fsrender/post/fsmatrixworld.h" // </FS:Trish> Matrix world, 2026-12-20
 #include "llviewermessage.h"
 
 // Linden libraries
@@ -3935,6 +3936,7 @@ void process_teleport_finish(LLMessageSystem* msg, void**)
     LL_INFOS("Teleport") << "Calling send_complete_agent_movement() and setting state to TELEPORT_MOVING" << LL_ENDL;
     send_complete_agent_movement(sim_host);
     gAgent.setTeleportState( LLAgent::TELEPORT_MOVING );
+    FSMatrixWorld::beginTeleport(region_handle); // </FS:Trish> Confirmed destination, never a crossing.
     gAgent.setTeleportMessage(LLAgent::sTeleportProgressMessages["contacting"]);
 
     // <FS:Trish>

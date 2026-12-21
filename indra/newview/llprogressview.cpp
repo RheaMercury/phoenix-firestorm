@@ -25,6 +25,7 @@
  */
 
 #include "llviewerprecompiledheaders.h"
+#include "fsrender/post/fsmatrixworld.h" // </FS:Trish> Matrix world, 2026-12-20
 
 #include "llprogressview.h"
 
@@ -34,6 +35,7 @@
 #include "llrender.h"
 #include "llui.h"
 #include "llfontgl.h"
+#include "lltrans.h" // </FS:Trish>
 #include "lltimer.h"
 #include "lltextbox.h"
 #include "llglheaders.h"
@@ -252,6 +254,7 @@ void LLProgressView::setVisible(bool visible)
     // hiding progress view
     if (getVisible() && !visible)
     {
+        FSMatrixWorld::endTeleport(); // </FS:Trish> Includes cancellation
         LLPanel::setVisible(false);
     }
     // showing progress view
@@ -359,6 +362,28 @@ void LLProgressView::draw()
     }
     // </FS:TJ>
 
+    // <FS:Trish> Keep the centre open and preserve the real cancel button.
+    if (mFadeToWorldTimer.getStarted() && FSMatrixWorld::holdScreen())
+    {
+        mFadeToWorldTimer.reset();
+    }
+    const F32 opacity = mFadeToWorldTimer.getStarted() ?
+        1.f - mFadeToWorldTimer.getElapsedTimeF32() / FADE_TO_WORLD_TIME : 1.f;
+    if (opacity > 0.f && FSMatrixWorld::drawTunnel(getRect().getWidth(), getRect().getHeight(), opacity))
+    {
+        LLViewDrawContext context(opacity);
+        drawChild(mCancelBtn);
+        const S32 x = getRect().getWidth()/2;
+        const std::string status = mProgressText->getValue().asString() + llformat("   %.0f%%", mPercentDone);
+        LLFontGL::getFontSansSerif()->renderUTF8(status, 0, x,
+            getRect().getHeight()-32, LLColor4::white, LLFontGL::HCENTER, LLFontGL::VCENTER,
+            LLFontGL::NORMAL, LLFontGL::DROP_SHADOW_SOFT);
+        LLFontGL::getFontSansSerifSmall()->renderUTF8(LLTrans::getString("FSMatrixWalk"), 0, x, 24,
+            LLColor4::white, LLFontGL::HCENTER, LLFontGL::VCENTER, LLFontGL::NORMAL, LLFontGL::DROP_SHADOW_SOFT);
+        return;
+    }
+    // </FS:Trish>
+
     if (mFadeFromLoginTimer.getStarted())
     {
         F32 alpha = clamp_rescale(mFadeFromLoginTimer.getElapsedTimeF32(), 0.f, FADE_TO_WORLD_TIME, 0.f, 1.f);
@@ -428,6 +453,7 @@ void LLProgressView::setText(const std::string& text)
 
 void LLProgressView::setPercent(const F32 percent)
 {
+    mPercentDone = percent; // </FS:Trish>
     mProgressBar->setValue(percent);
 }
 

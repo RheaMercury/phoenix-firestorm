@@ -26,6 +26,7 @@
 
 
 #include "llviewerprecompiledheaders.h"
+#include "fsrender/post/fsmatrixworld.h" // </FS:Trish> Matrix world, 2026-12-20
 
 #include "fsrender/core/pipeline_internal.h"
 #include "fsrender/gbuffer/fstagdepth.h"
@@ -59,11 +60,16 @@ void render_hud_elements()
         LLSelectMgr* fs_select = LLSelectMgr::getInstance();
         static LLCachedControl<bool> fs_property_lines(gSavedSettings, "ShowPropertyLines", false);
         LLViewerParcelMgr* fs_parcels = LLViewerParcelMgr::getInstance();
-        const bool fs_world_overlays = fs_select->getSelection()->getObjectCount() > 0 || fs_select->getHighlightedObjects()->getObjectCount() > 0 ||
+        const bool matrix_overlays = FSMatrixWorld::prepareAvatars();
+        const bool fs_world_overlays = matrix_overlays || fs_select->getSelection()->getObjectCount() > 0 || fs_select->getHighlightedObjects()->getObjectCount() > 0 ||
                                        fs_select->getHoverObjects()->getObjectCount() > 0 || LLTracker::isTracking(nullptr) ||
                                        FSToolMeasure::sRenderInWorld || fs_property_lines || !fs_parcels->selectionEmpty() ||
                                        fs_parcels->fsRenderingCollision();
         FSJitter::PresentedDepthScope fs_jitter_depth(!gPipeline.hasRenderDebugMask(LLPipeline::RENDER_DEBUG_PHYSICS_SHAPES), fs_world_overlays);
+        if (matrix_overlays)
+        {
+            FSMatrixWorld::drawAvatars();
+        }
         gViewerWindow->renderSelections(false, false, false); // For HUD version in render_ui_3d()
         // </FS:Trish>
 

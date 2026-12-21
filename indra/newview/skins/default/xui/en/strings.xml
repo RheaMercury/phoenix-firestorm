@@ -95,6 +95,7 @@ Voice Server Version: [VOICE_VERSION]
 	<string name="BuildConfiguration">Build Configuration</string>
 
 	<!--  progress -->
+	<string name="FSMatrixWalk">W A S D   /   Arrow keys</string>
 	<string name="ProgressRestoring">Restoring...</string>
 	<string name="ProgressChangingResolution">Changing resolution...</string>
 

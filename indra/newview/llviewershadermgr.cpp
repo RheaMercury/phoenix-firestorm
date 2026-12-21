@@ -26,6 +26,7 @@
 
 
 #include "llviewerprecompiledheaders.h"
+#include "fsrender/post/fsmatrixworld.h" // </FS:Trish> Matrix world, 2026-12-20
 
 #include <boost/lexical_cast.hpp>
 #include "fsrender/core/fsviewershaders.h" // <FS:Trish/>
@@ -3598,6 +3599,10 @@ bool LLViewerShaderMgr::loadShadersInterface()
         gUIProgram.mShaderFiles.push_back(make_pair("interface/uiF.glsl", GL_FRAGMENT_SHADER));
         gUIProgram.mShaderLevel = mShaderLevel[SHADER_INTERFACE];
         success = gUIProgram.createShader();
+        if (success)
+        {
+            FSMatrixWorld::loadShader(mShaderLevel[SHADER_INTERFACE]); // </FS:Trish>
+        }
     }
 
     if (success)
