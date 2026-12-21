@@ -258,6 +258,7 @@ namespace
         {
             bool mBoost;
             F32 mSize;
+            size_t mOrder; // arrival order, so equal ones keep it
             LLPointer<LLViewerFetchedTexture> mImage;
         };
         // Kept between frames so their storage is reused; items is emptied again before returning so it
@@ -282,18 +283,32 @@ namespace
             const bool boost = imagep.notNull() &&
                 (imagep->getBoostLevel() > LLGLTexture::BOOST_NONE || gFrameCount - since >= AGE_PROMOTE_FRAMES);
             const F32 size = imagep.notNull() ? imagep->getMaxVirtualSize() : -1.f;
-            items.push_back({ boost, size, imagep });
+            items.push_back({ boost, size, items.size(), imagep });
         }
         s_queued_since.swap(still_queued);
-        std::stable_sort(items.begin(), items.end(),
-            [](const Entry& a, const Entry& b)
+        const auto before = [](const Entry& a, const Entry& b)
+        {
+            if (a.mBoost != b.mBoost)
             {
-                if (a.mBoost != b.mBoost)
-                {
-                    return a.mBoost;
-                }
+                return a.mBoost;
+            }
+            if (a.mSize != b.mSize)
+            {
                 return a.mSize > b.mSize;
-            });
+            }
+            return a.mOrder < b.mOrder;
+        };
+        // A long queue (thousands after a teleport, or while uploads are slow) only needs its front in order: a
+        // frame creates far fewer than this, and the rest is ranked again at a later sort
+        constexpr size_t FRONT = 2048;
+        if (items.size() > FRONT * 2)
+        {
+            std::partial_sort(items.begin(), items.begin() + FRONT, items.end(), before);
+        }
+        else
+        {
+            std::sort(items.begin(), items.end(), before);
+        }
         for (auto& item : items)
         {
             queue.push(item.mImage);
@@ -416,9 +431,11 @@ void LLViewerTextureList::fsPrepareCreateTextures(bool& fs_track_uploads)
     // textures come first (cheap: the list rarely holds more than a few hundred). Sorted again only when
     // textures were added since the last frame (only this loop takes any out, so a list longer than it
     // was left has new ones), and every few frames for on-screen size changes and the age promotion.
+    // A long list is sorted again for new arrivals at most every 4 frames: each sort walks all of it.
     static U32 s_fs_create_sorted = 0;
-    if (mCreateTextureList.size() > 1 &&
-        (mCreateTextureList.size() > s_fs_create_left || gFrameCount - s_fs_create_sorted >= 15))
+    const U32 since_sorted = gFrameCount - s_fs_create_sorted;
+    const bool grew = mCreateTextureList.size() > s_fs_create_left && (mCreateTextureList.size() <= 1024 || since_sorted >= 4);
+    if (mCreateTextureList.size() > 1 && (grew || since_sorted >= 15))
     {
         fs_sort_create_queue(mCreateTextureList);
         s_fs_create_sorted = gFrameCount;
