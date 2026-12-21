@@ -203,8 +203,10 @@ namespace
 {
     // One slot per texture unit LLRender manages; a unit past them is never attached to
     constexpr S32 FS_SAMPLER_UNITS = 32;
-    U32 sAttachedSampler[FS_SAMPLER_UNITS] = {};
-    U32 sDepthValueSampler = 0;
+    // thread_local like gGL, whose destructor deletes them on each GL thread's exit: shared, a worker thread's exit
+    // deleted the main thread's samplers with no GL context and crashed in the driver
+    thread_local U32 sAttachedSampler[FS_SAMPLER_UNITS] = {};
+    thread_local U32 sDepthValueSampler = 0;
 }
 
 U32 fsDepthValueSampler()
