@@ -1109,10 +1109,88 @@ bool FSAlphaNeedsGlow::operator()(const LLDrawInfo& draw) const
 // fs_glow_rebind: the glow pass of a soft particle group puts the scene depth on the last texture unit (FSSoftParticles::apply),
 // past every alpha program's own samplers. Only an interrupted program whose samplers reach that unit would need
 // its textures back on their units, not only the program (set where the glow pass ends).
+namespace
+{
+    // The textures on a program's units right after its first bind in a pass. Its uniforms are program state and
+    // keep their values when other programs are bound, and what the deferred bind puts on its units (BRDF table,
+    // shadow maps, probes, the SSR inputs) is the same for the whole pass. So switching back to it later in the pass
+    // only needs those textures back where another program's draws replaced them, not the deferred bind again
+    // (bindBrdfLut, bindShadowMaps and bindReflectionProbes cost about 20 us a switch, hundreds of switches a frame).
+    constexpr S32 FS_BIND_SNAPSHOT_UNITS = 32;
+    struct FSBindSnapshot
+    {
+        LLGLSLShader* mShader = nullptr;
+        U32 mPass = 0;
+        S32 mUnits = 0;
+        U32 mTexture[FS_BIND_SNAPSHOT_UNITS];
+        LLTexUnit::eTextureType mType[FS_BIND_SNAPSHOT_UNITS];
+    };
+    std::vector<FSBindSnapshot> sFSBindSnapshots;
+    U32 sFSBindPass = 0;
+
+    FSBindSnapshot* fs_bind_snapshot(const LLGLSLShader& shader)
+    {
+        for (FSBindSnapshot& s : sFSBindSnapshots)
+        {
+            if (s.mShader == &shader)
+            {
+                return &s;
+            }
+        }
+        return nullptr;
+    }
+
+    void fs_take_bind_snapshot(LLGLSLShader& shader)
+    {
+        FSBindSnapshot* s = fs_bind_snapshot(shader);
+        if (!s)
+        {
+            s = &sFSBindSnapshots.emplace_back();
+            s->mShader = &shader;
+        }
+        s->mPass = sFSBindPass;
+        s->mUnits = llclamp(shader.mActiveTextureChannels, 0, FS_BIND_SNAPSHOT_UNITS);
+        for (S32 i = 0; i < s->mUnits; ++i)
+        {
+            LLTexUnit* unit = gGL.getTexUnit(i);
+            s->mTexture[i] = unit->getCurrTexture();
+            s->mType[i] = unit->getCurrType();
+        }
+    }
+
+    // The program bound again with its textures put back; false when it has no snapshot of this pass
+    bool fs_rebind_from_snapshot(LLGLSLShader& shader)
+    {
+        const FSBindSnapshot* s = fs_bind_snapshot(shader);
+        if (!s || s->mPass != sFSBindPass)
+        {
+            return false;
+        }
+        shader.bind();
+        for (S32 i = 0; i < s->mUnits; ++i)
+        {
+            if (!s->mTexture[i] || s->mType[i] >= LLTexUnit::TT_NONE)
+            {
+                continue;
+            }
+            LLTexUnit* unit = gGL.getTexUnit(i);
+            if (unit->getCurrTexture() != s->mTexture[i] || unit->getCurrType() != s->mType[i])
+            {
+                unit->bindManual(s->mType[i], s->mTexture[i]);
+            }
+        }
+        return true;
+    }
+}
+
 void LLDrawPoolAlpha::fsBindProgram(LLGLSLShader& shader, std::vector<LLGLSLShader*>& fs_pass_programs, LLGLSLShader*& fs_glow_return,
                                     bool& fs_glow_rebind)
 {
     fs_prepare_on_bind(shader, true); // the pass's preparation, at the program's first bind in it
+    if (fs_pass_programs.empty())
+    {
+        ++sFSBindPass;  // a new pass: the snapshots of the last one no longer hold
+    }
     if (fs_glow_return == &shader && !fs_glow_rebind)
     {   // as the stock rebind after the glow pass: its textures are still on their units
         fs_glow_return = nullptr;
@@ -1122,10 +1200,14 @@ void LLDrawPoolAlpha::fsBindProgram(LLGLSLShader& shader, std::vector<LLGLSLShad
     fs_glow_return = nullptr;
     fs_glow_rebind = false;
     const bool known = std::find(fs_pass_programs.begin(), fs_pass_programs.end(), &shader) != fs_pass_programs.end();
-    gPipeline.bindDeferredShaderFast(shader, known);
-    if (!known)
+    if (!known || !fs_rebind_from_snapshot(shader))
     {
-        fs_pass_programs.push_back(&shader);
+        gPipeline.bindDeferredShaderFast(shader, known);
+        if (!known)
+        {
+            fs_pass_programs.push_back(&shader);
+            fs_take_bind_snapshot(shader);
+        }
     }
     // FSRenderLowResParticles: the layer's size as the screen's, after the bind (bindDeferredShader sets it)
     if (mFSLowRes == FSLowResParticles::LAYER && LLGLSLShader::sCurBoundShaderPtr == &shader)
