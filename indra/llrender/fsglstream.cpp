@@ -4730,7 +4730,8 @@ namespace FSGLStream
 
     bool reserveTextures(U32 target, U32 count)
     {
-        if (!tRecording || count == 0)
+        // Without glCreateTextures (no DSA, or the Vulkan shell) textures are named by glGenTextures and its own pool
+        if (!tRecording || count == 0 || !sReal[FSGL_ID_glCreateTextures])
         {
             return true;
         }
