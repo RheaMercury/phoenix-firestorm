@@ -85,7 +85,9 @@ namespace
     bool setting()
     {
         static LLCachedControl<bool> on(gSavedSettings, "FSRenderTextureCompress", false);
-        return on;
+        // the encoder is a compute shader that writes an image and copies it into the texture (OpenGL 4.3)
+        return on && gGLManager.mGLVersion >= 4.3f && glDispatchCompute && glMemoryBarrier && glBindImageTexture &&
+               glCopyImageSubData;
     }
 
     void delete_gl()

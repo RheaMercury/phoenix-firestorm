@@ -122,6 +122,13 @@ namespace FSShaderUtil
     GLuint buildComputeProgram(const std::string& source, const char* feature, const std::string& what,
                                const char* fallback)
     {
+        // Compute shaders need OpenGL 4.3. A context that reports less (the Vulkan compatibility shell reports 4.1)
+        // may still compile one, but has no way to run it.
+        if (gGLManager.mGLVersion < 4.3f || !glDispatchCompute)
+        {
+            LL_WARNS("ShaderLoading") << feature << ": no compute shaders before OpenGL 4.3, " << fallback << LL_ENDL;
+            return 0;
+        }
         // The viewer's shader binary cache, as its own programs use it: found by a hash of the whole source (the
         // cache itself is dropped when the driver or the shader files change). A cached program loads in a
         // fraction of a compile, which matters most to the programs built on first use in a world frame.
