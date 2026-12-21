@@ -65,7 +65,10 @@ LLXORCipher& LLXORCipher::operator=(const LLXORCipher& cipher)
 
 U32 LLXORCipher::encrypt(const U8* src, U32 src_len, U8* dst, U32 dst_len)
 {
-    if(!src || !src_len || !dst || !dst_len || !mPad) return 0;
+    // <FS:Trish> Don't let LLXORCipher write past the destination buffer
+    //if(!src || !src_len || !dst || !dst_len || !mPad) return 0;
+    if(!src || !src_len || !dst || dst_len < src_len || !mPad) return 0;
+    // </FS:Trish>
     U8* pad_end = mPad + mPadLen;
     U32 count = src_len;
     while(count--)
