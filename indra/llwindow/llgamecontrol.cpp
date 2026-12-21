@@ -3206,9 +3206,18 @@ void LLGameControllerManager::setExternalInput(U32 action_flags, U32 buttons, bo
     // one-shot AvatarMiscAction (avatarMiscButtonBridge()) have no persistent
     // flag to test and are absent from avatarButtonBridge(), so they're
     // skipped automatically here.
+    // <FS:Trish> #6984 nothing is mirrored while the active mode is disabled in the preferences, so keyboard
+    // movement can't show up as button input (e.g. D-pad) for a mode the user turned off. modeToString() is empty
+    // for CONTROL_MODE_NONE, which has no settings entry (isModeEnabled() would create one) and no button labels.
+    const std::string& mode_name = modeToString(g_agentControlMode);
+    const bool mirror_buttons = !mode_name.empty() && LLGameControl::isModeEnabled(mode_name);
+    // </FS:Trish>
     rebuildActionLookup();
     const auto& button_bridge = avatarButtonBridge();
-    for (U8 btn = 0; btn < LLGameControl::NUM_BUTTONS; ++btn)
+    // <FS:Trish> #6984
+    //for (U8 btn = 0; btn < LLGameControl::NUM_BUTTONS; ++btn)
+    for (U8 btn = 0; mirror_buttons && btn < LLGameControl::NUM_BUTTONS; ++btn)
+    // </FS:Trish>
     {
         const std::string& label = mButtonActionLabels[btn];
         if (label.empty())
