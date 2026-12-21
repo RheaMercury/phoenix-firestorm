@@ -747,7 +747,10 @@ void LLFloaterWorldMap::processParcelInfo(const LLParcelData& parcel_data, const
 {
     LLVector3d tracker_pos = LLTracker::getTrackedPositionGlobal();
     if (!mShowParcelInfo ||
-        (tracker_pos.mdV[VX] != pos_global.mdV[VX] && tracker_pos.mdV[VY] != pos_global.mdV[VY]) ||
+        // <FS:Trish> Ignore world map parcel info unless both X and Y match the tracker
+        //(tracker_pos.mdV[VX] != pos_global.mdV[VX] && tracker_pos.mdV[VY] != pos_global.mdV[VY]) ||
+        (tracker_pos.mdV[VX] != pos_global.mdV[VX] || tracker_pos.mdV[VY] != pos_global.mdV[VY]) ||
+        // </FS:Trish>
         LLTracker::getTrackedLocationType() != LLTracker::LOCATION_NOTHING ||
         LLTracker::getTrackingStatus() != LLTracker::TRACKING_LOCATION)
     {
