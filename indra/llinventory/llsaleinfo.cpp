@@ -146,6 +146,11 @@ bool LLSaleInfo::importLegacyStream(std::istream& input_stream, bool& has_perm_m
     while(success && input_stream.good())
     {
         input_stream.getline(buffer, MAX_STRING);
+        // <FS:Trish> Read each legacy inventory line on its own
+        // a blank line, or a keyword with no value, must not reuse the last line's
+        keyword[0] = '\0';
+        valuestr[0] = '\0';
+        // </FS:Trish>
         sscanf( /* Flawfinder: ignore */
             buffer,
             " %254s %254s",

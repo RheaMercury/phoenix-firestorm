@@ -586,10 +586,21 @@ bool LLPermissions::importLegacyStream(std::istream& input_stream)
     while (input_stream.good())
     {
         input_stream.getline(buffer, BUFSIZE);
+        // <FS:Trish> Read each legacy inventory line on its own
+        // a blank line, or a keyword with no value, must not reuse the last line's
+        keyword[0] = '\0';
+        valuestr[0] = '\0';
+        // </FS:Trish>
         sscanf( /* Flawfinder: ignore */
             buffer,
             " %255s %255s",
             keyword, valuestr);
+        // <FS:Trish> Read each legacy inventory line on its own
+        if (!keyword[0])
+        {
+            continue;
+        }
+        // </FS:Trish>
         if (!strcmp("{", keyword))
         {
             continue;
