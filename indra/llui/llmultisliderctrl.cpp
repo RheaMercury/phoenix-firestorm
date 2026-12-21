@@ -73,7 +73,17 @@ LLMultiSliderCtrl::Params::Params()
 
 LLMultiSliderCtrl::LLMultiSliderCtrl(const LLMultiSliderCtrl::Params& p)
 :   LLF32UICtrl(p),
+    // <FS:Trish> Initialise LLMultiSliderCtrl's font, text, precision and label width members
+    //mLabelBox( NULL ),
+    mFont(p.font),
+    mShowText(p.show_text),
+    mCanEditText(p.can_edit_text),
+    mPrecision(p.decimal_digits),
     mLabelBox( NULL ),
+    mLabelWidth(p.label_width),
+    mCurValue(0.f),
+    mMultiSlider( NULL ),
+    // </FS:Trish>
     mEditor( NULL ),
     mTextBox( NULL ),
     mTextEnabledColor(p.text_color()),
