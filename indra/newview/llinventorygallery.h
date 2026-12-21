@@ -362,7 +362,10 @@ private:
     LLPanel* mTextBgPanel;
     LLThumbnailCtrl* mThumbnailCtrl;
     bool     mSelected;
-    bool     mWorn;
+    // <FS:Trish> Initialise LLInventoryGalleryItem::mWorn
+    //bool     mWorn;
+    bool     mWorn = false;
+    // </FS:Trish>
     bool     mDefaultImage;
     bool     mHidden;
     bool     mIsFolder;
