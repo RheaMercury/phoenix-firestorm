@@ -2683,6 +2683,14 @@ EAcceptance LLToolDragAndDrop::dad3dRezScript(
 
 bool is_water_exclusion_face(LLViewerObject* obj, S32 face)
 {
+    // <FS:Trish> A pick that found no surface gives face -1, and getTEImage() takes a U8 and
+    // treats an out of range face as a fatal error
+    if (!obj || face < 0 || face >= obj->getNumTEs())
+    {
+        return false;
+    }
+    // </FS:Trish>
+
     LLViewerTexture* image = obj->getTEImage(face);
     if (!image)
         return false;
