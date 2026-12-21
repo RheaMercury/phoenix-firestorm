@@ -427,7 +427,9 @@ protected:
                                             LLHandle<LLInventoryPanel> inventory_panel);
     void callback_pasteFromClipboard(const LLSD& notification, const LLSD& response);
     void perform_pasteFromClipboard();
-    void gatherMessage(std::string& message, S32 depth, LLError::ELevel log_level);
+    // <FS:Trish> Don't call back into a folder bridge when a marketplace validation finishes
+    //void gatherMessage(std::string& message, S32 depth, LLError::ELevel log_level);
+    // </FS:Trish>
     LLUIImagePtr getFolderIcon(bool is_open) const;
 
     bool                            mCallingCards;
@@ -435,7 +437,9 @@ protected:
     bool                            mIsLoading;
     bool                            mShowDescendantsCount;
     LLTimer                         mTimeSinceRequestStart;
-    std::string                     mMessage;
+    // <FS:Trish> Don't call back into a folder bridge when a marketplace validation finishes
+    //std::string                     mMessage;
+    // </FS:Trish>
     LLRootHandle<LLFolderBridge> mHandle;
 
 private:

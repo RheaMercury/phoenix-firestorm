@@ -4106,6 +4106,29 @@ void LLInventoryCopyAndWearObserver::changed(U32 mask)
     }
 }
 
+// <FS:Trish> Don't call back into a folder bridge when a marketplace validation finishes
+// Keeps the first error a marketplace validation reports in message. Validation finishes
+// later (it waits on inventory fetches), when the folder bridge that started it may be gone,
+// so its callbacks hold this string and the folder's id rather than the bridge.
+static LLMarketplaceValidator::validation_msg_callback_t gather_first_error(std::shared_ptr<std::string> message)
+{
+    return [message](std::string& validation_message, S32 depth, LLError::ELevel log_level)
+    {
+        // Currently, we do not gather all messages as it creates very long alerts
+        // Users can get to the whole list of errors on a listing using the "Check for Errors" audit button or "Check listing" right click menu
+        if (log_level >= LLError::LEVEL_ERROR && message->empty())
+        {
+            // Take the leading spaces out...
+            std::string::size_type start = validation_message.find_first_not_of(" ");
+            if (start != std::string::npos)
+            {
+                *message = validation_message.substr(start);
+            }
+        }
+    };
+}
+// </FS:Trish>
+
 void LLFolderBridge::performAction(LLInventoryModel* model, std::string action)
 {
     if ("open" == action)
@@ -4222,25 +4245,42 @@ void LLFolderBridge::performAction(LLInventoryModel* model, std::string action)
         if (depth_nesting_in_marketplace(mUUID) == 1)
         {
             LLUUID version_folder_id = LLMarketplaceData::instance().getVersionFolder(mUUID);
-            mMessage = "";
+            // <FS:Trish> Don't call back into a folder bridge when a marketplace validation finishes
+            //mMessage = "";
+            LLUUID listing_folder_id = mUUID;
+            auto message = std::make_shared<std::string>();
+            // </FS:Trish>
 
             LLMarketplaceValidator::getInstance()->validateMarketplaceListings(
                 version_folder_id,
-                [this](bool result)
+                // <FS:Trish> Don't call back into a folder bridge when a marketplace validation finishes
+                //[this](bool result)
+                //{
+                //    // todo: might need to ensure bridge/mUUID exists or this will cause crashes
+                [listing_folder_id, message](bool result)
                 {
-                    // todo: might need to ensure bridge/mUUID exists or this will cause crashes
+                // </FS:Trish>
                     if (!result)
                     {
                         LLSD subs;
-                        subs["[ERROR_CODE]"] = mMessage;
+                        // <FS:Trish> Don't call back into a folder bridge when a marketplace validation finishes
+                        //subs["[ERROR_CODE]"] = mMessage;
+                        subs["[ERROR_CODE]"] = *message;
+                        // </FS:Trish>
                         LLNotificationsUtil::add("MerchantListingFailed", subs);
                     }
                     else
                     {
-                        LLMarketplaceData::instance().activateListing(mUUID, true);
+                // <FS:Trish> Don't call back into a folder bridge when a marketplace validation finishes
+                //        LLMarketplaceData::instance().activateListing(mUUID, true);
+                //    }
+                //},
+                //boost::bind(&LLFolderBridge::gatherMessage, this, _1, _2, _3)
+                        LLMarketplaceData::instance().activateListing(listing_folder_id, true);
                     }
                 },
-                boost::bind(&LLFolderBridge::gatherMessage, this, _1, _2, _3)
+                gather_first_error(message)
+                // </FS:Trish>
             );
         }
         return;
@@ -4249,25 +4289,44 @@ void LLFolderBridge::performAction(LLInventoryModel* model, std::string action)
     {
         if (depth_nesting_in_marketplace(mUUID) == 2)
         {
-            mMessage = "";
+            // <FS:Trish> Don't call back into a folder bridge when a marketplace validation finishes
+            //mMessage = "";
+
+            //LLMarketplaceValidator::getInstance()->validateMarketplaceListings(
+            //    mUUID,
+            //    [this](bool result)
+            LLUUID version_folder_id = mUUID;
+            auto message = std::make_shared<std::string>();
 
             LLMarketplaceValidator::getInstance()->validateMarketplaceListings(
-                mUUID,
-                [this](bool result)
+                version_folder_id,
+                [version_folder_id, message](bool result)
+            // </FS:Trish>
                 {
                     if (!result)
                     {
                         LLSD subs;
-                        subs["[ERROR_CODE]"] = mMessage;
+                // <FS:Trish> Don't call back into a folder bridge when a marketplace validation finishes
+                //        subs["[ERROR_CODE]"] = mMessage;
+                //        LLNotificationsUtil::add("MerchantFolderActivationFailed", subs);
+                //    }
+                //    else
+                //    {
+                //        LLInventoryCategory* category = gInventory.getCategory(mUUID);
+                //        LLMarketplaceData::instance().setVersionFolder(category->getParentUUID(), mUUID);
+                //    }
+                //},
+                //boost::bind(&LLFolderBridge::gatherMessage, this, _1, _2, _3),
+                        subs["[ERROR_CODE]"] = *message;
                         LLNotificationsUtil::add("MerchantFolderActivationFailed", subs);
                     }
-                    else
+                    else if (LLInventoryCategory* category = gInventory.getCategory(version_folder_id))
                     {
-                        LLInventoryCategory* category = gInventory.getCategory(mUUID);
-                        LLMarketplaceData::instance().setVersionFolder(category->getParentUUID(), mUUID);
+                        LLMarketplaceData::instance().setVersionFolder(category->getParentUUID(), version_folder_id);
                     }
                 },
-                boost::bind(&LLFolderBridge::gatherMessage, this, _1, _2, _3),
+                gather_first_error(message),
+                // </FS:Trish>
                 false,
                 2);
         }
@@ -4292,42 +4351,72 @@ void LLFolderBridge::performAction(LLInventoryModel* model, std::string action)
     }
     else if ("marketplace_create_listing" == action)
     {
-        mMessage = "";
+        // <FS:Trish> Don't call back into a folder bridge when a marketplace validation finishes
+        //mMessage = "";
+        LLUUID listing_folder_id = mUUID;
+        auto message = std::make_shared<std::string>();
+        // </FS:Trish>
 
         // first run vithout fix_hierarchy, second run with fix_hierarchy
         LLMarketplaceValidator::getInstance()->validateMarketplaceListings(
-            mUUID,
-            [this](bool result)
+            // <FS:Trish> Don't call back into a folder bridge when a marketplace validation finishes
+            //mUUID,
+            //[this](bool result)
+            listing_folder_id,
+            [listing_folder_id, message](bool result)
+            // </FS:Trish>
             {
                 if (!result)
                 {
-                    mMessage = "";
+                    // <FS:Trish> Don't call back into a folder bridge when a marketplace validation finishes
+                    //mMessage = "";
+
+                    //LLMarketplaceValidator::getInstance()->validateMarketplaceListings(
+                    //    mUUID,
+                    //    [this](bool result)
+                    message->clear();
 
                     LLMarketplaceValidator::getInstance()->validateMarketplaceListings(
-                        mUUID,
-                        [this](bool result)
+                        listing_folder_id,
+                        [listing_folder_id, message](bool result)
+                    // </FS:Trish>
                     {
                         if (result)
                         {
                             LLNotificationsUtil::add("MerchantForceValidateListing");
-                            LLMarketplaceData::instance().createListing(mUUID);
+                            // <FS:Trish> Don't call back into a folder bridge when a marketplace validation finishes
+                            //LLMarketplaceData::instance().createListing(mUUID);
+                            LLMarketplaceData::instance().createListing(listing_folder_id);
+                            // </FS:Trish>
                         }
                         else
                         {
                             LLSD subs;
-                            subs["[ERROR_CODE]"] = mMessage;
+                            // <FS:Trish> Don't call back into a folder bridge when a marketplace validation finishes
+                            //subs["[ERROR_CODE]"] = mMessage;
+                            subs["[ERROR_CODE]"] = *message;
+                            // </FS:Trish>
                             LLNotificationsUtil::add("MerchantListingFailed", subs);
                         }
                     },
-                        boost::bind(&LLFolderBridge::gatherMessage, this, _1, _2, _3),
+                        // <FS:Trish> Don't call back into a folder bridge when a marketplace validation finishes
+                        //boost::bind(&LLFolderBridge::gatherMessage, this, _1, _2, _3),
+                        gather_first_error(message),
+                        // </FS:Trish>
                         true);
                 }
                 else
                 {
-                    LLMarketplaceData::instance().createListing(mUUID);
+            // <FS:Trish> Don't call back into a folder bridge when a marketplace validation finishes
+            //        LLMarketplaceData::instance().createListing(mUUID);
+            //    }
+            //},
+            //boost::bind(&LLFolderBridge::gatherMessage, this, _1, _2, _3),
+                    LLMarketplaceData::instance().createListing(listing_folder_id);
                 }
             },
-            boost::bind(&LLFolderBridge::gatherMessage, this, _1, _2, _3),
+            gather_first_error(message),
+            // </FS:Trish>
             false);
 
         return;
@@ -4449,23 +4538,25 @@ void LLFolderBridge::performAction(LLInventoryModel* model, std::string action)
     // </FS:Zi>
 }
 
-void LLFolderBridge::gatherMessage(std::string& message, S32 depth, LLError::ELevel log_level)
-{
-    if (log_level >= LLError::LEVEL_ERROR)
-    {
-        if (!mMessage.empty())
-        {
-            // Currently, we do not gather all messages as it creates very long alerts
-            // Users can get to the whole list of errors on a listing using the "Check for Errors" audit button or "Check listing" right click menu
-            //mMessage += "\n";
-            return;
-        }
-        // Take the leading spaces out...
-        std::string::size_type start = message.find_first_not_of(" ");
-        // Append the message
-        mMessage += message.substr(start, message.length() - start);
-    }
-}
+// <FS:Trish> Don't call back into a folder bridge when a marketplace validation finishes
+//void LLFolderBridge::gatherMessage(std::string& message, S32 depth, LLError::ELevel log_level)
+//{
+//    if (log_level >= LLError::LEVEL_ERROR)
+//    {
+//        if (!mMessage.empty())
+//        {
+//            // Currently, we do not gather all messages as it creates very long alerts
+//            // Users can get to the whole list of errors on a listing using the "Check for Errors" audit button or "Check listing" right click menu
+//            //mMessage += "\n";
+//            return;
+//        }
+//        // Take the leading spaces out...
+//        std::string::size_type start = message.find_first_not_of(" ");
+//        // Append the message
+//        mMessage += message.substr(start, message.length() - start);
+//    }
+//}
+// </FS:Trish>
 
 void LLFolderBridge::copyOutfitToClipboard()
 {
