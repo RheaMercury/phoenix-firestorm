@@ -290,6 +290,42 @@ void LLHUDObject::updateAll()
     sortObjects();
 }
 
+// <FS:Trish> The objects to draw, furthest first. sortObjects sorted the whole list every frame, every hover text
+// in the region with the hidden ones, as a linked list (about 0.15 ms a frame); now only the visible ones are sorted,
+// in a vector, when they are drawn. The sort is stable, as the list's was.
+namespace
+{
+    std::vector<LLHUDObject*> sFSHUDDrawOrder;
+
+    // drops the objects only the list holds, as the draw loops did, and lists the visible ones (all for the timer
+    // render, which decides itself), furthest first
+    const std::vector<LLHUDObject*>& fs_hud_draw_order(std::list<LLPointer<LLHUDObject> >& objects, bool visible_only)
+    {
+        sFSHUDDrawOrder.clear();
+        for (auto it = objects.begin(); it != objects.end(); )
+        {
+            auto cur = it++;
+            LLHUDObject* hud_objp = *cur;
+            if (hud_objp->getNumRefs() == 1)
+            {
+                objects.erase(cur);
+            }
+            else if (!visible_only || hud_objp->isVisible())
+            {
+                sFSHUDDrawOrder.push_back(hud_objp);
+            }
+        }
+        hud_object_further_away further;
+        std::stable_sort(sFSHUDDrawOrder.begin(), sFSHUDDrawOrder.end(),
+                         [&further](LLHUDObject* a, LLHUDObject* b)
+                         {
+                             return further(LLPointer<LLHUDObject>(a), LLPointer<LLHUDObject>(b));
+                         });
+        return sFSHUDDrawOrder;
+    }
+}
+// </FS:Trish>
+
 // static
 void LLHUDObject::renderAll()
 {
@@ -300,22 +336,28 @@ void LLHUDObject::renderAll()
 
     LLGLDepthTest depth(GL_FALSE, GL_FALSE);
 
-    LLHUDObject *hud_objp;
-
-    hud_object_list_t::iterator object_it;
-    for (object_it = sHUDObjects.begin(); object_it != sHUDObjects.end(); )
+    // <FS:Trish> only the visible ones, sorted here (fs_hud_draw_order)
+    //LLHUDObject *hud_objp;
+    //
+    //hud_object_list_t::iterator object_it;
+    //for (object_it = sHUDObjects.begin(); object_it != sHUDObjects.end(); )
+    //{
+    //    hud_object_list_t::iterator cur_it = object_it++;
+    //    hud_objp = (*cur_it);
+    //    if (hud_objp->getNumRefs() == 1)
+    //    {
+    //        sHUDObjects.erase(cur_it);
+    //    }
+    //    else if (hud_objp->isVisible())
+    //    {
+    //        hud_objp->render();
+    //    }
+    //}
+    for (LLHUDObject* hud_objp : fs_hud_draw_order(sHUDObjects, true))
     {
-        hud_object_list_t::iterator cur_it = object_it++;
-        hud_objp = (*cur_it);
-        if (hud_objp->getNumRefs() == 1)
-        {
-            sHUDObjects.erase(cur_it);
-        }
-        else if (hud_objp->isVisible())
-        {
-            hud_objp->render();
-        }
+        hud_objp->render();
     }
+    // </FS:Trish>
 
     LLVertexBuffer::unbind();
     gUIProgram.unbind();
@@ -324,23 +366,29 @@ void LLHUDObject::renderAll()
 // static
 void LLHUDObject::renderAllForTimer()
 {
-    LLHUDObject *hud_objp;
-
-    hud_object_list_t::iterator object_it;
-    for (object_it = sHUDObjects.begin(); object_it != sHUDObjects.end(); )
+    // <FS:Trish> in the order renderAll draws them (fs_hud_draw_order)
+    //LLHUDObject *hud_objp;
+    //
+    //hud_object_list_t::iterator object_it;
+    //for (object_it = sHUDObjects.begin(); object_it != sHUDObjects.end(); )
+    //{
+    //    hud_object_list_t::iterator cur_it = object_it++;
+    //    hud_objp = (*cur_it);
+    //    if (hud_objp->getNumRefs() == 1)
+    //    {
+    //        sHUDObjects.erase(cur_it);
+    //    }
+    for (LLHUDObject* hud_objp : fs_hud_draw_order(sHUDObjects, false))
     {
-        hud_object_list_t::iterator cur_it = object_it++;
-        hud_objp = (*cur_it);
-        if (hud_objp->getNumRefs() == 1)
-        {
-            sHUDObjects.erase(cur_it);
-        }
+    // </FS:Trish>
         // <FS:Beq> FIRE-33239 - particles do not sie when UI is disabled
         // else if (hud_objp->isVisible())
         // {
         //     hud_objp->renderForTimer();
         // }
-        else
+        // <FS:Trish> the list's own objects were dropped by fs_hud_draw_order
+        //else
+        // </FS:Trish>
         {
             LLHUDEffect* effect = dynamic_cast<LLHUDEffect*>(hud_objp);
             if (effect || hud_objp->isVisible())
@@ -363,5 +411,7 @@ void LLHUDObject::reshapeAll()
 // static
 void LLHUDObject::sortObjects()
 {
-    sHUDObjects.sort(hud_object_further_away());
+    // <FS:Trish> sorted when drawn, the visible ones only (fs_hud_draw_order)
+    //sHUDObjects.sort(hud_object_further_away());
+    // </FS:Trish>
 }
