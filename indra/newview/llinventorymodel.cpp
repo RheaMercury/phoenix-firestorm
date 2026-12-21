@@ -562,7 +562,15 @@ const LLViewerInventoryCategory* LLInventoryModel::getFirstDescendantOf(const LL
 
     if (current_cat == NULL)
     {
-        current_cat = getCategory(getObject(obj_id)->getParentUUID());
+        // <FS:Trish> Return null from getFirstDescendantOf for unknown ids
+        //current_cat = getCategory(getObject(obj_id)->getParentUUID());
+        const LLInventoryObject* obj = getObject(obj_id);
+        if (!obj)
+        {
+            return NULL;
+        }
+        current_cat = getCategory(obj->getParentUUID());
+        // </FS:Trish>
     }
 
     while (current_cat != NULL)
