@@ -709,6 +709,9 @@ public:
     FSGDDKeptPass* find(U64 key, const uintptr_t* words, size_t count, U64 hash);
     // Where to keep a new pass for key: the one key had if it wasn't used this frame, else the least recently used
     FSGDDKeptPass* claim(U64 key);
+    // A pass find() gave that the caller can't use (an arena entry or a material moved since it was kept): let
+    // go of it. Otherwise find() would keep giving it, ahead of the pass built again for the same input.
+    void reject(FSGDDKeptPass* pass);
     U32 slotOf(const FSGDDKeptPass* pass) const;
     U32 size() const                    { return (U32)mPasses.size(); }
     void release();

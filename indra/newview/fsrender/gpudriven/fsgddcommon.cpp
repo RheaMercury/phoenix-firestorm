@@ -1245,6 +1245,15 @@ FSGDDKeptPass* FSGDDBuildCache::find(U64 key, const uintptr_t* words, size_t cou
     return nullptr;
 }
 
+void FSGDDBuildCache::reject(FSGDDKeptPass* pass)
+{
+    // as claim() lets go of a pass: what it held goes, the GL buffers stay; claim() takes it first next
+    pass->mValid = false;
+    pass->mTextures.clear();
+    pass->mArena.clear();
+    pass->mMatrices.clear();
+}
+
 FSGDDKeptPass* FSGDDBuildCache::claim(U64 key)
 {
     const U32 frame = LLFrameTimer::getFrameCount();

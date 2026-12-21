@@ -387,6 +387,7 @@ namespace
             if (!entry || entry->mVertex != use.mVertex || entry->mIndex != use.mIndex ||
                 entry->mSource != use.mSource) // FSPerfGeometryStore: the same chunk too
             {
+                sCache.reject(kept);
                 scope.setCheckOnly();
                 return false;
             }

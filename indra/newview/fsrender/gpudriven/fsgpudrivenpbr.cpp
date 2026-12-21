@@ -1897,6 +1897,10 @@ namespace
             hash = FSGDDBuildCache::hash((const uintptr_t*)begin, (size_t)(end - begin)) ^ fsGDDWeatherCacheSalt();
             FSGDDKeptPass* kept = sCache.find(key, (const uintptr_t*)begin, (size_t)(end - begin), hash);
             const bool used = kept && use_kept(*kept, arena, frame, proj, view, bindless);
+            if (kept && !used)
+            {
+                sCache.reject(kept);
+            }
             fsGDDLap(FS_GDD_STAGE_CACHE);
             if (used)
             {
