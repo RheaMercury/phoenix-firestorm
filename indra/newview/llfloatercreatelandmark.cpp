@@ -286,17 +286,40 @@ void LLFloaterCreateLandmark::onCommitTextChanges()
 
 void LLFloaterCreateLandmark::onCreateFolderClicked()
 {
+    // <FS:Trish> Use a floater handle in the Create Landmark folder callbacks
+    //LLNotificationsUtil::add("CreateLandmarkFolder", LLSD(), LLSD(),
+    //    [this](const LLSD&notif, const LLSD&resp)
+    //{
+    // The floater can be closed (and destroyed) while the dialog is open or
+    // while the folder creation request is in flight, so don't hold 'this'.
+    LLHandle<LLFloater> handle = getHandle();
     LLNotificationsUtil::add("CreateLandmarkFolder", LLSD(), LLSD(),
-        [this](const LLSD&notif, const LLSD&resp)
+        [handle](const LLSD&notif, const LLSD&resp)
     {
+        LLFloaterCreateLandmark* self = static_cast<LLFloaterCreateLandmark*>(handle.get());
+        if (!self)
+        {
+            return;
+        }
+    // </FS:Trish>
         S32 opt = LLNotificationsUtil::getSelectedOption(notif, resp);
         if (opt == 0)
         {
             std::string folder_name = resp["message"].asString();
             if (!folder_name.empty())
             {
-                inventory_func_type func = boost::bind(&LLFloaterCreateLandmark::folderCreatedCallback, this, _1);
-                gInventory.createNewCategory(mLandmarksID, LLFolderType::FT_NONE, folder_name, func);
+                // <FS:Trish> Use a floater handle in the Create Landmark folder callbacks
+                //inventory_func_type func = boost::bind(&LLFloaterCreateLandmark::folderCreatedCallback, this, _1);
+                //gInventory.createNewCategory(mLandmarksID, LLFolderType::FT_NONE, folder_name, func);
+                inventory_func_type func = [handle](const LLUUID& folder_id)
+                {
+                    if (LLFloaterCreateLandmark* floater = static_cast<LLFloaterCreateLandmark*>(handle.get()))
+                    {
+                        floater->folderCreatedCallback(folder_id);
+                    }
+                };
+                gInventory.createNewCategory(self->mLandmarksID, LLFolderType::FT_NONE, folder_name, func);
+                // </FS:Trish>
                 gInventory.notifyObservers();
             }
         }
