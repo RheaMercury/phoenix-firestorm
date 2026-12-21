@@ -98,6 +98,37 @@ private:
         bool mInt;      // uniform1i
     };
     std::vector<FSDeferredUniform> mFSDeferred;
+
+    // getUniformLocation by name: the uniform map as a small open addressing table of (name hash, location), a power
+    // of two at least twice the uniforms, filled at the end of mapUniforms. Each program bind sets dozens of uniforms
+    // by name, about 15,000 lookups a frame over some 5,000 program and name pairs, and the node based map's lookups
+    // were the main thread's top function. Empty slots have location FS_UNIFORM_EMPTY.
+    static constexpr GLint FS_UNIFORM_EMPTY = -2;
+    std::vector<std::pair<size_t, GLint>> mFSUniformTable;
+    void fsBuildUniformTable();
+    // true with the location when the table has the name; false when the table isn't built (look in the map)
+    bool fsFindUniform(size_t hash, GLint& location) const
+    {
+        if (mFSUniformTable.empty())
+        {
+            return false;
+        }
+        const size_t mask = mFSUniformTable.size() - 1;
+        for (size_t i = (hash ^ (hash >> 17)) & mask; ; i = (i + 1) & mask)
+        {
+            const std::pair<size_t, GLint>& slot = mFSUniformTable[i];
+            if (slot.second == FS_UNIFORM_EMPTY)
+            {
+                location = -1;  // not a uniform of this program, as the map's lookup answers
+                return true;
+            }
+            if (slot.first == hash)
+            {
+                location = slot.second;
+                return true;
+            }
+        }
+    }
     void fsDefer(const LLStaticHashedString& name, bool is_int, U8 count, GLfloat x, GLfloat y, GLfloat z, GLfloat w);
 
     // Parallel shader compile

@@ -913,7 +913,7 @@ bool LLGLSLShader::mapUniforms()
     mActiveTextureChannels = 0;
     mUniform.clear();
     mUniformMap.clear();
-    fsUniformMapsChanged(); // <FS:Trish/> the cached locations (fsCachedUniformLocation)
+    mFSUniformTable.clear(); // <FS:Trish/> the flat lookup table (fsBuildUniformTable), built again below
     mTexture.clear();
     mValue.clear();
     mFSMatValue.clear(); // <FS:Trish/>
@@ -1080,6 +1080,7 @@ bool LLGLSLShader::mapUniforms()
         }
     }
     fsBindUniformBlocks(mProgramObject); // <FS:Trish/> fork blocks with fixed binding points
+    fsBuildUniformTable(); // <FS:Trish/> getUniformLocation's flat table of mUniformMap
 
     unbind();
 
@@ -1824,8 +1825,8 @@ GLint LLGLSLShader::getUniformLocation(const LLStaticHashedString& uniform)
     GLint ret = -1;
     if (mProgramObject)
     {
-        // <FS:Trish> the per thread cache in front of the map (fsglslshader.cpp)
-        if (!gDebugGL && fsCachedUniformLocation(this, mProgramObject, uniform, ret))
+        // <FS:Trish> the flat table of the map (fsBuildUniformTable)
+        if (!gDebugGL && fsFindUniform(uniform.Hash(), ret))
         {
             return ret;
         }
@@ -1844,7 +1845,6 @@ GLint LLGLSLShader::getUniformLocation(const LLStaticHashedString& uniform)
             }
             ret = iter->second;
         }
-        fsStoreUniformLocation(this, mProgramObject, uniform, ret); // <FS:Trish/>
     }
 
     return ret;
