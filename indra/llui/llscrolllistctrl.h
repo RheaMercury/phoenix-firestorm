@@ -539,7 +539,10 @@ private:
     bool            mCanSort;       // Whether user is allowed to sort
     bool            mDisplayColumnHeaders;
     bool            mColumnsDirty;
-    bool            mColumnWidthsDirty;
+    // <FS:Trish> Initialise LLScrollListCtrl::mColumnWidthsDirty
+    //bool            mColumnWidthsDirty;
+    bool            mColumnWidthsDirty = true;
+    // </FS:Trish>
 
     bool            mAlternateSort;
 
