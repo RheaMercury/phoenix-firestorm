@@ -202,7 +202,10 @@ private:
 protected:
     friend class LLViewerTextureList;
     LLUUID mID;
-    S32 mTextureListType; // along with mID identifies where to search for this texture in TextureList
+    // <FS:Trish> Initialise LLViewerTexture::mTextureListType
+    //S32 mTextureListType; // along with mID identifies where to search for this texture in TextureList
+    S32 mTextureListType = 0; // along with mID identifies where to search for this texture in TextureList
+    // </FS:Trish>
 
     mutable F32 mMaxVirtualSize = 0.f;  // The largest virtual size of the image, in pixels - how much data to we need?
     mutable S32  mMaxVirtualSizeResetCounter;
