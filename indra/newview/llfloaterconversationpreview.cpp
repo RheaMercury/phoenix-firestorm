@@ -167,6 +167,12 @@ void LLFloaterConversationPreview::setPages(std::list<LLSD>* messages, const std
         getChild<LLTextBox>("page_num_label")->setValue(total_page_num);
         mShowHistory = true;
     }
+    // <FS:Trish> setPages() owns the list it is given, so drop one meant for another file
+    else
+    {
+        delete messages;
+    }
+    // </FS:Trish>
 }
 
 void LLFloaterConversationPreview::draw()
