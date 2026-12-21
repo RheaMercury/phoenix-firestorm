@@ -46,4 +46,14 @@ void fsBindUniformBlocks(GLuint program_object);
 // LLViewerShaderMgr::setShaders empties the maps before it unloads every program, so a full reload deletes them as before.
 bool fsIsSharedShaderObject(GLuint object);
 
+// LLGLSLShader::getUniformLocation by name, through a small per thread cache in front of the program's uniform map.
+// Each program bind sets dozens of uniforms by name, tens of thousands a frame, and the map lookups were about
+// 0.4 ms a frame of main thread time. A cached location stands while no program's uniforms were mapped again
+// (fsUniformMapsChanged, from mapUniforms) and the program object is the same.
+class LLGLSLShader;
+class LLStaticHashedString;
+bool fsCachedUniformLocation(const LLGLSLShader* shader, GLuint program, const LLStaticHashedString& uniform, GLint& location);
+void fsStoreUniformLocation(const LLGLSLShader* shader, GLuint program, const LLStaticHashedString& uniform, GLint location);
+void fsUniformMapsChanged();
+
 #endif // FS_GLSLSHADER_H

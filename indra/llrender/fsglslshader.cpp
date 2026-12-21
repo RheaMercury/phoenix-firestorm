@@ -35,6 +35,10 @@
 #include "llglslshader.h"
 #include "llshadermgr.h"
 #include "llrender.h"
+#include "llstaticstringtable.h"
+
+#include <atomic>
+#include <memory>
 
 bool LLGLSLShader::sFSLazyTextureEnable = false;
 bool LLGLSLShader::sFSHeightFog = false;
@@ -359,4 +363,62 @@ void LLGLSLShader::fsApplyDeferred()
         }
     }
     mFSDeferred.clear();
+}
+
+namespace
+{
+    struct FSUniformCacheEntry
+    {
+        const LLGLSLShader* mShader = nullptr;
+        size_t              mHash = 0;
+        GLuint              mProgram = 0;
+        U32                 mGeneration = 0;
+        GLint               mLocation = -1;
+    };
+    constexpr size_t FS_UNIFORM_CACHE_SIZE = 4096;   // a power of two
+
+    // every mapUniforms bumps it; 0 is never current, so an empty entry never matches
+    std::atomic<U32> sUniformGeneration{ 1 };
+
+    FSUniformCacheEntry& fs_uniform_slot(const LLGLSLShader* shader, size_t hash)
+    {
+        // per thread: shaders may be linked on other threads while the main thread looks uniforms up
+        thread_local std::unique_ptr<FSUniformCacheEntry[]> table;
+        if (!table)
+        {
+            table.reset(new FSUniformCacheEntry[FS_UNIFORM_CACHE_SIZE]);
+        }
+        const U64 key = ((U64)hash * 0x9E3779B97F4A7C15ull) ^ ((U64)((uintptr_t)shader >> 4) * 0xC2B2AE3D27D4EB4Full);
+        return table[(size_t)(key >> 40) & (FS_UNIFORM_CACHE_SIZE - 1)];
+    }
+}
+
+bool fsCachedUniformLocation(const LLGLSLShader* shader, GLuint program, const LLStaticHashedString& uniform, GLint& location)
+{
+    const FSUniformCacheEntry& e = fs_uniform_slot(shader, uniform.Hash());
+    if (e.mShader == shader && e.mHash == uniform.Hash() && e.mProgram == program &&
+        e.mGeneration == sUniformGeneration.load(std::memory_order_relaxed))
+    {
+        location = e.mLocation;
+        return true;
+    }
+    return false;
+}
+
+void fsStoreUniformLocation(const LLGLSLShader* shader, GLuint program, const LLStaticHashedString& uniform, GLint location)
+{
+    FSUniformCacheEntry& e = fs_uniform_slot(shader, uniform.Hash());
+    e.mShader = shader;
+    e.mHash = uniform.Hash();
+    e.mProgram = program;
+    e.mGeneration = sUniformGeneration.load(std::memory_order_relaxed);
+    e.mLocation = location;
+}
+
+void fsUniformMapsChanged()
+{
+    if (sUniformGeneration.fetch_add(1, std::memory_order_relaxed) + 1 == 0)
+    {
+        sUniformGeneration.store(1, std::memory_order_relaxed);
+    }
 }
