@@ -305,7 +305,13 @@ public:
             {
                 LLViewerInventoryItem* wearable_item;
                 wearable_item = gInventory.getItem(wearable_ids[i]);
-                LLAppearanceMgr::instance().wearItemOnAvatar(wearable_item->getUUID(), true, true);
+                // <FS:Trish> Skip missing items when wearing newly received clothing
+                //LLAppearanceMgr::instance().wearItemOnAvatar(wearable_item->getUUID(), true, true);
+                if (wearable_item)
+                {
+                    LLAppearanceMgr::instance().wearItemOnAvatar(wearable_item->getUUID(), true, true);
+                }
+                // </FS:Trish>
             }
         }
         */
@@ -319,7 +325,13 @@ public:
             {
                 LLViewerInventoryItem* wearable_item;
                 wearable_item = gInventory.getItem(wearable_ids[i]);
-                LLAppearanceMgr::instance().wearItemOnAvatar(wearable_item->getUUID(), true, true);
+                // <FS:Trish> Skip missing items when wearing newly received clothing
+                //LLAppearanceMgr::instance().wearItemOnAvatar(wearable_item->getUUID(), true, true);
+                if (wearable_item)
+                {
+                    LLAppearanceMgr::instance().wearItemOnAvatar(wearable_item->getUUID(), true, true);
+                }
+                // </FS:Trish>
             }
         }
 
@@ -4531,7 +4543,13 @@ void LLInventoryModel::processBulkUpdateInventory(LLMessageSystem* msg, void**)
         for (const auto& wearable_id : wearable_ids)
         {
             LLViewerInventoryItem* wearable_item = gInventory.getItem(wearable_id);
-            LLAppearanceMgr::instance().wearItemOnAvatar(wearable_item->getUUID(), true, true);
+            // <FS:Trish> Skip missing items when wearing newly received clothing
+            //LLAppearanceMgr::instance().wearItemOnAvatar(wearable_item->getUUID(), true, true);
+            if (wearable_item)
+            {
+                LLAppearanceMgr::instance().wearItemOnAvatar(wearable_item->getUUID(), true, true);
+            }
+            // </FS:Trish>
         }
     }
 
