@@ -540,7 +540,10 @@ void XMLCALL XMLData(void *userData,
     std::string value = current_node->getValue();
     if (LLXMLNode::sStripEscapedStrings)
     {
-        if (s[0] == '\"' && s[len-1] == '\"')
+        // <FS:Trish> Don't drop a lone quote character in XMLData
+        //if (s[0] == '\"' && s[len-1] == '\"')
+        if (len >= 2 && s[0] == '\"' && s[len-1] == '\"')
+        // </FS:Trish>
         {
             // Special-case: Escaped string.
             std::string unescaped_string;
