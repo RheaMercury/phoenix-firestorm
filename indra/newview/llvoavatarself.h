@@ -452,8 +452,12 @@ public:
     void                    checkForUnsupportedServerBakeAppearance();
 private:
     LLFrameTimer            mDebugSelfLoadTimer;
-    F32                     mDebugTimeWearablesLoaded;
-    F32                     mDebugTimeAvatarVisible;
+    // <FS:Trish> Initialise LLVOAvatarSelf debug load times
+    //F32                     mDebugTimeWearablesLoaded;
+    //F32                     mDebugTimeAvatarVisible;
+    F32                     mDebugTimeWearablesLoaded = 0.f;
+    F32                     mDebugTimeAvatarVisible = 0.f;
+    // </FS:Trish>
     F32                     mDebugTextureLoadTimes[LLAvatarAppearanceDefines::TEX_NUM_INDICES][MAX_DISCARD_LEVEL+1]; // load time for each texture at each discard level
     F32                     mDebugBakedTextureTimes[LLAvatarAppearanceDefines::BAKED_NUM_INDICES][2]; // time to start upload and finish upload of each baked texture
     void                    debugTimingLocalTexLoaded(bool success, LLViewerFetchedTexture *src_vi, LLImageRaw* src, LLImageRaw* aux_src, S32 discard_level, bool final, void* userdata);
