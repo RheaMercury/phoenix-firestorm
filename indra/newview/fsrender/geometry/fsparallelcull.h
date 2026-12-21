@@ -42,4 +42,9 @@ namespace FSParallelCull
     void shutdown();        // LLPipeline::cleanup: stop and join the workers
 }
 
+class LLSpatialGroup;
+
+// FSPerfParallelMainCull: markNotCulled leaves this group's updateDistance to the commit's worker pass (true)
+bool fsDeferGroupDistance(LLSpatialGroup* group);
+
 #endif // FS_PARALLELCULL_H

@@ -55,9 +55,11 @@
 // old bounds for one frame. FSPerfParallelShadowCullVerify runs the serial cull at the old place too
 // and logs any difference.
 //
+// The projector shadows and the RenderShadowCullMode 1 union cull are one camera each: their walk is split
+// across the workers by fsParallelSpotShadowCull, further down.
+//
 // Not parallel: the stateSort of each cascade (it rebuilds geometry and culls inside spatial bridges,
-// both main thread only), the projector shadows, the RenderShadowCullMode 1 union cull (already one
-// walk) and the reflection probe sun shadows rendered by generateProbeSunShadow.
+// both main thread only) and the reflection probe sun shadows rendered by generateProbeSunShadow.
 
 // The main camera and reflection probe face culls (FSPerfParallelMainCull) are described further down.
 
@@ -88,6 +90,8 @@
 #include <condition_variable>
 #include <mutex>
 #include <thread>
+
+extern bool gShiftFrame;
 
 extern bool gCubeSnapshot;
 
@@ -692,12 +696,17 @@ namespace
     std::vector<U32>       sSpotJobOrder;
 }
 
+// Set by generateSunShadow around the union cull (one walk for all the sun cascades), which is the same kind of
+// single shadow camera walk: occlusion off, sShadowMinCasterSize, no receiver mask.
+bool gFSParallelUnionShadowCull = false;
+
 bool LLPipeline::fsParallelSpotShadowCull(LLCamera& camera, LLCullResult& result, bool avatars_only)
 {
     static LLCachedControl<bool> parallel_cull(gSavedSettings, "FSPerfParallelShadowCull", false);
     const S32 camera_id = LLViewerCamera::sCurCameraID;
     if (!parallel_cull || !sShadowRender || gCubeSnapshot || sUseOcclusion > 0 ||
-        (camera_id != LLViewerCamera::CAMERA_SPOT_SHADOW0 && camera_id != LLViewerCamera::CAMERA_SPOT_SHADOW1))
+        (camera_id != LLViewerCamera::CAMERA_SPOT_SHADOW0 && camera_id != LLViewerCamera::CAMERA_SPOT_SHADOW1 &&
+         !(gFSParallelUnionShadowCull && camera_id == LLViewerCamera::CAMERA_SUN_SHADOW0)))
     {
         return false;
     }
@@ -1022,6 +1031,12 @@ namespace
     std::vector<U32>            sMainJobOrder;
     LLCullResult                sMainVerifyResult;
 
+    // markNotCulled's updateDistance for the groups the commit makes visible, when it may run on the workers: without
+    // alpha it only sets the group's radius, distance and pixel area from its bounds and the camera. An alpha group
+    // can mark itself for a rebuild (an alpha re-sort), which only the main thread may, and keeps it in place.
+    bool sDeferDistance = false;
+    std::vector<LLSpatialGroup*> sDeferredDistance;
+
     U32 sMainVerifyChecks = 0;
     U32 sMainVerifyMismatches = 0;
     F64 sMainVerifyLastLog = 0.0;
@@ -1036,6 +1051,16 @@ namespace
         }
         return part && (LLViewerRegion::PARTITION_BRIDGE == i || pipeline.hasRenderType(part->mDrawableType));
     }
+}
+
+bool fsDeferGroupDistance(LLSpatialGroup* group)
+{
+    if (!sDeferDistance || group->mDrawMap.find(LLRenderPass::PASS_ALPHA) != group->mDrawMap.end())
+    {
+        return false;
+    }
+    sDeferredDistance.push_back(group);
+    return true;
 }
 
 // updateCull, in place of its region loop. False when the serial loop should run.
@@ -1157,6 +1182,8 @@ bool LLPipeline::fsParallelMainCull(LLCamera& camera, LLCullResult& result, bool
     // 3. main thread: the serial walks' side effects, in their order
     {
         LL_PROFILE_ZONE_NAMED_CATEGORY_PIPELINE("fs main cull commit");
+        sDeferDistance = LLViewerCamera::sCurCameraID == LLViewerCamera::CAMERA_WORLD && !gCubeSnapshot && !gShiftFrame;
+        sDeferredDistance.clear();
         // LLOctreeCull::earlyFail does nothing in reflection renders
         const bool check_occlusion = !sReflectionRender;
         const U32 any_query_state = LLOcclusionCullingGroup::QUERY_PENDING | LLOcclusionCullingGroup::DISCARD_QUERY;
@@ -1247,6 +1274,25 @@ bool LLPipeline::fsParallelMainCull(LLCamera& camera, LLCullResult& result, bool
                 }
             }
             job.mNodes.clear();
+        }
+
+        // the distances markNotCulled left for after the commit; nothing read them in between
+        sDeferDistance = false;
+        if (!sDeferredDistance.empty())
+        {
+            LL_PROFILE_ZONE_NAMED_CATEGORY_PIPELINE("fs main cull distances");
+            constexpr U32 GROUPS_PER_JOB = 128;
+            const U32 jobs = ((U32)sDeferredDistance.size() + GROUPS_PER_JOB - 1) / GROUPS_PER_JOB;
+            LLCamera* cam = &camera;
+            FSParallelCull::run(jobs, [cam](U32 index)
+            {
+                const size_t end = llmin(sDeferredDistance.size(), (size_t)(index + 1) * GROUPS_PER_JOB);
+                for (size_t k = (size_t)index * GROUPS_PER_JOB; k < end; ++k)
+                {
+                    sDeferredDistance[k]->updateDistance(*cam);
+                }
+            });
+            sDeferredDistance.clear();
         }
 
         // the serial object cache culls leave the camera with the last walked region's planes

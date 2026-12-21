@@ -31983,7 +31983,7 @@ Change of this parameter will affect the layout of buttons in notification toast
     <key>FSPerfParallelShadowCull</key>
     <map>
       <key>Comment</key>
-      <string>EXPERIMENTAL. Find the objects in each sun shadow map (the octree culls of the shadow cascades) on worker threads at the same time, instead of one cascade after another on the main thread. The cascades are set up first and drawn after all culls are done, in the same order and with the same results. Has no effect with RenderShadowCullMode 1. Projector shadows and reflection probe shadows are culled as before.</string>
+      <string>EXPERIMENTAL. Find the objects in each sun shadow map (the octree culls of the shadow cascades) on worker threads at the same time, instead of one cascade after another on the main thread. The cascades are set up first and drawn after all culls are done, in the same order and with the same results. With RenderShadowCullMode 1 the one shared cull of all cascades is split across the worker threads instead, as are projector shadow culls. Reflection probe shadows are culled as before.</string>
       <key>Persist</key>
       <integer>1</integer>
       <key>Type</key>
