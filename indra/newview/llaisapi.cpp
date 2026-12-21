@@ -1328,8 +1328,12 @@ void AISUpdate::parseItem(const LLSD& item_map)
     }
     else
     {
-        // *TODO: Wow, harsh.  Should we just complain and get out?
-        LL_ERRS() << "unpack failed" << LL_ENDL;
+        // <FS:Trish> Skip an AIS entry that fails to unpack instead of crashing
+        //// *TODO: Wow, harsh.  Should we just complain and get out?
+        //LL_ERRS() << "unpack failed" << LL_ENDL;
+        // A malformed entry in the server's reply: skip it rather than end the session
+        LL_WARNS("Inventory") << "Failed to unpack AIS item " << item_id << LL_ENDL;
+        // </FS:Trish>
     }
 }
 
@@ -1393,8 +1397,12 @@ void AISUpdate::parseLink(const LLSD& link_map, S32 depth)
     }
     else
     {
-        // *TODO: Wow, harsh.  Should we just complain and get out?
-        LL_ERRS() << "unpack failed" << LL_ENDL;
+        // <FS:Trish> Skip an AIS entry that fails to unpack instead of crashing
+        //// *TODO: Wow, harsh.  Should we just complain and get out?
+        //LL_ERRS() << "unpack failed" << LL_ENDL;
+        // A malformed entry in the server's reply: skip it rather than end the session
+        LL_WARNS("Inventory") << "Failed to unpack AIS link " << item_id << LL_ENDL;
+        // </FS:Trish>
     }
 }
 
@@ -1536,8 +1544,13 @@ void AISUpdate::parseCategory(const LLSD& category_map, S32 depth)
     }
     else
     {
-        // *TODO: Wow, harsh.  Should we just complain and get out?
-        LL_ERRS() << "unpack failed" << LL_ENDL;
+        // <FS:Trish> Skip an AIS entry that fails to unpack instead of crashing
+        //// *TODO: Wow, harsh.  Should we just complain and get out?
+        //LL_ERRS() << "unpack failed" << LL_ENDL;
+        // A malformed entry in the server's reply: skip it rather than end the session
+        LL_WARNS("Inventory") << "Failed to unpack AIS category " << category_id << LL_ENDL;
+        return; // nor its contents
+        // </FS:Trish>
     }
 
     // Check for more embedded content.
