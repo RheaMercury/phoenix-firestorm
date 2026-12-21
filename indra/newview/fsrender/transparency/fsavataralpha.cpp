@@ -107,7 +107,67 @@ namespace
     std::vector<SceneGroup> sSceneGroupsLast;   // the last frame that had any, the top entries by area
     // the groups recorded this frame: the alpha pool draws a group in several colour passes (the hybrid OIT's core,
     // splat, accumulation and residual, in either pool), each would add it again and count its draws again
-    std::unordered_set<const LLSpatialGroup*> sSceneSeen;
+    // An open addressing set of pointers, cleared each frame without freeing: the alpha loop asks it for every group
+    // of every pass, and a node set allocated on each insert (about 0.2 ms a frame with the stats on).
+    class FSPointerSet
+    {
+    public:
+        // true when p was not in the set yet
+        bool insert(const void* p)
+        {
+            if ((mCount + 1) * 2 > mSlots.size())
+            {
+                grow();
+            }
+            const size_t mask = mSlots.size() - 1;
+            size_t i = hash(p) & mask;
+            while (mSlots[i])
+            {
+                if (mSlots[i] == p)
+                {
+                    return false;
+                }
+                i = (i + 1) & mask;
+            }
+            mSlots[i] = p;
+            ++mCount;
+            return true;
+        }
+
+        void clear()
+        {
+            if (mCount)
+            {
+                std::fill(mSlots.begin(), mSlots.end(), nullptr);
+                mCount = 0;
+            }
+        }
+
+    private:
+        static size_t hash(const void* p)
+        {
+            return (size_t)(((uintptr_t)p >> 4) * 0x9E3779B97F4A7C15ull >> 20);
+        }
+
+        void grow()
+        {
+            std::vector<const void*> old;
+            old.swap(mSlots);
+            mSlots.assign(llmax((size_t)1024, old.size() * 2), nullptr);
+            mCount = 0;
+            for (const void* p : old)
+            {
+                if (p)
+                {
+                    insert(p);
+                }
+            }
+        }
+
+        std::vector<const void*> mSlots;
+        size_t mCount = 0;
+    };
+    FSPointerSet sSceneSeen;
     U32 sSceneDraws = 0;                        // summed over the interval, main view
     U32 sSceneCheapDraws = 0;
 
@@ -215,7 +275,7 @@ S32 FSAvatarAlpha::sceneGroup(LLSpatialGroup* group, const LLVector4a* ext, cons
     const bool cheap = distance > 0.f && group->mDistance > distance;
     const S32 flags = cheap ? FSParticleRender::CHEAP : 0;
     sFlaggedThisPass = sFlaggedThisPass || flags != 0;
-    if (!sStatsOn || !log_ok || !main_view() || !sSceneSeen.insert(group).second)
+    if (!sStatsOn || !log_ok || !main_view() || !sSceneSeen.insert(group))
     {
         return flags;
     }
