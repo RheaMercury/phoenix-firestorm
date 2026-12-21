@@ -611,7 +611,10 @@ void dumpAttachObject(const char* func_name, GLuint program_object, const std::s
     GLint      info_len_expect = 0;
     GLint      info_len_actual = 0;
 
-    glGetShaderiv(program_object, GL_INFO_LOG_LENGTH, , &info_len_expect);
+    // <FS:Trish> Make the DEBUG_SHADER_INCLUDES log dump compile
+    //glGetShaderiv(program_object, GL_INFO_LOG_LENGTH, , &info_len_expect);
+    glGetProgramiv(program_object, GL_INFO_LOG_LENGTH, &info_len_expect);
+    // </FS:Trish>
     fprintf(stderr, " * %-20s(), log size: %d, %s\n", func_name, info_len_expect, object_path.c_str());
 
     if (info_len_expect > 0)
