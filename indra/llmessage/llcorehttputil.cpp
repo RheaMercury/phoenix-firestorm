@@ -253,7 +253,12 @@ std::string responseToString(LLCore::HttpResponse * response)
 //========================================================================
 
 HttpCoroHandler::HttpCoroHandler(LLEventStream &reply) :
-    mReplyPump(reply)
+    // <FS:Trish>
+    // mReplyPump(reply)
+    mReplyPump(reply),
+    mReplyPumpAlive(reply.listen(LLEventPump::inventName("HttpCoroHandler"),
+                                 [](const LLSD&) { return false; }))
+    // </FS:Trish>
 {
 }
 
@@ -421,6 +426,16 @@ void HttpCoroHandler::buildStatusEntry(LLCore::HttpResponse *response, LLCore::H
 
 void HttpCoroHandler::replyPost(LLCore::HttpResponse* response, LLCore::HttpStatus &status, LLSD& result)
 {
+    // <FS:Trish>
+    if (!mReplyPumpAlive.connected())
+    {
+        // The coroutine that was waiting for this reply, and its pump, are gone
+        LL_WARNS("CoreHTTP") << "Dropping reply for " << response->getRequestURL()
+                             << ": the coroutine waiting for it has ended" << LL_ENDL;
+        return;
+    }
+    // </FS:Trish>
+
     buildStatusEntry(response, status, result);
 
     if (!status)

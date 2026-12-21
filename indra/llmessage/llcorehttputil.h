@@ -292,6 +292,11 @@ private:
     void replyPost(LLCore::HttpResponse* response, LLCore::HttpStatus& status, LLSD& result);
 
     LLEventStream &mReplyPump;
+    // <FS:Trish> mReplyPump lives on the stack of the coroutine waiting for the reply. A threaded
+    // reply can arrive after that coroutine is gone; this connection to the pump is
+    // dropped when the pump is destroyed, so replyPost() can tell.
+    LLTempBoundListener mReplyPumpAlive;
+    // </FS:Trish>
     bool mExpectedTimeout = false; // <FS:Trish/>
 };
 
