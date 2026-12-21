@@ -1058,7 +1058,10 @@ void LLFloaterPreference::apply()
     // <FS:Ansariel> Sound cache
     setSoundCacheLocation(gSavedSettings.getString("FSSoundCacheLocation"));
 
-    LLViewerMedia::getInstance()->setCookiesEnabled(getChild<LLUICtrl>("cookies_enabled")->getValue());
+    // <FS:Trish> Apply media cookies from the CookiesEnabled setting, not a removed checkbox
+    //LLViewerMedia::getInstance()->setCookiesEnabled(getChild<LLUICtrl>("cookies_enabled")->getValue());
+    LLViewerMedia::getInstance()->setCookiesEnabled(gSavedSettings.getBOOL("CookiesEnabled"));
+    // </FS:Trish>
 
     if (hasChild("web_proxy_enabled", true) && hasChild("web_proxy_editor", true) && hasChild("web_proxy_port", true))
     {
