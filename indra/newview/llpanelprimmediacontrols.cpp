@@ -322,7 +322,11 @@ void LLPanelPrimMediaControls::updateShape()
     {
         bool hasPermsControl = true;
         bool mini_controls = false;
-        LLMediaEntry *media_data = objectp->getTEref(mTargetObjectFace).getMediaData();
+        // <FS:Trish> the face can be gone if the object lost faces since it was targeted
+        //LLMediaEntry *media_data = objectp->getTEref(mTargetObjectFace).getMediaData();
+        const LLTextureEntry* te = objectp->getTE(mTargetObjectFace);
+        LLMediaEntry *media_data = te ? te->getMediaData() : nullptr;
+        // </FS:Trish>
         if (media_data && NULL != dynamic_cast<LLVOVolume*>(objectp))
         {
             // Don't show the media controls if we do not have permissions
@@ -815,8 +819,13 @@ void LLPanelPrimMediaControls::draw()
     LLViewerObject* objectp = getTargetObject();
     LLMediaEntry *media_data(0);
 
-    if( objectp )
-        media_data = objectp->getTEref(mTargetObjectFace).getMediaData();
+    // <FS:Trish> the face can be gone, as in updateShape()
+    //if( objectp )
+    //    media_data = objectp->getTEref(mTargetObjectFace).getMediaData();
+    const LLTextureEntry* te = objectp ? objectp->getTE(mTargetObjectFace) : nullptr;
+    if( te )
+        media_data = te->getMediaData();
+    // </FS:Trish>
 
     if( !dynamic_cast<LLVOVolume*>(objectp) || !media_data || dynamic_cast<LLVOVolume*>(objectp)->hasMediaPermission(media_data, LLVOVolume::MEDIA_PERM_CONTROL) )
         mBackgroundImage->draw( controls_bg_area, UI_VERTEX_COLOR % alpha);
