@@ -303,9 +303,13 @@ void LLImageGL::initClass(LLWindow* window, S32 num_catagories, bool skip_analyz
 
     if (thread_texture_loads || thread_media_updates)
     {
-        LLImageGLThread::createInstance(window);
+        // <FS:Trish> Set before the thread starts, so a thread that gets no context of its own (the Vulkan
+        // shell has one, for the main thread only) turns both off again
+        //LLImageGLThread::createInstance(window);
         LLImageGLThread::sEnabledTextures = gGLManager.mGLVersion > 3.95f ? thread_texture_loads : false;
         LLImageGLThread::sEnabledMedia = gGLManager.mGLVersion > 3.95f ? thread_media_updates : false;
+        LLImageGLThread::createInstance(window);
+        // </FS:Trish>
     }
 }
 
@@ -2985,10 +2989,11 @@ LLImageGLThread::LLImageGLThread(LLWindow* window)
 
     mContext = mWindow->createSharedContext();
 
-    // <FS:ND> If context creating is not supported (SDL1), mark texture thread disabled and exit
+    // <FS:ND> If context creating is not supported (SDL1, the Vulkan shell), mark the texture and media threads disabled and exit
     if( !mContext )
     {
         sEnabledTextures = false;
+        sEnabledMedia = false; // media updates need the context too
         mFinished = true;
         return;
     }
