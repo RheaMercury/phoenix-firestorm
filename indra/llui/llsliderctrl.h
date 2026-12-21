@@ -163,7 +163,10 @@ private:
     LLTextBox*      mLabelBox;
     S32             mLabelWidth;
 
-    F32             mValue;
+    // <FS:Trish> Initialise LLSliderCtrl::mValue from its slider
+    //F32             mValue;
+    F32             mValue = 0.f;
+    // </FS:Trish>
     LLSlider*       mSlider;
     class LLLineEditor* mEditor;
     LLTextBox*      mTextBox;

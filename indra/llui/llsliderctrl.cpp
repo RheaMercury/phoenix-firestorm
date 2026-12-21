@@ -148,6 +148,9 @@ LLSliderCtrl::LLSliderCtrl(const LLSliderCtrl::Params& p)
     slider_p.mouse_down_callback( p.mouse_down_callback );
     slider_p.mouse_up_callback( p.mouse_up_callback );
     mSlider = LLUICtrlFactory::create<LLSlider> (slider_p);
+    // <FS:Trish> Initialise LLSliderCtrl::mValue from its slider
+    mValue = mSlider->getValueF32();
+    // </FS:Trish>
 
     addChild( mSlider );
 
