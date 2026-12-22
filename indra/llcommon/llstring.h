@@ -1600,19 +1600,22 @@ void LLStringUtilBase<T>::removeCRLF(string_type& string)
 {
     const T CR = 13;
 
-    size_type cr_count = 0;
-    size_type len = string.size();
-    size_type i;
-    for( i = 0; i < len - cr_count; i++ )
-    {
-        if( string[i+cr_count] == CR )
-        {
-            cr_count++;
-        }
+    // <FS:Trish> Fix LLStringUtil::removeCRLF on trailing and adjacent CRs
+    //size_type cr_count = 0;
+    //size_type len = string.size();
+    //size_type i;
+    //for( i = 0; i < len - cr_count; i++ )
+    //{
+    //    if( string[i+cr_count] == CR )
+    //    {
+    //        cr_count++;
+    //    }
 
-        string[i] = string[i+cr_count];
-    }
-    string.erase(i, cr_count);
+    //    string[i] = string[i+cr_count];
+    //}
+    //string.erase(i, cr_count);
+    string.erase(std::remove(string.begin(), string.end(), CR), string.end());
+    // </FS:Trish>
 }
 
 //static
