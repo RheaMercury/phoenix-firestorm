@@ -157,6 +157,10 @@ bool use_http_textures();
 
 // <FS:Ansariel> Avatar render more check for pie menu
 bool check_avatar_render_mode(U32 mode);
+// <FS:Trish> Particle chains: "Draw Particles As"
+bool fs_enable_draw_particles_as();         // the picked particle is of a stream that can be a chain
+void fs_tick_draw_particles_as(LLView* pie); // the tick in a pie, whose slices have none of their own
+// </FS:Trish>
 
 // <FS:Ansariel> Texture refresh
 void destroy_texture(const LLUUID& id);

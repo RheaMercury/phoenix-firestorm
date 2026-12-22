@@ -42,6 +42,7 @@
 #include "llspatialpartition.h"
 #include "llvoavatarself.h"
 #include "llvovolume.h"
+#include "fsrender/geometry/fsparticlechains.h" // <FS:Trish/> Particle chains
 
 const F32 PART_SIM_BOX_SIDE = 16.f;
 
@@ -927,6 +928,8 @@ void LLViewerPartSim::updateSimulation()
     }
 
     updatePartBurstRate() ;
+
+    FSParticleChains::instance().decide(); // <FS:Trish/> Particle chains
 
     //LL_INFOS() << "Particles: " << sParticleCount << " Adaptive Rate: " << sParticleAdaptiveRate << LL_ENDL;
 }

@@ -42,6 +42,70 @@
                 function="EnableMuteParticle" />
         </pie_slice>
         <pie_menu
+            label="Draw As &gt;"
+            name="Draw Particles As">
+            <pie_slice
+                enabled="false"
+                label="Chain"
+                name="DrawAsChain">
+                <pie_slice.on_click
+                    function="Particle.DrawAs"
+                    parameter="chain" />
+                <pie_slice.on_enable
+                    function="Particle.EnableDrawAs" />
+            </pie_slice>
+            <pie_slice
+                enabled="false"
+                label="Hex Chain"
+                name="DrawAsHexChain">
+                <pie_slice.on_click
+                    function="Particle.DrawAs"
+                    parameter="hex" />
+                <pie_slice.on_enable
+                    function="Particle.EnableDrawAs" />
+            </pie_slice>
+            <pie_slice
+                enabled="false"
+                label="Rope"
+                name="DrawAsRope">
+                <pie_slice.on_click
+                    function="Particle.DrawAs"
+                    parameter="rope" />
+                <pie_slice.on_enable
+                    function="Particle.EnableDrawAs" />
+            </pie_slice>
+            <pie_slice
+                enabled="false"
+                label="Normal"
+                name="DrawAsNormal">
+                <pie_slice.on_click
+                    function="Particle.DrawAs"
+                    parameter="normal" />
+                <pie_slice.on_enable
+                    function="Particle.EnableDrawAs" />
+            </pie_slice>
+            <pie_slice
+                enabled="false"
+                label="Thinner"
+                name="DrawThinner">
+                <pie_slice.on_click
+                    function="Particle.Resize"
+                    parameter="0.8" />
+                <pie_slice.on_enable
+                    function="Particle.EnableResize" />
+            </pie_slice>
+            <pie_slice
+                enabled="false"
+                label="Thicker"
+                name="DrawThicker">
+                <pie_slice.on_click
+                    function="Particle.Resize"
+                    parameter="1.25" />
+                <pie_slice.on_enable
+                    function="Particle.EnableResize" />
+            </pie_slice>
+        </pie_menu>
+        <pie_menu
             name="Derender Parcel"
             label="Derender &gt;">
             <pie_slice

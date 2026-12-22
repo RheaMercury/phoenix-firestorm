@@ -563,6 +563,7 @@ void FSPointLightShadows::renderFace(U32 slot, U32 face, LLCamera& camera, bool 
         state.mHasDynamic = result.getVisibleGroupsSize() || result.getVisibleBridgeSize() || result.getVisibleListSize();
     }
     LLPipeline::RenderSpotLight = nullptr;
+    state.mDynamicFrame = gPipeline.mShadowFrame;
     state.mValid = true;
 }
 
@@ -677,7 +678,9 @@ void FSPointLightShadows::update(LLCamera& camera)
             const S32 priority = facePriority(i, f, mShadowCandidates, candidates_ready);
             if (priority >= 0)
             {
-                faces[face_count++] = { i, f, priority, mFaces[i][f].mRenderTime };
+                // by its last draw: mRenderTime stands still while the static copy is kept, and the same faces
+                // would come first every frame
+                faces[face_count++] = { i, f, priority, -(F32)(gPipeline.mShadowFrame - mFaces[i][f].mDynamicFrame) };
             }
         }
     }

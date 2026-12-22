@@ -46,6 +46,7 @@
 
 #include "fsrender/shadows/fsshadowcasterculling.h"
 
+#include "fsrender/geometry/fsparticlechains.h" // FSRenderParticleChains
 #include "gltfscenemanager.h"
 #include "llspatialpartition.h"
 #include "llformat.h"
@@ -221,6 +222,13 @@ bool FSShadowCasterCulling::beginUpdate(LLCullResult* main_cull, bool far_cascad
     };
     add_groups(main_cull->beginVisibleGroups(), main_cull->endVisibleGroups());
     add_groups(main_cull->beginDrawableGroups(), main_cull->endDrawableGroups());
+    FSParticleChains::instance().forEachBounds([](const LLVector4a& lo, const LLVector4a& hi)
+    {
+        FSReceiver rec;
+        rec.mMin = lo;
+        rec.mMax = hi;
+        sReceivers.push_back(rec);
+    });
     if (bad_bounds)
     {
         ++sStatSkipped[FS_SCC_SKIP_VIEW];

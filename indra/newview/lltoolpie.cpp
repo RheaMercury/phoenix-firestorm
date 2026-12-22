@@ -2493,6 +2493,17 @@ bool LLToolPie::handleRightClickPick()
     // Can't ignore children here.
     LLToolSelect::handleObjectSelection(mPick, false, true);
 
+    // <FS:Trish> Particle chains
+    if (gSavedSettings.getBOOL("UsePieMenu"))
+    {
+        for (PieMenu* pie : { gPieMenuLand, gPieMenuAvatarSelf, gPieMenuAvatarOther, gPieMenuObject, gPieMenuAttachmentSelf,
+                              gPieMenuAttachmentOther, gPieMenuMuteParticle })
+        {
+            fs_tick_draw_particles_as(pie);
+        }
+    }
+    // </FS:Trish>
+
     // Spawn pie menu
     if (mPick.mPickType == LLPickInfo::PICK_LAND)
     {
@@ -2693,19 +2704,22 @@ bool LLToolPie::handleRightClickPick()
 // [/RLVa:KB]
         }
     }
-    else if (mPick.mParticleOwnerID.notNull())
+    // <FS:Trish> Particle chains: your own streams too, when there is a look to choose
+    //else if (mPick.mParticleOwnerID.notNull())
+    else if (mPick.mParticleOwnerID.notNull() && (mPick.mParticleOwnerID != gAgent.getID() || fs_enable_draw_particles_as()))
+    // </FS:Trish>
     {
         // <FS:Ansariel> FIRE-12355: Pie menu for mute particle menu
         if (gSavedSettings.getBOOL("UsePieMenu"))
         {
-            if (gPieMenuMuteParticle && mPick.mParticleOwnerID != gAgent.getID())
+            if (gPieMenuMuteParticle)
             {
                 gPieMenuMuteParticle->show(x, y);
             }
         }
         else
         // </FS:Ansariel>
-        if (gMenuMuteParticle && mPick.mParticleOwnerID != gAgent.getID())
+        if (gMenuMuteParticle)
         {
             gMenuMuteParticle->show(x,y);
         }

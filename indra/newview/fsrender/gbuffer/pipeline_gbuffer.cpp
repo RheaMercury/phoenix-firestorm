@@ -30,6 +30,7 @@
 
 #include "fsrender/core/pipeline_internal.h"
 #include "fsrender/gbuffer/fstagdepth.h"
+#include "fsrender/geometry/fsparticlechains.h" // FSRenderParticleChains
 #include "fsrender/geometry/fssceneimpostors.h" // FSRenderSceneImpostors
 
 void render_hud_elements()
@@ -394,6 +395,8 @@ void LLPipeline::renderGeomDeferred(LLCamera& camera, bool do_occlusion)
         // before the late occlusion so the queries see it. Leaves the GL state as the pool loop had it.
         FSDeepSnow::instance().render(camera);
         // </FS:Trish>
+
+        FSParticleChains::instance().renderGBuffer(camera); // <FS:Trish/> Particle chains
 
         // <FS:Trish> FSRenderSceneImpostors: the far groups' cards, in place of the geometry postSort left out. Before
         // the late occlusion queries, so the boxes behind a card test against its depth.
