@@ -658,8 +658,12 @@ bool LLViewerCamera::projectPosAgentToScreenEdge(const LLVector3 &pos_agent,
             int_y = world_rect.mBottom + world_rect.mTop - int_y;
         }
 
-        out_point.mX = int_x + world_rect.mLeft;
-        out_point.mY = int_y + world_rect.mBottom;
+        // <FS:Trish> Don't add the world view offset twice in projectPosAgentToScreenEdge
+        //out_point.mX = int_x + world_rect.mLeft;
+        //out_point.mY = int_y + world_rect.mBottom;
+        out_point.mX = int_x;
+        out_point.mY = int_y;
+        // </FS:Trish>
         return true;
     }
     return false;
