@@ -113,9 +113,9 @@ float fsShadowCascadeBand()
 // orthographic and the warped cascades alike, and the normal's length cancels.
 // A plane edge on to the light (pl.z 0) has no finite slope, and a steep one would push the taps' references far
 // behind the receiver, so the slope is capped at FS_RPDB_SLOPE_MAX metres along the light per metre across it, the
-// same in every map: a map's depth units per uv for a slope of 1 are its width over its depth range, which pm gives
-// (row 0 of m is the light's right axis over the width, row 2 the light's axis over the depth range, and pm's rows
-// are their inverses' columns).
+// same in every map. The caller gives the map's depth units per uv for a slope of 1 at the receiver: for a sun cascade
+// (fsSunDepthPerUV) its width over its depth range, for a projector (pcfSpotShadow) its metres across per uv times its
+// depth per metre there, as both change with the distance from the lamp.
 // A plane is the wrong model where the receiver curves away within the taps' reach. At the edge of a head turned
 // side on to the sun the plane is nearly parallel to the light, and the slope cap alone still lowered the reference
 // by up to 30 times the reach: shadows that close above the receiver were ignored, and the rim came out sunlit
@@ -125,8 +125,17 @@ float fsShadowCascadeBand()
 #define FS_RPDB_SLOPE_MAX 30.0  // metres along the light per metre across it: lit ground down to a 2 degree sun
 float fs_rpdb_radius = 0.0;     // metres: the receiver's radius of curvature, 0 for flat or unknown
 
+// A sun cascade's depth units per uv for a slope of 1, from its plane matrix: row 0 of m is the light's right axis over
+// the width, row 2 the light's axis over the depth range, and pm's rows are their inverses' columns. Orthographic maps
+// only: in a projector's pm those rows hold where the lamp is from the camera, so the cap shrank as the camera left it.
+float fsSunDepthPerUV(mat4 pm)
+{
+    return length(vec3(pm[0][0], pm[1][0], pm[2][0])) / max(length(vec3(pm[0][2], pm[1][2], pm[2][2])), 1.0e-12);
+}
+
 // The receiver's signed depth change per uv in the map that pm belongs to; pos and norm in view space.
-vec2 fsReceiverDepthSlope(mat4 pm, vec3 pos, vec3 norm)
+// depth_per_uv: the map's depth units per uv for a slope of 1 at the receiver
+vec2 fsReceiverDepthSlope(mat4 pm, vec3 pos, vec3 norm, float depth_per_uv)
 {
     if (dot(norm, norm) < 1.0e-8)
     {
@@ -135,7 +144,7 @@ vec2 fsReceiverDepthSlope(mat4 pm, vec3 pos, vec3 norm)
     vec4 pl = pm * vec4(norm, -dot(norm, pos));
     float pz = abs(pl.z);
     // the steepest slope kept, in this map's units (see FS_RPDB_SLOPE_MAX)
-    float g_max = FS_RPDB_SLOPE_MAX * length(vec3(pm[0][0], pm[1][0], pm[2][0])) / max(length(vec3(pm[0][2], pm[1][2], pm[2][2])), 1.0e-12);
+    float g_max = FS_RPDB_SLOPE_MAX * depth_per_uv;
     if (!(pz >= 1.0e-12)) // also not a number
     {
         return vec2(g_max);
@@ -185,7 +194,7 @@ float pcfShadow(sampler2DShadow shadowMap, vec3 norm, vec4 stc, float bias_mul, 
     {
         return texture(shadowMap, stc.xyz);
     }
-    vec2 grad = fsReceiverDepthSlope(pm, pos, norm); // <FS:Trish/> receiver plane bias of the taps
+    vec2 grad = fsReceiverDepthSlope(pm, pos, norm, fsSunDepthPerUV(pm)); // <FS:Trish/> receiver plane bias of the taps
     // Each map's own size: the far cascades can be smaller than the near ones
     vec2 res = vec2(textureSize(shadowMap, 0));
     vec2 texel = 1.0 / res;
@@ -376,7 +385,9 @@ float pcfSpotShadow(sampler2DShadow shadowMap, mat4 m, mat4 pm, vec4 stc, vec3 p
     {
         return 1.0;
     }
-    float z_bias = FS_SPOT_BIAS_TEXELS * fsSpotTexelMetres(m, stc, proj_shadow_res) * fsSpotDepthPerMetre(m, stc);
+    float depth_per_metre = fsSpotDepthPerMetre(m, stc);
+    float z_bias = FS_SPOT_BIAS_TEXELS * fsSpotTexelMetres(m, stc, proj_shadow_res) * depth_per_metre;
+    float depth_per_uv = fsSpotTexelMetres(m, stc, vec2(1.0)) * depth_per_metre; // metres across per uv
     stc.xyz /= stc.w;
     stc.z -= z_bias;
     if (cube_snapshot != 0)
@@ -386,7 +397,7 @@ float pcfSpotShadow(sampler2DShadow shadowMap, mat4 m, mat4 pm, vec4 stc, vec3 p
     vec2 texel = 1.0 / proj_shadow_res;
     // each tap's reference lowered by how far the receiver's plane can rise toward the light across the
     // tap's offset and its 2x2 footprint, either way: a normal map tilts the plane, and no side is trusted
-    vec2 slope = abs(fsReceiverDepthSlope(pm, pos, norm)) * texel;
+    vec2 slope = abs(fsReceiverDepthSlope(pm, pos, norm, depth_per_uv)) * texel;
 #define FS_SPOT_TAP(o) texture(shadowMap, vec3(stc.xy + (o) * texel, stc.z - min(dot(slope, abs(o) + 1.0), 1.0)))
     float shadow = FS_SPOT_TAP(vec2(0.0));
     shadow += FS_SPOT_TAP(vec2(2.0, 1.5)) + FS_SPOT_TAP(vec2(1.0, -1.5)) + FS_SPOT_TAP(vec2(-1.0, 1.5)) + FS_SPOT_TAP(vec2(-2.0, -1.5));
