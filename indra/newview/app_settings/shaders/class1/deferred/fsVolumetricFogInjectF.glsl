@@ -110,6 +110,7 @@ uniform vec4 fs_vfog_inject;
 
 #define FS_VFOG_MAX_LIGHTS 32
 #define FS_VFOG_COLUMN_LIGHTS 16
+#define FS_VFOG_LIGHT_GROUPS 32     // groups of slices with a light mask of their own (fsVolumetricFogC.glsl)
 // Per light, view space: centre and size (the stock light volume's half size, the radius x 1.5), linear colour
 // and falloff, then the projector's axis and the cosine of its half angle (below -1 for a point light)
 uniform vec4 fs_vfog_lights[FS_VFOG_MAX_LIGHTS * 3];
@@ -537,7 +538,8 @@ void main()
 
 // Per column (fsVolumetricFogC.glsl, FS_VFOG_STAGE_COLUMNS): layer 0 the number of its local lights, the
 // last slice to light and the sky ambient's shape along it (fsVFogSkyAmbient, once per column); layers 1 to that number the lights: index into fs_vfog_lights, the stretch of the
-// column's ray inside the light's range. Texture unit 51 during this pass only.
+// column's ray inside the light's range. After the lights, the masks of the lights that can reach each of the
+// FS_VFOG_LIGHT_GROUPS groups of slices, four to a texel. Texture unit 51 during this pass only.
 layout(binding = 51) uniform sampler3D fs_vfog_columns;
 uniform vec4 fs_vfog_atlas;     // a column's block of slices: across, down
 
@@ -621,11 +623,9 @@ void main()
     // The four fixed points spread over the froxel, as the column walk takes them
     const vec3 tap_offset[4] = vec3[4](vec3(-0.375, -0.125, 0.125), vec3(0.125, -0.375, 0.375),
                                        vec3(0.375, 0.125, 0.625), vec3(-0.125, 0.375, 0.875));
-    vec3 tap_ray[4];
-    for (int i = 0; i < 4; ++i)
-    {
-        tap_ray[i] = fsVFogRay(uv + tap_offset[i].xy / fs_vfog_grid.xy);
-    }
+    // A tap's ray is the column's plus its offset times this (fsVFogRay is linear in uv). Worked out where it is used:
+    // an array of them, indexed in the light loop, lives in memory instead of registers and slowed every froxel
+    vec3 ray_step = vec3(2.0 / (fs_vfog_grid.xy * fs_vfog_proj.xy), 0.0);
 
     // Sun or moon visibility over the froxel, taken once for the fog and the surfaces
     bool fog_shadow = fog && fs_vfog_inject.x > 0.5;
@@ -646,7 +646,7 @@ void main()
             float tap = 1.0;    // beyond the last cascade: lit
             if (cascade <= 3)
             {
-                tap = fsVFogShadowSample(cascade, shadow_matrix[cascade] * vec4(tap_ray[i] * d, 1.0));
+                tap = fsVFogShadowSample(cascade, shadow_matrix[cascade] * vec4((ray + vec3(tap_offset[i].xy, 0.0) * ray_step) * d, 1.0));
             }
             vis += tap;
             surface_vis = max(surface_vis, tap);
@@ -664,8 +664,15 @@ void main()
         float froxel_angle = 2.0 / (fs_vfog_grid.x * fs_vfog_proj.x);
         float froxel_size = max(d_far - d_near, d_mid * froxel_angle);
         vec3 p_mid = view_dir * t_mid;
-        for (int j = 0; j < light_count; ++j)
+        // How far from the middle a tap can be: half the slice along the ray and 0.4 of the column's width across
+        float tap_reach = froxel_size * (0.5 * ray_len + 0.42);
+        // Only the lights that can reach this group of slices (one bit each, from the column setup)
+        int group = z * FS_VFOG_LIGHT_GROUPS / slices;
+        uint mask = uint(texelFetch(fs_vfog_columns, ivec3(col, 1 + FS_VFOG_COLUMN_LIGHTS + (group >> 2)), 0)[group & 3]);
+        while (mask != 0u)
         {
+            int j = findLSB(mask);
+            mask &= mask - 1u;
             vec4 entry = texelFetch(fs_vfog_columns, ivec3(col, j + 1), 0);
             if (t_far < entry.y || t_near > entry.z)
             {
@@ -681,6 +688,14 @@ void main()
             if (r0 >= lp.w + froxel_size)
             {
                 continue;   // no part of the froxel is in its reach
+            }
+            // A projector whose cone no tap can be in: most of its range, as a 30 degree cone fills a fifteenth of its
+            // sphere. The taps lie within tap_reach of the middle, so with the light outside that sphere their
+            // directions from it differ from the middle's by a chord of at most sqrt(2) tap_reach / r0, and the
+            // cosine moves by no more than the chord: the taps below would all have added 0.
+            if (ld.w >= -1.0 && r0 > tap_reach && dot(-lv0, ld.xyz) < ld.w * r0 - 1.42 * tap_reach)
+            {
+                continue;
             }
             bool smooth_here = lp.w > 6.0 * froxel_size && r0 < lp.w - froxel_size;
 #ifdef FS_PHYSICAL_LIGHTS
@@ -704,7 +719,8 @@ void main()
             vec3 surface_sum = vec3(0.0);
             for (int t = 0; t < taps; ++t)
             {
-                vec3 p = smooth_here ? p_mid : tap_ray[t & 3] * mix(d_near, d_far, tap_offset[t & 3].z - ((t & 4) != 0 ? 0.125 : 0.0));
+                vec3 tap_ray = smooth_here ? view_dir : ray + vec3(tap_offset[t & 3].xy, 0.0) * ray_step;
+                vec3 p = smooth_here ? p_mid : tap_ray * mix(d_near, d_far, tap_offset[t & 3].z - ((t & 4) != 0 ? 0.125 : 0.0));
                 vec3 lv = lp.xyz - p;
                 float r = length(lv);
                 if (r >= lp.w)
@@ -722,7 +738,7 @@ void main()
                 surface_sum += lc.rgb * atten;
                 if (fog_lights)
                 {
-                    vec3 tap_dir = p / max(length(p), 1e-4);
+                    vec3 tap_dir = smooth_here ? view_dir : normalize(tap_ray);
                     fog_sum += lc.rgb * (atten * fsHeightFogPhase(dot(tap_dir, to_light), g));
                 }
             }

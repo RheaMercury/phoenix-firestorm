@@ -40,7 +40,10 @@
 // The passes, each frame (render_split):
 //  1. fog columns (compute, fsVolumetricFogC.glsl): the farthest opaque depth under each column, then per column
 //     the last slice anything can read (its own and its eight neighbours' farthest depth, plus a slice) and its
-//     local lights. RGBA32F 3D, columns x rows x 17: layer 0 the light count and the last slice, then the lights.
+//     local lights. RGBA32F 3D, columns x rows x 25: layer 0 the light count and the last slice, then the lights,
+//     then for each of 32 groups of slices a mask of the lights that can reach it (their range and cone against the
+//     group), so a froxel looks only at the lights near it: with 32 lights around, most of the inject's time went to
+//     lights that added nothing to the froxel.
 //  2. fog inject (fragment, fsVolumetricFogInjectF.glsl with FS_VFOG_FROXEL): one fragment per froxel over an
 //     RGBA16F atlas where each column owns a block of 16 x slices / 16 texels; it writes the froxel's light and
 //     optical depth. Froxels past the column's last slice are discarded, so a view of walls and ground near the
@@ -133,6 +136,7 @@ namespace
     constexpr GLuint FS_VFOG_UNIT_COLUMNS = 51;     // fsVolumetricFogInjectF.glsl layout binding (FS_VFOG_FROXEL)
     constexpr GLuint FS_VFOG_UNIT_COMPUTE = 47;     // fsVolumetricFogC.glsl layout binding: the depth, then the atlas
     constexpr U32 FS_VFOG_COLUMN_LIGHTS = 16;       // fsVolumetricFogInjectF.glsl FS_VFOG_COLUMN_LIGHTS
+    constexpr U32 FS_VFOG_LIGHT_GROUPS = 32;        // fsVolumetricFogInjectF.glsl FS_VFOG_LIGHT_GROUPS, four masks to a texel
     constexpr U32 FS_VFOG_BLOCK_ACROSS = 16;        // a column's slices across its atlas block (fewer on a very wide grid)
 
     enum { STAGE_DEPTH = 0, STAGE_COLUMNS, STAGE_INTEGRATE, STAGE_COUNT };
@@ -157,7 +161,7 @@ namespace
     bool sSplitWarned = false;      // the fallback to the column walk was logged
 
     FSGPUTexture sFar;              // R32F 2D, columns x rows: the farthest opaque view depth under each column
-    FSGPUTexture sColumns;          // RGBA32F 3D, columns x rows x (1 + FS_VFOG_COLUMN_LIGHTS)
+    FSGPUTexture sColumns;          // RGBA32F 3D, columns x rows x (1 + FS_VFOG_COLUMN_LIGHTS + FS_VFOG_LIGHT_GROUPS / 4)
     LLRenderTarget sAtlas;          // RGBA16F, the inject's light and scaled optical depth per froxel
     U32 sBlockAcross = 0;
     U32 sBlockDown = 0;
@@ -387,7 +391,7 @@ namespace
         columns_desc.mTarget = GL_TEXTURE_3D;
         columns_desc.mWidth = sWidth;
         columns_desc.mHeight = sHeight;
-        columns_desc.mDepth = 1 + FS_VFOG_COLUMN_LIGHTS;
+        columns_desc.mDepth = 1 + FS_VFOG_COLUMN_LIGHTS + FS_VFOG_LIGHT_GROUPS / 4;
         columns_desc.mFormat = GL_RGBA32F;
         columns_desc.mUsage = FSGPU::TEXTURE_STORAGE | FSGPU::TEXTURE_SAMPLED;
         columns_desc.mMinFilter = columns_desc.mMagFilter = GL_NEAREST;

@@ -32,14 +32,15 @@
 //  FS_VFOG_STAGE_COLUMNS:   one invocation per column: the last slice anything reads (the farthest depth of the
 //                           column and its eight neighbours, as the haze filters between neighbouring columns,
 //                           plus a slice) and the column's local lights, chosen exactly as the column walk of
-//                           fsVolumetricFogInjectF.glsl chooses them, into fs_vfog_columns for the per froxel
-//                           inject (fsVolumetricFogInjectF.glsl with FS_VFOG_FROXEL);
+//                           fsVolumetricFogInjectF.glsl chooses them, with which of them reach which slices, into
+//                           fs_vfog_columns for the per froxel inject (fsVolumetricFogInjectF.glsl, FS_VFOG_FROXEL);
 //  FS_VFOG_STAGE_INTEGRATE: one invocation per column: walks the inject's slices front to back with Hillaire's
 //                           step, as the column walk does, and writes the grid the fog reads (fs_vfog_out, the same
 //                           texels as before). Past the last slice it repeats the last value.
 
 #define FS_VFOG_MAX_LIGHTS 32       // fsVolumetricFogInjectF.glsl
 #define FS_VFOG_COLUMN_LIGHTS 16    // fsVolumetricFogInjectF.glsl
+#define FS_VFOG_LIGHT_GROUPS 32     // fsVolumetricFogInjectF.glsl
 
 const float FS_VFOG_SKY = 1.0e30;           // no opaque pixel under the column
 const float FS_VFOG_OPTICAL_SCALE = 512.0;  // fsVolumetricFogInjectF.glsl
@@ -275,6 +276,49 @@ void main()
     for (int j = 0; j < light_count; ++j)
     {
         imageStore(fs_vfog_columns_out, ivec3(col, j + 1), vec4(float(light_index[j]), light_span[j], 0.0));
+    }
+
+    // Per group of slices, a bit for each of those lights that can add anything to it, so a froxel looks only at
+    // the lights near it instead of at all of its column's. The group's stretch of the column in a sphere, against
+    // the light's range and, for a projector, its cone: what is left out would have added exactly nothing. A mask
+    // has FS_VFOG_COLUMN_LIGHTS bits, few enough to be exact as a float.
+    if (light_count > 0)
+    {
+        vec4 masks = vec4(0.0);
+        for (int group = 0; group < FS_VFOG_LIGHT_GROUPS; ++group)
+        {
+            // the slices whose z * FS_VFOG_LIGHT_GROUPS / slices is this group
+            int first = (group * slices + FS_VFOG_LIGHT_GROUPS - 1) / FS_VFOG_LIGHT_GROUPS;
+            int end = ((group + 1) * slices + FS_VFOG_LIGHT_GROUPS - 1) / FS_VFOG_LIGHT_GROUPS;
+            float d0 = (first == 0) ? 0.0 : fs_vfog_depth.x * exp(float(first) / float(slices) * fs_vfog_depth.z);
+            float d1 = min(fs_vfog_depth.x * exp(float(end) / float(slices) * fs_vfog_depth.z), fs_vfog_depth.y);
+            vec3 middle = ray * (0.5 * (d0 + d1));
+            // 0.5 across: the taps spread 0.4 of the column's width from its centre, the rest is for rounding
+            float radius = 0.5 * (d1 - d0) * ray_len + 0.5 * d1 * froxel_angle;
+            uint mask = 0u;
+            if (first <= last)
+            {
+                for (int j = 0; j < light_count; ++j)
+                {
+                    vec4 lp = fs_vfog_lights[light_index[j] * 3];
+                    vec4 ld = fs_vfog_lights[light_index[j] * 3 + 2];
+                    vec3 from_light = middle - lp.xyz;
+                    float r0 = length(from_light);
+                    bool reached = r0 < lp.w + radius;
+                    if (reached && ld.w >= -1.0 && r0 > radius)
+                    {
+                        // see fsVolumetricFogInjectF.glsl: the cosine moves by at most sqrt(2) radius / r0
+                        reached = dot(from_light, ld.xyz) >= ld.w * r0 - 1.42 * radius;
+                    }
+                    mask |= reached ? (1u << uint(j)) : 0u;
+                }
+            }
+            masks[group & 3] = float(mask);
+            if ((group & 3) == 3)
+            {
+                imageStore(fs_vfog_columns_out, ivec3(col, 1 + FS_VFOG_COLUMN_LIGHTS + (group >> 2)), masks);
+            }
+        }
     }
 }
 
