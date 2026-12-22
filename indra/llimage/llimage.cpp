@@ -1470,9 +1470,13 @@ bool LLImageRaw::makeAlpha()
             {
                 new_data[di+j] = data[si+j];
             }
+            new_data[di+3] = 255; // <FS:Trish/> the new alpha channel was never filled
         }
 
-        setDataAndSize(new_data, getWidth(), getHeight(), 3);
+        // <FS:Trish> the new copy has four channels
+        //setDataAndSize(new_data, getWidth(), getHeight(), 3);
+        setDataAndSize(new_data, getWidth(), getHeight(), 4);
+        // </FS:Trish>
 
         return true;
     }
