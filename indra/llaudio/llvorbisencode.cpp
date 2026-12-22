@@ -217,7 +217,10 @@ S32 encode_vorbis_file(const std::string& in_fname, const std::string& out_fname
     infile.open(in_fname,LL_APR_RB);
     if (!infile.getFileHandle())
     {
-        LL_WARNS() << "Couldn't open temporary ogg file for writing: " << in_fname
+        // <FS:Trish> Fix the swapped file open failure messages in encode_vorbis_file
+        //LL_WARNS() << "Couldn't open temporary ogg file for writing: " << in_fname
+        LL_WARNS() << "Couldn't open upload sound file for reading: " << in_fname
+        // </FS:Trish>
             << LL_ENDL;
         return(LLVORBISENC_SOURCE_OPEN_ERR);
     }
@@ -226,7 +229,10 @@ S32 encode_vorbis_file(const std::string& in_fname, const std::string& out_fname
     outfile.open(out_fname,LL_APR_WPB);
     if (!outfile.getFileHandle())
     {
-        LL_WARNS() << "Couldn't open upload sound file for reading: " << in_fname
+        // <FS:Trish> Fix the swapped file open failure messages in encode_vorbis_file
+        //LL_WARNS() << "Couldn't open upload sound file for reading: " << in_fname
+        LL_WARNS() << "Couldn't open temporary ogg file for writing: " << out_fname
+        // </FS:Trish>
             << LL_ENDL;
         return(LLVORBISENC_DEST_OPEN_ERR);
     }
