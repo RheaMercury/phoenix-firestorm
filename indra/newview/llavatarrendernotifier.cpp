@@ -455,7 +455,10 @@ LLHUDRenderNotifier::EWarnLevel LLHUDRenderNotifier::getWarningType(LLHUDComplex
         LL_DEBUGS("HUDdetail") << "HUD " << object_complexity.objectName << " contains too many textures: "
             << object_complexity.texturesCount << LL_ENDL;
 
-        return WARN_CRAMPED;
+        // <FS:Trish> Fix swapped HUD texture and object count warnings
+        //return WARN_CRAMPED;
+        return WARN_TEXTURES;
+        // </FS:Trish>
     }
     else if (cmp_complexity.objectsCount < object_complexity.objectsCount
         && object_complexity.objectsCount > max_objects_count)
@@ -463,7 +466,10 @@ LLHUDRenderNotifier::EWarnLevel LLHUDRenderNotifier::getWarningType(LLHUDComplex
         LL_DEBUGS("HUDdetail") << "HUD " << object_complexity.objectName << " contains too many objects: "
             << object_complexity.objectsCount << LL_ENDL;
 
-        return WARN_TEXTURES;
+        // <FS:Trish> Fix swapped HUD texture and object count warnings
+        //return WARN_TEXTURES;
+        return WARN_CRAMPED;
+        // </FS:Trish>
     }
     return WARN_NONE;
 }
