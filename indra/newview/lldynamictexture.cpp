@@ -262,7 +262,9 @@ bool LLViewerDynamicTexture::updateAllInstances()
     bake_target.clear();
 
     result = false;
-    ret = false;
+    // <FS:Trish> Report preview renders from updateAllInstances
+    //ret = false;
+    // </FS:Trish>
     for (S32 order = ORDER_LAST; order < ORDER_COUNT; ++order)
     {
         for (LLViewerDynamicTexture* dynamicTexture : LLViewerDynamicTexture::sInstances[order])
