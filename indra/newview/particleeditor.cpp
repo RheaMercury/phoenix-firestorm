@@ -526,9 +526,15 @@ void ParticleEditor::onInjectButtonClicked()
     // if no #Firestorm folder was found, create one
     if (categoryID.isNull())
     {
-        gInventory.createNewCategory(gInventory.getRootFolderID(), LLFolderType::FT_NONE, ROOT_FIRESTORM_FOLDER, [this](const LLUUID& new_cat_id)
+        gInventory.createNewCategory(gInventory.getRootFolderID(), LLFolderType::FT_NONE, ROOT_FIRESTORM_FOLDER, [handle = getHandle()](const LLUUID& new_cat_id) // <FS:Trish/> was [this]
             {
-                createScriptInventoryItem(new_cat_id);
+                // <FS:Trish> the editor can be closed before the new folder comes back
+                //createScriptInventoryItem(new_cat_id);
+                if (ParticleEditor* self = static_cast<ParticleEditor*>(handle.get()))
+                {
+                    self->createScriptInventoryItem(new_cat_id);
+                }
+                // </FS:Trish>
             });
     }
     else
