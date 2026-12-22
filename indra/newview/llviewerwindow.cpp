@@ -242,6 +242,7 @@
 #include "fspanellogin.h"
 #include "fsrender/budget/fsdynamicresolution.h" // <FS:Trish/> Dynamic resolution
 #include "fsrender/core/fsviewerwindow.h" // <FS:Trish/>
+#include "fsrender/geometry/fsparticlechains.h" // <FS:Trish/> Particle chains
 #include "fsgamecontrolhold.h" // <FS:Trish/> Game control: hold to perform action
 #include "fssnapshotnames.h" // <FS:Trish/> fs_next_snapshot_path
 
@@ -8103,13 +8104,22 @@ void LLPickInfo::fetchResults()
     if (mPickParticle)
     { //search for closest particle to click origin out to intersection point
         S32 part_face = -1;
+        LLVector4a particle_hit; // <FS:Trish/> Particle chains
 
-        LLVOPartGroup* group = gPipeline.lineSegmentIntersectParticle(start, particle_end, NULL, &part_face);
+        LLVOPartGroup* group = gPipeline.lineSegmentIntersectParticle(start, particle_end, &particle_hit, &part_face); // <FS:Trish/> particle_hit
         if (group)
         {
+            particle_end = particle_hit; // <FS:Trish/> Particle chains: only one before it is nearer
             mParticleOwnerID = group->getPartOwner(part_face);
             mParticleSourceID = group->getPartSource(part_face);
         }
+        // <FS:Trish> Particle chains
+        if (const LLViewerPartSource* chain = FSParticleChains::instance().pick(start, particle_end))
+        {
+            mParticleOwnerID = chain->getOwnerUUID();
+            mParticleSourceID = chain->mSourceObjectp ? chain->mSourceObjectp->getID() : LLUUID::null;
+        }
+        // </FS:Trish>
     }
 
     if (mPickCallback)

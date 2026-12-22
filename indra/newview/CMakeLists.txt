@@ -121,6 +121,8 @@ set(viewer_SOURCE_FILES
     fsweathersound.cpp # <FS:Trish/> Weather: the rain heard and thunder after the lightning
     fsweather.cpp # <FS:Trish/> Weather
     fsweathermath.cpp # <FS:Trish/> Weather math
+    fschainmath.cpp # <FS:Trish/> Particle chains
+    fsparticlelooks.cpp # <FS:Trish/> Particle chains
     fsweatherscript.cpp # <FS:Trish/> Weather: script control
     fsavatarrenderpersistence.cpp
     fsavatarsearchmenu.cpp
@@ -1056,6 +1058,7 @@ set(viewer_FSRENDER_SOURCE_FILES
     fsrender/geometry/fsobjectmotion.cpp
     fsrender/geometry/fsparallelcull.cpp
     fsrender/geometry/fsparallelgeometry.cpp
+    fsrender/geometry/fsparticlechains.cpp
     fsrender/geometry/fssceneimpostors.cpp
     fsrender/geometry/fsspatialpartition.cpp
     fsrender/geometry/fsskinpalettebuffer.cpp
@@ -1183,6 +1186,8 @@ set(viewer_HEADER_FILES
     fsweathersound.h # <FS:Trish/> Weather: the rain heard and thunder after the lightning
     fsweather.h # <FS:Trish/> Weather
     fsweathermath.h # <FS:Trish/> Weather math
+    fschainmath.h # <FS:Trish/> Particle chains
+    fsparticlelooks.h # <FS:Trish/> Particle chains
     fsweatherscript.h # <FS:Trish/> Weather: script control
     fsavatarrenderpersistence.h
     fsavatarsearchmenu.h
@@ -2123,6 +2128,7 @@ set(viewer_FSRENDER_HEADER_FILES
     fsrender/geometry/fsobjectmotion.h
     fsrender/geometry/fsparallelcull.h
     fsrender/geometry/fsparallelgeometry.h
+    fsrender/geometry/fsparticlechains.h
     fsrender/geometry/fssceneimpostors.h
     fsrender/geometry/fsspatialpartition.h
     fsrender/geometry/fsskinpalettebuffer.h
@@ -2611,6 +2617,7 @@ set(viewer_APPSETTINGS_FILES
     app_settings/commands.xml
     app_settings/emoji_groups.xml
     app_settings/foldertypes.xml
+    app_settings/fs_particle_looks.xml # <FS:Trish/> Particle chains
     app_settings/graphic_preset_controls.xml
     app_settings/grass.xml
     app_settings/grids.xml
@@ -3494,6 +3501,8 @@ if (LL_TESTS)
     fscutoutmaterials.cpp # <FS:Trish/> Snapshot paper cutout material store
     fscutoutgltf.cpp # <FS:Trish/> Snapshot paper cutout glTF writer
     fsweathermath.cpp # <FS:Trish/> Weather math
+    fschainmath.cpp # <FS:Trish/> Particle chains
+    fsparticlelooks.cpp # <FS:Trish/> Particle chains
   )
 
   set_source_files_properties(
@@ -3574,6 +3583,11 @@ if (LL_TESTS)
   # Weather wind, fall speed and shelter math: llmath and llcommon only
   set_property(SOURCE fsweathermath.cpp PROPERTY
     LL_TEST_ADDITIONAL_LIBRARIES llmath llcommon)
+  # Particle chains: the curve and the shapes
+  set_property(SOURCE fschainmath.cpp PROPERTY
+    LL_TEST_ADDITIONAL_LIBRARIES llmath llcommon)
+  set_property(SOURCE fsparticlelooks.cpp PROPERTY
+    LL_TEST_ADDITIONAL_LIBRARIES llcommon)
   # </FS:Trish>
 
   set_source_files_properties(

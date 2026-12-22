@@ -341,6 +341,77 @@
     <menu_item_call.on_enable
      function="EnableMuteParticle" />
   </menu_item_call>
+  <context_menu
+     label="Draw Particles As"
+     name="Draw Particles As">
+    <menu_item_check
+       label="Chain"
+       name="DrawAsChain">
+      <menu_item_check.on_check
+       function="Particle.CheckDrawAs"
+       parameter="chain" />
+      <menu_item_check.on_click
+       function="Particle.DrawAs"
+       parameter="chain" />
+      <menu_item_check.on_enable
+       function="Particle.EnableDrawAs" />
+    </menu_item_check>
+    <menu_item_check
+       label="Hex Chain"
+       name="DrawAsHexChain">
+      <menu_item_check.on_check
+       function="Particle.CheckDrawAs"
+       parameter="hex" />
+      <menu_item_check.on_click
+       function="Particle.DrawAs"
+       parameter="hex" />
+      <menu_item_check.on_enable
+       function="Particle.EnableDrawAs" />
+    </menu_item_check>
+    <menu_item_check
+       label="Rope"
+       name="DrawAsRope">
+      <menu_item_check.on_check
+       function="Particle.CheckDrawAs"
+       parameter="rope" />
+      <menu_item_check.on_click
+       function="Particle.DrawAs"
+       parameter="rope" />
+      <menu_item_check.on_enable
+       function="Particle.EnableDrawAs" />
+    </menu_item_check>
+    <menu_item_check
+       label="Normal"
+       name="DrawAsNormal">
+      <menu_item_check.on_check
+       function="Particle.CheckDrawAs"
+       parameter="normal" />
+      <menu_item_check.on_click
+       function="Particle.DrawAs"
+       parameter="normal" />
+      <menu_item_check.on_enable
+       function="Particle.EnableDrawAs" />
+    </menu_item_check>
+    <menu_item_separator />
+    <menu_item_call
+     label="Thinner"
+     name="DrawThinner">
+      <menu_item_call.on_click
+       function="Particle.Resize"
+       parameter="0.8" />
+      <menu_item_call.on_enable
+       function="Particle.EnableResize" />
+    </menu_item_call>
+    <menu_item_call
+     label="Thicker"
+     name="DrawThicker">
+      <menu_item_call.on_click
+       function="Particle.Resize"
+       parameter="1.25" />
+      <menu_item_call.on_enable
+       function="Particle.EnableResize" />
+    </menu_item_call>
+  </context_menu>
   <!-- <menu_item_separator/>
   <menu_item_call label="View Profile"
        layout="topleft"

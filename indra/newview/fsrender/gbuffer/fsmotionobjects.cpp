@@ -61,6 +61,7 @@
 #include "fsrender/core/fsframehooks.h"
 #include "fsrender/core/fsrenderlifecycle.h"
 #include "fsrender/core/fstargetutil.h"
+#include "fsrender/geometry/fsparticlechains.h"
 #include "fsrender/post/fsfsr.h"
 
 #include "lldrawpool.h"
@@ -127,7 +128,7 @@ namespace
         GLint mLocImpDepthMap = -1;
     };
     enum Kind { KIND_STATIC, KIND_RIGGED, KIND_AVATAR, KIND_ALPHA_STATIC, KIND_ALPHA_RIGGED, KIND_FLEXI, KIND_ALPHA_FLEXI,
-                KIND_IMPOSTOR };
+                KIND_IMPOSTOR, KIND_CHAIN, KIND_ROPE };
     Program sStatic;
     Program sRigged;
     Program sAvatar;
@@ -136,6 +137,8 @@ namespace
     Program sFlexi;         // flexible prims: last frame's positions from their history buffer (FS_MVO_FLEXI)
     Program sAlphaFlexi;
     Program sImpostor;      // avatar impostor cards (FS_MVO_IMPOSTOR)
+    Program sChain;         // particle chains (fsChainV.glsl, FS_CHAIN_MOTION)
+    Program sRope;
     // How much of each pixel rigged alpha that wrote its own motion covers (FSMotionVectors::riggedAlphaMask, R8),
     // written with the motion (FS_MVO_MASK_OUT). FSR's reactive mask leaves the pixels it covers nearly whole to the
     // history their motion vectors describe; soft edges stay reactive.
@@ -369,6 +372,8 @@ namespace
         reset_program(sFlexi);
         reset_program(sAlphaFlexi);
         reset_program(sImpostor);
+        reset_program(sChain);
+        reset_program(sRope);
     }
 
     bool sHeld = false;     // the pass ran with motion vectors on: its targets, buffers and caches may hold memory
@@ -397,6 +402,7 @@ namespace
         const bool rigged = kind == KIND_RIGGED || kind == KIND_ALPHA_RIGGED;
         const bool alpha = kind == KIND_ALPHA_STATIC || kind == KIND_ALPHA_RIGGED || kind == KIND_ALPHA_FLEXI;
         const bool flexi = kind == KIND_FLEXI || kind == KIND_ALPHA_FLEXI;
+        const bool chain = kind == KIND_CHAIN || kind == KIND_ROPE;
         if (prog.mTried)
         {
             return prog.mShader.isComplete();
@@ -406,10 +412,11 @@ namespace
         shader.mName = kind == KIND_ALPHA_RIGGED ? "FS Motion Vectors Rigged Alpha" : kind == KIND_ALPHA_STATIC ? "FS Motion Vectors Objects Alpha"
                      : kind == KIND_ALPHA_FLEXI ? "FS Motion Vectors Flexi Alpha" : kind == KIND_FLEXI ? "FS Motion Vectors Flexi"
                      : rigged ? "FS Motion Vectors Rigged" : kind == KIND_AVATAR ? "FS Motion Vectors Avatars"
-                     : kind == KIND_IMPOSTOR ? "FS Motion Vectors Impostors" : "FS Motion Vectors Objects";
+                     : kind == KIND_IMPOSTOR ? "FS Motion Vectors Impostors" : kind == KIND_CHAIN ? "FS Motion Vectors Chains"
+                     : kind == KIND_ROPE ? "FS Motion Vectors Ropes" : "FS Motion Vectors Objects";
         shader.mShaderFiles.clear();
         shader.clearPermutations();
-        shader.mShaderFiles.push_back(std::make_pair("deferred/fsMotionObjectsV.glsl", GL_VERTEX_SHADER));
+        shader.mShaderFiles.push_back(std::make_pair(chain ? "deferred/fsChainV.glsl" : "deferred/fsMotionObjectsV.glsl", GL_VERTEX_SHADER));
         shader.mShaderFiles.push_back(std::make_pair("deferred/fsMotionObjectsF.glsl", GL_FRAGMENT_SHADER));
         if (rigged)
         {
@@ -429,6 +436,14 @@ namespace
         {
             shader.addPermutation("FS_MVO_IMPOSTOR", "1");
         }
+        else if (chain)
+        {
+            shader.addPermutation("FS_CHAIN_MOTION", "1");
+            if (kind == KIND_ROPE)
+            {
+                shader.addPermutation("FS_CHAIN_ROPE", "1");
+            }
+        }
         if (alpha)
         {
             shader.addPermutation("FS_MVO_ALPHA", "1");
@@ -447,7 +462,8 @@ namespace
         {
             LL_WARNS("ShaderLoading") << shader.mName << " failed to build, "
                                       << (kind == KIND_STATIC || kind == KIND_ALPHA_STATIC ? "moving objects keep"
-                                          : flexi ? "flexible prims keep" : kind == KIND_IMPOSTOR ? "impostors keep" : "avatars keep")
+                                          : flexi ? "flexible prims keep" : kind == KIND_IMPOSTOR ? "impostors keep"
+                                          : chain ? "particle chains keep" : "avatars keep")
                                       << " the camera motion" << LL_ENDL;
             shader.unload();
             return false;
@@ -1065,8 +1081,11 @@ namespace
         const bool have_flexi = ensure(sFlexi, KIND_FLEXI);
         const bool have_alpha_flexi = ensure(sAlphaFlexi, KIND_ALPHA_FLEXI);
         const bool have_impostor = sAvFrame == FSFrameData::get().mFrame && !sImpDraws.empty() && ensure(sImpostor, KIND_IMPOSTOR);
+        FSParticleChains& chains = FSParticleChains::instance();
+        const bool have_chain = (chains.moved(FSParticleLook::CHAIN) || chains.moved(FSParticleLook::HEX)) && ensure(sChain, KIND_CHAIN);
+        const bool have_rope = chains.moved(FSParticleLook::ROPE) && ensure(sRope, KIND_ROPE);
         if (!have_static && !have_rigged && !have_avatar && !have_alpha_static && !have_alpha_rigged && !have_flexi && !have_alpha_flexi &&
-            !have_impostor)
+            !have_impostor && !have_chain && !have_rope)
         {
             sImpDraws.clear();
             return;
@@ -1115,6 +1134,21 @@ namespace
             if (have_impostor)
             {
                 draw_impostors(mx, gbuffer, frame);
+            }
+            for (Program* prog : { have_chain ? &sChain : nullptr, have_rope ? &sRope : nullptr })
+            {
+                if (prog)
+                {
+                    prog->mShader.bind();
+                    set_common(prog->mShader, mx, gbuffer);
+                    set_model(prog->mShader, mx, nullptr);
+                    chains.drawMoved(prog == &sChain ? FSParticleLook::CHAIN : FSParticleLook::ROPE);
+                    if (prog == &sChain)
+                    {
+                        chains.drawMoved(FSParticleLook::HEX);
+                    }
+                    prog->mShader.unbindTexture(LLShaderMgr::DEFERRED_DEPTH);
+                }
             }
             // blended last: hair and sheer layers are in front of what the opaque draws wrote
             if (have_alpha_static)

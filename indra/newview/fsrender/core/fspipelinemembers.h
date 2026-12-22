@@ -505,6 +505,7 @@ public:
     bool                    mFSMovedStaticAll = false;      // ...too many of those to keep
     std::vector<LLViewerTexture*> mFSSpotRecordTextures;    // scratch of fsSpotShadowRecord
     void                    fsSpotCacheBeginFrame();
+    void                    fsSpotCacheNoteMoved(const LLVector4a& lo, const LLVector4a& hi); // a moving caster's agent space extents
     void                    fsSpotCacheNoteMoved(LLDrawable* drawable); // updateMovedList, before and after its move
     void                    fsSpotCacheForget(U32 slot);    // the slot's light is gone: drop what its last render kept
     void                    fsSpotCacheForgetAll();

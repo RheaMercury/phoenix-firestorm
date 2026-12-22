@@ -381,6 +381,13 @@ bool LLVOPartGroup::updateGeometry(LLDrawable *drawable)
         }
 
         facep->setTEOffset(i);
+        // <FS:Trish> Particle chains: drawn as solid geometry instead (FSParticleChains)
+        if (part->mPartSourcep.notNull() && part->mPartSourcep->mFSReplaced)
+        {
+            facep->setSize(0, 0);
+            continue;
+        }
+        // </FS:Trish>
         const F32 NEAR_PART_DIST_SQ = 5.f*5.f;  // Only discard particles > 5 m from the camera
         const F32 MIN_PART_AREA = .005f*.005f;  // only less than 5 mm x 5 mm at 1 m from camera
 
@@ -464,6 +471,13 @@ bool LLVOPartGroup::lineSegmentIntersect(const LLVector4a& start, const LLVector
     for (U32 idx = 0; idx < mViewerPartGroupp->mParticles.size(); ++idx)
     {
         const LLViewerPart &part = *((LLViewerPart*) (mViewerPartGroupp->mParticles[idx]));
+
+        // <FS:Trish> Particle chains: not drawn, see FSParticleChains::pick
+        if (part.mPartSourcep.notNull() && part.mPartSourcep->mFSReplaced)
+        {
+            continue;
+        }
+        // </FS:Trish>
 
         LLVector4a v[4];
         LLStrider<LLVector4a> verticesp;

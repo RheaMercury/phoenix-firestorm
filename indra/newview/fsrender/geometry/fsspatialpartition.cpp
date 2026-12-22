@@ -131,7 +131,7 @@ bool fs_keep_in_group_for_lod(LLSpatialGroup* group, LLDrawable* drawablep)
 void fs_note_static_shadow_change(LLSpatialGroup* group, const LLVector4a* extents, bool no_depth_change,
                                   bool lod_only, const LLDrawable* who, FSShadowCacheOffenders::EKind kind)
 {
-    if ((!gPipeline.mFSShadowCacheInUse && !gPipeline.mFSSpotCacheInUse) || !group || !extents)
+    if ((!gPipeline.mFSShadowCacheInUse && !gPipeline.mFSSpotCacheInUse && !gPipeline.mFSPointShadowCacheInUse) || !group || !extents)
     {
         return;
     }

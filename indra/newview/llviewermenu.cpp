@@ -178,6 +178,7 @@
 #include "fsfloateravataralign.h" // <FS:Chanayane> Compass floater
 #include "fsassetblacklist.h"
 #include "fsparcelderender.h" // <FS:Trish/> Parcel derender
+#include "fsrender/geometry/fsparticlechains.h" // <FS:Trish/> Particle chains
 #include "fsfloaterbuildcheckpoints.h" // <FS:Trish/> Build checkpoints
 // <FS:Trish> Hide UI fully
 #include "llchannelmanager.h"
@@ -4328,6 +4329,92 @@ bool enable_mute_particle()
 
     return pick.mParticleOwnerID != LLUUID::null && pick.mParticleOwnerID != gAgent.getID();
 }
+
+// <FS:Trish> Particle chains: "Draw Particles As", what the picked particle's texture stands for
+static LLUUID fs_picked_stream_texture()
+{
+    return FSParticleChains::instance().streamTexture(LLToolPie::getInstance()->getPick().mParticleSourceID);
+}
+
+static FSParticleLook fs_look_parameter(const LLSD& userdata)
+{
+    const std::string look = userdata.asString();
+    return look == "chain" ? FSParticleLook::CHAIN : look == "hex" ? FSParticleLook::HEX : look == "rope" ? FSParticleLook::ROPE : FSParticleLook::NORMAL;
+}
+
+// With the setting off everything is drawn as particles
+static bool fs_is_drawn_as(FSParticleLook look)
+{
+    const LLUUID texture = fs_picked_stream_texture();
+    return texture.notNull() &&
+           look == (gSavedSettings.getBOOL("FSRenderParticleChains") ? FSParticleChains::instance().looks().find(texture).look
+                                                                     : FSParticleLook::NORMAL);
+}
+
+bool fs_enable_draw_particles_as()
+{
+    return fs_picked_stream_texture().notNull();
+}
+
+void fs_tick_draw_particles_as(LLView* pie)
+{
+    if (!pie)
+    {
+        return; // the menus are not there yet, or no longer
+    }
+    static const std::string tick("\xE2\x9C\x94 ");
+    for (const auto& [name, look] : { std::make_pair("DrawAsChain", FSParticleLook::CHAIN), std::make_pair("DrawAsHexChain", FSParticleLook::HEX),
+                                      std::make_pair("DrawAsRope", FSParticleLook::ROPE),
+                                      std::make_pair("DrawAsNormal", FSParticleLook::NORMAL) })
+    {
+        LLUICtrl* slice = pie->getChild<LLUICtrl>(name);
+        std::string label = slice->getValue().asString();
+        if (label.compare(0, tick.size(), tick) == 0)
+        {
+            label.erase(0, tick.size());
+        }
+        slice->setValue((fs_is_drawn_as(look) ? tick : std::string()) + label);
+    }
+}
+
+class FSParticleDrawAs : public view_listener_t
+{
+    bool handleEvent(const LLSD& userdata)
+    {
+        const LLUUID texture = fs_picked_stream_texture();
+        if (texture.notNull())
+        {
+            const FSParticleLook look = fs_look_parameter(userdata);
+            FSParticleChains::instance().looks().choose(texture, look);
+            if (look != FSParticleLook::NORMAL)
+            {
+                gSavedSettings.setBOOL("FSRenderParticleChains", true);
+            }
+        }
+        return true;
+    }
+};
+
+class FSParticleCheckDrawAs : public view_listener_t
+{
+    bool handleEvent(const LLSD& userdata) { return fs_is_drawn_as(fs_look_parameter(userdata)); }
+};
+
+// Parameter: what to multiply the thickness by
+class FSParticleResize : public view_listener_t
+{
+    bool handleEvent(const LLSD& userdata)
+    {
+        FSParticleChains::instance().looks().resize(fs_picked_stream_texture(), (F32)userdata.asReal());
+        return true;
+    }
+};
+
+static bool fs_enable_resize_particles()
+{
+    return fs_is_drawn_as(FSParticleLook::CHAIN) || fs_is_drawn_as(FSParticleLook::HEX) || fs_is_drawn_as(FSParticleLook::ROPE);
+}
+// </FS:Trish>
 
 bool enable_object_select_in_pathfinding_linksets()
 {
@@ -13939,6 +14026,11 @@ void initialize_menus()
 
     // Particle muting
     view_listener_t::addMenu(new LLMuteParticle(), "Particle.Mute");
+    // <FS:Trish> Particle chains
+    view_listener_t::addMenu(new FSParticleDrawAs(), "Particle.DrawAs");
+    view_listener_t::addMenu(new FSParticleCheckDrawAs(), "Particle.CheckDrawAs");
+    view_listener_t::addMenu(new FSParticleResize(), "Particle.Resize");
+    // </FS:Trish>
 
     view_listener_t::addMenu(new LLLandEnableBuyPass(), "Land.EnableBuyPass");
     commit.add("Land.Buy", boost::bind(&handle_buy_land));
@@ -13975,6 +14067,10 @@ void initialize_menus()
     enable.add("EnablePayAvatar", boost::bind(&enable_pay_avatar));
     enable.add("EnableEdit", boost::bind(&enable_object_edit));
     enable.add("EnableMuteParticle", boost::bind(&enable_mute_particle));
+    // <FS:Trish> Particle chains
+    enable.add("Particle.EnableDrawAs", boost::bind(&fs_enable_draw_particles_as));
+    enable.add("Particle.EnableResize", boost::bind(&fs_enable_resize_particles));
+    // </FS:Trish>
     commit.add("Pathfinding.Linksets.Select", boost::bind(&LLFloaterPathfindingLinksets::openLinksetsWithSelectedObjects));
     enable.add("EnableSelectInPathfindingLinksets", boost::bind(&enable_object_select_in_pathfinding_linksets));
     enable.add("VisibleSelectInPathfindingLinksets", boost::bind(&visible_object_select_in_pathfinding_linksets));

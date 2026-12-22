@@ -28,6 +28,7 @@
 #include "llviewerprecompiledheaders.h"
 
 #include "fsrender/core/pipeline_internal.h"
+#include "fsrender/geometry/fsparticlechains.h" // FSRenderParticleChains
 
 static LLTrace::BlockTimerStatHandle FTM_SHADOW_RENDER("Render Shadows");
 static LLTrace::BlockTimerStatHandle FTM_SHADOW_ALPHA("Alpha Shadow");
@@ -214,6 +215,13 @@ void LLPipeline::renderShadow(const glm::mat4& view, const glm::mat4& proj, LLCa
 
         gGL.getTexUnit(0)->enable(LLTexUnit::TT_TEXTURE);
     }
+
+    // <FS:Trish> Particle chains: not in the shelter map, nor in the kept part of a map
+    if (!sShelterRender && mFSShadowParts != FS_SHADOW_PARTS_STATIC)
+    {
+        FSParticleChains::instance().renderShadow(shadow_cam);
+    }
+    // </FS:Trish>
 
     if (LLPipeline::sUseOcclusion > 1)
     { // do occlusion culling against non-masked only to take advantage of hierarchical Z

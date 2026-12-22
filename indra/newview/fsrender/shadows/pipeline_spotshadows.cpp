@@ -561,19 +561,7 @@ void LLPipeline::fsSpotCacheNoteMoved(LLDrawable* drawable)
     }
     // FSPerfSpotShadowSplit: each list has its own cap, so a flood of moving objects (bridges) doesn't
     // mark the static parts dirty as if static geometry had moved everywhere
-    if (!mFSMovedAll)
-    {
-        if (mFSMovedBounds.size() >= 8192)
-        {
-            mFSMovedAll = true;
-            mFSMovedBounds.clear();
-        }
-        else
-        {
-            mFSMovedBounds.push_back(ext[0]);
-            mFSMovedBounds.push_back(ext[1]);
-        }
-    }
+    fsSpotCacheNoteMoved(ext[0], ext[1]);
     // a drawable outside a bridge is static geometry that moved (an edit)
     if (!drawable->isSpatialBridge() && !mFSMovedStaticAll)
     {
@@ -586,6 +574,23 @@ void LLPipeline::fsSpotCacheNoteMoved(LLDrawable* drawable)
         {
             mFSMovedStaticBounds.push_back(ext[0]);
             mFSMovedStaticBounds.push_back(ext[1]);
+        }
+    }
+}
+
+void LLPipeline::fsSpotCacheNoteMoved(const LLVector4a& lo, const LLVector4a& hi)
+{
+    if (!mFSMovedAll)
+    {
+        if (mFSMovedBounds.size() >= 8192)
+        {
+            mFSMovedAll = true;
+            mFSMovedBounds.clear();
+        }
+        else
+        {
+            mFSMovedBounds.push_back(lo);
+            mFSMovedBounds.push_back(hi);
         }
     }
 }

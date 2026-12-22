@@ -504,13 +504,15 @@ void FSPointLightShadows::renderFace(U32 slot, U32 face, LLCamera& camera, bool 
     {
         // the kept static casters, while nothing the change notes see changed and not too old
         // (and the copy still matches the atlas: otherwise the face is drawn whole below)
-        const bool keep = state.mStaticCached && !state.mDirty && state.mStaticTex == mAtlas.getDepth() &&
+        // mStaticDirty: what moves is the dynamic pass's, it doesn't spoil the static copy
+        const bool keep = state.mStaticCached && !state.mStaticDirty && state.mStaticTex == mAtlas.getDepth() &&
                           fs_lls_static_matches(mAtlas, mStaticAtlas) && gFrameTimeSeconds >= state.mRenderTime &&
                           gFrameTimeSeconds - state.mRenderTime <= FS_LLS_MAX_AGE &&
                           gPipeline.fsSpotMasksUnchanged(state);
         if (keep)
         {
             mAtlas.copyContents(mStaticAtlas, x, y, x + res, y + res, x, y, x + res, y + res, GL_DEPTH_BUFFER_BIT, GL_NEAREST);
+            state.mDirty = false; // what moved is drawn again below
         }
         else
         {
@@ -541,6 +543,7 @@ void FSPointLightShadows::renderFace(U32 slot, U32 face, LLCamera& camera, bool 
         state.mHasDynamic = result.getVisibleGroupsSize() || result.getVisibleBridgeSize() || result.getVisibleListSize();
     }
     LLPipeline::RenderSpotLight = nullptr;
+    state.mDynamicFrame = gPipeline.mShadowFrame;
     state.mValid = true;
 }
 
@@ -655,7 +658,9 @@ void FSPointLightShadows::update(LLCamera& camera)
             const S32 priority = facePriority(i, f, mShadowCandidates, candidates_ready);
             if (priority >= 0)
             {
-                faces[face_count++] = { i, f, priority, mFaces[i][f].mRenderTime };
+                // by its last draw: mRenderTime stands still while the static copy is kept, and the same faces
+                // would come first every frame
+                faces[face_count++] = { i, f, priority, -(F32)(gPipeline.mShadowFrame - mFaces[i][f].mDynamicFrame) };
             }
         }
     }

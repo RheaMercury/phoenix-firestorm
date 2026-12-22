@@ -78,6 +78,7 @@ public:
     LLPointer<LLViewerObject>   mSourceObjectp;
     U32 mID;
     LLViewerPart* mLastPart; //last particle emitted (for making particle ribbons)
+    bool mFSReplaced = false; // <FS:Trish/> Particle chains: drawn as solid links or a rope, its particles are not
 
 protected:
     U32         mType;
@@ -124,6 +125,7 @@ public:
     LLPartSysData               mPartSysData;
 
     void setTargetObject(LLViewerObject *objp);
+    const LLViewerObject* fsTarget() const { return mTargetObjectp; } // <FS:Trish/> Particle chains
 
 protected:
     LLQuaternion                mRotation;          // Current rotation for particle source

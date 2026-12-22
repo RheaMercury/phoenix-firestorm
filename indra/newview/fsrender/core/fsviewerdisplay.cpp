@@ -48,6 +48,7 @@
 #include "fsrender/budget/fsdynamicresolution.h" // Dynamic resolution
 #include "fsrender/core/fsframedata.h" // render-architecture
 #include "fsrender/core/fsframehooks.h" // render-architecture
+#include "fsrender/geometry/fsparticlechains.h" // FSRenderParticleChains
 #include "fsrender/geometry/fssceneimpostors.h" // FSRenderSceneImpostors
 #include "fsrender/post/fsjitter.h" // FSRenderFSR's camera jitter
 #include "fsrender/shadows/fsphotoshadows.h" // FSRenderPhotoShadows
@@ -197,6 +198,7 @@ void FSViewerDisplay::beginFrame(bool for_snapshot)
     // each frame (a restored context starts from GL's defaults)
     FSReverseZ::applyState();
     FSFrameData::beginFrame(gPipeline.mRT->screen, for_snapshot); // render-architecture: the main view's camera history, resolutions
+    FSParticleChains::instance().update(); // Particle chains: where their ends are now, for every pass after this
     FSJitter::beginFrame(gPipeline.mRT->screen); // FSRenderFSR: whether its camera jitter runs this frame, and the offset
     FSPhotoShadows::beginFrame(gPipeline.mRT->screen); // FSRenderPhotoShadows: whether this frame blends, its sun disc point
     FSFrameHooks::run(FSFramePoint::BeforeShadows, gPipeline, FSFrameData::get().mActive); // render-architecture

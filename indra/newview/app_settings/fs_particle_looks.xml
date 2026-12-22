@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Particle textures drawn as solid links or a twisted rope (FSRenderParticleChains, fsparticlechains.cpp). An LLSD map
+  from the texture's UUID to:
+    look         chain, hex (a polished chain of hexagonal links), rope, or normal (stays particles)
+    thickness    times the particle's width, 0.1 to 4 (0.33 when left out): textures often have empty margins
+  The user's own choices (user_settings/fs_particle_looks.xml, same form) win over these.
+  Only textures from published scripts belong here. OpenCollar's bd7d7770-39c2-d4c8-e371-0342ecf20921 must not: it is the
+  leash its wearer made invisible.
+-->
+<llsd>
+<map>
+    <key>4cde01ac-4279-2742-71e1-47ff81cc3529</key> <!-- OpenCollar (oc_particle.lsl), Chain -->
+    <map>
+        <key>look</key><string>chain</string>
+        <key>thickness</key><real>0.33</real>
+    </map>
+    <key>9a342cda-d62a-ae1f-fc32-a77a24a85d73</key> <!-- OpenCollar (oc_particle.lsl), Rope -->
+    <map>
+        <key>look</key><string>rope</string>
+        <key>thickness</key><real>0.33</real>
+    </map>
+</map>
+</llsd>
