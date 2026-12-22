@@ -197,6 +197,15 @@ bool fsFroxelSurfaceLight(vec3 pos, out vec4 light); // fsHeightFogF.glsl
 // of a surface that faces them
 const float FS_FROXEL_LOCAL_NL = 0.5;
 // </FS:Trish>
+// <FS:Trish> FSRenderAlphaClusteredLights: the main view's point lights from the clustered light lists, as the
+// opaque surfaces take them (fsClusteredLightUtilF.glsl); the light slots then add their spotlights only
+#ifdef FS_ALPHA_CLUSTERED
+uniform int fs_cl_forward; // 1 while this frame's lists are bound (FSClusteredLights::uploadForward)
+ivec2 fsClusterListOf(vec2 tc, vec3 pos);
+vec3 fsClusteredLightSum(vec2 tc, vec3 pos, GBufferInfo gb, int first, int count);
+vec3 fsClusteredLightScaleBlended(vec3 sum, int classic); // the light passes' scale, less final_scale's
+#endif
+// </FS:Trish>
 
 void main()
 {
@@ -503,7 +512,14 @@ void main()
    // <FS:Trish> A slot without a light (black, see LLPipeline::setupHWLights) adds exactly nothing:
    // skip it. The test is on a uniform, so every fragment takes the same branch.
    //#define LIGHT_LOOP(i) light.rgb += calcLegacyPointLightDiffuse(diffuse_linear.rgb, norm, pos.xyz, npos, light_position[i].xyz, light_direction[i].xyz, light_diffuse[i].rgb, light_deferred_attenuation[i].x, light_deferred_attenuation[i].y, light_attenuation[i].z);
-   #define LIGHT_LOOP(i) if (any(notEqual(light_diffuse[i], vec3(0.0)))) { light.rgb += calcLegacyPointLightDiffuse(diffuse_linear.rgb, norm, pos.xyz, npos, light_position[i].xyz, light_direction[i].xyz, light_diffuse[i].rgb, light_deferred_attenuation[i].x, light_deferred_attenuation[i].y, light_attenuation[i].z); }
+   // FSRenderAlphaClusteredLights: with the clustered lists bound, a slot's point light (light_attenuation.z 1) is
+   // in them already, so the slots add their spotlights only. Not the cheap tier, which keeps its four slots.
+    bool fs_cl = false;
+#ifdef FS_ALPHA_CLUSTERED
+    fs_cl = fs_cl_forward != 0 && !fs_cheap;
+#endif
+   //#define LIGHT_LOOP(i) if (any(notEqual(light_diffuse[i], vec3(0.0)))) { light.rgb += calcLegacyPointLightDiffuse(diffuse_linear.rgb, norm, pos.xyz, npos, light_position[i].xyz, light_direction[i].xyz, light_diffuse[i].rgb, light_deferred_attenuation[i].x, light_deferred_attenuation[i].y, light_attenuation[i].z); }
+   #define LIGHT_LOOP(i) if (any(notEqual(light_diffuse[i], vec3(0.0))) && (!fs_cl || light_attenuation[i].z < 0.5)) { light.rgb += calcLegacyPointLightDiffuse(diffuse_linear.rgb, norm, pos.xyz, npos, light_position[i].xyz, light_direction[i].xyz, light_diffuse[i].rgb, light_deferred_attenuation[i].x, light_deferred_attenuation[i].y, light_attenuation[i].z); }
    // </FS:Trish>
 
     // <FS:Trish> FSRenderAlphaFroxelLighting: the grid's local light in place of the loop
@@ -531,6 +547,21 @@ void main()
     LIGHT_LOOP(6)
     LIGHT_LOOP(7)
     } // <FS:Trish/>
+
+    // <FS:Trish> FSRenderAlphaClusteredLights: the point lights of this fragment's cluster, diffuse only (no
+    // specular colour), with the opaque surfaces' legacy maths
+#ifdef FS_ALPHA_CLUSTERED
+    if (fs_cl)
+    {
+        ivec2 fs_cl_list = fsClusterListOf(frag, pos.xyz);
+        if (fs_cl_list.y > 0)
+        {
+            GBufferInfo fs_cl_gb = GBufferInfo(vec4(diffuse_linear.rgb, 1.0), vec4(0.0), norm, norm, vec4(0.0), 0.0, 0.0);
+            light.rgb += fsClusteredLightScaleBlended(fsClusteredLightSum(frag, pos.xyz, fs_cl_gb, fs_cl_list.x, fs_cl_list.y), classic_mode);
+        }
+    }
+#endif
+    // </FS:Trish>
 
     // sum local light contrib in linear colorspace
     color.rgb += light.rgb;

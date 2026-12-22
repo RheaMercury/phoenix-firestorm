@@ -70,6 +70,8 @@ void fs_add_shadow_slope_bias(LLGLSLShader& shader);        // FSRenderShadowSlo
 void fs_add_snow_cover(LLGLSLShader& shader);
 // Weather: snow and wetness on avatars (FS_AVATAR_WEATHER), after clearPermutations and before make_rigged_variant
 void fs_attach_avatar_weather(LLGLSLShader& shader);
+// FSRenderAlphaClusteredLights: the clustered point lights in the blended surface programs, where fs_attach_avatar_weather goes
+void fs_attach_alpha_clustered_lights(LLGLSLShader& shader);
 
 // setShaders: the binary cache key hashes the shader sources, and a failed phase reverts new shader settings
 bool hashShaderSources(HBXXH128& hash, const std::string& root, const std::string& relative = "");

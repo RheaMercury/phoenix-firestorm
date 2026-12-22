@@ -66,6 +66,10 @@ class FSClusteredLights
 public:
     static constexpr U32 TILE_PIXELS = 64;
     static constexpr U32 DEPTH_SLICES = 16;
+    // FSRenderAlphaClusteredLights: the untracked units the blended surface programs read the lists from
+    // (fsClusteredLightUtilF.glsl layout bindings), past every program's own samplers
+    static constexpr U32 FORWARD_LIGHTS_UNIT = 55;
+    static constexpr U32 FORWARD_LISTS_UNIT = 56;
 
     // Start of the main view's local light pass, before the stock loop. Clears the light list.
     // True when the loop should hand its point lights to add(): clustered shading is on and its
@@ -118,6 +122,16 @@ public:
     void bindMerged(LLGLSLShader& shader);
     void unbindMerged();
 
+    // FSRenderAlphaClusteredLights: the main view's blended surfaces (pbralphaF.glsl, alphaF.glsl, materialF.glsl
+    // with FS_ALPHA_CLUSTERED) take their point lights from this frame's lists too, so a blended surface is lit by
+    // the lights the opaque one behind it is, not by the six light slots nearest the camera. prepare() leaves the
+    // main view's lists bound on FORWARD_LIGHTS_UNIT and FORWARD_LISTS_UNIT; at every bind of such a program
+    // (LLPipeline::bindDeferredShader and its fast path) this says whether to read them: only in a scene pass of
+    // the frame whose main view filled them. Other programs have no fs_cl_forward and are left alone.
+    void uploadForward(LLGLSLShader& shader) const;
+    // FSRenderAlphaClusteredLights: the driver has FORWARD_LISTS_UNIT (asked once)
+    static bool forwardUnitsAvailable();
+
     // Point light glow (renderSpotVolumetrics). True when it is on and can run this frame: the
     // setting and strength, its program, not under water nor in a snapshot without post effects.
     static bool scatterWanted();
@@ -169,6 +183,8 @@ private:
     bool mProbe = false;                // collecting for a reflection probe face
     U32 mMapped = 0;                    // lights with a shadow map leading the list (moveMappedLights)
     U32 mFrame = 0;                     // frame of the last begin() that collected for the main view
+    U32 mForwardFrame = U32_MAX;        // frame whose scene pass lists are in the buffers (uploadForward)
+    const void* mForwardTarget = nullptr; // and the render target pack (LLPipeline::mRT) they were filled for
 
     std::vector<LLVector4> mLights;     // per light: eye space centre + size, colour + falloff
     std::vector<S8> mSlots;             // per light: its shadow map slot or -1, empty while none has one

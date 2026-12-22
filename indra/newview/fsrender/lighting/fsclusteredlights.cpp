@@ -32,6 +32,7 @@
 #include "fsblocktimer.h"
 #include "fsrender/shadows/fspointlightshadows.h"
 #include "fsrender/environment/fswindfield.h"
+#include "fsrender/core/fsframedata.h" // FSRenderAlphaClusteredLights: scene passes only
 
 #include "llagent.h"
 #include "lldrawpoolalpha.h"
@@ -292,6 +293,7 @@ bool FSClusteredLights::begin(const glm::mat4& modelview, const glm::mat4& proje
     mLights.clear();
     mSlots.clear();
     mFarDepth = SLICE_NEAR;
+    mForwardFrame = U32_MAX; // FSRenderAlphaClusteredLights: the sizes change below, the lists are no one's now
     mActive = false;
     mShade = false;
     mBinned = false;
@@ -682,7 +684,64 @@ bool FSClusteredLights::prepare()
     binLights(mTileLists);
     upload();
     mBinned = true;
+    // FSRenderAlphaClusteredLights: the main view's lists where the blended surface programs read them, on units
+    // LLRender doesn't track (the active unit as it was). Any other pass's lists (a probe face, a water reflection,
+    // an impostor) replace them in the same buffers, so they end the frame's use (uploadForward).
+    // Not bound with the setting off, nor where the driver lacks the units (no program reads them there).
+    static LLCachedControl<bool> forward_enabled(gSavedSettings, "FSRenderAlphaClusteredLights", true);
+    mForwardFrame = U32_MAX;
+    if (!mProbe && forward_enabled && forwardUnitsAvailable() && FSFrameData::isScenePass())
+    {
+        glActiveTexture(GL_TEXTURE0 + FORWARD_LIGHTS_UNIT);
+        glBindTexture(GL_TEXTURE_BUFFER, mLightTexture);
+        glActiveTexture(GL_TEXTURE0 + FORWARD_LISTS_UNIT);
+        glBindTexture(GL_TEXTURE_BUFFER, mListTexture);
+        glActiveTexture(GL_TEXTURE0 + gGL.getCurrentTexUnitIndex());
+        mForwardFrame = LLFrameTimer::getFrameCount();
+        mForwardTarget = gPipeline.mRT;
+    }
     return true;
+}
+
+// static
+bool FSClusteredLights::forwardUnitsAvailable()
+{
+    static const bool available = []
+    {
+        GLint units = 0;
+        glGetIntegerv(GL_MAX_COMBINED_TEXTURE_IMAGE_UNITS, &units);
+        return units > (GLint)FORWARD_LISTS_UNIT;
+    }();
+    return available;
+}
+
+void FSClusteredLights::uploadForward(LLGLSLShader& shader) const
+{
+    static LLStaticHashedString s_forward("fs_cl_forward");
+    if (shader.getUniformLocation(s_forward) < 0)
+    {
+        return; // not a blended surface program, or built without the lists
+    }
+    // the samplers' units, which GLSL 4.20 and up take from the layout bindings
+    shader.uniform1i(s_lights, FORWARD_LIGHTS_UNIT);
+    shader.uniform1i(s_lists, FORWARD_LISTS_UNIT);
+
+    static LLCachedControl<bool> enabled(gSavedSettings, "FSRenderAlphaClusteredLights", true);
+    // The render target too: a view drawn later in the same frame (a snapshot's display(), a material preview on the
+    // auxiliary target) draws its own scene, whose lists aren't these
+    const bool use = enabled && mForwardFrame == LLFrameTimer::getFrameCount() && mForwardTarget == gPipeline.mRT &&
+                     FSFrameData::isScenePass();
+    shader.uniform1i(s_forward, use ? 1 : 0);
+    if (use)
+    {
+        const GLint dims[4] = { (GLint)mTilesX, (GLint)mTilesY, (GLint)mSlices, (GLint)mTileHeader };
+        shader.uniform4iv(s_dims, 1, dims);
+        shader.uniform4f(s_scale, (F32)mWidth / (F32)TILE_PIXELS, (F32)mHeight / (F32)TILE_PIXELS, mSliceScale, mLogNear);
+        // the light passes' classic mode, as flush() sets classic_mode: the program's own differs when the sky auto adjusts
+        static LLStaticHashedString s_classic("fs_cl_classic");
+        LLSettingsSky::ptr_t psky = LLEnvironment::instance().getCurrentSky();
+        shader.uniform1i(s_classic, (psky && psky->canAutoAdjust()) ? 1 : 0);
+    }
 }
 
 void FSClusteredLights::flush(LLVertexBuffer* screen_tri)
@@ -973,6 +1032,7 @@ void FSClusteredLights::release()
         glDeleteBuffers(1, &mListBuffer);
         mListBuffer = 0;
     }
+    mForwardFrame = U32_MAX; // FSRenderAlphaClusteredLights: the buffers are gone
     mLights.clear();
     mLights.shrink_to_fit();
     mSlots.clear();

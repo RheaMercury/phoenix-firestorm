@@ -273,6 +273,11 @@ vec3 pbrBaseLight(vec3 diffuseColor,
                   float ao,
                   vec3 additive,
                   vec3 atten);
+// <FS:Trish> With the sun's micro-shadow factor
+vec3 pbrBaseLight(vec3 diffuseColor, vec3 specularColor, float metallic, vec3 pos, vec3 norm, float perceptualRoughness,
+                  vec3 light_dir, vec3 sunlit, float scol, vec3 radiance, vec3 irradiance, vec3 colorEmissive, float ao,
+                  vec3 additive, vec3 atten, float micro);
+// </FS:Trish>
 
 vec3 pbrCalcPointLightOrSpotLight(vec3 diffuseColor, vec3 specularColor,
                     float perceptualRoughness,
@@ -315,6 +320,17 @@ bool fsFroxelSurfaceLight(vec3 pos, out vec4 light); // fsHeightFogF.glsl
 // The punctual lights' Lambert term for the grid's lights, which come without a direction: their scale, the
 // diffuse BRDF's 1 / pi and about the average N.L over the side of a surface that faces them (0.5)
 const float FS_FROXEL_LOCAL_PBR = PUNCTUAL_LIGHT_SCALE * 0.5 / 3.14159265;
+// </FS:Trish>
+// <FS:Trish> FSRenderAlphaClusteredLights: the main view's point lights from the clustered light lists, as the
+// opaque surfaces take them (fsClusteredLightUtilF.glsl); the light slots then add their spotlights only
+#ifdef FS_ALPHA_CLUSTERED
+uniform int fs_cl_forward; // 1 while this frame's lists are bound (FSClusteredLights::uploadForward)
+ivec2 fsClusterListOf(vec2 tc, vec3 pos);
+vec3 fsClusteredLightSum(vec2 tc, vec3 pos, GBufferInfo gb, int first, int count);
+vec3 fsClusteredLightScaleBlended(vec3 sum, int classic); // the light passes' scale, less final_scale's
+#endif
+float fsMicroShadow(float nl, float ao); // deferredUtil.glsl, 1 when off
+float fsGeoHorizon(vec3 geo, vec3 l);
 // </FS:Trish>
 
 void main()
@@ -651,7 +667,12 @@ void main()
 
     // The material's occlusion alone: the SSAO buffer is built from the opaque depth pass, so it
     // describes the surface behind this one, not this one.
-    color = pbrBaseLight(diffuseColor, specularColor, metallic, v, norm.xyz, perceptualRoughness, light_dir, sunlit_linear, scol, radiance, irradiance, colorEmissive, ao, additive, atten);
+    // <FS:Trish> The sun's normal-map micro-shadows (FSRenderMicroShadows), as the opaque surfaces take them
+    //color = pbrBaseLight(diffuseColor, specularColor, metallic, v, norm.xyz, perceptualRoughness, light_dir, sunlit_linear, scol, radiance, irradiance, colorEmissive, ao, additive, atten);
+    vec3 fs_geo = normalize(vary_normal) * facing;
+    float fs_micro = fsMicroShadow(dot(norm.xyz, light_dir), ao) * fsGeoHorizon(fs_geo, normalize(light_dir));
+    color = pbrBaseLight(diffuseColor, specularColor, metallic, v, norm.xyz, perceptualRoughness, light_dir, sunlit_linear, scol, radiance, irradiance, colorEmissive, ao, additive, atten, fs_micro);
+    // </FS:Trish>
 
     vec3 light = vec3(0);
 
@@ -662,7 +683,14 @@ void main()
 // The pixel's multiple-scattering factor (FSRenderMultiscatter) once, not a LUT fetch per slot
 //#define LIGHT_LOOP(i) if (any(notEqual(light_diffuse[i], vec3(0.0)))) { light += pbrCalcPointLightOrSpotLight(diffuseColor, specularColor, perceptualRoughness, metallic, norm.xyz, pos.xyz, v, light_position[i].xyz, light_direction[i].xyz, light_diffuse[i].rgb, light_deferred_attenuation[i].x, light_deferred_attenuation[i].y, light_attenuation[i].z, light_attenuation[i].w); }
     vec3 fs_ms_comp = fsPbrMultiscatterComp(specularColor, perceptualRoughness, norm.xyz, v);
-#define LIGHT_LOOP(i) if (any(notEqual(light_diffuse[i], vec3(0.0)))) { light += pbrCalcPointLightOrSpotLight(diffuseColor, specularColor, perceptualRoughness, metallic, norm.xyz, pos.xyz, v, light_position[i].xyz, light_direction[i].xyz, light_diffuse[i].rgb, light_deferred_attenuation[i].x, light_deferred_attenuation[i].y, light_attenuation[i].z, light_attenuation[i].w, fs_ms_comp); }
+// FSRenderAlphaClusteredLights: with the clustered lists bound, a slot's point light (light_attenuation.z 1) is in
+// them already, so the slots add their spotlights only. Not the cheap tier, which keeps its four slots.
+    bool fs_cl = false;
+#ifdef FS_ALPHA_CLUSTERED
+    fs_cl = fs_cl_forward != 0 && !fs_cheap;
+#endif
+//#define LIGHT_LOOP(i) if (any(notEqual(light_diffuse[i], vec3(0.0)))) { light += pbrCalcPointLightOrSpotLight(diffuseColor, specularColor, perceptualRoughness, metallic, norm.xyz, pos.xyz, v, light_position[i].xyz, light_direction[i].xyz, light_diffuse[i].rgb, light_deferred_attenuation[i].x, light_deferred_attenuation[i].y, light_attenuation[i].z, light_attenuation[i].w, fs_ms_comp); }
+#define LIGHT_LOOP(i) if (any(notEqual(light_diffuse[i], vec3(0.0))) && (!fs_cl || light_attenuation[i].z < 0.5)) { light += pbrCalcPointLightOrSpotLight(diffuseColor, specularColor, perceptualRoughness, metallic, norm.xyz, pos.xyz, v, light_position[i].xyz, light_direction[i].xyz, light_diffuse[i].rgb, light_deferred_attenuation[i].x, light_deferred_attenuation[i].y, light_attenuation[i].z, light_attenuation[i].w, fs_ms_comp); }
 // </FS:Trish>
 
     // <FS:Trish> FSRenderAlphaFroxelLighting: the grid's local light (diffuse only) in place of the loop
@@ -690,6 +718,22 @@ void main()
     LIGHT_LOOP(6)
     LIGHT_LOOP(7)
     } // <FS:Trish/>
+
+    // <FS:Trish> FSRenderAlphaClusteredLights: the point lights of this fragment's cluster, with the opaque
+    // surfaces' maths (their micro-shadows too); roughness whole in green, as softenLightF.glsl hands it over
+#ifdef FS_ALPHA_CLUSTERED
+    if (fs_cl)
+    {
+        ivec2 fs_cl_list = fsClusterListOf(frag, pos.xyz);
+        if (fs_cl_list.y > 0)
+        {
+            GBufferInfo fs_cl_gb = GBufferInfo(vec4(col.rgb, 1.0), vec4(ao, perceptualRoughness, metallic, 0.0), norm.xyz,
+                                               fs_geo, vec4(0.0), GBUFFER_FLAG_HAS_PBR, 0.0);
+            light += fsClusteredLightScaleBlended(fsClusteredLightSum(frag, pos.xyz, fs_cl_gb, fs_cl_list.x, fs_cl_list.y), classic_mode);
+        }
+    }
+#endif
+    // </FS:Trish>
 
     color.rgb += light.rgb;
 

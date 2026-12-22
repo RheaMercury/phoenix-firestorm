@@ -122,6 +122,12 @@ void LLPipeline::bindDeferredShaderFast(LLGLSLShader& shader, bool fs_uniforms_s
         bindReflectionProbes(shader);
         LLGLSLShader::sFSLazyTextureEnable = false; // <FS:Trish/>
         mFSPassUniformsSet = false; // <FS:Trish/>
+        // <FS:Trish> FSRenderAlphaClusteredLights: at the program's first bind in the pass, which its values outlast
+        if (!fs_uniforms_set)
+        {
+            gFSClusteredLights.uploadForward(shader);
+        }
+        // </FS:Trish>
     }
     else
     { //wasn't previously bound, use slow path
@@ -498,6 +504,7 @@ void LLPipeline::bindDeferredShader(LLGLSLShader& shader, LLRenderTarget* light_
     shader.uniform1f(LLShaderMgr::REFLECTION_PROBE_MAX_LOD, mReflectionMapManager.mMaxProbeLOD);
 
     fs_bind_skin_lighting(shader); // <FS:Trish/>
+    gFSClusteredLights.uploadForward(shader); // <FS:Trish/> FSRenderAlphaClusteredLights
 }
 
 
