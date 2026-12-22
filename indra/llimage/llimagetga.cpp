@@ -822,7 +822,10 @@ bool LLImageTGA::decodeTruecolorRle32( LLImageRaw* raw_image, bool &alpha_opaque
     U32* dst_pixels = (U32*) dst;
 
     U8* src = getData() + mDataOffset;
-    U8* last_src = src + getDataSize();
+    // <FS:Trish> Fix the end of input used by the TGA RLE decoders
+    //U8* last_src = src + getDataSize();
+    U8* last_src = getData() + getDataSize();
+    // </FS:Trish>
 
     U32 rgba;
     U8* rgba_byte_p = (U8*) &rgba;
@@ -900,7 +903,10 @@ bool LLImageTGA::decodeTruecolorRle15( LLImageRaw* raw_image )
     U8* dst = raw_image->getData();
     U8* src = getData() + mDataOffset;
 
-    U8* last_src = src + getDataSize();
+    // <FS:Trish> Fix the end of input used by the TGA RLE decoders
+    //U8* last_src = src + getDataSize();
+    U8* last_src = getData() + getDataSize();
+    // </FS:Trish>
     U8* last_dst = dst + getComponents() * (getHeight() * getWidth() - 1);
 
     while( dst <= last_dst )
@@ -958,7 +964,10 @@ bool LLImageTGA::decodeTruecolorRle24( LLImageRaw* raw_image )
     U8* dst = raw_image->getData();
     U8* src = getData() + mDataOffset;
 
-    U8* last_src = src + getDataSize();
+    // <FS:Trish> Fix the end of input used by the TGA RLE decoders
+    //U8* last_src = src + getDataSize();
+    U8* last_src = getData() + getDataSize();
+    // </FS:Trish>
     U8* last_dst = dst + getComponents() * (getHeight() * getWidth() - 1);
 
     while( dst <= last_dst )
@@ -1018,7 +1027,10 @@ bool LLImageTGA::decodeTruecolorRle8( LLImageRaw* raw_image )
     U8* dst = raw_image->getData();
     U8* src = getData() + mDataOffset;
 
-    U8* last_src = src + getDataSize();
+    // <FS:Trish> Fix the end of input used by the TGA RLE decoders
+    //U8* last_src = src + getDataSize();
+    U8* last_src = getData() + getDataSize();
+    // </FS:Trish>
     U8* last_dst = dst + getHeight() * getWidth() - 1;
 
     while( dst <= last_dst )
