@@ -1077,6 +1077,9 @@ void LLGestureMgr::runStep(LLMultiGesture* gesture, LLGestureStep* step)
             if (anim_step->mAnimAssetID.isNull())
             {
                 gesture->mCurrentStep++;
+                // <FS:Trish> Skip gesture animation steps that have no animation
+                break;
+                // </FS:Trish>
             }
 
             if (anim_step->mFlags & ANIM_FLAG_STOP)
