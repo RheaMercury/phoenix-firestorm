@@ -141,6 +141,7 @@ public:
     static void addPickable(std::set<LLViewerObject*> &pick_list);
     static void reshape();
     static void setDisplayText(bool flag) { sDisplayText = flag ; }
+    static bool fsAnyVisible() { return !sVisibleTextObjects.empty(); } // <FS:Trish/> a name tag is on screen this frame
 
     // <FS:Trish> Pill style name tags (FSNameTagPillStyle), set by the avatar at each tag refresh:
     // whose profile picture to show (FSNameTagProfilePictures) and the colour of the ring around it,

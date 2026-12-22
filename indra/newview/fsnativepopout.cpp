@@ -108,36 +108,124 @@ public:
     void draw() override { LLView::draw(); }
 };
 
-// With the render thread on, the pop-out's pixels go into a pack buffer and the render thread copies them out in
-// stream order, so the main thread never waits: a glReadPixels into client memory waited for the render thread
+// With the render thread on, the pop-out's pixels go into a pack buffer and the render thread copies them out once
+// the GPU has written them, so neither thread waits: a glReadPixels into client memory waited for the render thread
 // to replay everything queued, ten times a second per pop-out. The window shows the frame one read late.
 struct PopoutReadback
 {
     enum { IDLE = 0, PENDING, READY };
     std::atomic<int> mState{ IDLE };
     GLuint mPBO = 0;            // main thread
-    size_t mPBOBytes = 0;       // main thread
+    size_t mPBOBytes = 0;       // main thread; set before the map is queued
     S32 mWidth = 0;             // set before the read is queued, read by the render thread after
     GLuint mQueuedPBO = 0;      // likewise: the buffer the queued read copies from (mPBO is zeroed by the main thread
                                 // when the pop-out closes, possibly before the render thread reaches the read)
     S32 mHeight = 0;
+    bool mPersistent = false;   // main thread: mPBO has storage that stays mapped (OpenGL 4.4)
+    const U8* mMapped = nullptr; // render thread: where, null without it
+    GLsync mFence = nullptr;    // render thread: passed once the GPU has written the pack buffer
+    std::atomic<int> mCalls{ 0 }; // calls queued for the render thread and not finished: it must live until they are
     std::vector<U8> mPixels;    // render thread fills it before READY, the main thread takes it after
 };
-// Reads still queued, kept alive here even when their pop-out closes first (main thread)
+// Those with calls still queued, kept alive here even when their pop-out closes first (main thread)
 std::vector<std::shared_ptr<PopoutReadback>> sReadbacksInFlight;
 
-// Render thread, in stream order after the copy into the pack buffer. The binding is put back as found: the
-// main thread's stream tracks it.
-void gl_read_popout(U64 ptr)
+PopoutReadback* readback_of(U64 ptr)
 {
-    PopoutReadback* readback = reinterpret_cast<PopoutReadback*>(static_cast<uintptr_t>(ptr));
-    readback->mPixels.resize(static_cast<size_t>(readback->mWidth) * readback->mHeight * 4);
+    return reinterpret_cast<PopoutReadback*>(static_cast<uintptr_t>(ptr));
+}
+
+// Counts a queued call as finished, whichever way it returns: the last thing it does with the readback
+struct PopoutCallDone
+{
+    PopoutReadback* mReadback;
+    ~PopoutCallDone() { mReadback->mCalls.fetch_sub(1, std::memory_order_acq_rel); }
+};
+
+// Main thread: queues fn(readback) in stream order
+void queue_popout_call(void (*fn)(U64), const std::shared_ptr<PopoutReadback>& readback)
+{
+    readback->mCalls.fetch_add(1, std::memory_order_acq_rel);
+    if (std::find(sReadbacksInFlight.begin(), sReadbacksInFlight.end(), readback) == sReadbacksInFlight.end())
+    {
+        sReadbacksInFlight.push_back(readback);
+    }
+    FSGLStream::recordCall(fn, static_cast<U64>(reinterpret_cast<uintptr_t>(readback.get())));
+}
+
+// The calls below run on the render thread, in stream order. The pack buffer binding is put back as found: the
+// main thread's stream tracks it.
+
+// A new pack buffer with persistent storage: mapped once, for as long as it lives
+void gl_map_popout(U64 ptr)
+{
+    PopoutReadback* readback = readback_of(ptr);
+    PopoutCallDone done{ readback };
     GLint prev = 0;
     glGetIntegerv(GL_PIXEL_PACK_BUFFER_BINDING, &prev);
     glBindBuffer(GL_PIXEL_PACK_BUFFER, readback->mQueuedPBO);
-    glGetBufferSubData(GL_PIXEL_PACK_BUFFER, 0, static_cast<GLsizeiptr>(readback->mPixels.size()), readback->mPixels.data());
+    readback->mMapped = static_cast<const U8*>(glMapBufferRange(GL_PIXEL_PACK_BUFFER, 0, static_cast<GLsizeiptr>(readback->mPBOBytes),
+        GL_MAP_READ_BIT | GL_MAP_PERSISTENT_BIT | GL_MAP_COHERENT_BIT));
     glBindBuffer(GL_PIXEL_PACK_BUFFER, static_cast<GLuint>(prev));
+}
+
+// After the copy into the pack buffer
+void gl_fence_popout(U64 ptr)
+{
+    PopoutReadback* readback = readback_of(ptr);
+    PopoutCallDone done{ readback };
+    if (readback->mFence)
+    {
+        glDeleteSync(readback->mFence);
+    }
+    readback->mFence = glFenceSync(GL_SYNC_GPU_COMMANDS_COMPLETE, 0);
+}
+
+// Queued while a read is on its way, one at a time: takes the pixels once the GPU has written them, else does nothing.
+// Read straight after the copy, they held the render thread, and the main thread behind it, until the GPU got there.
+// From the mapping, as AMD's glGetBufferSubData can wait on the driver's own busy threads even then.
+void gl_poll_popout(U64 ptr)
+{
+    PopoutReadback* readback = readback_of(ptr);
+    PopoutCallDone done{ readback };
+    if (readback->mFence)
+    {
+        if (glClientWaitSync(readback->mFence, 0, 0) == GL_TIMEOUT_EXPIRED)
+        {
+            return;
+        }
+        glDeleteSync(readback->mFence);
+        readback->mFence = nullptr;
+    }
+    const size_t bytes = static_cast<size_t>(readback->mWidth) * readback->mHeight * 4;
+    readback->mPixels.resize(bytes);
+    if (readback->mMapped)
+    {
+        memcpy(readback->mPixels.data(), readback->mMapped, bytes);
+    }
+    else
+    {
+        GLint prev = 0;
+        glGetIntegerv(GL_PIXEL_PACK_BUFFER_BINDING, &prev);
+        glBindBuffer(GL_PIXEL_PACK_BUFFER, readback->mQueuedPBO);
+        glGetBufferSubData(GL_PIXEL_PACK_BUFFER, 0, static_cast<GLsizeiptr>(bytes), readback->mPixels.data());
+        glBindBuffer(GL_PIXEL_PACK_BUFFER, static_cast<GLuint>(prev));
+    }
     readback->mState.store(PopoutReadback::READY, std::memory_order_release);
+}
+
+// Before the pack buffer is deleted (which unmaps it) with a read still on its way: the read is dropped
+void gl_drop_popout(U64 ptr)
+{
+    PopoutReadback* readback = readback_of(ptr);
+    PopoutCallDone done{ readback };
+    if (readback->mFence)
+    {
+        glDeleteSync(readback->mFence);
+        readback->mFence = nullptr;
+    }
+    readback->mMapped = nullptr;
+    readback->mState.store(PopoutReadback::IDLE, std::memory_order_release);
 }
 
 void prune_readbacks()
@@ -145,7 +233,7 @@ void prune_readbacks()
     sReadbacksInFlight.erase(std::remove_if(sReadbacksInFlight.begin(), sReadbacksInFlight.end(),
         [](const std::shared_ptr<PopoutReadback>& readback)
         {
-            return readback->mState.load(std::memory_order_acquire) != PopoutReadback::PENDING;
+            return readback->mCalls.load(std::memory_order_acquire) == 0;
         }), sReadbacksInFlight.end());
 }
 
@@ -174,6 +262,10 @@ public:
     {
         if (mReadback && mReadback->mPBO)
         {
+            if (mReadback->mState.load(std::memory_order_acquire) == PopoutReadback::PENDING)
+            {
+                queue_popout_call(&gl_drop_popout, mReadback);
+            }
             glDeleteBuffers(1, &mReadback->mPBO);
             mReadback->mPBO = 0;
             mReadback->mPBOBytes = 0;
@@ -1081,6 +1173,11 @@ void NativePopout::draw()
         mReadback->mState.store(PopoutReadback::IDLE, std::memory_order_release);
         InvalidateRect(mWindow, nullptr, FALSE);
     }
+    else if (mReadback && mReadback->mPBO && mReadback->mCalls.load(std::memory_order_acquire) == 0 &&
+             mReadback->mState.load(std::memory_order_acquire) == PopoutReadback::PENDING)
+    {
+        queue_popout_call(&gl_poll_popout, mReadback);
+    }
     prune_readbacks();
     LLFloater* floater = mFloater.get();
     if (!floater || floater->isDead() || mCloseRequested || floater->getParent() != mFloaterView.get() || !floater->getVisible()
@@ -1164,23 +1261,37 @@ void NativePopout::draw()
             if (mReadback->mState.load(std::memory_order_acquire) == PopoutReadback::IDLE)
             {
                 const size_t bytes = static_cast<size_t>(width) * height * 4;
+                if (mReadback->mPBO && (mReadback->mPersistent ? bytes > mReadback->mPBOBytes : bytes != mReadback->mPBOBytes))
+                {
+                    // Nothing is queued for it (IDLE), and persistent storage can't be resized
+                    glDeleteBuffers(1, &mReadback->mPBO);
+                    mReadback->mPBO = 0;
+                }
                 if (!mReadback->mPBO)
                 {
+                    mReadback = std::make_shared<PopoutReadback>(); // the render thread's side starts afresh too
                     glGenBuffers(1, &mReadback->mPBO);
+                    mReadback->mQueuedPBO = mReadback->mPBO;
+                    mReadback->mPBOBytes = bytes;
+                    mReadback->mPersistent = gGLManager.mGLVersion > 4.39f && glBufferStorage && glMapBufferRange;
+                    glBindBuffer(GL_PIXEL_PACK_BUFFER, mReadback->mPBO);
+                    if (mReadback->mPersistent)
+                    {
+                        glBufferStorage(GL_PIXEL_PACK_BUFFER, static_cast<GLsizeiptr>(bytes), nullptr,
+                                        GL_MAP_READ_BIT | GL_MAP_PERSISTENT_BIT | GL_MAP_COHERENT_BIT);
+                        queue_popout_call(&gl_map_popout, mReadback);
+                    }
+                    else
+                    {
+                        glBufferData(GL_PIXEL_PACK_BUFFER, static_cast<GLsizeiptr>(bytes), nullptr, GL_STREAM_READ);
+                    }
                 }
                 glBindBuffer(GL_PIXEL_PACK_BUFFER, mReadback->mPBO);
-                if (bytes != mReadback->mPBOBytes)
-                {
-                    glBufferData(GL_PIXEL_PACK_BUFFER, static_cast<GLsizeiptr>(bytes), nullptr, GL_STREAM_READ);
-                    mReadback->mPBOBytes = bytes;
-                }
                 glReadPixels(0, 0, width, height, GL_BGRA, GL_UNSIGNED_BYTE, nullptr);
                 mReadback->mWidth = width;
                 mReadback->mHeight = height;
-                mReadback->mQueuedPBO = mReadback->mPBO;
                 mReadback->mState.store(PopoutReadback::PENDING, std::memory_order_release);
-                FSGLStream::recordCall(&gl_read_popout, static_cast<U64>(reinterpret_cast<uintptr_t>(mReadback.get())));
-                sReadbacksInFlight.push_back(mReadback);
+                queue_popout_call(&gl_fence_popout, mReadback);
             }
         }
         else

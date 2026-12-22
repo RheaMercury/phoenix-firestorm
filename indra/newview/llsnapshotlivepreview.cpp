@@ -1110,7 +1110,8 @@ void LLSnapshotLivePreview::estimateDataSize()
 // and BMP can't hold: it is flattened onto black, which is the same image as the avatars rendered over a
 // black background. Touches nothing but its arguments, so it can run on a worker thread. The image is
 // returned even when encoding failed (encoded false), as getFormattedImage always made one.
-static LLPointer<LLImageFormatted> fs_encode_snapshot(LLPointer<LLImageRaw> raw, LLSnapshotModel::ESnapshotFormat format, S32 quality, bool& encoded)
+// over_size: also images past the usual size limit (the File menu's high resolution snapshot).
+static LLPointer<LLImageFormatted> fs_encode_snapshot(LLPointer<LLImageRaw> raw, LLSnapshotModel::ESnapshotFormat format, S32 quality, bool& encoded, bool over_size = false)
 {
     encoded = false;
     LLPointer<LLImageFormatted> formatted;
@@ -1149,8 +1150,43 @@ static LLPointer<LLImageFormatted> fs_encode_snapshot(LLPointer<LLImageRaw> raw,
             }
         }
     }
+    if (over_size)
+    {
+        formatted->enableOverSize();
+    }
     encoded = !source->isBufferInvalid() && formatted->encode(source, 0);
+    if (over_size)
+    {
+        formatted->disableOverSize();
+    }
     return formatted;
+}
+
+// static
+// The File menu's snapshot to disk (LLFileTakeSnapshotToDisk): encoded on a worker thread, saved on the main thread
+void LLSnapshotLivePreview::fsEncodeAndSaveLocal(LLPointer<LLImageRaw> raw, LLSnapshotModel::ESnapshotFormat format, S32 quality)
+{
+    LL::WorkQueue::ptr_t main_queue = LL::WorkQueue::getInstance("mainloop");
+    LL::WorkQueue::ptr_t general_queue = LL::WorkQueue::getInstance("General");
+    const bool posted = main_queue && general_queue && main_queue->postTo(
+        general_queue,
+        [raw, format, quality]() // on a worker thread
+        {
+            bool encoded = false;
+            return fs_encode_snapshot(raw, format, quality, encoded, true);
+        },
+        [](LLPointer<LLImageFormatted> image) // back on the main thread
+        {
+            if (gViewerWindow && image.notNull())
+            {
+                saveLocal(image);
+            }
+        });
+    if (!posted)
+    {
+        bool encoded = false;
+        saveLocal(fs_encode_snapshot(raw, format, quality, encoded, true));
+    }
 }
 // </FS:Trish>
 

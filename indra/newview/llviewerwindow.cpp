@@ -6713,6 +6713,7 @@ bool LLViewerWindow::rawSnapshot(LLImageRaw *raw, S32 image_width, S32 image_hei
             {
                 const U32 subfield = subimage_x+(subimage_y*llceil(scale_factor));
                 FSViewerWindow::avatarsOnlyTilePasses(avatars_only, avatars_only_old_occlusion, do_rebuild, scale_factor, subfield); // <FS:Trish/> Avatars only snapshot
+                FSViewerWindow::reflectionTilePass(avatars_only, type, do_rebuild, scale_factor, subfield); // <FS:Trish/> screen-space reflections
                 FSViewerWindow::photoShadowTilePasses(avatars_only, do_rebuild, scale_factor, subfield); // <FS:Trish/> FSRenderPhotoShadows
                 display(do_rebuild, scale_factor, subfield, true);
 

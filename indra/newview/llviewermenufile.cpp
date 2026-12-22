@@ -1466,26 +1466,35 @@ class LLFileTakeSnapshotToDisk : public view_listener_t
                                        LLSnapshotModel::SNAPSHOT_TYPE_COLOR,
                                        high_res ? S32_MAX : MAX_SNAPSHOT_IMAGE_SIZE)) //per side
         {
-            LLPointer<LLImageFormatted> formatted;
+            // <FS:Trish> Encoded on a worker thread: a PNG held the main thread for a tenth of a second and more
+            //LLPointer<LLImageFormatted> formatted;
+            //LLSnapshotModel::ESnapshotFormat fmt = (LLSnapshotModel::ESnapshotFormat) gSavedSettings.getS32("SnapshotFormat");
+            //switch (fmt)
+            //{
+            //case LLSnapshotModel::SNAPSHOT_FORMAT_JPEG:
+            //    formatted = new LLImageJPEG(gSavedSettings.getS32("SnapshotQuality"));
+            //    break;
+            //default:
+            //    LL_WARNS() << "Unknown local snapshot format: " << fmt << LL_ENDL;
+            //case LLSnapshotModel::SNAPSHOT_FORMAT_PNG:
+            //    formatted = new LLImagePNG;
+            //    break;
+            //case LLSnapshotModel::SNAPSHOT_FORMAT_BMP:
+            //    formatted = new LLImageBMP;
+            //    break;
+            //}
+            //formatted->enableOverSize() ;
+            //formatted->encode(raw, 0);
+            //formatted->disableOverSize() ;
+            //LLSnapshotLivePreview::saveLocal(formatted);
             LLSnapshotModel::ESnapshotFormat fmt = (LLSnapshotModel::ESnapshotFormat) gSavedSettings.getS32("SnapshotFormat");
-            switch (fmt)
+            if (fmt != LLSnapshotModel::SNAPSHOT_FORMAT_JPEG && fmt != LLSnapshotModel::SNAPSHOT_FORMAT_PNG && fmt != LLSnapshotModel::SNAPSHOT_FORMAT_BMP)
             {
-            case LLSnapshotModel::SNAPSHOT_FORMAT_JPEG:
-                formatted = new LLImageJPEG(gSavedSettings.getS32("SnapshotQuality"));
-                break;
-            default:
                 LL_WARNS() << "Unknown local snapshot format: " << fmt << LL_ENDL;
-            case LLSnapshotModel::SNAPSHOT_FORMAT_PNG:
-                formatted = new LLImagePNG;
-                break;
-            case LLSnapshotModel::SNAPSHOT_FORMAT_BMP:
-                formatted = new LLImageBMP;
-                break;
+                fmt = LLSnapshotModel::SNAPSHOT_FORMAT_PNG;
             }
-            formatted->enableOverSize() ;
-            formatted->encode(raw, 0);
-            formatted->disableOverSize() ;
-            LLSnapshotLivePreview::saveLocal(formatted);
+            LLSnapshotLivePreview::fsEncodeAndSaveLocal(raw, fmt, gSavedSettings.getS32("SnapshotQuality"));
+            // </FS:Trish>
         }
         return true;
     }

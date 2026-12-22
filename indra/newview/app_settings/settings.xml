@@ -11453,6 +11453,28 @@ Change of this parameter will affect the layout of buttons in notification toast
     <key>Value</key>
     <real>0.0</real>
   </map>
+  <key>FSExperimentalPresetKept</key>
+  <map>
+    <key>Comment</key>
+    <string>Kept by the viewer: for the settings an experimental preset changes although their controls are elsewhere (sun shadow resolution and blur), your own value and the preset's, so yours comes back with a preset that doesn't set them.</string>
+    <key>Persist</key>
+    <integer>1</integer>
+    <key>Type</key>
+    <string>LLSD</string>
+    <key>Value</key>
+    <map />
+  </map>
+  <key>FSGPUBandwidthSeen</key>
+  <map>
+    <key>Comment</key>
+    <string>Kept by the viewer for FSPerfSteadyGPUClass: the last start up reading above FSGPUBandwidthBest, in GB/s. The best only rises once a second start reads about the same.</string>
+    <key>Persist</key>
+    <integer>1</integer>
+    <key>Type</key>
+    <string>F32</string>
+    <key>Value</key>
+    <real>0.0</real>
+  </map>
   <key>FSGPUBandwidthGPU</key>
   <map>
     <key>Comment</key>

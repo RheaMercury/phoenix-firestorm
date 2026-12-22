@@ -453,7 +453,7 @@ void LLPipeline::renderSSRWater()
         const FSFrameData& fs_fd = FSFrameData::get();
         // with the jitter it was drawn with (0 when last frame had none), as the shader's lookups place the points
         const glm::mat4 fs_staged_plain = fs_fd.mActive && fs_fd.mHasPrevCamera ? fs_fd.mPrevCamera.mProj : glm::make_mat4(gGLProjection);
-        const glm::mat4 fs_staged_proj = glm::translate(glm::mat4(1.f), glm::vec3(fs_fd.mPrevJitterX, fs_fd.mPrevJitterY, 0.f)) * fs_staged_plain;
+        const glm::mat4 fs_staged_proj = glm::translate(glm::mat4(1.f), fs_fd.mActive ? glm::vec3(fs_fd.mPrevJitterX, fs_fd.mPrevJitterY, 0.f) : glm::vec3(0.f)) * fs_staged_plain;
         const glm::mat4 proj = FSReverseZ::depthProjection(fs_staged_proj);
         const glm::mat4 inv_proj = glm::inverse(proj);
         FSWaterPPR::build(mSceneMap.isComplete() ? mSceneMap.getDepth() : 0, mSceneMap.getWidth(), mSceneMap.getHeight(), plane,

@@ -621,14 +621,14 @@ void FSSnowTrails::update(F32 dt)
         // <ID> Seated too (a sled, a horse, a cart pulled on foot): a foot within SEATED_FOOT_REACH of the ground under it
         // steps like a standing one. The ground is the land or the object surface below (a street, a floor), cast down
         // every SEAT_GROUND_EVERY_S past the avatar's own attachments.
-        auto seat_ground = [&](const LLVector3& at) -> F32
+        auto seat_ground = [&](Foot& foot, const LLVector3& at) -> F32
         {
             // cast again on time, or once the foot is carried off the spot of the last cast (a moving seat)
-            if (now - track.mSeatGroundAt >= SEAT_GROUND_EVERY_S || now < track.mSeatGroundAt ||
-                dist_vec_squared2D(at, track.mSeatGroundFrom) > SEAT_GROUND_MOVE_M * SEAT_GROUND_MOVE_M)
+            if (now - foot.mSeatGroundAt >= SEAT_GROUND_EVERY_S || now < foot.mSeatGroundAt ||
+                dist_vec_squared2D(at, foot.mSeatGroundFrom) > SEAT_GROUND_MOVE_M * SEAT_GROUND_MOVE_M)
             {
-                track.mSeatGroundAt = now;
-                track.mSeatGroundFrom = at;
+                foot.mSeatGroundAt = now;
+                foot.mSeatGroundFrom = at;
                 const LLVector3 from = at + LLVector3(0.f, 0.f, SEAT_GROUND_ABOVE_M);
                 F32 ground = -F32_MAX;
                 if (LLWorld::getInstance()->getRegionFromPosAgent(from))
@@ -644,9 +644,9 @@ void FSSnowTrails::update(F32 dt)
                 {
                     ground = llmax(ground, from.mV[VZ] - hit);
                 }
-                track.mSeatGround = ground;
+                foot.mSeatGround = ground;
             }
-            return track.mSeatGround;
+            return foot.mSeatGround;
         };
         // </ID>
         for (int f = 0; f < 2; ++f)
@@ -664,7 +664,7 @@ void FSSnowTrails::update(F32 dt)
             F32 underside = 0.f;
             if (sitting)
             {
-                underside = seat_ground(point);
+                underside = seat_ground(foot, point);
                 if (!fsweather::seatedFootPresses(s.mUnderside, underside))
                 {
                     foot.mTracker.reset();

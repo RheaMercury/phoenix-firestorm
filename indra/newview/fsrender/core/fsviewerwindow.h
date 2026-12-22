@@ -59,6 +59,8 @@ namespace FSViewerWindow
     void avatarsOnlyBegin(LLImageRaw* raw, LLPointer<LLImageRaw>& avatar_alpha, bool& avatars_only);
     // rawSnapshot(), each tile, before its display(): the avatars only snapshot's full scene and black passes
     void avatarsOnlyTilePasses(bool avatars_only, S32 avatars_only_old_occlusion, bool do_rebuild, F32 scale_factor, U32 subfield);
+    // rawSnapshot(), each tile, first: a frame for the screen-space reflections to read
+    void reflectionTilePass(bool avatars_only, LLSnapshotModel::ESnapshotLayerType type, bool do_rebuild, F32 scale_factor, U32 subfield);
     // rawSnapshot(), each tile, before its display(): FSRenderPhotoShadows' extra frames
     void photoShadowTilePasses(bool avatars_only, bool do_rebuild, F32 scale_factor, U32 subfield);
     // rawSnapshot(), after the tiles: the avatars only snapshot's end and its matte

@@ -29,7 +29,7 @@
 #define FS_GPUBANDWIDTH_H
 
 // FSPerfSteadyGPUClass: the benchmark's reading, or this GPU's best one when the reading is under half of it.
-// Records a new best.
+// Records a new best once two starts read about the same.
 F32 fsSteadyGPUBandwidth(F32 measured);
 
 #endif // FS_GPUBANDWIDTH_H

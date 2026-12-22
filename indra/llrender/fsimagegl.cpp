@@ -691,6 +691,7 @@ struct FSImageReadback
     // render thread
     GLuint mPBO = 0;
     GLsync mFence = 0;
+    const U8* mMapped = nullptr;    // the pack buffer, mapped for as long as it lives (OpenGL 4.4), else null
     bool mFlushed = false;
 
     // written by the render thread before mState leaves PENDING (release), read by the main thread after
@@ -734,8 +735,9 @@ namespace
         }
         if (rb.mPBO)
         {
-            glDeleteBuffers(1, &rb.mPBO);
+            glDeleteBuffers(1, &rb.mPBO);   // unmaps it
             rb.mPBO = 0;
+            rb.mMapped = nullptr;
         }
     }
 
@@ -774,7 +776,18 @@ namespace
             }
             glGenBuffers(1, &rb->mPBO);
             glBindBuffer(GL_PIXEL_PACK_BUFFER, rb->mPBO);
-            glBufferData(GL_PIXEL_PACK_BUFFER, (GLsizeiptr)rb->mBufBytes, nullptr, GL_STREAM_READ);
+            // Mapped before the copy, so the pixels are read from memory once the fence has passed: on AMD
+            // glGetBufferSubData can wait on the driver's own busy threads although the GPU has long finished
+            if (gGLManager.mGLVersion > 4.39f && glBufferStorage && glMapBufferRange)
+            {
+                const GLbitfield flags = GL_MAP_READ_BIT | GL_MAP_PERSISTENT_BIT | GL_MAP_COHERENT_BIT;
+                glBufferStorage(GL_PIXEL_PACK_BUFFER, (GLsizeiptr)rb->mBufBytes, nullptr, flags);
+                rb->mMapped = (const U8*)glMapBufferRange(GL_PIXEL_PACK_BUFFER, 0, (GLsizeiptr)rb->mBufBytes, flags);
+            }
+            else
+            {
+                glBufferData(GL_PIXEL_PACK_BUFFER, (GLsizeiptr)rb->mBufBytes, nullptr, GL_STREAM_READ);
+            }
             glGetTexImage(GL_TEXTURE_2D, rb->mLevel, rb->mFormat, rb->mType, nullptr);
             const bool copied = glGetError() == GL_NO_ERROR;
             glBindBuffer(GL_PIXEL_PACK_BUFFER, (GLuint)prev_pack);
@@ -807,7 +820,11 @@ namespace
                 continue;
             }
             const bool ok = wait == GL_ALREADY_SIGNALED || wait == GL_CONDITION_SATISFIED;
-            if (ok)
+            if (ok && rb.mMapped)
+            {
+                rb.mData.assign(rb.mMapped, rb.mMapped + rb.mBytes);
+            }
+            else if (ok)
             {
                 GLint prev_pack = 0;
                 glGetIntegerv(GL_PIXEL_PACK_BUFFER_BINDING, &prev_pack);

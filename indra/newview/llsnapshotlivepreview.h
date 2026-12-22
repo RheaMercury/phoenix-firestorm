@@ -42,6 +42,7 @@ class LLSnapshotLivePreview : public LLView
 public:
     typedef boost::signals2::signal<void(void)> snapshot_saved_signal_t;
 
+    static void fsEncodeAndSaveLocal(LLPointer<LLImageRaw> raw, LLSnapshotModel::ESnapshotFormat format, S32 quality); // <FS:Trish/> encodes on a worker thread
     static void saveLocal(LLPointer<LLImageFormatted> image, const snapshot_saved_signal_t::slot_type& success_cb = snapshot_saved_signal_t(), const snapshot_saved_signal_t::slot_type& failure_cb = snapshot_saved_signal_t());
     struct Params : public LLInitParam::Block<Params, LLView::Params>
     {

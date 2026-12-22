@@ -1588,8 +1588,64 @@ private:
                 }
             }
         }
+        applyOptionalPresetSettings(settings);
         refreshVectorComponents();
         refreshSunRaysQuality();
+    }
+
+    // The panel's preset_optional_settings
+    std::vector<std::string> optionalPresetSettings() const
+    {
+        std::vector<std::string> list;
+        if (hasString("preset_optional_settings"))
+        {
+            boost::split(list, getString("preset_optional_settings"), boost::is_any_of(","));
+            for (std::string& name : list)
+            {
+                LLStringUtil::trim(name);
+            }
+        }
+        return list;
+    }
+
+    // Settings a preset changes only when it lists them, as their controls are elsewhere and the user may have set them
+    // there. FSExperimentalPresetKept remembers the user's value and the preset's: a later preset without the setting
+    // puts the user's back, unless it was changed by hand in between.
+    void applyOptionalPresetSettings(const LLSD& settings)
+    {
+        LLSD kept = gSavedSettings.getLLSD("FSExperimentalPresetKept");
+        if (!kept.isMap())
+        {
+            kept = LLSD::emptyMap();
+        }
+        for (const std::string& name : optionalPresetSettings())
+        {
+            LLControlVariable* control = gSavedSettings.getControl(name);
+            if (!control)
+            {
+                continue;
+            }
+            const bool still_preset = kept.has(name) &&
+                fabs(control->getValue().asReal() - kept[name]["Preset"].asReal()) < 0.0001;
+            LLSD value;
+            if (settings.has(name) && presetValueForControl(control, settings[name], value))
+            {
+                LLSD entry;
+                entry["User"] = still_preset ? kept[name]["User"] : control->getValue();
+                control->set(value);
+                entry["Preset"] = control->getValue();
+                kept[name] = entry;
+            }
+            else if (kept.has(name))
+            {
+                if (still_preset)
+                {
+                    control->set(kept[name]["User"]);
+                }
+                kept.erase(name);
+            }
+        }
+        gSavedSettings.setLLSD("FSExperimentalPresetKept", kept);
     }
 
     // Fills the preset combo: Stock Firestorm, the built-in presets, then the user's own. Selects
@@ -1750,6 +1806,16 @@ private:
         for (const auto& [setting, control] : collectPresetControls())
         {
             settings[setting] = control->getValue();
+        }
+        // the optional ones while a preset has them set
+        const LLSD kept = gSavedSettings.getLLSD("FSExperimentalPresetKept");
+        for (const std::string& setting : optionalPresetSettings())
+        {
+            LLControlVariable* control = gSavedSettings.getControl(setting);
+            if (control && kept.has(setting))
+            {
+                settings[setting] = control->getValue();
+            }
         }
         if (!writePresetFile(presetPath(userPresetDir(), name), settings))
         {

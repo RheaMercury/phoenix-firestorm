@@ -689,8 +689,12 @@ void LLPipeline::bindReflectionProbes(LLGLSLShader& shader)
             }
             // the scene map was staged in last frame's alpha pass (fsStageScreenSpaceReflections): last frame's jitter
             // under FSR (0 when last frame had none)
-            fs_jitter_u += fs_frame.mPrevJitterX * 0.5f;
-            fs_jitter_v += fs_frame.mPrevJitterY * 0.5f;
+            // (none in a snapshot, whose frame before is one of its own)
+            if (fs_frame.mActive)
+            {
+                fs_jitter_u += fs_frame.mPrevJitterX * 0.5f;
+                fs_jitter_v += fs_frame.mPrevJitterY * 0.5f;
+            }
             shader.uniform2f(sSSRJitterOffset, fs_jitter_u, fs_jitter_v);
             // Last frame's projection for the trace through the scene map (screenSpaceReflUtil.glsl), in the form
             // projection_matrix takes: this frame's jitter and depth convention, which the offset above corrects

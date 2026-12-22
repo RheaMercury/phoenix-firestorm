@@ -5130,6 +5130,7 @@ void LLVOVolume::onShift(const LLVector4a &shift_vector)
         mVolumeImpl->onShift(shift_vector);
     }
 
+    mFSLinksetCenter += LLVector3(shift_vector.getF32ptr()); // <FS:Trish/> FSRenderEffectiveDrawDistance: measured in agent space, which just moved
     updateRelativeXform();
 }
 
@@ -5239,7 +5240,10 @@ bool LLVOVolume::lineSegmentIntersect(const LLVector4a& start, const LLVector4a&
 
     if (mDrawable->isState(LLDrawable::RIGGED))
     {
-        if ((pick_rigged) || (getAvatar() && (getAvatar()->isSelf()) && (LLFloater::isVisible(gFloaterTools))))
+        // <FS:Trish> Not for the weather's rays: with the build window open each one skinned the agent's mesh again
+        //if ((pick_rigged) || (getAvatar() && (getAvatar()->isSelf()) && (LLFloater::isVisible(gFloaterTools))))
+        if ((pick_rigged) || (!LLPipeline::sFSPickUnseen && getAvatar() && (getAvatar()->isSelf()) && (LLFloater::isVisible(gFloaterTools))))
+        // </FS:Trish>
         {
             updateRiggedVolume(true, LLRiggedVolume::DO_NOT_UPDATE_FACES);
             volume = mRiggedVolume;

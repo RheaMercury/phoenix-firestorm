@@ -491,8 +491,8 @@ namespace FSTagDepth
     {
         static LLCachedControl<S32> name_tag_mode(gSavedSettings, "AvatarNameTagMode", 1);
         const U32 frame = LLFrameTimer::getFrameCount();
-        // with name tags off, floating text keeps the snapshot (the pass isn't worth it for that alone)
-        if (name_tag_mode == 0 || pipe.mFSTagDepthFrame != frame || !pipe.mFSTagDepth.isComplete() ||
+        // with name tags off or none on screen, floating text keeps the snapshot (the pass isn't worth it for that alone)
+        if (name_tag_mode == 0 || !LLHUDNameTag::fsAnyVisible() || pipe.mFSTagDepthFrame != frame || !pipe.mFSTagDepth.isComplete() ||
             pipe.mRT != &pipe.mMainRT || gCubeSnapshot || LLPipeline::sReflectionRender || LLPipeline::sRenderingHUDs ||
             LLPipeline::sImpostorRender || LLPipeline::sShadowRender || pipe.isAvatarOnlyRender())
         {

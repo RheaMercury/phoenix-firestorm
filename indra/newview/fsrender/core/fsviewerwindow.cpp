@@ -236,6 +236,23 @@ void FSViewerWindow::avatarsOnlyTilePasses(bool avatars_only, S32 avatars_only_o
     }
 }
 
+void FSViewerWindow::reflectionTilePass(bool avatars_only, LLSnapshotModel::ESnapshotLayerType type, bool do_rebuild, F32 scale_factor, U32 subfield)
+{
+    // Screen-space reflections are traced through the picture of the frame before. A snapshot larger than the window
+    // reallocates the screen buffers, which clears that picture, and a tile looks somewhere else than the one before
+    // it: with one frame a tile they had nothing (or the wrong part of the view) to reflect. So the same frame is drawn
+    // once before; it is never swapped. FSRenderPhotoShadows draws frames before the last one anyway, and an avatars
+    // only snapshot reuses the full scene pass it starts with.
+    if (!avatars_only && type == LLSnapshotModel::SNAPSHOT_TYPE_COLOR && LLPipeline::sRenderDeferred &&
+        LLPipeline::RenderScreenSpaceReflections && LLPipeline::sReflectionProbesEnabled && FSPhotoShadows::snapshotExtraFrames() == 0)
+    {
+        gDisplaySwapBuffers = false;
+        display(do_rebuild, scale_factor, subfield, true);
+        gDisplaySwapBuffers = false;
+        gDepthDirty = true;
+    }
+}
+
 void FSViewerWindow::photoShadowTilePasses(bool avatars_only, bool do_rebuild, F32 scale_factor, U32 subfield)
 {
     // FSRenderPhotoShadows: frames drawn first, each with the sun shadow from another
