@@ -205,11 +205,17 @@ void LLFloaterRegionRestartSchedule::onCommitHours(const LLSD& value)
     {
         // 0:00 equals 12:00 AM 1:00 equals 1:00 AM, 12am < 1am < 2am < 3am...
         if (hours == 0) hours = 12;
-        llclamp(hours, 1, 12);
+        // <FS:Trish> Clamp region restart schedule hours and minutes
+        //llclamp(hours, 1, 12);
+        hours = llclamp(hours, 1, 12);
+        // </FS:Trish>
     }
     else
     {
-        llclamp(hours, 0, 23);
+        // <FS:Trish> Clamp region restart schedule hours and minutes
+        //llclamp(hours, 0, 23);
+        hours = llclamp(hours, 0, 23);
+        // </FS:Trish>
     }
     mHoursLineEditor->setText(llformat("%02d", hours));
     mSaveButton->setEnabled(true);
@@ -218,7 +224,10 @@ void LLFloaterRegionRestartSchedule::onCommitHours(const LLSD& value)
 void LLFloaterRegionRestartSchedule::onCommitMinutes(const LLSD& value)
 {
     S32 minutes = value.asInteger();
-    llclamp(minutes, 0, 59);
+    // <FS:Trish> Clamp region restart schedule hours and minutes
+    //llclamp(minutes, 0, 59);
+    minutes = llclamp(minutes, 0, 59);
+    // </FS:Trish>
     mMinutesLineEditor->setText(llformat("%02d", minutes));
     mSaveButton->setEnabled(true);
 }
