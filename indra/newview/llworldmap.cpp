@@ -95,21 +95,27 @@ void LLSimInfo::setLandForSaleImage (LLUUID image_id)
         }
     }
 // </FS:CR> Aurora Sim
-    mMapImageID = image_id;
-
-    // Fetch the image
-    if (mMapImageID.notNull())
+    // <FS:Trish> Fetched when the map first draws it (getLandForSaleImage): the open sea front asks for hundreds of
+    // sims with no map in sight
+    //mMapImageID = image_id;
+    //
+    //// Fetch the image
+    //if (mMapImageID.notNull())
+    //{
+    //    mOverlayImage = LLViewerTextureManager::getFetchedTexture(mMapImageID, FTT_DEFAULT, MIPMAP_TRUE, LLGLTexture::BOOST_MAP, LLViewerTexture::LOD_TEXTURE);
+    //    mOverlayImage->forceImmediateUpdate();
+    //    mOverlayImage->setAddressMode(LLTexUnit::TAM_CLAMP);
+    //}
+    //else
+    //{
+    //    mOverlayImage = NULL;
+    //}
+    if (mMapImageID != image_id)
     {
-        mOverlayImage = LLViewerTextureManager::getFetchedTexture(mMapImageID, FTT_DEFAULT, MIPMAP_TRUE, LLGLTexture::BOOST_MAP, LLViewerTexture::LOD_TEXTURE);
-// <FS:CR> Aurora Sim
-        mOverlayImage->forceImmediateUpdate();
-// </FS:CR> Aurora Sim
-        mOverlayImage->setAddressMode(LLTexUnit::TAM_CLAMP);
-    }
-    else
-    {
+        mMapImageID = image_id;
         mOverlayImage = NULL;
     }
+    // </FS:Trish>
 }
 
 LLPointer<LLViewerFetchedTexture> LLSimInfo::getLandForSaleImage ()
@@ -118,6 +124,7 @@ LLPointer<LLViewerFetchedTexture> LLSimInfo::getLandForSaleImage ()
     {
         // Fetch the image if it hasn't been done yet (unlikely but...)
         mOverlayImage = LLViewerTextureManager::getFetchedTexture(mMapImageID, FTT_DEFAULT, MIPMAP_TRUE, LLGLTexture::BOOST_MAP, LLViewerTexture::LOD_TEXTURE);
+        mOverlayImage->forceImmediateUpdate(); // <FS:Trish/> the usual way now, moved here from setLandForSaleImage
         mOverlayImage->setAddressMode(LLTexUnit::TAM_CLAMP);
     }
     if (!mOverlayImage.isNull())

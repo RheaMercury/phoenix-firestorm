@@ -4,7 +4,7 @@
  name="fs_weather"
  title="Weather"
  can_resize="false"
- height="551"
+ height="571"
  width="340"
  layout="topleft"
  save_rect="true"
@@ -52,7 +52,7 @@
      layout="topleft"
      left="5"
      top="50"
-     height="495"
+     height="515"
      width="330"
      tab_min_width="70"
      tab_position="top">
@@ -551,6 +551,17 @@
              width="300">
                 Look and sky
             </text>
+            <check_box
+             name="open_sea_front_check"
+             label="Fog bank over open sea"
+             control_name="FSWeatherOpenSeaFront"
+             tool_tip="A fog bank over open sea where a sim has no neighbour. It grows into a dark front in heavy rain. Works with the weather off too."
+             layout="topleft"
+             follows="left|top"
+             left="10"
+             top_pad="4"
+             height="16"
+             width="280" />
             <text
              name="tint_label"
              tool_tip="EXPERIMENTAL. A colour laid over whatever falls, like an environment's tint: drops, flakes and splashes take it, the lying snow or sand a gentler version and puddles a faint film. White, or a strength of 0, changes nothing."

@@ -24,7 +24,7 @@ namespace tut
     }
 
     struct fsweathermath_data {};
-    typedef test_group<fsweathermath_data, 160> fsweathermath_group;
+    typedef test_group<fsweathermath_data, 180> fsweathermath_group;
     typedef fsweathermath_group::object fsweathermath_object;
     tut::fsweathermath_group fsweathermath_testgroup("fsweathermath");
 
@@ -2179,7 +2179,7 @@ namespace tut
         w.kind = ScriptWeather::SNOW;
         w.amount = 0.9f;
         const ScriptWeather before = w;
-        const char* bad[] = { "weather: rain abc", "weather:", "weather: hail", "weather: rain 70 wind 10" };
+        const char* bad[] = { "weather: rain abc", "weather:", "weather: frogs", "weather: rain 70 wind 10" };
         for (const char* s : bad)
         {
             ensure(std::string("invalid: ") + s, parseWeatherCommand(s, w) == CommandParse::Invalid);
@@ -3145,7 +3145,7 @@ namespace tut
         }
     }
 
-    template<> template<> void fsweathermath_object::test<153>()
+    template<> template<> void fsweathermath_object::test<169>()
     {
         set_test_name("parseWeatherCommand: snowdepth and puddles, and reading them back");
         using namespace fsweather;
@@ -3422,6 +3422,219 @@ namespace tut
         Meteor out[METEOR_MAX];
         F32 ages[METEOR_MAX];
         ensure_equals("none before the epoch", meteorsAlive(shower, 0.0, out, ages), 0U);
+    }
+
+    // Weather: open sea front. The camera in the middle of a sim whose south-west corner is at 256000, 256000.
+    static F32 seaAt(const std::vector<F32>& m, F64 corner, F64 gx, F64 gy)
+    {
+        const S32 col = (S32)((gx - corner) / fsweather::SEA_CELL_M);
+        const S32 row = (S32)((gy - corner) / fsweather::SEA_CELL_M);
+        return m[(size_t)(row * fsweather::SEA_MAP_CELLS + col)];
+    }
+    static const size_t SEA_CELLS = (size_t)(fsweather::SEA_MAP_CELLS * fsweather::SEA_MAP_CELLS);
+
+    template<> template<> void fsweathermath_object::test<161>()
+    {
+        set_test_name("sea map: a lone sim is open all round");
+        using namespace fsweather;
+        const F64 c = seaMapCorner(256128.0);
+        ensure_equals("corner", c, 256.0 * 1001 - 2048.0);
+        std::vector<F32> m;
+        seaDistanceMap({ { 256000.0, 256000.0, 256.0, 256.0 } }, c, c, m);
+        ensure_equals("size", m.size(), SEA_CELLS);
+        ensure_equals("on the sim", seaAt(m, c, 256100.0, 256100.0), 0.f);
+        ensure_near("east", seaAt(m, c, 256266.0, 256100.0), 32.f, 0.01f);
+        ensure_near("west", seaAt(m, c, 255990.0, 256100.0), 32.f, 0.01f);
+        ensure_near("north", seaAt(m, c, 256100.0, 256266.0), 32.f, 0.01f);
+        ensure_near("south", seaAt(m, c, 256100.0, 255990.0), 32.f, 0.01f);
+        ensure_near("diagonal", seaAt(m, c, 256266.0, 256266.0), 45.25f, 0.01f);
+        ensure_equals("capped", seaAt(m, c, 257656.0, 256100.0), SEA_CAP_M);
+        seaDistanceMap({}, c, c, m);
+        ensure_equals("no sims, all open", *std::min_element(m.begin(), m.end()), SEA_CAP_M);
+    }
+
+    template<> template<> void fsweathermath_object::test<162>()
+    {
+        set_test_name("sea map: a neighbour closes its side");
+        using namespace fsweather;
+        const F64 c = seaMapCorner(256128.0);
+        std::vector<F32> m;
+        seaDistanceMap({ { 256000.0, 256000.0, 256.0, 256.0 }, { 256256.0, 256000.0, 256.0, 256.0 } }, c, c, m);
+        ensure_equals("neighbour", seaAt(m, c, 256300.0, 256100.0), 0.f);
+        ensure_near("past the neighbour", seaAt(m, c, 256522.0, 256100.0), 32.f, 0.01f);
+        ensure_near("west still open", seaAt(m, c, 255990.0, 256100.0), 32.f, 0.01f);
+    }
+
+    template<> template<> void fsweathermath_object::test<163>()
+    {
+        set_test_name("sea map: a large region counts at full size");
+        using namespace fsweather;
+        const F64 c = seaMapCorner(256128.0);
+        std::vector<F32> m;
+        seaDistanceMap({ { 256000.0, 256000.0, 512.0, 512.0 } }, c, c, m);
+        ensure_equals("inside", seaAt(m, c, 256500.0, 256500.0), 0.f);
+        ensure_near("outside", seaAt(m, c, 256522.0, 256400.0), 32.f, 0.01f);
+    }
+
+    template<> template<> void fsweathermath_object::test<164>()
+    {
+        set_test_name("sea map: shifting keeps the world in place, changes ease");
+        using namespace fsweather;
+        const std::vector<SimRect> sims = { { 256000.0, 256000.0, 256.0, 256.0 }, { 257024.0, 256512.0, 256.0, 256.0 } };
+        const F64 c = seaMapCorner(256128.0);
+        std::vector<F32> a, b, d;
+        seaDistanceMap(sims, c, c, a);
+        seaDistanceMap(sims, c + 256.0, c, b);
+        seaDistanceMap(sims, c, c - 256.0, d);
+        std::vector<F32> shown = a;
+        shiftSeaMap(shown, b, 4, 0);
+        ensure("east: same as made there", shown == b);
+        shown = a;
+        shiftSeaMap(shown, d, 0, -4);
+        ensure("south: same as made there", shown == d);
+        const std::vector<F32> zeros(SEA_CELLS, 0.f), full(SEA_CELLS, SEA_CAP_M);
+        shown = zeros;
+        shiftSeaMap(shown, full, 4, 0);
+        ensure_equals("what was there keeps its value", shown[0], 0.f);
+        ensure_equals("what is new takes the target", shown[SEA_MAP_CELLS - 1], SEA_CAP_M);
+        shown = zeros;
+        shiftSeaMap(shown, full, SEA_MAP_CELLS, 0);
+        ensure("a far move takes the target", shown == full);
+
+        shown = zeros;
+        ensure("moves", easeSeaMap(shown, full, 1.f));
+        ensure_near("half way after a second", shown[0], 500.f, 0.01f);
+        ensure("a stall counts as a second", easeSeaMap(shown, full, 30.f));
+        ensure_equals("there", shown[0], SEA_CAP_M);
+        ensure("still", !easeSeaMap(shown, full, 1.f));
+        ensure("not a number is no time", !easeSeaMap(shown, zeros, std::numeric_limits<F32>::quiet_NaN()));
+        ensure_equals("unchanged", shown[0], SEA_CAP_M);
+    }
+
+    template<> template<> void fsweathermath_object::test<165>()
+    {
+        set_test_name("the sea front waits for the grid");
+        fsweather::FrontArrival a;
+        for (S32 i = 0; i < 600; ++i) a.step(0.1f, false);
+        ensure_equals("never without an answer", a.fade, 0.f);
+        a.reset();
+        for (S32 i = 0; i < 49; ++i) a.step(0.1f, true);
+        ensure_equals("not before 5 s", a.fade, 0.f);
+        for (S32 i = 0; i < 40; ++i) a.step(0.1f, true);
+        ensure_equals("in after 8 s", a.fade, 1.f);
+        a.step(0.1f, false);
+        ensure_equals("stays once in", a.fade, 1.f);
+        a.reset();
+        ensure_equals("gone at once", a.fade, 0.f);
+        a.step(0.1f, true);
+        ensure_equals("and waits again", a.fade, 0.f);
+        a.reset();
+        for (S32 i = 0; i < 40; ++i) a.step(0.1f, true);
+        a.simsChanged();
+        for (S32 i = 0; i < 40; ++i) a.step(0.1f, true);
+        ensure_equals("more sims came in: 5 s from then", a.fade, 0.f);
+        for (S32 i = 0; i < 20; ++i) a.step(0.1f, true);
+        const F32 fade = a.fade;
+        ensure("then in", fade > 0.f && fade < 1.f);
+        a.simsChanged();
+        a.step(0.1f, true);
+        ensure("goes on once it shows", a.fade > fade);
+    }
+
+    template<> template<> void fsweathermath_object::test<166>()
+    {
+        set_test_name("nearest open sea by direction");
+        using namespace fsweather;
+        const F64 c = seaMapCorner(256128.0);
+        const LLVector2 cam((F32)(256128.0 - c), (F32)(256128.0 - c));
+        std::vector<F32> m;
+        seaDistanceMap({ { 256000.0, 256000.0, 256.0, 256.0 }, { 256256.0, 256000.0, 256.0, 256.0 } }, c, c, m);
+        const F32 west = nearestOpenSea(m, cam, LLVector2(-1.f, 0.f), 0.9f, SEA_CLEAR_M);
+        const F32 east = nearestOpenSea(m, cam, LLVector2(1.f, 0.f), 0.9f, SEA_CLEAR_M);
+        ensure("west found, no nearer than 30 m from the shore less a cell", west > 70.f && west < 250.f);
+        ensure("the neighbour's side is farther", east > west + 200.f);
+        const F32 bank = nearestOpenSea(m, cam, LLVector2(-1.f, 0.f), 0.9f, SEA_BANK_M);
+        ensure("the bank starts farther out", bank > 240.f && bank < 420.f);
+        const std::vector<F32> zeros(SEA_CELLS, 0.f), full(SEA_CELLS, SEA_CAP_M);
+        ensure_equals("all sims: none", nearestOpenSea(zeros, cam, LLVector2(1.f, 0.f), -1.f, SEA_CLEAR_M), -1.f);
+        ensure_equals("over open sea already", nearestOpenSea(full, cam, LLVector2(1.f, 0.f), -1.f, SEA_CLEAR_M), 0.f);
+    }
+
+    template<> template<> void fsweathermath_object::test<167>()
+    {
+        set_test_name("the sea front's strip of screen");
+        using namespace fsweather;
+        const Elevations e = bankElevations(3.f, 120.f, 500.f, 3000.f);
+        ensure("below and above the horizon", e.lo < 0.f && e.lo > -0.05f && e.hi > 0.2f && e.hi < 0.3f);
+        std::vector<F32> level, down, rolled;
+        for (S32 r = 0; r < 33; ++r)
+        {
+            const F32 s = std::sin((-30.f + 60.f * r / 32.f) * DEG_TO_RAD);
+            level.insert(level.end(), { s, s, s });
+            down.insert(down.end(), { -1.f, -1.f, -1.f });
+            rolled.insert(rolled.end(), { -0.5f, 0.05f, 0.5f });
+        }
+        F32 y0 = -1.f, y1 = -1.f;
+        ensure("found", bandRows(level, 33, e, y0, y1));
+        ensure("a strip", y0 > 0.3f && y0 < 0.5f && y1 > 0.7f && y1 < 0.85f);
+        ensure("straight down: none", !bandRows(down, 33, e, y0, y1));
+        ensure("rolled: the whole height", bandRows(rolled, 33, e, y0, y1) && y0 == 0.f && y1 == 1.f);
+        std::vector<F32> split;
+        for (S32 r = 0; r < 33; ++r) split.insert(split.end(), { -0.6f, -0.3f, 0.6f });
+        ensure("between two columns still counts", bandRows(split, 33, e, y0, y1) && y0 == 0.f && y1 == 1.f);
+        ensure("between two rows still counts", bandRows({ -0.9f, -0.9f, -0.9f, 0.9f, 0.9f, 0.9f }, 2, e, y0, y1));
+        const Elevations in = bankElevations(3.f, 120.f, 0.f, 3000.f);
+        ensure("inside the bank: everywhere", in.lo == -1.f && in.hi == 1.f);
+        ensure("from above: below the horizon only", bankElevations(400.f, 120.f, 500.f, 3000.f).hi < 0.f);
+        ensure_equals("mist on the shore", mistStrength(3.f, 156.f), 1.f);
+        for (F32 h = 0.f; h < 500.f; h += 10.f)
+        {
+            ensure("the strip takes in the horizon wherever there is mist",
+                   mistStrength(h, 156.f) <= 0.f || bankElevations(h, 156.f, 500.f, 3000.f).hi >= 0.f);
+        }
+    }
+
+    template<> template<> void fsweathermath_object::test<168>()
+    {
+        set_test_name("the sea front's sizes");
+        using namespace fsweather;
+        ensure_equals("calm", bankTop(0.f), 120.f);
+        ensure_equals("storm", bankTop(1.f), 320.f);
+        ensure_equals("low", bankHeightFade(300.f), 1.f);
+        ensure_equals("high", bankHeightFade(800.f), 0.f);
+        ensure("between", bankHeightFade(550.f) > 0.4f && bankHeightFade(550.f) < 0.6f);
+        ensure_near("up in 8 s", frontStormStep(0.f, 1.f, 1.f), 0.125f, 1.0e-4f);
+        ensure_near("down as slowly", frontStormStep(1.f, 0.6f, 1.f), 0.875f, 1.0e-4f);
+        ensure_equals("never past the target", frontStormStep(0.55f, 0.6f, 1.f), 0.6f);
+        ensure_equals("not a number is no time", frontStormStep(0.5f, 1.f, std::numeric_limits<F32>::quiet_NaN()), 0.5f);
+    }
+
+    template<> template<> void fsweathermath_object::test<170>()
+    {
+        set_test_name("the sea front's noise repeats without a seam and uses its range");
+        using namespace fsweather;
+        const std::vector<U16> n = seaFrontNoise();
+        const S32 side = SEA_NOISE_TEXELS;
+        ensure_equals("size", n.size(), (size_t)(side * side * 4));
+        const auto at = [&](S32 x, S32 y, S32 c) { return (S32)n[(size_t)((y * side + x) * 4 + c)]; };
+        for (S32 c = 0; c < 3; ++c)
+        {
+            S32 inside = 0, seam = 0, lo = 65535, hi = 0;
+            for (S32 y = 0; y < side; ++y)
+            {
+                for (S32 x = 0; x < side; ++x)
+                {
+                    lo = std::min(lo, at(x, y, c));
+                    hi = std::max(hi, at(x, y, c));
+                    if (x > 0) inside = std::max(inside, std::abs(at(x, y, c) - at(x - 1, y, c)));
+                }
+                seam = std::max(seam, std::abs(at(0, y, c) - at(side - 1, y, c)));
+                seam = std::max(seam, std::abs(at(y, 0, c) - at(y, side - 1, c)));
+            }
+            ensure("the seam steps no more than the inside", seam <= inside);
+            ensure("smooth", inside < 65535 / 2);
+            ensure("uses its range", lo < 16000 && hi > 49000);
+        }
     }
 
 }

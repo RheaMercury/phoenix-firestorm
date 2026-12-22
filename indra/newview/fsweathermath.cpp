@@ -2341,5 +2341,236 @@ namespace fsweather
         level(frost, snow, 20.f, 15.f);
         level(dust, dust_hit, 25.f, 45.f);
     }
+
+    // Weather: open sea front
+    namespace
+    {
+        F32 seaStep(F32 dt) { return dt > 0.f ? std::min(dt, 1.f) : 0.f; } // NaN takes 0
+
+        F32 seaToward(F32 v, F32 target, F32 step)
+        {
+            return target > v ? std::min(v + step, target) : std::max(v - step, target);
+        }
+    }
+
+    F64 seaMapCorner(F64 camera_global)
+    {
+        return std::round(camera_global / 256.0) * 256.0 - 0.5 * SEA_MAP_CELLS * SEA_CELL_M;
+    }
+
+    void seaDistanceMap(const std::vector<SimRect>& sims, F64 corner_x, F64 corner_y, std::vector<F32>& out)
+    {
+        out.assign((size_t)(SEA_MAP_CELLS * SEA_MAP_CELLS), SEA_CAP_M * SEA_CAP_M); // squared until the end
+        // the cells of one axis whose centre is within SEA_CAP_M of a sim
+        const auto first = [](F64 low, F64 corner) { return std::max((S32)std::floor((low - SEA_CAP_M - corner) / SEA_CELL_M), 0); };
+        const auto last = [](F64 high, F64 corner)
+        { return std::min((S32)std::floor((high + SEA_CAP_M - corner) / SEA_CELL_M), SEA_MAP_CELLS - 1); };
+        for (const SimRect& s : sims)
+        {
+            const S32 first_col = first(s.x, corner_x), last_col = last(s.x + s.size_x, corner_x);
+            const S32 last_row = last(s.y + s.size_y, corner_y);
+            for (S32 row = first(s.y, corner_y); row <= last_row; ++row)
+            {
+                const F64 y = corner_y + (row + 0.5) * SEA_CELL_M;
+                const F64 dy = std::max({ s.y - y, y - (s.y + s.size_y), 0.0 });
+                for (S32 col = first_col; col <= last_col; ++col)
+                {
+                    const F64 x = corner_x + (col + 0.5) * SEA_CELL_M;
+                    const F64 dx = std::max({ s.x - x, x - (s.x + s.size_x), 0.0 });
+                    F32& d = out[(size_t)(row * SEA_MAP_CELLS + col)];
+                    d = std::min(d, (F32)(dx * dx + dy * dy));
+                }
+            }
+        }
+        for (F32& d : out)
+        {
+            d = std::sqrt(d);
+        }
+    }
+
+    void shiftSeaMap(std::vector<F32>& shown, const std::vector<F32>& target, S64 cells_x, S64 cells_y)
+    {
+        std::vector<F32> moved = target;
+        if (shown.size() == target.size())
+        {
+            for (S64 row = 0; row < SEA_MAP_CELLS; ++row)
+            {
+                const S64 from_row = row + cells_y;
+                for (S64 col = 0; col < SEA_MAP_CELLS; ++col)
+                {
+                    const S64 from_col = col + cells_x;
+                    if (from_row >= 0 && from_row < SEA_MAP_CELLS && from_col >= 0 && from_col < SEA_MAP_CELLS)
+                    {
+                        moved[(size_t)(row * SEA_MAP_CELLS + col)] = shown[(size_t)(from_row * SEA_MAP_CELLS + from_col)];
+                    }
+                }
+            }
+        }
+        shown.swap(moved);
+    }
+
+    bool easeSeaMap(std::vector<F32>& shown, const std::vector<F32>& target, F32 dt)
+    {
+        const F32 step = 0.5f * SEA_CAP_M * seaStep(dt);
+        bool changed = false;
+        for (size_t i = 0; i < shown.size() && i < target.size(); ++i)
+        {
+            const F32 v = seaToward(shown[i], target[i], step);
+            changed = changed || v != shown[i];
+            shown[i] = v;
+        }
+        return changed;
+    }
+
+    void FrontArrival::simsChanged()
+    {
+        if (fade <= 0.f)
+        {
+            waited = 0.f;
+        }
+    }
+
+    void FrontArrival::step(F32 dt, bool grid_answered)
+    {
+        dt = seaStep(dt);
+        if (fade > 0.f || (grid_answered && waited >= 5.f))
+        {
+            fade = std::min(fade + dt / 3.f, 1.f);
+        }
+        waited = std::min(waited + dt, 5.f);
+    }
+
+    F32 frontStormStep(F32 level, F32 target, F32 dt)
+    {
+        return seaToward(level, target, seaStep(dt) / 8.f);
+    }
+
+    F32 bankTop(F32 storm)
+    {
+        return 120.f + 200.f * std::clamp(storm, 0.f, 1.f);
+    }
+
+    std::vector<U16> seaFrontNoise()
+    {
+        // smooth value noise 0..1, cells_a_side cells to the texture, which it wraps at
+        const auto noise = [](F32 u, F32 v, U32 cells_a_side)
+        {
+            const F32 x = u * cells_a_side;
+            const F32 y = v * cells_a_side;
+            const U32 cx = (U32)x;
+            const U32 cy = (U32)y;
+            const auto ease = [](F32 f) { return f * f * (3.f - 2.f * f); };
+            const auto hash = [cells_a_side](U32 a, U32 b)
+            {
+                U32 h = (a % cells_a_side) * 747796405u + (b % cells_a_side) * 2891336453u + cells_a_side * 2654435769u;
+                h = ((h >> ((h >> 28u) + 4u)) ^ h) * 277803737u;
+                h = (h >> 22u) ^ h;
+                return (F32)(h >> 8u) * (1.f / 16777216.f);
+            };
+            const F32 fx = ease(x - cx);
+            const F32 fy = ease(y - cy);
+            const F32 low = hash(cx, cy) + (hash(cx + 1, cy) - hash(cx, cy)) * fx;
+            const F32 high = hash(cx, cy + 1) + (hash(cx + 1, cy + 1) - hash(cx, cy + 1)) * fx;
+            return low + (high - low) * fy;
+        };
+        const auto store = [](F32 n) { return (U16)(65535.f * std::clamp(n, 0.f, 1.f) + 0.5f); };
+        std::vector<U16> out((size_t)(SEA_NOISE_TEXELS * SEA_NOISE_TEXELS * 4), 0);
+        for (S32 row = 0; row < SEA_NOISE_TEXELS; ++row)
+        {
+            for (S32 col = 0; col < SEA_NOISE_TEXELS; ++col)
+            {
+                const F32 u = (col + 0.5f) / SEA_NOISE_TEXELS;
+                const F32 v = (row + 0.5f) / SEA_NOISE_TEXELS;
+                U16* p = &out[(size_t)((row * SEA_NOISE_TEXELS + col) * 4)];
+                // half of it on a lattice turned 45 degrees, which wraps too: one lattice alone looks like boxes
+                p[0] = store(0.25f * noise(u, v, 12) + 0.3f * noise(u + v, v - u + 1.f, 8) + 0.25f * noise(u + v, v - u + 1.f, 22) +
+                             0.2f * noise(u, v, 64)); // 512, 543, 197, 96 m
+                p[1] = store(0.65f * noise(u, v, 24) + 0.35f * noise(u, v, 64)); // 256, 96 m
+                p[2] = store(noise(u, v, 60));                                    // 102 m
+            }
+        }
+        return out;
+    }
+
+    F32 bankHeightFade(F32 metres_above_water)
+    {
+        const F32 t = std::clamp((metres_above_water - 300.f) / 500.f, 0.f, 1.f);
+        return 1.f - t * t * (3.f - 2.f * t);
+    }
+
+    F32 mistStrength(F32 cam_height, F32 highest)
+    {
+        const F32 t = std::clamp((cam_height / highest - 0.3f) / 0.7f, 0.f, 1.f);
+        return 1.f - t * t * (3.f - 2.f * t);
+    }
+
+    F32 nearestOpenSea(const std::vector<F32>& map, const LLVector2& cam, const LLVector2& look, F32 cos_half, F32 clear_m)
+    {
+        const F32 HALF_DIAGONAL = 0.70710678f * SEA_CELL_M;
+        F32 best = -1.f;
+        for (size_t i = 0; i < map.size(); ++i)
+        {
+            if (map[i] <= clear_m)
+            {
+                continue;
+            }
+            const F32 dx = ((F32)(i % SEA_MAP_CELLS) + 0.5f) * SEA_CELL_M - cam.mV[VX];
+            const F32 dy = ((F32)(i / SEA_MAP_CELLS) + 0.5f) * SEA_CELL_M - cam.mV[VY];
+            const F32 d = std::sqrt(dx * dx + dy * dy);
+            const F32 near_d = std::max(d - HALF_DIAGONAL, 0.f);
+            // a cell the camera is in or beside counts whichever way it looks
+            if (near_d > 0.f && dx * look.mV[VX] + dy * look.mV[VY] < cos_half * d)
+            {
+                continue;
+            }
+            if (best < 0.f || near_d < best)
+            {
+                best = near_d;
+            }
+        }
+        return best;
+    }
+
+    Elevations bankElevations(F32 cam_height, F32 top, F32 nearest, F32 farthest)
+    {
+        if (nearest <= 0.f)
+        {
+            return { -1.f, 1.f };
+        }
+        const F32 up = top - cam_height;
+        return { std::sin(std::atan2(-cam_height, nearest)),
+                 std::max(std::sin(std::atan2(up, nearest)), std::sin(std::atan2(up, farthest))) };
+    }
+
+    bool bandRows(const std::vector<F32>& sines, S32 rows, const Elevations& e, F32& y0, F32& y1)
+    {
+        // whether the elevations between two points take in some of e
+        const auto meets = [&e](F32 a, F32 b) { return std::min(a, b) <= e.hi && std::max(a, b) >= e.lo; };
+        S32 first = rows, last = -1;
+        for (S32 r = 0; r < rows && (size_t)(r * 3 + 2) < sines.size(); ++r)
+        {
+            const F32* s = &sines[(size_t)(r * 3)];
+            if (meets(s[0], s[1]) || meets(s[1], s[2]))
+            {
+                first = std::min(first, r);
+                last = r;
+            }
+            for (S32 col = 0; col < 3 && r > 0; ++col)
+            {
+                if (meets(s[col - 3], s[col]))
+                {
+                    first = std::min(first, r - 1);
+                    last = r;
+                }
+            }
+        }
+        if (last < 0 || rows < 2)
+        {
+            return false;
+        }
+        y0 = std::max((F32)(first - 1) / (F32)(rows - 1), 0.f);
+        y1 = std::min((F32)(last + 1) / (F32)(rows - 1), 1.f);
+        return true;
+    }
 }
 
