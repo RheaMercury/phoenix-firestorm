@@ -450,6 +450,14 @@ void LLViewerParcelOverlay::uncompressLandOverlay(S32 chunk, U8* packed_overlay)
     S32 chunk_size = size / mParcelOverLayChunks;
 // <FS:CR> Aurora Sim
 
+    // <FS:Trish> a sequence id the region has no chunk for would write outside mOwnership
+    if (chunk < 0 || chunk >= mParcelOverLayChunks)
+    {
+        LL_WARNS() << "Bad parcel overlay sequence id " << chunk << LL_ENDL;
+        return;
+    }
+    // </FS:Trish>
+
     memcpy(mOwnership + chunk*chunk_size, packed_overlay, chunk_size);      /*Flawfinder: ignore*/
 
     // Force property lines and overlay texture to update
