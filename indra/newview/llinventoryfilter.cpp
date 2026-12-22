@@ -1218,7 +1218,10 @@ void LLInventoryFilter::setSearchVisibilityTypes(U32 types)
 {
     if (mFilterOps.mSearchVisibility != types)
     {
-        // keep current items only if no perm bits getting turned off
+        // <FS:Trish> Fix restrictiveness when search visibility types change
+        //// keep current items only if no perm bits getting turned off
+        // keep current items only if no visibility bits getting turned on
+        // </FS:Trish>
         bool fewer_bits_set = (mFilterOps.mSearchVisibility & ~types);
         bool more_bits_set = (~mFilterOps.mSearchVisibility & types);
         mFilterOps.mSearchVisibility = types;
@@ -1229,12 +1232,19 @@ void LLInventoryFilter::setSearchVisibilityTypes(U32 types)
         }
         else if (more_bits_set)
         {
-            // target must have all requested permission bits, so more bits == more restrictive
-            setModified(FILTER_MORE_RESTRICTIVE);
+            // <FS:Trish> Fix restrictiveness when search visibility types change
+            //// target must have all requested permission bits, so more bits == more restrictive
+            //setModified(FILTER_MORE_RESTRICTIVE);
+            // a set bit makes that kind of item visible, so more bits == less restrictive
+            setModified(FILTER_LESS_RESTRICTIVE);
+            // </FS:Trish>
         }
         else if (fewer_bits_set)
         {
-            setModified(FILTER_LESS_RESTRICTIVE);
+            // <FS:Trish> Fix restrictiveness when search visibility types change
+            //setModified(FILTER_LESS_RESTRICTIVE);
+            setModified(FILTER_MORE_RESTRICTIVE);
+            // </FS:Trish>
         }
     }
 }
