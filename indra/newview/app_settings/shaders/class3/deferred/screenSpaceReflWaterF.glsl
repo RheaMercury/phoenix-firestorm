@@ -100,6 +100,23 @@ bool fsPPRProject(vec3 pos, out vec2 uv)
 // The water's reflection from the table, as tapScreenSpaceReflection writes it (colour compressed and weighted by
 // its fade, the fade in alpha). False sends the pixel to the march: no table, another region's water at another
 // height, or nothing reflected here or next to it.
+// 2026-12-21: Hole filling and wave displacement can leave the original
+// caster. Apply the same water exclusion as fsWaterPPRC to the new hit.
+bool fsPPRSky(float depth)
+{
+#ifdef REVERSE_Z
+    return depth <= 0.0;
+#else
+    return depth >= 1.0;
+#endif
+}
+
+bool fsPPRAboveWater(vec3 hit)
+{
+    float height = dot(fs_ppr_plane.xyz, hit) + fs_ppr_plane.w;
+    return height * sign(fs_ppr_plane.w) >= 0.03 + 0.002 * (-hit.z);
+}
+
 bool fsPPRReflection(vec3 viewPos, vec3 waveNormal, out vec4 result)
 {
     result = vec4(0.0);
@@ -166,7 +183,16 @@ bool fsPPRReflection(vec3 viewPos, vec3 waveNormal, out vec4 result)
 
     // The flat reflection
     vec2 src_uv = (vec2(clamp(p + best, ivec2(0), size - 1)) + 0.5) / fs_ppr_size;
-    vec3 src_pos = fsSSRScenePosition(src_uv, textureLod(sceneDepth, src_uv, 0.0).r).xyz;
+    float src_depth = textureLod(sceneDepth, src_uv, 0.0).r;
+    if (fsPPRSky(src_depth))
+    {
+        return false;
+    }
+    vec3 src_pos = fsSSRScenePosition(src_uv, src_depth).xyz;
+    if (!fsPPRAboveWater(src_pos))
+    {
+        return false;
+    }
     float flat_dist = length(src_pos - pos);
 
     // The waves (the deck's normal map approximation): the reflection bent by the wave normal, as far again as
@@ -178,7 +204,10 @@ bool fsPPRReflection(vec3 viewPos, vec3 waveNormal, out vec4 result)
     // out straight and unbroken by the waves, in blocks with hard vertical edges.)
     vec2 out_uv = src_uv;
     vec3 n = normalize(mat3(inv_modelview_delta) * waveNormal);
-    vec3 bent_dir = reflect(normalize(pos), n);
+    // The origin moves with the camera, but a direction only rotates.
+    // Using pos here aimed the ray from last frame's eye on every strafe.
+    vec3 incident = normalize(mat3(inv_modelview_delta) * viewPos);
+    vec3 bent_dir = reflect(incident, n);
     // A steep wave sends the bent ray down into the water: its point lies under the surface, the water in front
     // of it hid it, and the flat reflection showed through unbroken. Such a ray meets the next wave and goes up
     // again: reflect it off the mean plane instead.
@@ -194,21 +223,17 @@ bool fsPPRReflection(vec3 viewPos, vec3 waveNormal, out vec4 result)
         if (fsPPRProject(bent, bent_uv) && all(greaterThan(bent_uv, vec2(0.0))) && all(lessThan(bent_uv, vec2(1.0))))
         {
             float bent_depth = textureLod(sceneDepth, bent_uv, 0.0).r;
-#ifdef REVERSE_Z
-            bool bent_sky = bent_depth <= 0.0;
-#else
-            bool bent_sky = bent_depth >= 1.0;
-#endif
+            if (fsPPRSky(bent_depth))
+            {
+                return false;
+            }
             vec3 found = fsSSRScenePosition(bent_uv, bent_depth).xyz;
             float tolerance = 0.1 * max(flat_dist, 1.0);
-            if (abs(found.z - bent.z) < tolerance)
+            if (found.z < bent.z + tolerance)
             {
-                out_uv = bent_uv;
-            }
-            else if (found.z < bent.z)
-            {
-                // farther than the bent point: what the ray sees past the object
-                if (bent_sky)
+                // A wave can miss the caster and see the staged water itself.
+                // Let the march or probes fill the gap instead of feeding it back.
+                if (!fsPPRAboveWater(found))
                 {
                     return false;
                 }

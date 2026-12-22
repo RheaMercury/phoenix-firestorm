@@ -60,6 +60,7 @@ void pbrPunctual(vec3 diffuseColor, vec3 specularColor,
 
 // <FS:Trish> FSRenderSunDiscSpecular (deferredUtil.glsl)
 uniform float fs_sun_disc_spec;
+uniform vec2 screen_res; // <FS:Trish/> dimensions of the current render target
 void fsSunDiscPunctual(vec3 diffuseColor, vec3 specularColor, float perceptualRoughness, float metallic,
                        vec3 n, vec3 v, vec3 l, out float nl, out vec3 diff, out vec3 spec);
 // </FS:Trish>
@@ -423,10 +424,13 @@ void main()
     //#elif WATER_MINIMAL_PLUS
     //    sampleReflectionProbes(irradiance, radiance, distort2, pos.xyz, wave_ibl.xyz, gloss, false, amblit);
     //#endif
+    // 2026-12-21: refCoord.z includes a near-plane adjustment for refraction.
+    // The SSR pass rasterized this exact pixel, even with camera jitter.
+    vec2 fs_reflection_tc = gl_FragCoord.xy / screen_res;
 #ifdef WATER_MINIMAL
-    sampleReflectionProbesWater(irradiance, radiance, distort, pos.xyz, wave_ibl.xyz, gloss, amblit);
+    sampleReflectionProbesWater(irradiance, radiance, fs_reflection_tc, pos.xyz, wave_ibl.xyz, gloss, amblit);
 #elif WATER_MINIMAL_PLUS
-    sampleReflectionProbes(irradiance, radiance, distort, pos.xyz, wave_ibl.xyz, gloss, false, amblit);
+    sampleReflectionProbes(irradiance, radiance, fs_reflection_tc, pos.xyz, wave_ibl.xyz, gloss, false, amblit);
 #endif
     // </FS:Trish>
 
