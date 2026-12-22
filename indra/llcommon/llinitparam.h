@@ -1374,7 +1374,10 @@ namespace LLInitParam
         bool isValid() const
         {
             size_t num_elements = numValidElements();
-            return mMinCount < num_elements && num_elements < mMaxCount;
+            // <FS:Trish> Make Multiple params treat their count bounds as inclusive
+            //return mMinCount < num_elements && num_elements < mMaxCount;
+            return mMinCount <= num_elements && num_elements <= mMaxCount;
+            // </FS:Trish>
         }
 
         static bool deserializeParam(Param& param, Parser& parser, Parser::name_stack_range_t& name_stack_range, bool new_name)
@@ -1605,7 +1608,10 @@ namespace LLInitParam
         bool isValid() const
         {
             size_t num_elements = numValidElements();
-            return mMinCount < num_elements && num_elements < mMaxCount;
+            // <FS:Trish> Make Multiple params treat their count bounds as inclusive
+            //return mMinCount < num_elements && num_elements < mMaxCount;
+            return mMinCount <= num_elements && num_elements <= mMaxCount;
+            // </FS:Trish>
         }
 
 
