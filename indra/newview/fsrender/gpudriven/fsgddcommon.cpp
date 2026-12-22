@@ -1029,6 +1029,11 @@ void fsGDDNewCull()
     fsGDDBuildCachesTick();
 }
 
+U32 fsGDDCullCount()
+{
+    return sCull;
+}
+
 FSGDDMatrixStore* fsGDDSharedMatrixStore(const glm::mat4& proj, const glm::mat4& view, bool full)
 {
     const U32 frame = LLFrameTimer::getFrameCount();

@@ -178,8 +178,10 @@ struct FSGDDMatrixStore
         mLastTex = nullptr;
         mLastTexIndex = U32_MAX;
         mUploaded = 0;
+        ++mSerial;
     }
 
+    U32 mSerial = 0;                    // moves on when the table starts again: indices given before no longer hold
     std::vector<glm::mat4> mMatrices;
     std::unordered_map<const LLMatrix4*, U32> mModelIndex;
     std::unordered_map<const LLMatrix4*, U32> mTexIndex;
@@ -326,6 +328,8 @@ public:
 
     void bindBase(GLuint index) const   { mStore->mBuffer.bindBase(GL_SHADER_STORAGE_BUFFER, index); }
     size_t size() const                 { return mStore->mMatrices.size(); }
+    // The shared table begin gave: the same one for the same projection and view until the next cull
+    const FSGDDMatrixStore* store() const { return mStore; }
     // The buffer the table went to at its last upload (fsGDDCommonReleaseGL releases the tables' buffers)
     const FSGDDBuffer& buffer() const   { return mStore->mBuffer; }
 
@@ -385,6 +389,8 @@ private:
 // start again from it, so a matrix freed by a group rebuild and allocated again at the same address can't find
 // a stale entry.
 void fsGDDNewCull();
+// The culls so far: what was built for one of them holds while this stays the same
+U32 fsGDDCullCount();
 // The ring's and the shared tables' GL objects (fsGDDReleaseGL)
 void fsGDDCommonReleaseGL();
 

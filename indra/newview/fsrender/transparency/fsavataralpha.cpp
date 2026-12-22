@@ -411,14 +411,14 @@ bool FSAvatarAlpha::statsOn()
     return sStatsOn;
 }
 
-void FSAvatarAlpha::noteDraw(const LLVOAvatar* avatar, S32 flags)
+void FSAvatarAlpha::noteDraw(const LLVOAvatar* avatar, S32 flags, U32 draws)
 {
     if (!sStatsOn || !avatar || avatar->isControlAvatar() || !main_view())
     {
         return; // animesh is never lit cheaply, and left out of the counts
     }
-    ++sDraws;
-    sCheapDraws += flags ? 1 : 0;
+    sDraws += draws;
+    sCheapDraws += flags ? draws : 0;
     // Many alpha draws belong to the same avatar. Avoid constructing a map node for each duplicate.
     sSeen.try_emplace(avatar, flags != 0);
 }

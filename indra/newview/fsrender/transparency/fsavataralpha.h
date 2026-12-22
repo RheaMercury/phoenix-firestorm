@@ -77,7 +77,7 @@ namespace FSAvatarAlpha
 
     // Stats (no-ops while off): whether they are on, and an avatar alpha draw of the main view
     bool statsOn();
-    void noteDraw(const LLVOAvatar* avatar, S32 flags);
+    void noteDraw(const LLVOAvatar* avatar, S32 flags, U32 draws = 1);
 
     // GPU zone of a non-rigged attachment group: timings on, and under the per frame cap
     bool openZone();

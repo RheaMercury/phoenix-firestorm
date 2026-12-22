@@ -116,6 +116,11 @@ S32 fsGDDAlphaCommand(size_t index);
 void fsGDDAlphaQueue(S32 command, const fs_gdd_alpha_bind_t& bind);
 // Draws the pending run (before a stock draw, and at the end of the group's loop). Leaves its program bound.
 void fsGDDAlphaFlush(const fs_gdd_alpha_bind_t& bind);
+// After a true fsGDDAlphaBeginGroup: when every draw the pass doesn't skip is a command, and all belong to one wearer
+// (or none), the last of those draws, and how many there are; else nullptr. The caller may then queue them all with
+// fsGDDAlphaQueueGroup instead of walking the draws.
+LLDrawInfo* fsGDDAlphaWholeGroup(U32& commands);
+void fsGDDAlphaQueueGroup(const fs_gdd_alpha_bind_t& bind);
 void fsGDDAlphaEndPass();
 
 #endif // FS_GPUDRIVENALPHA_H

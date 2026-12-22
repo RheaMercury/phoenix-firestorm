@@ -951,7 +951,26 @@ void LLDrawPoolAlpha::renderAlpha(U32 mask, bool depth_only, bool rigged, EWBOIT
 
             bool fs_gdd_group = fs_gdd_begin_group(fs_gdd, is_particle_or_hud_particle, draw_info, lastAvatar, lastAvatarShader); // <FS:Trish/> the GPU-driven alpha pass (fsdrawpoolalpha.cpp)
 
-            for (LLSpatialGroup::drawmap_elem_t::iterator k = draw_info.begin(); k != draw_info.end(); ++k)
+            // <FS:Trish> The GPU-driven alpha pass: a group whose every draw is in multi-draws, in a pass that queues no glow
+            // for them, is queued whole, without walking its draws (what the loop below does for each of them, once)
+            U32 fs_whole_count = 0;
+            LLDrawInfo* fs_whole = fs_gdd_group && !fs_gdd_glow ? fsGDDAlphaWholeGroup(fs_whole_count) : nullptr;
+            if (fs_whole)
+            {
+                LLRenderPass::applyModelMatrix(*fs_whole);
+                initialized_lighting = true;
+                light_enabled = !fs_whole->mFullbright;
+                const LLVOAvatar* fs_avatar = fs_whole->mAvatar.notNull() ? fs_whole->mAvatar.get() : fs_group_avatar;
+                fs_gdd_run_flags = !fs_avatar_pass ? 0 : fs_avatar ? FSAvatarAlpha::flags(fs_avatar) : fs_scene_flags; // no run is pending
+                if (!depth_only)
+                {
+                    FSAvatarAlpha::noteDraw(fs_avatar, fs_gdd_run_flags, fs_whole_count);
+                }
+                fsGDDAlphaQueueGroup(fs_gdd_bind);
+            }
+            //for (LLSpatialGroup::drawmap_elem_t::iterator k = draw_info.begin(); k != draw_info.end(); ++k)
+            for (LLSpatialGroup::drawmap_elem_t::iterator k = fs_whole ? draw_info.end() : draw_info.begin(); k != draw_info.end(); ++k)
+            // </FS:Trish>
             {
                 LLDrawInfo& params = **k;
                 if ((bool)params.mAvatar != rigged)
