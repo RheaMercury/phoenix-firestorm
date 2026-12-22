@@ -744,7 +744,10 @@ void LLInventoryModelBackgroundFetch::incrFetchFolderCount(S32 fetching)
 {
     incrFetchCount(fetching);
     mFetchFolderCount += fetching;
-    if (mFetchCount < 0)
+    // <FS:Trish> Guard the folder fetch count, not the fetch count
+    //if (mFetchCount < 0)
+    if (mFetchFolderCount < 0)
+    // </FS:Trish>
     {
         LL_WARNS_ONCE(LOG_INV) << "Inventory fetch count fell below zero (0)." << LL_ENDL;
         mFetchFolderCount = 0;
