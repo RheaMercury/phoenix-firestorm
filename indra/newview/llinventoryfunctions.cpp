@@ -3156,8 +3156,11 @@ bool LLUniqueBuddyCollector::operator()(LLInventoryCategory* cat,
            && (item->getCreatorUUID().notNull())
            && (item->getCreatorUUID() != gAgent.getID()))
         {
-            mSeen.insert(item->getCreatorUUID());
-            return true;
+            // <FS:Trish> Make LLUniqueBuddyCollector discard duplicate calling cards
+            //mSeen.insert(item->getCreatorUUID());
+            //return true;
+            return mSeen.insert(item->getCreatorUUID()).second;
+            // </FS:Trish>
         }
     }
     return false;
