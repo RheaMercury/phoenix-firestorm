@@ -2313,7 +2313,10 @@ LLView* LLView::findSnapEdge(S32& new_edge_val, const LLCoordGL& mouse_dir, ESna
                 }
                 // if snapped with sibling along other axis, check for shared edge
                 else if (llabs(sibling_rect.mTop - (test_rect.mBottom - padding)) <= y_threshold
-                    || llabs(sibling_rect.mBottom - (test_rect.mTop + padding)) <= x_threshold)
+                    // <FS:Trish> Use the vertical threshold for the right edge shared-edge test
+                    //|| llabs(sibling_rect.mBottom - (test_rect.mTop + padding)) <= x_threshold)
+                    || llabs(sibling_rect.mBottom - (test_rect.mTop + padding)) <= y_threshold)
+                    // </FS:Trish>
                 {
                     if (llabs(test_rect.mRight - sibling_rect.mRight) <= x_threshold
                         && (test_rect.mRight - sibling_rect.mRight) * mouse_dir.mX <= 0)
