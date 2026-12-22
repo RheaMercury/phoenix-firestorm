@@ -109,6 +109,7 @@ public:
     void renderSSRTrace();
     void renderSSRAlpha();
     void renderSSRWater();
+    void fsFilterSSRHistory();
     void filterSSRBuffer();
 
     void getExposureRange(F32& exp_min, F32& exp_max);

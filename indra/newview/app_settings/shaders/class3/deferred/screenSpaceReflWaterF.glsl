@@ -117,37 +117,14 @@ bool fsPPRAboveWater(vec3 hit)
     return height * sign(fs_ppr_plane.w) >= 0.03 + 0.002 * (-hit.z);
 }
 
-bool fsPPRReflection(vec3 viewPos, vec3 waveNormal, out vec4 result)
+// The table's offset for pixel p, false where nothing is reflected there or next to it
+bool fsPPRLookup(ivec2 p, ivec2 size, out ivec2 best)
 {
-    result = vec4(0.0);
-    if (fs_water_ppr <= 0.0)
-    {
-        return false;
-    }
-    vec3 pos = (inv_modelview_delta * vec4(viewPos, 1.0)).xyz;
-    if (abs(dot(fs_ppr_plane.xyz, pos) + fs_ppr_plane.w) > 0.25)
-    {
-        return false;
-    }
-    if (-pos.z > maxZDepth)
-    {
-        return false;
-    }
-    ivec2 size = ivec2(fs_ppr_size);
-    // off the staged view (behind its camera, or past its edge as the camera turned): the march decides, the hole
-    // filling below would otherwise take a neighbour's offset from outside the table
-    vec2 uv;
-    if (!fsPPRProject(pos, uv) || any(lessThan(uv, vec2(0.0))) || any(greaterThanEqual(uv, vec2(1.0))))
-    {
-        return false;
-    }
-    ivec2 p = ivec2(floor(uv * fs_ppr_size));
-
     // Holes (Cichocki's hole patching): where no pixel landed, or where a neighbour sees something much nearer
     // the plane (a smaller offset; the far object that landed here shows through a gap of the near one), use
     // the neighbour's offset from this pixel.
     // Lengths compared squared: 0.5625 is 0.75 squared
-    ivec2 best = ivec2(0);
+    best = ivec2(0);
     float best_len2 = 1e18;
     bool have = fsPPRFetch(p, size, best);
     if (have)
@@ -176,24 +153,122 @@ bool fsPPRReflection(vec3 viewPos, vec3 waveNormal, out vec4 result)
             }
         }
     }
-    if (!have)
+    return have;
+}
+
+// What the table has at uv: the reflected pixel, its position and its distance from the water point pos, and where in the
+// table the ray along incident is at that distance. False where nothing is reflected there.
+bool fsPPRSource(vec2 uv, vec3 pos, vec3 incident, ivec2 size, out vec2 src_uv, out vec3 src_pos, out float dist, out vec2 ray_uv)
+{
+    src_uv = vec2(0.0);
+    src_pos = vec3(0.0);
+    dist = 0.0;
+    ray_uv = uv;
+    ivec2 p = ivec2(floor(uv * fs_ppr_size));
+    ivec2 best;
+    if (any(lessThan(p, ivec2(0))) || any(greaterThanEqual(p, size)) || !fsPPRLookup(p, size, best))
     {
         return false;
     }
-
-    // The flat reflection
-    vec2 src_uv = (vec2(clamp(p + best, ivec2(0), size - 1)) + 0.5) / fs_ppr_size;
+    src_uv = (vec2(clamp(p + best, ivec2(0), size - 1)) + 0.5) / fs_ppr_size;
     float src_depth = textureLod(sceneDepth, src_uv, 0.0).r;
     if (fsPPRSky(src_depth))
     {
         return false;
     }
-    vec3 src_pos = fsSSRScenePosition(src_uv, src_depth).xyz;
+    src_pos = fsSSRScenePosition(src_uv, src_depth).xyz;
     if (!fsPPRAboveWater(src_pos))
     {
         return false;
     }
-    float flat_dist = length(src_pos - pos);
+    dist = length(src_pos - pos);
+    return fsPPRProject(pos + incident * dist, ray_uv);
+}
+
+bool fsPPRReflection(vec3 viewPos, vec3 waveNormal, out vec4 result)
+{
+    result = vec4(0.0);
+    if (fs_water_ppr <= 0.0)
+    {
+        return false;
+    }
+    vec3 pos = (inv_modelview_delta * vec4(viewPos, 1.0)).xyz;
+    if (abs(dot(fs_ppr_plane.xyz, pos) + fs_ppr_plane.w) > 0.25)
+    {
+        return false;
+    }
+    if (-pos.z > maxZDepth)
+    {
+        return false;
+    }
+    ivec2 size = ivec2(fs_ppr_size);
+    // off the staged view (behind its camera, or past its edge as the camera turned): the march decides, the hole
+    // filling below would otherwise take a neighbour's offset from outside the table
+    vec2 uv;
+    if (!fsPPRProject(pos, uv) || any(lessThan(uv, vec2(0.0))) || any(greaterThanEqual(uv, vec2(1.0))))
+    {
+        return false;
+    }
+    // The table answers for last frame's eye, and what a point of the water reflects depends on where the eye is: read
+    // at this water point it gave what the old eye saw there, and a moving camera dragged the reflections along (ten
+    // pixels at the foot of a near pole). The mirrored scene itself stands still, as if it lay below the water, so
+    // the table is read where last frame's eye saw the mirrored point this frame's ray reaches: that ray, straight on
+    // through the water, as far as the reflected thing is away. In last frame's picture the ray is a short line,
+    // from this water point to where it ends far off: walked from near to far, the first thing found as far away
+    // as the ray is there is the one reflected. With a still camera the line is one point, and one read is enough.
+    // A direction only rotates between the frames, the origin moves with the camera
+    vec3 incident = normalize(mat3(inv_modelview_delta) * viewPos);
+    vec2 far_uv;
+    if (!fsPPRProject(pos + incident * 1e4, far_uv))
+    {
+        far_uv = uv;
+    }
+    vec2 line = (far_uv - uv) * fs_ppr_size;
+    float line_len = length(line);
+    int steps = clamp(int(ceil(line_len / 3.0)), 1, 6); // a read looks one pixel to each side
+    float reach = 0.5 * line_len / float(steps) + 1.0;  // half a step, and the pixel the table rounds to
+    vec2 src_uv = vec2(0.0);
+    vec3 src_pos = vec3(0.0);
+    float flat_dist = 0.0;
+    vec2 found_uv;
+    if (line_len < 1.0)
+    {
+        if (!fsPPRSource(uv, pos, incident, size, src_uv, src_pos, flat_dist, found_uv))
+        {
+            return false;
+        }
+    }
+    else
+    {
+        bool have = false;
+        for (int i = 0; i <= steps && !have; ++i)
+        {
+            vec2 at = mix(uv, far_uv, float(i) / float(steps));
+            if (fsPPRSource(at, pos, incident, size, src_uv, src_pos, flat_dist, found_uv))
+            {
+                vec2 off = (found_uv - at) * fs_ppr_size;
+                have = dot(off, off) <= reach * reach;
+            }
+        }
+        if (!have)
+        {
+            return false;
+        }
+        // once more at the place itself, not up to half a step beside it
+        vec2 uv2, end2;
+        vec3 pos2;
+        float dist2;
+        if (fsPPRSource(found_uv, pos, incident, size, uv2, pos2, dist2, end2))
+        {
+            vec2 off = (end2 - found_uv) * fs_ppr_size;
+            if (dot(off, off) <= 1.0)
+            {
+                src_uv = uv2;
+                src_pos = pos2;
+                flat_dist = dist2;
+            }
+        }
+    }
 
     // The waves (the deck's normal map approximation): the reflection bent by the wave normal, as far again as
     // the flat one reached. Kept where the scene there lies about that far, or farther: a bent ray that misses a
@@ -204,9 +279,6 @@ bool fsPPRReflection(vec3 viewPos, vec3 waveNormal, out vec4 result)
     // out straight and unbroken by the waves, in blocks with hard vertical edges.)
     vec2 out_uv = src_uv;
     vec3 n = normalize(mat3(inv_modelview_delta) * waveNormal);
-    // The origin moves with the camera, but a direction only rotates.
-    // Using pos here aimed the ray from last frame's eye on every strafe.
-    vec3 incident = normalize(mat3(inv_modelview_delta) * viewPos);
     vec3 bent_dir = reflect(incident, n);
     // A steep wave sends the bent ray down into the water: its point lies under the surface, the water in front
     // of it hid it, and the flat reflection showed through unbroken. Such a ray meets the next wave and goes up

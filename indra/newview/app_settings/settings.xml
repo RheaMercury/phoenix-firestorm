@@ -30406,7 +30406,7 @@ Change of this parameter will affect the layout of buttons in notification toast
     <key>FSRenderTemporalFilterSSR</key>
     <map>
       <key>Comment</key>
-      <string>FSRenderTemporalFilter: how much of the screen-space reflections' history is kept each frame (0 off, 0.85 about seven frames). Higher is steadier but trails more behind fast changes.</string>
+      <string>FSRenderTemporalFilter: how much of the screen-space reflections' history is kept each frame (0 off, 0.85 about seven frames). Higher is steadier but trails more behind fast changes. Reflections in the water never keep a history: a mirrored picture moves in its own way and trailed behind the camera.</string>
       <key>Persist</key>
       <integer>1</integer>
       <key>Type</key>

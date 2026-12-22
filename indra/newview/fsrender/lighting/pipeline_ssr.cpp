@@ -575,6 +575,54 @@ static void fs_filter_ssr_dual(LLRenderTarget& ssr, std::vector<LLRenderTarget>&
     ssr.resetColorMipLevel(); // its level 0 attached again
 }
 
+// Changed from GCP: FSRenderTemporalFilter on the opaque surfaces' reflections, before the water draws its own into the
+// buffer. The filter finds a pixel's history by the depth behind it, which for water is the sea floor, while a mirrored
+// picture moves across the screen in its own way: the water's reflections trailed behind every quick camera move and
+// then settled. They are traced sharp and steady enough without a history.
+void LLPipeline::fsFilterSSRHistory()
+{
+    if (!RenderScreenSpaceReflections || !sReflectionProbesEnabled)
+    {
+        sFSSSRTemporal.release();
+        return;
+    }
+    if (gCubeSnapshot || !mSSRBuffer.isComplete() || !gGaussianProgram.isComplete())
+    {
+        return;
+    }
+
+    // Changed from GCP: FSRenderTemporalFilter: level 0 blended with its reprojected history before the blurred levels are
+    // made from it. A reflection is traced fresh every frame, so small or grazing ones flickered as the rays found
+    // a slightly different hit each frame; the blurred levels inherit the stability.
+    {
+        static LLCachedControl<F32> s_ssr_weight(gSavedSettings, "FSRenderTemporalFilterSSR", 0.85f);
+        const U32 w = mSSRBuffer.getWidth();
+        const U32 h = mSSRBuffer.getHeight();
+        // the copy back is OpenGL 4.3's glCopyImageSubData: without it the reflections stay unfiltered
+        const bool fs_can_copy = glCopyImageSubData != nullptr;
+        if (s_ssr_weight > 0.f && fs_can_copy &&
+            sFSSSRTemporal.apply(*this, mSSRBuffer.getTexture(), w, h, GL_RGBA16F, s_ssr_weight, 0.25f,
+                                  FSTemporalFilter::MODE_PREMULTIPLIED))
+        {
+            glCopyImageSubData(sFSSSRTemporal.texture(), GL_TEXTURE_2D, 0, 0, 0, 0,
+                               mSSRBuffer.getTexture(), GL_TEXTURE_2D, 0, 0, 0, 0, (GLsizei)w, (GLsizei)h, 1);
+            // The blurred levels are made from it in filterSSRBuffer. Where that can't run, the flush made them from the
+            // unfiltered level 0, which this replaced: made again, or the rough reflections showed the unfiltered
+            // picture and the sharp ones the filtered one
+            if (mSSRBuffer.getMipLevels() > 1 && !fs_ssr_mip_chain_ready(mSSRBuffer, mSSRMipTemp))
+            {
+                mSSRBuffer.bindTexture(0, 0, LLTexUnit::TFO_TRILINEAR);
+                glGenerateMipmap(GL_TEXTURE_2D);
+                gGL.getTexUnit(0)->unbind(LLTexUnit::TT_TEXTURE);
+            }
+        }
+        else if (s_ssr_weight <= 0.f || !fs_can_copy)
+        {
+            sFSSSRTemporal.release();
+        }
+    }
+}
+
 void LLPipeline::filterSSRBuffer()
 {
     // Changed from GCP: Turned off: its temporal history goes too (two RGBA16F + R32F targets at the SSR size)
@@ -591,30 +639,6 @@ void LLPipeline::filterSSRBuffer()
 
     LL_PROFILE_GPU_ZONE("SSR mip chain");
 
-    // Changed from GCP: FSRenderTemporalFilter: level 0 blended with its reprojected history before the blurred levels are
-    // made from it. A reflection is traced fresh every frame, so small or grazing ones flickered as the rays found
-    // a slightly different hit each frame; the blurred levels inherit the stability.
-    bool fs_copied = false;
-    {
-        static LLCachedControl<F32> s_ssr_weight(gSavedSettings, "FSRenderTemporalFilterSSR", 0.85f);
-        const U32 w = mSSRBuffer.getWidth();
-        const U32 h = mSSRBuffer.getHeight();
-        // the copy back is OpenGL 4.3's glCopyImageSubData: without it the reflections stay unfiltered
-        const bool fs_can_copy = glCopyImageSubData != nullptr;
-        if (s_ssr_weight > 0.f && fs_can_copy &&
-            sFSSSRTemporal.apply(*this, mSSRBuffer.getTexture(), w, h, GL_RGBA16F, s_ssr_weight, 0.25f,
-                                  FSTemporalFilter::MODE_PREMULTIPLIED))
-        {
-            glCopyImageSubData(sFSSSRTemporal.texture(), GL_TEXTURE_2D, 0, 0, 0, 0,
-                               mSSRBuffer.getTexture(), GL_TEXTURE_2D, 0, 0, 0, 0, (GLsizei)w, (GLsizei)h, 1);
-            fs_copied = true;
-        }
-        else if (s_ssr_weight <= 0.f || !fs_can_copy)
-        {
-            sFSSSRTemporal.release();
-        }
-    }
-
     U32 mipLevels = mSSRBuffer.getMipLevels();
     if (mipLevels <= 1) return;
     // Changed from GCP: Every level's target, each complete. Without them the flush made the levels automatically from the
@@ -623,12 +647,6 @@ void LLPipeline::filterSSRBuffer()
     //if (mSSRMipTemp.empty()) return;
     if (!fs_ssr_mip_chain_ready(mSSRBuffer, mSSRMipTemp))
     {
-        if (fs_copied)
-        {
-            mSSRBuffer.bindTexture(0, 0, LLTexUnit::TFO_TRILINEAR);
-            glGenerateMipmap(GL_TEXTURE_2D);
-            gGL.getTexUnit(0)->unbind(LLTexUnit::TT_TEXTURE);
-        }
         return;
     }
 

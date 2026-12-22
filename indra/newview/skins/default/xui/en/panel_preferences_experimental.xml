@@ -3825,7 +3825,7 @@
                              layout="topleft"
                              left="35"
                              name="fs_fsrendertemporalfilterssr_label"
-                             tool_tip="How much of the screen-space reflections' history is kept each frame (0 off, 0.85 about seven frames). Higher is steadier but trails more behind fast changes."
+                             tool_tip="How much of the screen-space reflections' history is kept each frame (0 off, 0.85 about seven frames). Higher is steadier but trails more behind fast changes. Doesn't affect reflections in the water."
                              top="314"
                              width="285">
                                 Reflection history kept
@@ -3842,7 +3842,7 @@
                              max_val="0.98"
                              min_val="0"
                              name="fs_fsrendertemporalfilterssr"
-                             tool_tip="How much of the screen-space reflections' history is kept each frame (0 off, 0.85 about seven frames). Higher is steadier but trails more behind fast changes."
+                             tool_tip="How much of the screen-space reflections' history is kept each frame (0 off, 0.85 about seven frames). Higher is steadier but trails more behind fast changes. Doesn't affect reflections in the water."
                              top="312"
                              width="100" />
                             <text
