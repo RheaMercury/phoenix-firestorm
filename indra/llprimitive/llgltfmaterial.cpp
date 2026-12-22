@@ -693,8 +693,11 @@ void LLGLTFMaterial::applyOverride(const LLGLTFMaterial& override_mat)
 
     if (!override_mat.mTrackingIdToLocalTexture.empty())
     {
-        auto it = override_mat.mTrackingIdToLocalTexture.begin();
-        mTrackingIdToLocalTexture.insert(it, it);
+        // <FS:Trish> Copy local texture tracking from GLTF material overrides
+        //auto it = override_mat.mTrackingIdToLocalTexture.begin();
+        //mTrackingIdToLocalTexture.insert(it, it);
+        mTrackingIdToLocalTexture.insert(override_mat.mTrackingIdToLocalTexture.begin(), override_mat.mTrackingIdToLocalTexture.end());
+        // </FS:Trish>
         updateLocalTexDataDigest();
         updateTextureTracking();
     }
