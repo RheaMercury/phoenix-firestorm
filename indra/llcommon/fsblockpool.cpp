@@ -186,10 +186,14 @@ namespace
         free_batch(std::move(batch));
     }
 
+    thread_local bool tCacheGone = false;   // trivially destructible: still readable after tCache's destructor ran
+
     // raw_free, from the main thread through the batch for blocks the low-fragmentation heap doesn't serve
     void release_to_runtime(Header* h)
     {
-        if (h->mCapacity <= SMALL || !on_main_thread() || LLApp::isExiting())
+        // tCacheGone first: at the very end of the process LLApp's status sits behind a fiber mutex that throws
+        // once the main thread's fibers are gone, which ended the viewer in a crash after a clean shutdown
+        if (tCacheGone || h->mCapacity <= SMALL || !on_main_thread() || LLApp::isExiting())
         {
             raw_free(h);
             return;
@@ -226,7 +230,6 @@ namespace
     // The freeing thread's own cache: no lock at all
     // Only on threads that allocate here: a thread that only frees (the workers FSFreeLater hands frees to) would
     // keep its blocks for good, as nothing on it takes them back.
-    thread_local bool tCacheGone = false;   // trivially destructible: still readable after tCache's destructor ran
 
     struct ThreadCache
     {
@@ -252,8 +255,8 @@ namespace
 
         ~ThreadCache()
         {
+            tCacheGone = true;  // a release from here on goes to the shared caches or straight to the C runtime
             drain();
-            tCacheGone = true;  // a release later in this thread's teardown goes to the shared caches
         }
     };
     thread_local ThreadCache tCache;
