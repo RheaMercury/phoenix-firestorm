@@ -46,9 +46,19 @@ float lumAt(sampler2D tex, ivec2 p, ivec2 size)
     return fsIsNaN(l) ? 0.0 : clamp(l, 0.0, 65000.0);
 }
 
+// The luminance at p, below zero off the level: the loops below skip those texels without a branch
+float lumInside(sampler2D tex, ivec2 p, ivec2 size)
+{
+    bool inside = all(greaterThanEqual(p, ivec2(0))) && all(lessThan(p, size));
+    float l = lumAt(tex, p, size);
+    return inside ? l : -1.0;
+}
+
 // The brightest texel within r of the given uv, then the brightness weighted centre of its 3 x 3
-// neighbourhood, in uv: places the light to a fraction of this level's texel
-vec2 refine(sampler2D tex, vec2 uv, int r)
+// neighbourhood, in uv: places the light to a fraction of this level's texel.
+// Without continue or break the compiler unrolls the loops and asks for all the texels at once. This pass has
+// few pixels, so its time is the waits for the texture reads, one after another.
+vec2 refine(sampler2D tex, vec2 uv, const int r)
 {
     ivec2 size = textureSize(tex, 0);
     ivec2 c = clamp(ivec2(uv * vec2(size)), ivec2(0), size - 1);
@@ -59,16 +69,10 @@ vec2 refine(sampler2D tex, vec2 uv, int r)
         for (int x = -r; x <= r; ++x)
         {
             ivec2 p = c + ivec2(x, y);
-            if (any(lessThan(p, ivec2(0))) || any(greaterThanEqual(p, size)))
-            {
-                continue;
-            }
-            float l = lumAt(tex, p, size);
-            if (l > best_l)
-            {
-                best_l = l;
-                best = c + ivec2(x, y);
-            }
+            float l = lumInside(tex, p, size);
+            bool better = l > best_l;
+            best_l = better ? l : best_l;
+            best = better ? p : best;
         }
     }
     // An empty level supplies no position. For equal peaks keep the
@@ -84,11 +88,7 @@ vec2 refine(sampler2D tex, vec2 uv, int r)
         for (int x = -1; x <= 1; ++x)
         {
             ivec2 p = best + ivec2(x, y);
-            if (any(lessThan(p, ivec2(0))) || any(greaterThanEqual(p, size)))
-            {
-                continue;
-            }
-            float l = lumAt(tex, p, size);
+            float l = max(lumInside(tex, p, size), 0.0);
             float w = l * l;
             sum += (vec2(p) + 0.5) * w;
             w_sum += w;
@@ -115,11 +115,7 @@ bool pickAt(ivec2 best, float peak, ivec2 size, out vec4 pick, out vec3 color)
         for (int x = -1; x <= 1; ++x)
         {
             // Count each on-screen texel once, including at corners.
-            ivec2 p = best + ivec2(x, y);
-            if (all(greaterThanEqual(p, ivec2(0))) && all(lessThan(p, size)))
-            {
-                energy += lumAt(diffuseRect, p, size);
-            }
+            energy += max(lumInside(diffuseRect, best + ivec2(x, y), size), 0.0);
         }
     }
     energy *= fs_pick_area;
@@ -134,49 +130,46 @@ bool pickAt(ivec2 best, float peak, ivec2 size, out vec4 pick, out vec3 color)
 }
 
 // The best scoring texel of the tile [lo, hi), skipping those within 2 texels of skip; its score,
-// 0 when there is none
+// 0 when there is none. Of equal scores the first by row, then by column.
+// Four by four texels at a time, each block's reads shared and asked for together (see refine).
 float scanTile(ivec2 lo, ivec2 hi, ivec2 size, ivec2 skip, out ivec2 best, out float best_peak)
 {
     best = lo;
     best_peak = 0.0;
     float best_score = 0.0;
-    for (int y = lo.y; y < hi.y; ++y)
+    for (int by = lo.y; by < hi.y; by += 4)
     {
-        for (int x = lo.x; x < hi.x; ++x)
+        for (int bx = lo.x; bx < hi.x; bx += 4)
         {
-            ivec2 p = ivec2(x, y);
-            ivec2 d = abs(p - skip);
-            if (max(d.x, d.y) <= 2)
+            // The block and the two texels around it, without the corners
+            float lum[64];
+            for (int i = 0; i < 64; ++i)
             {
-                continue;
+                ivec2 o = ivec2(i & 7, i >> 3) - 2;
+                bool corner = (o.x < 0 || o.x > 3) && (o.y < 0 || o.y > 3);
+                lum[i] = corner ? -1.0 : lumInside(diffuseRect, ivec2(bx, by) + o, size);
             }
-            float l = lumAt(diffuseRect, p, size);
-            if (l <= 0.0)
+            for (int i = 0; i < 16; ++i)
             {
-                continue;
-            }
-            // Compare with the ring actually visible. Clamping an
-            // off-screen tap back to the peak made edge lamps fade.
-            float ring = 0.0;
-            float count = 0.0;
-            for (int k = 0; k < 4; ++k)
-            {
-                ivec2 q = p;
-                q[k / 2] += (k & 1) == 0 ? -2 : 2;
-                if (all(greaterThanEqual(q, ivec2(0))) && all(lessThan(q, size)))
-                {
-                    ring += lumAt(diffuseRect, q, size);
-                    count += 1.0;
-                }
-            }
-            ring = count > 0.0 ? ring / count : l;
-            float peak = clamp(1.0 - ring / l, 0.0, 1.0);
-            float score = l * peak * peak;
-            if (score > best_score)
-            {
-                best_score = score;
-                best = p;
-                best_peak = peak;
+                ivec2 o = ivec2(i & 3, i >> 2);
+                ivec2 p = ivec2(bx, by) + o;
+                ivec2 d = abs(p - skip);
+                int at = (o.y + 2) * 8 + o.x + 2;
+                float l = lum[at];
+                // Compare with the ring actually visible. Clamping an
+                // off-screen tap back to the peak made edge lamps fade.
+                vec4 around = vec4(lum[at - 2], lum[at + 2], lum[at - 16], lum[at + 16]);
+                vec4 seen = step(vec4(0.0), around);
+                float count = dot(seen, vec4(1.0));
+                float ring = count > 0.0 ? dot(seen, max(around, vec4(0.0))) / count : l;
+                float peak = l > 0.0 ? clamp(1.0 - ring / max(l, 1e-30), 0.0, 1.0) : 0.0;
+                float score = l * peak * peak;
+                bool first = p.y < best.y || (p.y == best.y && p.x < best.x);
+                bool better = all(lessThan(p, hi)) && max(d.x, d.y) > 2 && score > 0.0 &&
+                              (score > best_score || (score == best_score && first));
+                best_score = better ? score : best_score;
+                best = better ? p : best;
+                best_peak = better ? peak : best_peak;
             }
         }
     }
