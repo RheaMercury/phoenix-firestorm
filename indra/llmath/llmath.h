@@ -539,7 +539,10 @@ inline void ll_remove_outliers(std::vector<VEC_TYPE>& data, F32 k)
 
     if (j < data.size()-1)
     {
-        data.erase(data.begin()+j, data.end());
+        // <FS:Trish> Keep the largest in-range sample in ll_remove_outliers
+        //data.erase(data.begin()+j, data.end());
+        data.erase(data.begin()+j+1, data.end());
+        // </FS:Trish>
     }
 
     if (i > 0)
