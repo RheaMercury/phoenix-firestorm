@@ -599,9 +599,12 @@ void LLPipeline::bindReflectionProbes(LLGLSLShader& shader)
         const bool fs_reads_scene = (&shader == &gFSIndirectHalfProgram);
         // Changed from GCP: A program that reads the SSR buffer, which isn't there this frame (it failed to allocate): the
         // scene map bound below in its place is no reflection, and the program is told so (reflectionProbeF.glsl)
+        // Fullbright shiny surfaces are drawn after the reflections were traced and are not in them: the buffer
+        // holds what is behind them (their shader read its bottom left corner, and tinted them all with it).
+        const bool fs_not_in_ssr = (&shader == &gDeferredFullbrightShinyProgram || &shader == gDeferredFullbrightShinyProgram.mRiggedVariant);
         static LLStaticHashedString s_ssr_none("fs_ssr_none");
         shader.uniform1i(s_ssr_none, (RenderScreenSpaceReflections && !inSSRTracePass && !fs_reads_scene && !gCubeSnapshot &&
-                                      !mSSRBuffer.isComplete()) ? 1 : 0);
+                                      (fs_not_in_ssr || !mSSRBuffer.isComplete())) ? 1 : 0);
         if (RenderScreenSpaceReflections && !inSSRTracePass && !fs_reads_scene && mSSRBuffer.isComplete() && !gCubeSnapshot)
         {
             // Lighting pass: bind pre-computed SSR buffer with trilinear for mip sampling
