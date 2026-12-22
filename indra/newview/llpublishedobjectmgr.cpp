@@ -912,10 +912,16 @@ bool LLPublishedObjectMgr::buildLinksetUpdateLLSD(
         entry["link_number"] = prim_info.mLinkNumber;
 
         LLViewerObject* prim = gObjectList.findObject(prim_info.mPrimID);
-        std::string link_name = prim ? get_prim_name(prim) : std::string();
-        if (link_name.empty())
+        // <FS:Trish> Prefer the stored prim name in linkset updates
+        //std::string link_name = prim ? get_prim_name(prim) : std::string();
+        //if (link_name.empty())
+        //{
+        //    link_name = prim_info.mPrimName;
+        std::string link_name = prim_info.mPrimName;
+        if (link_name.empty() && prim)
         {
-            link_name = prim_info.mPrimName;
+            link_name = get_prim_name(prim, prim_info.mLinkNumber);
+        // </FS:Trish>
         }
         std::string link_desc = prim ? nv_string(prim, "Desc") : std::string();
         if (link_desc.empty())
