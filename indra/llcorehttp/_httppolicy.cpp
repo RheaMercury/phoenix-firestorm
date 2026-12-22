@@ -37,6 +37,10 @@
 #include "httpstats.h"
 #include "llhttpconstants.h" // <FS:Trish/> HTTP_NOT_MODIFIED
 
+// <FS:Trish> Restore the retry queue heap after cancelling a request
+#include <algorithm>
+// </FS:Trish>
+
 namespace
 {
 
@@ -348,6 +352,10 @@ bool HttpPolicy::cancel(HttpHandle handle)
             {
                 HttpOpRequest::ptr_t op(*cur);
                 c1.erase(cur);                                  // All iterators are now invalidated
+                // <FS:Trish> Restore the retry queue heap after cancelling a request
+                // Erasing from the middle breaks the heap order priority_queue relies on
+                std::make_heap(c1.begin(), c1.end(), HttpOpRetryCompare());
+                // </FS:Trish>
                 op->cancel();
                 return true;
             }
