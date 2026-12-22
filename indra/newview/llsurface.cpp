@@ -1321,7 +1321,10 @@ void LLSurface::createPatchData()
 
             LLVector3d origin_global;
             origin_global.mdV[0] = mOriginGlobal.mdV[0] + i * mMetersPerGrid * mGridsPerPatchEdge;
-            origin_global.mdV[1] = mOriginGlobal.mdV[0] + j * mMetersPerGrid * mGridsPerPatchEdge;
+            // <FS:Trish> Use the Y origin for the Y of surface patch origins
+            //origin_global.mdV[1] = mOriginGlobal.mdV[0] + j * mMetersPerGrid * mGridsPerPatchEdge;
+            origin_global.mdV[1] = mOriginGlobal.mdV[1] + j * mMetersPerGrid * mGridsPerPatchEdge;
+            // </FS:Trish>
             origin_global.mdV[2] = 0.f;
             patchp->setOriginGlobal(origin_global);
         }
