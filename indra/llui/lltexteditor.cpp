@@ -591,7 +591,10 @@ void LLTextEditor::getSegmentsInRange(LLTextEditor::segment_vec_t& segments_out,
 
 void LLTextEditor::setShowEmojiHelper(bool show)
 {
-    if (!mShowEmojiHelper)
+    // <FS:Trish> Hide the emoji helper when it is being turned off
+    //if (!mShowEmojiHelper)
+    if (!show)
+    // </FS:Trish>
     {
         LLEmojiHelper::instance().hideHelper(this);
     }
