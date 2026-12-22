@@ -39,6 +39,7 @@
 #include "llcriticaldamp.h" // LLSmoothInterpolation
 #include "lldir.h"
 #include "lldraghandle.h"
+#include "llfolderviewitem.h" // <FS:Trish/>
 #include "llfloaterreg.h"
 #include "llfocusmgr.h"
 #include "llresizebar.h"
@@ -2311,6 +2312,13 @@ void LLFloater::updateTransparency(LLView* view, ETypeTransparency transparency_
 
         for (LLView* pChild : *view->getChildList())
         {
+            // <FS:Trish> A plain inventory folder has only folders and items in it, no controls. Going
+            // through all of a large inventory each time its window gained or lost focus took up to a second.
+            if (typeid(*pChild) == typeid(LLFolderViewFolder))
+            {
+                continue;
+            }
+            // </FS:Trish>
             if ( (pChild->getChildCount()) || (pChild->isCtrl()) )
                 updateTransparency(pChild, transparency_type);
         }

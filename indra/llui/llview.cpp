@@ -37,6 +37,7 @@
 #include "llrender.h"
 #include "llevent.h"
 #include "llfocusmgr.h"
+#include "llfolderviewitem.h" // <FS:Trish/>
 #include "llrect.h"
 #include "llstl.h"
 #include "llui.h"
@@ -1745,6 +1746,14 @@ LLView* LLView::findChildView(std::string_view name, bool recurse) const
         for (LLView* childp : mChildList)
         {
             llassert(childp);
+            // <FS:Trish> Not inside a plain inventory folder: it has only folders and items in it, named
+            // after the inventory, never a control someone looks up. Looking for a control in a window with
+            // a large inventory compared the name of every item in it, up to seconds.
+            if (typeid(*childp) == typeid(LLFolderViewFolder))
+            {
+                continue;
+            }
+            // </FS:Trish>
             LLView* viewp = childp->findChildView(name, recurse);
             if ( viewp )
             {
