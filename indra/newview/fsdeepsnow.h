@@ -105,6 +105,7 @@ private:
     fsweather::DeepSnowGrid mGrid { 0, 0.f };
     S32 mExtension = 0;        // nodes each side past N/2 (fsweather::deepSnowExtension)
     F32 mOuter = 0.f;          // the far reach (m): the grid's half side, and the rim fade's scale
+    LLVector3d mAnchorGlobal;  // 2026-12-21: keep the detail rings fixed across small focus moves and region rebases
     LLVector3 mCentre;         // agent space as of the node pass, snapped to whole fine cells in global coordinates
     S32 mPhase[2] { 0, 0 };    // the centre's global fine cell index mod 256, per axis (fsweather::deepSnowPhase)
     LLVector4 mMaps;           // agent space, as of the node pass

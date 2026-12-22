@@ -129,25 +129,37 @@ void FSDeepSnow::update()
         }
     }
 
-    // The centre follows the camera's focus (the avatar, or what the user cams to), snapped to whole fine cells in global
-    // coordinates, so the grid stays put while the camera orbits. A far focus is held inside a square around the roof
-    // map's centre (DEEP_FOCUS_MAX m), which moves only when the map is redrawn. In mouselook the focus is a metre in
-    // front of the camera. The grid draw and soften take this same agent space centre.
+    // 2026-12-21: Keep the detail rings on the same patch of snow while the focus
+    // moves inside the middle half of the finest ring. Beyond it slide only by
+    // the excess, independently per axis, so crossing the limit never recentres
+    // the entire grid. A distant focus follows the camera continuously instead
+    // of jumping each time the shelter map scrolls.
+    const bool keep_anchor = mNodesFrame != 0 && mGrid.n == grid.n && mGrid.reach == grid.reach;
     mGrid = grid;
     mExtension = extension;
     mOuter = outer;
     const LLVector3d camera_global = gAgent.getPosGlobalFromAgent(LLViewerCamera::getInstance()->getOrigin());
     LLVector3d target = gAgentCamera.cameraMouselook() ? camera_global : gAgentCamera.getFocusGlobal();
+    constexpr F64 DEEP_FOCUS_MAX = 10.0;
+    const F64 box = llmin(DEEP_FOCUS_MAX, llmin(0.5 * (F64)grid.reach, 0.5 * (F64)half));
+    const F64 cell = fsweather::deepSnowFineCell(grid);
+    const F64 hold = (grid.n * 11 / 128) * cell; // half of ring zero's radius, in whole cells
+    for (S32 axis = VX; axis <= VY; ++axis)
     {
-        constexpr F64 DEEP_FOCUS_MAX = 10.0;
-        const F64 box = llmin(DEEP_FOCUS_MAX, llmin(0.5 * (F64)grid.reach, 0.5 * (F64)half));
-        const LLVector2& map_centre = shelter.centre();
-        const LLVector3d map_global = gAgent.getPosGlobalFromAgent(LLVector3(map_centre.mV[VX], map_centre.mV[VY], 0.f));
-        target.mdV[VX] = llclamp(target.mdV[VX], map_global.mdV[VX] - box, map_global.mdV[VX] + box);
-        target.mdV[VY] = llclamp(target.mdV[VY], map_global.mdV[VY] - box, map_global.mdV[VY] + box);
-        target.mdV[VZ] = camera_global.mdV[VZ]; // horizontally: the grid lies in xy
+        const F64 eye = camera_global.mdV[axis];
+        target.mdV[axis] = llclamp(target.mdV[axis], eye - box, eye + box);
     }
-    const LLVector3d centre_global = fsweather::deepSnowCentre(target, grid);
+    target.mdV[VZ] = camera_global.mdV[VZ];
+    LLVector3d centre_global = fsweather::deepSnowCentre(target, grid);
+    if (keep_anchor)
+    {
+        for (S32 axis = VX; axis <= VY; ++axis)
+        {
+            const F64 focus = centre_global.mdV[axis];
+            centre_global.mdV[axis] = llclamp(mAnchorGlobal.mdV[axis], focus - hold, focus + hold);
+        }
+    }
+    mAnchorGlobal = centre_global;
     mCentre = gAgent.getPosAgentFromGlobal(centre_global);
     mPhase[0] = fsweather::deepSnowPhase(centre_global.mdV[VX], grid);
     mPhase[1] = fsweather::deepSnowPhase(centre_global.mdV[VY], grid);
@@ -200,7 +212,7 @@ void FSDeepSnow::update()
     NodeKey key;
     key.mGeom[0] = mCentre.mV[VX];
     key.mGeom[1] = mCentre.mV[VY];
-    key.mGeom[2] = mCentre.mV[VZ];
+    key.mGeom[2] = (F32)cell; // the lattice depends on cell spacing, independent of camera height
     key.mGeom[3] = mOuter;
     for (S32 i = 0; i < 4; ++i)
     {
