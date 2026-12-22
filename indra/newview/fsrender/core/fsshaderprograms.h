@@ -46,6 +46,7 @@ extern LLGLSLShader         gFSPrecipitationProgram; // Weather
 extern LLGLSLShader         gFSPrecipitationDisplayProgram; // Weather under FSR: the drops after it, tone mapped
 extern LLGLSLShader         gFSLightningProgram; // Weather: lightning bolts
 extern LLGLSLShader         gFSWhiteoutProgram; // Weather: the haze (rain's and snow's whiteout, fog and dust)
+extern LLGLSLShader         gFSOpenSeaFrontProgram; // Weather: the fog bank over open sea
 extern LLGLSLShader         gFSLensDropsProgram; // Weather: drops on the camera lens
 extern LLGLSLShader         gFSPuddleMaskProgram; // Weather under FSR: the moving puddles, for its media mask
 extern LLGLSLShader         gFSSnowMemoryProgram; // Weather: lying snow

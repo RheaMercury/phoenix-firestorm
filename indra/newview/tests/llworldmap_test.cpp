@@ -59,8 +59,9 @@
 // Stub image calls
 void LLGLTexture::setBoostLevel(S32 ) { }
 void LLGLTexture::setAddressMode(LLTexUnit::eTextureAddressMode ) { }
+static S32 gFetchedTextures = 0; // <FS:Trish/>
 LLViewerFetchedTexture* LLViewerTextureManager::getFetchedTexture(const LLUUID&, FTType, bool, LLGLTexture::EBoostLevel, S8,
-                                                                  LLGLint, LLGLenum, LLHost ) { return NULL; }
+                                                                  LLGLint, LLGLenum, LLHost ) { ++gFetchedTextures; return NULL; }
 // <FS:Beq> Adapt map test fixtures to Firestorm texture and variable-region interfaces.
 LLViewerFetchedTexture* LLViewerTextureManager::findFetchedTexture(const LLUUID&, S32) { return nullptr; }
 LLTextureCache* LLAppViewer::sTextureCache = nullptr;
@@ -273,6 +274,10 @@ namespace tut
         mSim->setLandForSaleImage(id);
         LLPointer<LLViewerFetchedTexture> image = mSim->getLandForSaleImage();
         ensure("LLSimInfo::getLandForSaleImage() test failed", image.isNull());
+        // <FS:Trish> The overlay is fetched when the map draws it, not when the grid names it
+        mSim->setLandForSaleImage(LLUUID("0f1e2d3c-4b5a-6978-8796-a5b4c3d2e1f0"));
+        ensure("LLSimInfo::setLandForSaleImage() fetched an image nobody has drawn", gFetchedTextures == 0);
+        // </FS:Trish>
         // Test 10 : isPG()
         mSim->setAccess(SIM_ACCESS_PG);
         ensure("LLSimInfo::isPG() test failed", mSim->isPG());

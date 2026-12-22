@@ -349,6 +349,7 @@ namespace
         { "FSWeatherMistAfterRain", CL, VN },
         { "FSWeatherStormWind", CL, VM },
         { "FSWeatherLensDrops", CL, VM },
+        { "FSWeatherOpenSeaFront", CL, VM }, // open sea front
         // tint, fall speed, flutter, northern lights and debris: ideas from i-doll's weather work (https://github.com/i-doll/phoenix-firestorm, feat/weather)
         { "FSWeatherTint", CL, VM },
         { "FSWeatherTintStrength", CL, VM },

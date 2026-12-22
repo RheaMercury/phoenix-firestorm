@@ -98,6 +98,7 @@ LLGLSLShader            gFSPrecipitationProgram; // Weather
 LLGLSLShader            gFSPrecipitationDisplayProgram; // Weather under FSR
 LLGLSLShader            gFSLightningProgram; // Weather: lightning bolts
 LLGLSLShader            gFSWhiteoutProgram; // Weather: the haze (rain's and snow's whiteout, fog and dust)
+LLGLSLShader            gFSOpenSeaFrontProgram; // Weather: the fog bank over open sea
 LLGLSLShader            gFSLensDropsProgram; // Weather: drops on the camera lens
 LLGLSLShader            gFSPuddleMaskProgram; // Weather under FSR: the moving puddles, for its media mask
 LLGLSLShader            gFSSnowMemoryProgram; // Weather: lying snow
@@ -912,6 +913,7 @@ void fsUnloadDeferredPrograms()
     gFSPrecipitationDisplayProgram.unload();
     gFSLightningProgram.unload(); // Weather: lightning bolts
     gFSWhiteoutProgram.unload(); // Weather
+    gFSOpenSeaFrontProgram.unload(); // Weather: open sea front
     gFSLensDropsProgram.unload(); // Weather: lens drops
     gFSPuddleMaskProgram.unload(); // Weather under FSR
     gFSSnowMemoryProgram.unload(); // Weather: lying snow
@@ -1648,6 +1650,25 @@ void fsLoadPostPrograms(LLViewerShaderMgr& mgr, bool success, bool use_wboit)
         {
             LL_WARNS("ShaderLoading") << "FS Whiteout failed to build, no weather haze" << LL_ENDL;
             gFSWhiteoutProgram.unload();
+        }
+    }
+
+    // Weather: the fog bank over open sea (fsopenseafront.cpp, FSWeatherOpenSeaFront), with the weather off too.
+    // Optional: without it there is no bank.
+    gFSOpenSeaFrontProgram.unload();
+    if (success)
+    {
+        gFSOpenSeaFrontProgram.mName = "FS Open Sea Front";
+        gFSOpenSeaFrontProgram.mFeatures.isDeferred = true; // sky lighting (atmosphericsFuncs), srgb
+        gFSOpenSeaFrontProgram.mShaderFiles.clear();
+        gFSOpenSeaFrontProgram.clearPermutations();
+        gFSOpenSeaFrontProgram.mShaderFiles.push_back(make_pair("deferred/postDeferredNoTCV.glsl", GL_VERTEX_SHADER));
+        gFSOpenSeaFrontProgram.mShaderFiles.push_back(make_pair("deferred/fsOpenSeaFrontF.glsl", GL_FRAGMENT_SHADER));
+        gFSOpenSeaFrontProgram.mShaderLevel = mgr.mShaderLevel[LLViewerShaderMgr::SHADER_DEFERRED];
+        if (!gFSOpenSeaFrontProgram.createShader())
+        {
+            LL_WARNS("ShaderLoading") << "FS Open Sea Front failed to build, no fog bank over open sea" << LL_ENDL;
+            gFSOpenSeaFrontProgram.unload();
         }
     }
 

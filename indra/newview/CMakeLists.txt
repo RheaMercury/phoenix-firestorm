@@ -1040,6 +1040,7 @@ set(viewer_FSRENDER_SOURCE_FILES
     fsrender/environment/fsblackhole.cpp
     fsrender/environment/fsdrawpoolwater.cpp
     fsrender/environment/fsfoginterior.cpp
+    fsrender/environment/fsopenseafront.cpp
     fsrender/environment/fspuddleripples.cpp
     fsrender/environment/fsshoreswells.cpp
     fsrender/environment/fsvolumetricfog.cpp
@@ -2108,6 +2109,7 @@ set(viewer_FSRENDER_HEADER_FILES
     fsrender/environment/fsblackhole.h
     fsrender/environment/fsdrawpoolwater.h
     fsrender/environment/fsfoginterior.h
+    fsrender/environment/fsopenseafront.h
     fsrender/environment/fspuddleripples.h
     fsrender/environment/fsshoreswells.h
     fsrender/environment/fsvolumetricfog.h

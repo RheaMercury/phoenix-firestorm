@@ -904,6 +904,11 @@ void FSPrecipitation::uploadHazeUniforms(LLGLSLShader& shader)
     shader.uniform4f(s_fog, 0.f, 0.f, 0.f, 0.f);
 }
 
+bool FSPrecipitation::hazeView()
+{
+    return haze_view();
+}
+
 // The haze over the opaque scene: rain's and snow's whiteout, the scene fading toward a lit white with distance, the
 // visibility falling with the amount squared; the layer of fog and dust, thick at the ground; and the rainbow. Before
 // the blended alpha, which takes the same haze in its own shaders (fsWeatherHazeF.glsl): blended surfaces write no

@@ -36,6 +36,7 @@
 
 #include "fsrender/core/pipeline_internal.h"
 #include "fsrender/core/fsrenderlifecycle.h" // render-architecture: registered modules
+#include "fsrender/environment/fsopenseafront.h" // Weather: open sea front
 #include "fsrender/environment/fspuddleripples.h" // Weather: puddle ripples
 #include "fsrender/lighting/fssnowpass.h" // Weather: lying snow
 #include "fsrender/budget/fsvrampaging.h" // FSVRAMSupersampleGuard
@@ -209,6 +210,7 @@ void fs_pipeline_cleanup()
     if (FSSnowPass::instanceExists()) FSSnowPass::instance().release(); // Weather: lying snow
     if (FSAvatarWeather::instanceExists()) FSAvatarWeather::instance().release(); // Weather: avatars
     FSPrecipitation::release(); // Weather: the drops' quad and the bolts' buffer, before the context goes
+    FSOpenSeaFront::release(); // Weather: the sea map
     fs_release_snow_textures(); // Weather: lying snow
     gFSSpotLightBatch.release();
     FSAvatarOcclusion::release();
@@ -393,6 +395,7 @@ void fs_release_gl_resources()
     if (FSSnowPass::instanceExists()) FSSnowPass::instance().release(); // Weather: lying snow, allocated again when next drawn
     if (FSAvatarWeather::instanceExists()) FSAvatarWeather::instance().release(); // Weather: the avatars' block, its buffer name dies with the context
     FSPrecipitation::release(); // Weather
+    FSOpenSeaFront::release(); // Weather: the sea map
 }
 
 void fs_release_gl_modules()

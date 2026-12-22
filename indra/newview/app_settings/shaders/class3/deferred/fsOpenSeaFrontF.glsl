@@ -1,0 +1,230 @@
+// Weather: open sea front (fsopenseafront.cpp). A bank of fog over open sea where a sim has no neighbour, drawn over
+// the opaque scene right after the sky haze. The fog lies on the water 200 m and more from every sim (fs_sea_map),
+// thickening to 1000 m, and is marched along each ray in a few steps. Seen from a beach all that is a few pixels high,
+// so a light mist on the water, from 30 m on, softens the line where the sea meets the bank. Where the draw distance ends
+// nearer, a closing part around the camera hides the line where the water stops. Its colour is the sky's at the horizon,
+// greyer, so it goes with noon, sunset and night; a storm darkens it.
+
+/*[EXTRA_CODE_HERE]*/
+
+out vec4 frag_color;
+
+uniform sampler2D depthMap;
+uniform sampler2D fs_sea_map;  // metres to the nearest sim, at most 1000; 4096 m a side
+uniform sampler2D fs_front_noise_map; // fsweather::seaFrontNoise, repeats every NOISE_M
+uniform mat4 fs_inv_proj;      // inverse of the projection the depth was written with
+uniform mat4 fs_view_to_agent; // view space directions to agent space (a rotation)
+uniform vec2 screen_res;
+uniform vec3 fs_front_cam;     // the camera: xy metres from the map's south-west corner, z metres above the water
+uniform vec4 fs_front;         // x: the bank's top (metres above the water), y: storm 0..1, z: fade 0..1, w: draw distance
+uniform float fs_front_mist;   // the mist's strength from this height, 0..1
+uniform vec2 fs_front_noise;   // the camera's place in the pattern, metres
+uniform vec4 fs_flash;         // lightning: xyz toward it (view space), w its brightness
+uniform vec3 fs_flash_color;
+
+uniform vec3 sun_dir;          // view space
+uniform vec3 moon_dir;
+uniform int sun_up_factor;
+uniform float sky_hdr_scale;
+
+void calcAtmosphericVars(vec3 inPositionEye, vec3 light_dir, float ambFactor, out vec3 sunlit, out vec3 amblit,
+                         out vec3 additive, out vec3 atten);
+vec3 srgb_to_linear(vec3 c);
+
+const float MAP_M = 4096.0;
+const float SKY_M = 3000.0;    // where the sky counts as
+const float CLEAR_M = 200.0;   // fsweather::SEA_BANK_M
+const float FULL_M = 1000.0;   // fsweather::SEA_CAP_M
+const float DENSITY = 0.0075;  // per metre
+const float NOISE_M = 6144.0;  // fsweather::SEA_NOISE_M
+const int STEPS = 9;
+
+float sea(vec2 p)
+{
+    return textureLod(fs_sea_map, p / MAP_M, 0.0).r;
+}
+
+// The pattern at p, metres from the map's corner
+vec3 pattern(vec2 p)
+{
+    return textureLod(fs_front_noise_map, (fs_front_noise + (p - fs_front_cam.xy)) / NOISE_M, 0.0).rgb;
+}
+
+// How far the bank's top is up or down, a factor
+float ragged(vec3 noise)
+{
+    return mix(0.4, 1.3, smoothstep(0.1, 0.9, noise.r));
+}
+
+// The fog at z metres above the water under a top at top_m: whole at the water, none above the top
+float under(float z, float top_m)
+{
+    return 1.0 - smoothstep(0.1, 1.0, z / top_m);
+}
+
+// Billows at p, 0..1: broad masses whose pattern slides as it rises, so it varies with height too, and upright shafts
+float billow(vec3 p, float top_m, vec3 noise)
+{
+    float masses = pattern(p.xy + vec2(1.7, 1.1) * p.z * (240.0 / top_m)).g;
+    return smoothstep(0.25, 0.75, 0.75 * masses + 0.25 * noise.b);
+}
+
+void main()
+{
+    vec2 uv = gl_FragCoord.xy / screen_res;
+    float d = textureLod(depthMap, uv, 0.0).r;
+#ifdef REVERSE_Z
+    bool sky = d <= 0.0;
+    float ndc_z = d;
+    const float NEAR_Z = 1.0;
+#else
+    bool sky = d >= 1.0;
+    float ndc_z = 2.0 * d - 1.0;
+    const float NEAR_Z = -1.0;
+#endif
+    vec4 near_p = fs_inv_proj * vec4(uv * 2.0 - 1.0, NEAR_Z, 1.0); // finite on every pixel
+    vec3 ray = normalize(near_p.xyz / near_p.w);
+    vec3 dir = mat3(fs_view_to_agent) * ray;
+    float top = fs_front.x;
+    float dd = fs_front.w;
+
+    float dist;
+    float past = 0.0; // 1 for a ray that ends in the sky
+    if (sky)
+    {
+        float to_water = dir.z < -1.0e-5 ? fs_front_cam.z / -dir.z : 1.0e6;
+        dist = min(SKY_M, to_water);
+        past = smoothstep(0.5 * SKY_M, SKY_M, to_water);
+    }
+    else
+    {
+        vec4 p = fs_inv_proj * vec4(uv * 2.0 - 1.0, ndc_z, 1.0);
+        dist = length(p.xyz / p.w);
+    }
+    float sea_end = sea(fs_front_cam.xy + dir.xy * dist);
+    float open_end = smoothstep(0.0, 600.0, mix(sea_end, FULL_M, past)); // 0 in front of a sim, however far off
+
+    // In steps at set distances from the camera, longer the farther off, each as strong as the part of it before dist:
+    // steps shared out along each ray showed as stripes across the water
+    float highest = 1.3 * top;
+    float clear = 1.0; // what still shows through
+    float shade = 0.0; // of the fog seen: darker at its foot and between the billows
+    float begin = 0.0;
+    for (int i = 0; i < STEPS && begin < dist; ++i)
+    {
+        float s = float(i + 1) / float(STEPS);
+        float end = SKY_M * s * sqrt(s);
+        vec3 p = fs_front_cam + dir * min(0.5 * (begin + end), dist);
+        float step_m = min(end, dist) - begin;
+        begin = end;
+        if (p.z > highest)
+        {
+            if (dir.z >= 0.0)
+            {
+                break;
+            }
+            continue;
+        }
+        float sea_p = sea(p.xy);
+        if (sea_p > CLEAR_M)
+        {
+            vec3 noise = pattern(p.xy);
+            // some places up to 300 m farther out than others, or the edge is a neat ring
+            float open_sea = smoothstep(CLEAR_M, FULL_M, sea_p - 300.0 * (1.0 - smoothstep(0.2, 0.8, noise.r)));
+            float top_p = top * ragged(noise);
+            float b = billow(p, top, noise);
+            float a = 1.0 - exp(-DENSITY * step_m * open_sea * under(p.z, top_p) * mix(0.4, 1.6, b));
+            shade += clear * a * (0.35 * clamp(p.z / top_p, 0.0, 1.0) + 0.65 * b);
+            clear *= 1.0 - a;
+            if (clear < 0.01)
+            {
+                break;
+            }
+        }
+    }
+    float a_march = 1.0 - clear;
+
+    // the closing at the draw distance, as tall to the eye as the bank is from 1 km
+    float a_close;
+    float close_shade = 0.325;
+    if (sky)
+    {
+        vec3 p = fs_front_cam + dir * dd;
+        if (dir.z < 0.0)
+        {
+            p.z = fs_front_cam.z + dir.z * dd / -ray.z; // the water stops at a plane: at its height there, so the halves meet
+        }
+        float top_p = top * min(dd / 1000.0, 1.0) * ragged(pattern(p.xy));
+        a_close = smoothstep(16.0, 128.0, sea(p.xy)) * under(p.z, top_p);
+        close_shade += 0.35 * clamp(p.z / top_p, 0.0, 1.0);
+    }
+    else
+    {
+        a_close = smoothstep(0.6, 0.95, dist / dd) * smoothstep(16.0, 128.0, sea_end);
+    }
+
+    float a_bank = (1.0 - (1.0 - a_march) * (1.0 - a_close)) * open_end;
+    // the mist: where the view skims the water, away from the camera and every sim (30: fsweather::SEA_CLEAR_M), and
+    // out within a few pixels over the horizon, which would show as a line otherwise. By 1 / distance: even over the
+    // rows of pixels.
+    float t = max(1.0 - 30.0 / max(min(sea_end, dist), 1.0), 0.0);
+    // Not in a gap one sim wide, where it lay as a pale patch between the shores: at most 128 m from a sim there, and
+    // sims a sim's width on, both ahead and to the sides. The sides keep it when looking along an open shore.
+    vec2 at = fs_front_cam.xy + dir.xy * dist;
+    vec2 on = normalize(dir.xy + vec2(1.0e-5, 0.0)) * 256.0;
+    vec2 aside = vec2(-on.y, on.x);
+    float widest = max(max(sea_end, sea(at + on)), max(sea(at + aside), sea(at - aside)));
+    t *= smoothstep(130.0, 260.0, widest);
+    // In drifts, reaching nearer here and less near there, or it ends in a ruled line.
+    float drift = smoothstep(0.25, 0.75, pattern(fs_front_cam.xy + dir.xy * min(dist, 700.0)).g);
+    float mist = fs_front_mist * t * 0.97 * exp(dir.z / (dir.z < 0.0 ? mix(0.05, 0.13, drift) : -0.006));
+    if (a_bank + mist <= 0.002)
+    {
+        discard; // the sky over the bank
+    }
+
+    // what the sky's haze comes to at the horizon this way: so far off that it is whole, as the sky dome's is
+    // In the sky's space (LLEnvironment::toLightNorm: y up), so it stays put whichever way the camera tilts.
+    vec3 level = vec3(normalize(dir.xy + vec2(1.0e-5, 0.0)), 0.0).yzx;
+    vec3 light = (mat3(fs_view_to_agent) * (sun_up_factor == 1 ? sun_dir : moon_dir)).yzx;
+    vec3 sunlit;
+    vec3 amblit;
+    vec3 horizon;
+    vec3 atten;
+    calcAtmosphericVars(level * 100000.0, light, 1.0, sunlit, amblit, horizon, atten);
+    horizon = srgb_to_linear(horizon * 2.0) * sky_hdr_scale;
+    float grey = dot(horizon, vec3(0.2126, 0.7152, 0.0722));
+
+    // thinner on a stormy night, where the rain's own haze is brighter than the horizon, but lit a little by lightning
+    mist *= mix(1.0, max(0.95 * smoothstep(0.0, 0.2, grey), 0.3 * min(fs_flash.w, 1.0)), fs_front.y);
+
+    float a = 1.0 - (1.0 - a_bank) * (1.0 - mist);
+    if (a * fs_front.z <= 0.002)
+    {
+        discard;
+    }
+    shade = (shade + close_shade * clear * a_close) / max(a_march + clear * a_close, 1.0e-4);
+
+    vec3 ambient = srgb_to_linear(amblit) * 0.25; // so a night's bank is not blacker than its sky
+    vec3 pale = mix(horizon, vec3(grey), 0.35);
+    // A storm's light and dark masses, some 12 degrees wide: two layers leaning either way as they rise, or they stand
+    // like pillars. By themselves the fog's steps even out to one grey, darker than the haze of the rain in front.
+    vec2 mass_p = fs_front_cam.xy + dir.xy * 1200.0;
+    vec2 lean = vec2(170.0, 110.0) * (dir.z * 1200.0 / top);
+    float mass = smoothstep(0.32, 0.68, 0.5 * (pattern(mass_p + lean).g + pattern(mass_p + vec2(1900.0, 700.0) - lean).g));
+    vec3 storm = mix(horizon, vec3(grey), 0.75) * vec3(0.92, 0.97, 1.08) * mix(0.01, 0.36, mass * mix(0.4, 1.0, shade));
+    // At the horizon the calm bank has the mist's colour, or a line shows between them; not from above, where no mist is.
+    // In a storm the mist has the grey of the rain's haze, which lies over both.
+    vec3 calm = mix(pale * 0.95, pale * mix(0.66, 1.04, shade), mix(1.0, smoothstep(0.0, 0.08, abs(dir.z)), fs_front_mist));
+    vec3 color = mix(calm, storm, fs_front.y) + ambient;
+    vec3 mist_color = mix(pale * 0.95 + ambient, vec3(grey) * 0.34, fs_front.y);
+    if (fs_flash.w > 0.0)
+    {
+        float toward = max(dot(ray, normalize(fs_flash.xyz)), 0.0);
+        vec3 lit = fs_flash_color * (fs_flash.w * (0.8 * toward * toward * toward + 0.08));
+        color += lit;
+        mist_color += 0.5 * lit;
+    }
+    mist_color = mix(mist_color, color, smoothstep(0.0, 0.5, a_bank)); // no line where the bank begins
+    frag_color = vec4(mix(color, mist_color, mist * (1.0 - a_bank) / a), a * fs_front.z);
+}

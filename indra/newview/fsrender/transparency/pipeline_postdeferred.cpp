@@ -28,6 +28,7 @@
 #include "llviewerprecompiledheaders.h"
 
 #include "fsrender/core/pipeline_internal.h"
+#include "fsrender/environment/fsopenseafront.h" // Weather: open sea front
 
 // Render all of our geometry that's required after our deferred pass.
 // This is gonna be stuff like alpha, water, etc.
@@ -159,6 +160,7 @@ void LLPipeline::renderGeomPostDeferred(LLCamera& camera)
         { // do atmospherics against depth buffer before rendering alpha
             FS_RECORD_BLOCK_TIME(FTM_FS_POST_HAZE); // <FS:Trish/>
             doAtmospherics();
+            FSOpenSeaFront::instance().render(RenderDeferredAtmospheric); // <FS:Trish/> Weather: the fog bank over open sea, behind the rain
             FSPrecipitation::renderHaze(RenderDeferredAtmospheric); // <FS:Trish/> Weather: the haze over the opaque scene, before the blended alpha
             done_atmospherics = true;
             // <FS:Trish> FSRenderFSR: the hazed scene before the blended alpha, for FSR's reactive mask

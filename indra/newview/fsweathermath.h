@@ -817,6 +817,64 @@ namespace fsweather
         bool any() const { return wet > 0.f || frost > 0.f || dust > 0.f; }
         void clear() { wet = frost = dust = 0.f; }
     };
+
+    // Weather: open sea front (fsrender/environment/fsopenseafront.cpp), the fog bank over open sea where a sim has no
+    // neighbour. Its map holds the distance to the nearest sim, a square of SEA_MAP_CELLS cells a side around the
+    // camera, row by row from its south-west corner (global metres).
+    constexpr S32 SEA_MAP_CELLS = 64;
+    constexpr F32 SEA_CELL_M = 64.f;
+    constexpr F32 SEA_CAP_M = 1000.f;  // distances are capped here
+    constexpr F32 SEA_CLEAR_M = 30.f;  // no mist this near a sim
+    constexpr F32 SEA_BANK_M = 200.f;  // nor the bank this near
+    // A sim's ground: its south-west corner and size, global metres
+    struct SimRect
+    {
+        F64 x, y, size_x, size_y;
+        bool operator==(const SimRect& o) const { return x == o.x && y == o.y && size_x == o.size_x && size_y == o.size_y; }
+    };
+    // The map's corner on one axis: whole sims (256 m), the camera within half a sim of the map's middle
+    F64 seaMapCorner(F64 camera_global);
+    // Metres from each cell's centre to the nearest sim, 0 inside one
+    void seaDistanceMap(const std::vector<SimRect>& sims, F64 corner_x, F64 corner_y, std::vector<F32>& out);
+    // The map moved by whole cells (new corner less old): values keep their place in the world, new cells take target's
+    void shiftSeaMap(std::vector<F32>& shown, const std::vector<F32>& target, S64 cells_x, S64 cells_y);
+    // Each cell toward target, the whole range in 2 s; true if any changed. dt over 1 counts as 1, NaN or negative as 0.
+    bool easeSeaMap(std::vector<F32>& shown, const std::vector<F32>& target, F32 dt);
+    // The bank after an arrival: none for 5 s and until the grid has answered which sims there are, then in over 3 s
+    struct FrontArrival
+    {
+        F32 waited = 0.f;
+        F32 fade = 0.f; // 0..1
+        void reset() { waited = fade = 0.f; }
+        // Other sims than before: before the bank shows, wait again, the grid's answers may still be coming in
+        void simsChanged();
+        void step(F32 dt, bool grid_answered);
+    };
+    // The storm level 0..1 toward target, all the way in 8 s; dt as in easeSeaMap
+    F32 frontStormStep(F32 level, F32 target, F32 dt);
+    // The bank's top above the water, metres: calm to storm
+    F32 bankTop(F32 storm);
+    // The bank's cloud shapes as an RGBA texture that repeats every SEA_NOISE_M, 0..65535, so the shader need not work
+    // them out per pixel. r: how high the top stands, g: broad masses, b: upright shafts, a: unused.
+    constexpr S32 SEA_NOISE_TEXELS = 256;
+    constexpr F32 SEA_NOISE_M = 6144.f;
+    std::vector<U16> seaFrontNoise();
+    // The bank's strength seen from high above the water: whole to 300 m, none from 800 m
+    F32 bankHeightFade(F32 metres_above_water);
+    // The mist's strength from cam_height metres above the water: none from the bank's highest top up, where the bank's
+    // strip of the screen (bankElevations) ends below the horizon
+    F32 mistStrength(F32 cam_height, F32 highest);
+    // Metres to the nearest cell farther than clear_m from every sim, among those within the level cone around look
+    // (a unit vector; cos_half -1 for all round), less half a cell's diagonal, at least 0; -1 when there is none.
+    // cam: metres from the map's corner.
+    F32 nearestOpenSea(const std::vector<F32>& map, const LLVector2& cam, const LLVector2& look, F32 cos_half, F32 clear_m);
+    // The sines of the lowest and highest elevation the bank shows at, from cam_height metres above the water, its fog
+    // from nearest to farthest metres away
+    struct Elevations { F32 lo, hi; };
+    Elevations bankElevations(F32 cam_height, F32 top, F32 nearest, F32 farthest);
+    // The part of the screen's height [y0, y1] (0 the bottom) with elevations in e, a row to spare either way. sines:
+    // the elevation's sine at rows x 3 points (left, middle, right), the bottom row first. False when there is none.
+    bool bandRows(const std::vector<F32>& sines, S32 rows, const Elevations& e, F32& y0, F32& y1);
 }
 
 #endif // FS_WEATHERMATH_H

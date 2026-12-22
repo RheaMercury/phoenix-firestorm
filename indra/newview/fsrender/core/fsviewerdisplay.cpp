@@ -63,6 +63,7 @@
 #include "fsshelter.h"
 #include "fssnowmemory.h"
 #include "fssnowtrails.h"
+#include "fsrender/environment/fsopenseafront.h"
 #include "fsrender/environment/fspuddleripples.h"
 #include "fsdeepsnow.h"
 #include "fsprecipitation.h" // the G-buffer's camera for the weather passes
@@ -221,6 +222,7 @@ void FSViewerDisplay::updateWeather()
         FSWeatherScript::instance().idle(dt); // a script's weather goes once the object that set it is gone
     }
     FSWeather::instance().update(dt);
+    FSOpenSeaFront::instance().update(dt); // the fog bank over open sea
     FSAvatarWeather::instance().update(dt); // avatars gather snow and get wet
     FSThunder::instance().update(dt); // thunder and lightning
     FSWeatherSound::instance().update(dt); // the rain heard, thunder after the lightning

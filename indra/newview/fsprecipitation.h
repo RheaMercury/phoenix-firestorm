@@ -44,6 +44,8 @@ public:
     // alpha (LLPipeline::renderGeomPostDeferred). Main view only, as render(). Leaves the colour mask at
     // (true, alpha_writes_after) and the blend type at alpha, as the sky haze leaves them.
     static void renderHaze(bool alpha_writes_after);
+    // Whether a haze belongs in the view being drawn: the main one, with the camera above the water
+    static bool hazeView();
     // The haze's uniforms on a forward alpha program (prepare_alpha_shader): this frame's haze in the main view,
     // none elsewhere (probes, water reflections, HUDs, impostors, shadows). Nothing at all while the weather's
     // shaders are not loaded.
