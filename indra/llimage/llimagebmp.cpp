@@ -393,6 +393,13 @@ bool LLImageBMP::decode(LLImageRaw* raw_image, F32 decode_time)
 
 U32 LLImageBMP::countTrailingZeros( U32 m )
 {
+    // <FS:Trish> Stop countTrailingZeros looping forever on a zero mask
+    if (m == 0)
+    {
+        return 0;
+    }
+    // </FS:Trish>
+
     U32 shift_count = 0;
     while( !(m & 1) )
     {
