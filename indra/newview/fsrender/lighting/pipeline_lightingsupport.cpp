@@ -587,8 +587,6 @@ void LLPipeline::bindReflectionProbes(LLGLSLShader& shader)
     // reading incorrect opaque-surface SSR from the pre-computed buffer.
     const bool inSSRTracePass = RenderScreenSpaceReflections &&
                                 ((&shader == &gScreenSpaceReflTraceProgram)
-                              || (&shader == &gSSRAlphaProgram)
-                              || (&shader == &gSkinnedSSRAlphaProgram)
                               || (&shader == &gSSRWaterProgram)
                               || (mInForwardAlphaPass && &shader != &gWaterProgram));
 
@@ -632,16 +630,12 @@ void LLPipeline::bindReflectionProbes(LLGLSLShader& shader)
             // Set all SSR trace uniforms (only needed for trace shaders)
             static LLCachedControl<S32> traceIterations(gSavedSettings, "RenderScreenSpaceReflectionIterations", 48);
             static LLCachedControl<F32> traceMaxThickness(gSavedSettings, "RenderScreenSpaceReflectionMaxThickness", 1.f);
-            static LLCachedControl<F32> traceDepthBias(gSavedSettings, "RenderScreenSpaceReflectionDepthBias", 0.f);
             static LLCachedControl<F32> traceMaxDepth(gSavedSettings, "RenderScreenSpaceReflectionMaxDepth", 256.f);
             static LLCachedControl<F32> traceMaxRoughness(gSavedSettings, "RenderScreenSpaceReflectionMaxRoughness", 1.f);
 
             //shader.uniform1i(LLShaderMgr::DEFERRED_SSR_ITR_COUNT, traceIterations); // <FS:Trish/> FSRenderFrameBudget
             shader.uniform1i(LLShaderMgr::DEFERRED_SSR_ITR_COUNT, FSFrameBudget::apply(FSBudgetKnob::SSRIterations, traceIterations, 16));
             shader.uniform1f(LLShaderMgr::DEFERRED_SSR_MAX_THICKNESS, traceMaxThickness);
-            shader.uniform1f(LLShaderMgr::DEFERRED_SSR_DEPTH_BIAS, traceDepthBias);
-            //shader.uniform1f(LLShaderMgr::DEFERRED_SSR_GLOSSY_SAMPLES, (GLfloat)RenderScreenSpaceReflectionGlossySamples); // <FS:Trish/> FSRenderFrameBudget
-            shader.uniform1f(LLShaderMgr::DEFERRED_SSR_GLOSSY_SAMPLES, (GLfloat)FSFrameBudget::apply(FSBudgetKnob::SSRGlossySamples, RenderScreenSpaceReflectionGlossySamples, 1));
 
             // Changed from GCP: hit tests: the surface thickness as a fraction of the view depth (capped by the
             // thickness above, in metres), and the magnification at which hits start to fade
@@ -652,13 +646,12 @@ void LLPipeline::bindReflectionProbes(LLGLSLShader& shader)
             shader.uniform1f(sThicknessFraction, traceThicknessFraction);
             shader.uniform1f(sMaxStretch, traceMaxStretch);
 
-            // The care package advances this seed at every bind of the SSR trace programs, a new
+            // No glossy sample count and no noise seed: the trace takes one ray along the mirror direction
+            // (screenSpaceReflUtil.glsl). The care package advances its seed at every bind of the SSR trace programs, a new
             // glossy ray pattern every frame for its temporal anti-aliasing to average out. This
             // viewer's reflections are not accumulated over frames: a pattern that changes every
             // frame only crawls, so it stays still (mPoissonOffset stays 0).
             //bool isSSRTraceProgram = (&shader == &gScreenSpaceReflTraceProgram)
-            //                      || (&shader == &gSSRAlphaProgram)
-            //                      || (&shader == &gSkinnedSSRAlphaProgram)
             //                      || (&shader == &gSSRWaterProgram);
             //if (isSSRTraceProgram)
             //{
@@ -667,7 +660,6 @@ void LLPipeline::bindReflectionProbes(LLGLSLShader& shader)
             //        mPoissonOffset = 0;
             //}
 
-            shader.uniform1f(LLShaderMgr::DEFERRED_SSR_NOISE_SINE, (GLfloat)mPoissonOffset);
             shader.uniform1f(LLShaderMgr::DEFERRED_SSR_MAX_Z, traceMaxDepth());
             shader.uniform1f(LLShaderMgr::DEFERRED_SSR_MAX_ROUGHNESS, traceMaxRoughness());
 

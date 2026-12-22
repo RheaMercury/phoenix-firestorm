@@ -48,7 +48,6 @@ enum class FSBudgetKnob : U8
     IndirectSteps,              // the half resolution GI and bent normal walk's steps per direction (8)
     GlowIterations,             // RenderGlowIterations
     MirrorUpdateRate,           // RenderHeroProbeUpdateRate: mirrors update less often
-    SSRGlossySamples,           // RenderScreenSpaceReflectionGlossySamples
     SSRIterations,              // RenderScreenSpaceReflectionIterations
     COUNT
 };

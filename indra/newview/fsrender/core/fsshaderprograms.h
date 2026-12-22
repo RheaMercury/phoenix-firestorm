@@ -73,8 +73,6 @@ extern LLGLSLShader         gFSSkinSSSProgram;
 extern LLGLSLShader         gFSGTAOHalfProgram; // Half-resolution GTAO
 // GCP: screen-space reflections
 extern LLGLSLShader         gScreenSpaceReflTraceProgram;
-extern LLGLSLShader         gSSRAlphaProgram;
-extern LLGLSLShader         gSkinnedSSRAlphaProgram;
 extern LLGLSLShader         gSSRWaterProgram;
 extern LLGLSLShader         gHiZReduceProgram;
 extern LLGLSLShader         gFSIndirectHalfProgram; // FSRenderBentNormals, FSRenderSSGI

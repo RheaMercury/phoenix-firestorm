@@ -69,7 +69,6 @@
 		<string>RenderScreenSpaceReflections</string>
 		<string>RenderScreenSpaceReflectionIterations</string>
 		<string>RenderScreenSpaceReflectionMaxThickness</string>
-		<string>RenderScreenSpaceReflectionDepthBias</string>
 		<string>RenderScreenSpaceReflectionGlossySamples</string>
 		<string>RenderScreenSpaceReflectionMaxDepth</string>
 		<string>RenderScreenSpaceReflectionMaxRoughness</string>

@@ -153,19 +153,9 @@ public:
     static bool canShowNearbyAgents();
 
     /*
-     * Returns true when a sound from the specified avatar or viewer object may be played.
-     * HUD attachments are intentionally exempt from soundself.
-     */
-    static bool canPlayAvatarSound(const LLUUID& idAvatar);
-    static bool canPlayAvatarSound(const LLUUID& idAvatar, const LLVector3d& position_global);
-    static bool canPlayWorldSound(const LLVector3d& position_global, const LLUUID& idSource = LLUUID::null);
-    static bool canPlaySound(const LLViewerObject* pSource, const LLUUID& idOwner);
-
-    /*
      * <ID> Returns the gain multiplier (0.0 to 1.0) to apply to a sound from the specified avatar or viewer object.
      * Sounds that are only audible because of a distance modifier taper off toward the edge of that radius rather
-     * than cutting out abruptly; 0.0 means the sound is blocked outright. The can*Sound() variants above are simply
-     * "gain is greater than zero".
+     * than cutting out abruptly; 0.0 means the sound is blocked outright.
      */
     static F32 getAvatarSoundGain(const LLUUID& idAvatar);
     static F32 getAvatarSoundGain(const LLUUID& idAvatar, const LLVector3d& position_global);

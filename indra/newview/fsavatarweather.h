@@ -87,7 +87,7 @@ public:
     // keeps the flat snow colour (logged once).
     void bindSnow(LLGLSLShader& shader, bool with_slot) const;
 
-    // The instance without the singleton's lock, for callers on every draw (fs_bind_avatar_weather): made on first
+    // The instance without the singleton's lock, for callers on every draw: made on first
     // use, and never a reference left over from an instance deleted at shutdown
     static const FSAvatarWeather& fast() { return sFast ? *sFast : instance(); }
 

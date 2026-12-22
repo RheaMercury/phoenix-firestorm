@@ -586,12 +586,6 @@ vec2 fsConeBRDF(float NoV, float gloss, float cone_cos)
 }
 // </FS:Trish>
 
-// Lagarde and de Rousiers 2014, "Moving Frostbite to PBR"
-float computeSpecularAO(float NoV, float ao, float roughness)
-{
-    return clamp(pow(NoV + ao, exp2(-16.0 * roughness - 1.0)) - 1.0 + ao, 0.0, 1.0);
-}
-
 // Ambient occlusion as a colour rather than a scalar (Jimenez et al. 2016, "Practical Real-Time
 // Strategies for Accurate Indirect Occlusion"; this is the polynomial fit Filament ships).
 //

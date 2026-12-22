@@ -62,7 +62,6 @@ private:
     LLPointer<LLImageRaw> mDecodedImageAux;
     bool mDecodedRaw;
     bool mDecodedAux;
-    bool mObsolete = false; // <FS:Trish/> skipped, nobody waits for the result
     LLPointer<LLImageDecodeThread::Responder> mResponder;
     std::string mErrorString;};
 
@@ -325,7 +324,6 @@ bool ImageRequest::processRequest()
     // finishRequest() still reports, as a failure, which the requester ignores for a stale id.
     if (mResponder.notNull() && mResponder->isObsolete(mRequestId))
     {
-        mObsolete = true;
         mErrorString = "obsolete";
         return true;
     }

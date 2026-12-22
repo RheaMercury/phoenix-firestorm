@@ -177,10 +177,8 @@ public:
 
     // Blocked sendim message list management (for UI editing)
     static const std::vector<std::string>& getBlockedSendImMessages() { return m_BlockedSendImMessages; }
-    static const std::vector<std::string>& getBlockedSendImMessagesDefault() { return m_BlockedSendImMessagesDefault; }
     static void               addBlockedSendImMessage(const std::string& strMsg);
     static void               removeBlockedSendImMessage(size_t index);
-    static void               setBlockedSendImMessages(const std::vector<std::string>& messages);
     static void               resetBlockedSendImMessagesToDefault();
 
 protected:

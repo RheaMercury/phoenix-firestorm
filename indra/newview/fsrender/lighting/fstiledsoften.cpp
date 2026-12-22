@@ -133,7 +133,6 @@ namespace
     U64 sStatFrames = 0;
     U32 sFrame = 0;
     bool sSamplePending = false;        // a sample was taken, not read back yet
-    bool sSampleRequested = false;
     U32 sSampleFrame = 0;
     std::atomic<bool> sSampleReady{ false };
     DrawCommand sSampleValues[FS_LIST_COUNT] = {};
@@ -618,7 +617,6 @@ namespace
         sLists = sListTexture = 0;
         sWidth = sHeight = sTilesX = sTilesY = sStride = 0;
         sSamplePending = false;
-        sSampleRequested = false;
         sSampleReady.store(false, std::memory_order_relaxed);
     }
 
@@ -700,7 +698,6 @@ namespace
             !sSampleReady.load(std::memory_order_acquire))
         {
             FSGLStream::recordCall(&read_sample, (U64)sReadback.name()); // again each frame until its fence passes
-            sSampleRequested = true;
         }
         if (sStatTimer.getElapsedTimeF32() < 10.f || (sSamplePending && !sSampleReady.load(std::memory_order_acquire)))
         {
@@ -726,7 +723,6 @@ namespace
         sStatTimer.reset();
         sStatFrames = 0;
         sSamplePending = false;
-        sSampleRequested = false;
         sSampleReady.store(false, std::memory_order_relaxed);
     }
 }
@@ -832,7 +828,6 @@ namespace FSTiledSoften
             sReadback.copyFrom(sCommands, 0, 0, sizeof(DrawCommand) * FS_LIST_COUNT);
             FSGLStream::recordCall(&sample_fence, 0);
             sSamplePending = true;
-            sSampleRequested = false;
             sSampleReady.store(false, std::memory_order_relaxed);
             sSampleFrame = sFrame;
         }

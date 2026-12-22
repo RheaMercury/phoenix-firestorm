@@ -262,7 +262,6 @@ extern LLStaticHashedString sKernScale;
 extern U32 sLightSetSerial;
 extern LLStaticHashedString sSmaaRTMetrics;
 extern LLStaticHashedString sTint;
-extern S32 gBoxFrame;
 extern bool gDisplaySwapBuffers;
 extern bool gDebugGL;
 void drawBox(const LLVector4a& c, const LLVector4a& r);

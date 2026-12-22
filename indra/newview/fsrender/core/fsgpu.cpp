@@ -290,29 +290,6 @@ void FSGPUBuffer::read(size_t offset, size_t bytes, void* out) const
     glBindBuffer(GL_COPY_READ_BUFFER, 0);
 }
 
-const void* FSGPUBuffer::mapRead(size_t offset, size_t bytes)
-{
-    if (!mName || !bytes)
-    {
-        return nullptr;
-    }
-    glBindBuffer(GL_COPY_READ_BUFFER, mName);
-    const void* mapped = glMapBufferRange(GL_COPY_READ_BUFFER, (GLintptr)offset, (GLsizeiptr)bytes, GL_MAP_READ_BIT);
-    glBindBuffer(GL_COPY_READ_BUFFER, 0);
-    return mapped;
-}
-
-void FSGPUBuffer::unmap()
-{
-    if (!mName)
-    {
-        return;
-    }
-    glBindBuffer(GL_COPY_READ_BUFFER, mName);
-    glUnmapBuffer(GL_COPY_READ_BUFFER);
-    glBindBuffer(GL_COPY_READ_BUFFER, 0);
-}
-
 void FSGPUBuffer::release()
 {
     if (mName)

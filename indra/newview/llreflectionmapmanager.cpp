@@ -707,10 +707,7 @@ void LLReflectionMapManager::update()
         // as far as this occluded probe is concerned, an origin/radius update is as good as a full update
         oldestOccluded->autoAdjustOrigin();
         if (oldestOccluded->mLastUpdateTime > 0.f) // <FS:Trish/> preserve sky invalidation until recaptured
-            // <FS:Trish> Fix reflection probe refresh lighting
-        //oldestOccluded->mLastUpdateTime = gFrameTimeSeconds;
             oldestOccluded->mLastUpdateTime = gFrameTimeSeconds;
-            // </FS:Trish>
     }
 }
 
@@ -1727,26 +1724,18 @@ void LLReflectionMapManager::updateUniforms()
     mProbeData.heroMipCount   = gPipeline.mHeroProbeManager.mHeroData.heroMipCount;
     mProbeData.heroProbeCount = gPipeline.mHeroProbeManager.mHeroData.heroProbeCount;
 
-    // <FS:Trish> Render: Port Alchemy PBR BRDF and occlusion corrections
-    ////copy mProbeData into uniform buffer object
-    // Copy mProbeData into the uniform buffer object.
-    // </FS:Trish>
+    //copy mProbeData into uniform buffer object
     if (mUBO == 0)
     {
         glGenBuffers(1, &mUBO);
     }
-    // <FS:Trish> Render: Port Alchemy PBR BRDF and occlusion corrections
-//
-    //{
-        //LL_PROFILE_ZONE_NAMED_CATEGORY_DISPLAY("rmmsu - update buffer");
-        //glBindBuffer(GL_UNIFORM_BUFFER, mUBO);
-        //glBufferData(GL_UNIFORM_BUFFER, sizeof(ReflectionProbeData), &mProbeData, GL_STREAM_DRAW);
-        //glBindBuffer(GL_UNIFORM_BUFFER, 0);
-    //}
-    glBindBuffer(GL_UNIFORM_BUFFER, mUBO);
-    glBufferData(GL_UNIFORM_BUFFER, sizeof(ReflectionProbeData), &mProbeData, GL_STREAM_DRAW);
-    glBindBuffer(GL_UNIFORM_BUFFER, 0);
-    // </FS:Trish>
+
+    {
+        LL_PROFILE_ZONE_NAMED_CATEGORY_DISPLAY("rmmsu - update buffer");
+        glBindBuffer(GL_UNIFORM_BUFFER, mUBO);
+        glBufferData(GL_UNIFORM_BUFFER, sizeof(ReflectionProbeData), &mProbeData, GL_STREAM_DRAW);
+        glBindBuffer(GL_UNIFORM_BUFFER, 0);
+    }
 
 #if 0
     if (!gCubeSnapshot)

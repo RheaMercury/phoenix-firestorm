@@ -80,7 +80,6 @@ void main()
     ivec2 size = textureSize(fs_indirect_gi, 0);
     ivec2 texel = ivec2(gl_FragCoord.xy);
     vec4 gi_c = texelFetch(fs_indirect_gi, texel, 0);
-    vec4 bend_c = texelFetch(fs_indirect_bent, texel, 0);
     float z = gi_c.a;
     // The view depth's change across a texel, from the axis neighbours on the side with the smaller step: a quad
     // derivative would take a silhouette's whole jump and let the background's history in

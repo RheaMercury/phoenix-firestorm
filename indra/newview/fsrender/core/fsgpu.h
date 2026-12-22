@@ -115,9 +115,6 @@ public:
     void clear(U32 value = 0);
     // bytes from offset, read into out (waits for the GPU to finish writing it)
     void read(size_t offset, size_t bytes, void* out) const;
-    // For the CPU to read (BUFFER_READBACK), until unmap(). nullptr when it can't be mapped.
-    const void* mapRead(size_t offset, size_t bytes);
-    void unmap();
     void release();
 
     GLuint name() const { return mName; }

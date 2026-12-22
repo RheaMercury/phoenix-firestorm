@@ -337,26 +337,6 @@ F32 getRestrictedSoundGain(ERlvBehaviour behaviour, ERlvBehaviourModifier modifi
 }
 }
 
-bool RlvActions::canPlayAvatarSound(const LLUUID& idAvatar)
-{
-    return getAvatarSoundGain(idAvatar) > 0.f;
-}
-
-bool RlvActions::canPlayAvatarSound(const LLUUID& idAvatar, const LLVector3d& position_global)
-{
-    return getAvatarSoundGain(idAvatar, position_global) > 0.f;
-}
-
-bool RlvActions::canPlayWorldSound(const LLVector3d& position_global, const LLUUID& idSource)
-{
-    return getWorldSoundGain(position_global, idSource) > 0.f;
-}
-
-bool RlvActions::canPlaySound(const LLViewerObject* pSource, const LLUUID& idOwner)
-{
-    return getSoundGain(pSource, idOwner) > 0.f;
-}
-
 F32 RlvActions::getAvatarSoundGain(const LLUUID& idAvatar)
 {
     if (!isRlvEnabled())

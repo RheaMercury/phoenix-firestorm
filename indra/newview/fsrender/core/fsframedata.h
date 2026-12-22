@@ -61,8 +61,6 @@ public:
         glm::mat4 mView{ 1.f };         // agent space -> eye space
         glm::mat4 mProj{ 1.f };         // unjittered, the C++ side's convention (not reverse-Z)
         LLVector3 mOrigin;              // agent space
-
-        glm::mat4 viewProj() const { return mProj * mView; }
     };
 
     // ---- per frame (main view) ----

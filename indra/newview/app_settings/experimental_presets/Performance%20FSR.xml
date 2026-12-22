@@ -450,8 +450,6 @@
       <boolean>1</boolean>
       <key>FSRenderFrameBudgetSSRIterations</key>
       <boolean>1</boolean>
-      <key>FSRenderFrameBudgetSSRSamples</key>
-      <boolean>1</boolean>
       <key>FSRenderFrameBudgetSpotVolumetrics</key>
       <boolean>1</boolean>
       <key>FSRenderFrameBudgetSunRays</key>
@@ -1055,8 +1053,6 @@
       <real>1.0</real>
       <key>RenderRiggedPreciseMath</key>
       <boolean>1</boolean>
-      <key>RenderScreenSpaceReflectionDepthBias</key>
-      <real>0.0</real>
       <key>RenderScreenSpaceReflectionIterations</key>
       <integer>64</integer>
       <key>RenderScreenSpaceReflectionMaxDepth</key>

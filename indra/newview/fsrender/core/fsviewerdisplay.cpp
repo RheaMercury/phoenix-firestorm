@@ -142,12 +142,11 @@ void FSViewerDisplay::renderSSR()
     // lighting pass reads them; the scene they trace is copied at the end of the frame
     // (LLPipeline::renderFinalize)
     gPipeline.renderSSRTrace();
-    // Not the care package's alpha pass: it wrote each transparent surface's reflection over
+    // The care package's alpha pass (renderSSRAlpha) is gone: it wrote each transparent surface's reflection over
     // the SSR buffer, which only the opaque lighting reads, so the wall behind a glass pane
     // showed the glass's reflection (blurred to the wall's roughness, in the pane's dither
     // pattern) under the glass's own, a dark doubled copy that moved with the camera.
     // Transparent surfaces trace their own reflection in the forward alpha pass.
-    //gPipeline.renderSSRAlpha();
     gPipeline.fsFilterSSRHistory(); // before the water: its reflections take no history
     gPipeline.renderSSRWater();
     gPipeline.filterSSRBuffer();

@@ -18,7 +18,6 @@
 uniform sampler2D fs_spot_colored_map;
 uniform mat4 fs_spot_colored_matrix;    // view space to this light's shadow map, [0, 1]
 uniform float fs_spot_colored_valid;    // 1 when this light's map was drawn for its current shadow
-uniform float spot_shadow_offset;
 float fsSpotShadowFade(vec3 pos);         // shadowUtil.glsl: the camera distance fade of projector shadows
 uniform float shadow_fade;              // 1 - the slot's fade in, as the shadow itself is faded
 

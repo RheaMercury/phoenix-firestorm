@@ -107,7 +107,6 @@ public:
     // GCP: screen-space reflections
     void buildHiZBuffer();
     void renderSSRTrace();
-    void renderSSRAlpha();
     void renderSSRWater();
     void fsFilterSSRHistory();
     void filterSSRBuffer();

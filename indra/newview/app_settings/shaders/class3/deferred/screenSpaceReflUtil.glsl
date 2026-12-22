@@ -36,9 +36,6 @@ uniform mat4 inv_modelview_delta;
 
 uniform int iterationCount;
 uniform float maxThickness;
-uniform float depthBias;
-uniform float glossySampleCount;
-uniform float noiseSine;
 uniform float maxZDepth;
 uniform float maxRoughness;
 uniform vec2 ssrJitterOffset;
@@ -533,10 +530,6 @@ float tapScreenSpaceReflection(
     //// Bias the ray origin along the normal, scaled by distance.
     //// Prevents grazing-angle rays from scraping the originating surface
     //// at distance where depth precision breaks down.
-    //float biasAmount = max(0.01, -viewPos.z * depthBias);
-    //vec3 biasedPos = viewPos - normal * biasAmount;
-    //
-    //vec3 transformedPos = (inv_modelview_delta * vec4(biasedPos, 1.0)).xyz;
     vec3 transformedPos = (inv_modelview_delta * vec4(viewPos, 1.0)).xyz;
     // </FS:Trish>
     float startDepth = -transformedPos.z;
@@ -554,7 +547,6 @@ float tapScreenSpaceReflection(
     // pixels hit and missed in turn and the reflection broke into speckled patches of the scene (with
     // its shadows) and of the brighter probes, whose borders slid with the camera. The roughness blur
     // comes from the SSR buffer's mips instead (filterSSRBuffer and the lighting pass's lookup).
-    //int numSamples = max(1, int(glossySampleCount));
     const int numSamples = 1;
     // </FS:Trish>
     vec3 accumColor = vec3(0.0);
@@ -564,32 +556,6 @@ float tapScreenSpaceReflection(
     for (int s = 0; s < numSamples; s++)
     {
         vec3 reflectDir = perfectReflDir;
-
-        // Jitter reflection direction based on roughness (importance-sampled GGX)
-        // <FS:Trish> Not jittered (see numSamples)
-        //if (roughness > 0.001)
-        if (false)
-        // </FS:Trish>
-        {
-            float alpha = roughness * roughness;
-            float u1 = random(tc * screen_res + noiseSine + float(s) * 0.123);
-            float u2 = random(tc * screen_res * 1.7 + noiseSine + float(s) * 0.456 + 0.5);
-
-            float theta = atan(alpha * sqrt(u1) / sqrt(1.0 - u1));
-            float phi = 2.0 * 3.14159265 * u2;
-
-            vec3 up = abs(reflectDir.y) < 0.999 ? vec3(0, 1, 0) : vec3(1, 0, 0);
-            vec3 tangent = normalize(cross(up, reflectDir));
-            vec3 bitangent = cross(reflectDir, tangent);
-
-            vec3 h = normalize(
-                sin(theta) * cos(phi) * tangent +
-                sin(theta) * sin(phi) * bitangent +
-                cos(theta) * reflectDir
-            );
-
-            reflectDir = normalize(reflect(-reflectDir, h));
-        }
 
         // <FS:Trish> Transform a direction, not an endpoint relative to the biased origin. Subtracting
         // transformedPos added normal * biasAmount to the ray, bending the reflection as the

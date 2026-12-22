@@ -32,7 +32,6 @@ uniform sampler2D bumpMap2;
 uniform float     blend_factor;
 uniform vec3      normScale;
 uniform float     blurMultiplier;
-uniform vec2      screen_res;
 uniform mat4      projection_matrix;
 
 in vec4 refCoord;
@@ -57,7 +56,6 @@ uniform vec2 fs_ppr_size;           // the table's (and the staged scene's) size
 uniform sampler2D sceneDepth;
 uniform mat4 inv_modelview_delta;
 uniform float maxZDepth;
-vec4 getPositionWithDepth(vec2 pos_screen, float depth);
 float calculateEdgeFade(vec2 screenPos);
 // screenSpaceReflUtil.glsl: last frame's projection, which the staged scene and the table were made with
 vec4 fsSSRProject(vec3 pos);

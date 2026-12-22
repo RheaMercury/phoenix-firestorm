@@ -8,16 +8,13 @@
 // Bilinear filtering is only continuous, not smooth: a reduced resolution buffer shows its texel
 // grid as diamond-shaped ridges, and a history fetched bilinearly every frame blurs a little more
 // each time it is reprojected. Cubic filters fix both:
-//  - fsBSpline: cubic B-spline weight of a texel at an offset along one axis. Smooth (C2) and exactly
-//    zero two texels out. The bilateral composites weighed their texels by it until 2026-12-19.
 //  - fsUpsampleWeight: what the bilateral composites weigh their 4x4 texels by (they weigh every
 //    texel themselves, by depth too, so they can't use the hardware trick below). Also exactly zero
 //    two texels out, so nothing jumps as the low resolution grid moves under the pixels, but wider
 //    than the B-spline: half weight one texel out instead of a quarter. The ray marches start each
 //    pixel at its own offset (interleaved gradient noise) and leave it to the composite to average
 //    the offsets out; the B-spline's narrow [1 4 1] kept a third of the finest pattern and left a
-//    fine diagonal hatching over the sun rays and projector beams, which nothing temporal takes
-//    away with TAA off.
+//    fine diagonal hatching over the sun rays and projector beams.
 //  - fsBicubicBSpline: the same filter from 4 bilinear fetches (Sigg and Hadwiger, GPU Gems 2
 //    ch. 20). Smooth and never overshoots; for the bloom, which is a blur anyway.
 //  - fsCatmullRom: interpolating Catmull-Rom from 5 bilinear fetches (the 9 fetch version with
@@ -25,22 +22,6 @@
 //    filmic SMAA). Keeps a history sharp across reprojections; it can overshoot a little, which
 //    the callers' neighbourhood clamps take back.
 // The textures must be bilinear filtered for the last two.
-
-// cubic B-spline of one coordinate
-float fsBSpline(float x)
-{
-    x = abs(x);
-    if (x < 1.0)
-    {
-        return (4.0 - 6.0 * x * x + 3.0 * x * x * x) / 6.0;
-    }
-    if (x < 2.0)
-    {
-        float t = 2.0 - x;
-        return t * t * t / 6.0;
-    }
-    return 0.0;
-}
 
 // (1 - x^2 / 4)^2: smooth (C1), and zero with its slope two texels out
 float fsUpsampleWeight(float x)

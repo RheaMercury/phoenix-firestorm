@@ -28,7 +28,6 @@
 out vec4 frag_color;
 
 in vec2 vary_fragcoord;
-in vec3 camera_ray;
 
 uniform sampler2D sceneMap;
 

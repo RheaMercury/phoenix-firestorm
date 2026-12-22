@@ -49,7 +49,6 @@ struct ALJ2CLayout
     S32 mHeight = 0;
     S32 mComponents = 0;
     S32 mTiles = 0;
-    S32 mProgression = -1;
     S32 mLayers = 0;
     // Decomposition levels; the codestream holds mLevels + 1 resolutions.
     S32 mLevels = 0;

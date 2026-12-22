@@ -332,7 +332,6 @@ public:
     void            setFSRegionScanActive(bool enabled) { mFSRegionScanActive = enabled; }
     bool            getFSAreaSearchActive() const { return mFSAreaSearchActive; }
     bool            get360CaptureActive() const { return m360CaptureActive; }
-    bool            getFSRegionScanActive() const { return mFSRegionScanActive; }
     // </FS:Beq>
 
     const LLVector3d &getLastPositionGlobal() const { return mLastPositionGlobal; }

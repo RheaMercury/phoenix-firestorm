@@ -244,173 +244,6 @@ void LLPipeline::renderSSRTrace()
     fs_flush_ssr_buffer(mSSRBuffer, gGaussianProgram.isComplete() && fs_ssr_mip_chain_ready(mSSRBuffer, mSSRMipTemp));
 }
 
-void LLPipeline::renderSSRAlpha()
-{
-    if (!RenderScreenSpaceReflections || gCubeSnapshot) return;
-    if (!sReflectionProbesEnabled) return;
-    if (!gSSRAlphaProgram.isComplete()) return;
-    if (!mSSRBuffer.isComplete()) return;
-
-    // If the SSR buffer owns its own depth (reduced resolution), blit the
-    // deferred depth down so alpha/water passes can depth-test correctly.
-    if (mSSRBuffer.getDepth() != 0
-        && mSSRBuffer.getDepth() != mRT->deferredScreen.getDepth())
-    {
-        mSSRBuffer.blitDepthFrom(mRT->deferredScreen);
-    }
-
-    LL_PROFILE_GPU_ZONE("SSR alpha");
-
-    gGL.setColorMask(true, true);
-    mSSRBuffer.bindTarget();
-
-    // Read-only depth test: discard alpha fragments behind opaque geometry
-    LLGLDepthTest depth(GL_TRUE, GL_FALSE, GL_LEQUAL);
-    LLGLDisable blend(GL_BLEND);
-
-    // Identity texture transform for legacy materials
-    static const F32 sIdentityTransform[8] = { 1.f, 1.f, 0.f, 0.f, 0.f, 0.f, 0.f, 0.f };
-
-    const LLVOAvatar* lastAvatar = nullptr;
-    U64 lastMeshId = 0;
-    bool skipLastSkin = false;
-
-    for (int pass = 0; pass < 2; ++pass)
-    {
-        bool rigged = (pass == 1);
-
-        LLGLSLShader* shader = &gSSRAlphaProgram;
-        if (rigged && shader->mRiggedVariant)
-        {
-            shader = shader->mRiggedVariant;
-        }
-
-        // Bind shader once per pass, then use fast path for re-syncing
-        bindDeferredShader(*shader);
-        shader->mCanBindFast = true;
-
-        LLCullResult::sg_iterator begin;
-        LLCullResult::sg_iterator end;
-
-        if (rigged)
-        {
-            begin = beginRiggedAlphaGroups();
-            end = endRiggedAlphaGroups();
-        }
-        else
-        {
-            begin = beginAlphaGroups();
-            end = endAlphaGroups();
-        }
-
-        for (LLCullResult::sg_iterator i = begin; i != end; ++i)
-        {
-            LLSpatialGroup* group = *i;
-            if (!group || group->isDead()) continue;
-            if (!group->getSpatialPartition()->mRenderByGroup) continue;
-
-            U32 passType = rigged ? LLRenderPass::PASS_ALPHA_RIGGED : LLRenderPass::PASS_ALPHA;
-            LLSpatialGroup::drawmap_elem_t& draw_info = group->mDrawMap[passType];
-
-            for (auto k = draw_info.begin(); k != draw_info.end(); ++k)
-            {
-                LLDrawInfo& params = **k;
-                if (params.mAvatar.notNull() != rigged)
-                {
-                    continue;
-                }
-
-                LLRenderPass::applyModelMatrix(params);
-                bindDeferredShaderFast(*shader);
-
-                bool tex_setup = false;
-
-                if (params.mGLTFMaterial)
-                {
-                    // PBR: bind all material textures and uniforms
-                    // (diffuseMap, specularMap/ORM, bumpMap, emissiveMap,
-                    //  roughnessFactor, texture transforms, etc.)
-                    LLGLDisable cull_face(params.mGLTFMaterial->mDoubleSided ? GL_CULL_FACE : 0);
-                    params.mGLTFMaterial->bind(params.mTexture);
-
-                    // Handle texture animation (LSL texture anim on PBR objects)
-                    if (params.mTextureMatrix)
-                    {
-                        tex_setup = true;
-                        gGL.getTexUnit(0)->activate();
-                        gGL.matrixMode(LLRender::MM_TEXTURE);
-                        gGL.loadMatrix((GLfloat*)params.mTextureMatrix->mMatrix);
-                    }
-                }
-                else
-                {
-                    // Legacy: bind diffuse texture for alpha sampling
-                    if (params.mTexture.notNull())
-                    {
-                        shader->bindTexture(LLShaderMgr::DIFFUSE_MAP, params.mTexture);
-                    }
-                    else
-                    {
-                        shader->bindTexture(LLShaderMgr::DIFFUSE_MAP, LLViewerFetchedTexture::sWhiteImagep);
-                    }
-
-                    // Legacy: bind white for ORM so shader reads roughness=1.0 from green channel,
-                    // making final roughness = roughness_factor directly
-                    shader->bindTexture(LLShaderMgr::SPECULAR_MAP, LLViewerFetchedTexture::sWhiteImagep);
-
-                    // Legacy glossiness from specular color alpha
-                    F32 roughness = 1.0f - params.mSpecColor.mV[3];
-                    shader->uniform1f(LLShaderMgr::ROUGHNESS_FACTOR, roughness);
-
-                    // Identity PBR texture transforms for legacy materials
-                    shader->uniform4fv(LLShaderMgr::TEXTURE_BASE_COLOR_TRANSFORM, 2, sIdentityTransform);
-                    shader->uniform4fv(LLShaderMgr::TEXTURE_METALLIC_ROUGHNESS_TRANSFORM, 2, sIdentityTransform);
-                    shader->uniform1f(LLShaderMgr::MINIMUM_ALPHA, -1.0f);
-
-                    // Handle legacy texture matrix (texture animation)
-                    if (params.mTextureMatrix)
-                    {
-                        tex_setup = true;
-                        gGL.getTexUnit(0)->activate();
-                        gGL.matrixMode(LLRender::MM_TEXTURE);
-                        gGL.loadMatrix((GLfloat*)params.mTextureMatrix->mMatrix);
-                    }
-                }
-
-                if (rigged)
-                {
-                    LLRenderPass::uploadMatrixPalette(params.mAvatar, params.mSkinInfo,
-                        lastAvatar, lastMeshId, skipLastSkin);
-                }
-
-                params.mVertexBuffer->setBuffer();
-                params.mVertexBuffer->drawRange(LLRender::TRIANGLES,
-                    params.mStart, params.mEnd, params.mCount, params.mOffset);
-
-                if (tex_setup)
-                {
-                    gGL.getTexUnit(0)->activate();
-                    gGL.matrixMode(LLRender::MM_TEXTURE);
-                    gGL.loadIdentity();
-                    gGL.matrixMode(LLRender::MM_MODELVIEW);
-                }
-            }
-        }
-
-        unbindDeferredShader(*shader);
-    }
-
-    mSSRBuffer.flush();
-
-    // Reset modelview to camera-only: applyModelMatrix leaves a stale
-    // object transform that would corrupt light volume positions in
-    // renderDeferredLighting (the point light vertex shader multiplies by
-    // modelview_projection_matrix via syncMatrices).
-    gGLLastMatrix = NULL;
-    gGL.matrixMode(LLRender::MM_MODELVIEW);
-    gGL.loadMatrix(gGLModelView);
-}
-
 void LLPipeline::renderSSRWater()
 {
     FSWaterPPR::releaseIfOff(); // <FS:Trish/> Water PPR: before the early returns, which would keep its images
@@ -425,8 +258,8 @@ void LLPipeline::renderSSRWater()
     if (static_cast<LLFacePool*>(pool)->mDrawFace.empty()) return;
 
     // Changed from GCP: At reduced resolution (RenderScreenSpaceReflectionsResolutionMultiplier < 1) the SSR buffer has
-    // a depth buffer of its own. Only renderSSRAlpha copied the scene's depth into it, and that pass isn't run any
-    // more, so the water below tested against a depth buffer nothing ever wrote: water behind opaque geometry was
+    // a depth buffer of its own. Only the care package's alpha pass copied the scene's depth into it, and that pass is
+    // gone, so the water below tested against a depth buffer nothing ever wrote: water behind opaque geometry was
     // written into the SSR buffer (or none at all, depending on what the buffer held). At full resolution the
     // buffer shares the scene's depth and nothing is copied.
     if (mSSRBuffer.getDepth() != 0 && mSSRBuffer.getDepth() != mRT->deferredScreen.getDepth())
@@ -475,8 +308,8 @@ void LLPipeline::renderSSRWater()
     //mSSRBuffer.flush();
     fs_flush_ssr_buffer(mSSRBuffer, gGaussianProgram.isComplete() && fs_ssr_mip_chain_ready(mSSRBuffer, mSSRMipTemp));
 
-    // Same matrix reset as renderSSRAlpha: water geometry may leave a stale
-    // modelview that would corrupt light volume positions in deferred lighting.
+    // Back to the camera's modelview: water geometry may leave a stale one, which would corrupt light
+    // volume positions in deferred lighting (the point light vertex shader takes it through syncMatrices).
     gGLLastMatrix = NULL;
     gGL.matrixMode(LLRender::MM_MODELVIEW);
     gGL.loadMatrix(gGLModelView);

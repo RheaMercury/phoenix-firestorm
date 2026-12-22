@@ -156,7 +156,6 @@ ALJ2CLayout ALJ2CLayout::parse(const U8* data, S32 size)
             {
                 return {};
             }
-            layout.mProgression = body[1];
             layout.mLayers = S32(read16(body + 2));
             layout.mLevels = body[5];
             have_cod = true;

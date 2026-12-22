@@ -120,7 +120,6 @@ void fsHexCells(vec2 uv, float strength, float rotate, vec2 st_scale, vec2 perio
 void fsHexFetchCells(sampler2D tex, vec2 ddx, vec2 ddy, vec2 uv0, vec2 uv1, vec2 uv2, mat2 rot0, mat2 rot1, mat2 rot2,
                      out vec4 c0, out vec4 c1, out vec4 c2);
 vec3 fsHexWeights(vec3 bary, vec3 steer);
-const float FS_SNOW_BAND_BELOW = 0.3;  // FS_RAIN_BAND_BELOW (fsShelterF.glsl); fs_rain_band_soft fades it out by 0.5 m
 const float FS_SNOW_BAND_ABOVE = 0.05; // narrower than the rain's 0.15 m: a seated avatar's lap stays above it
 const float FS_SNOW_BAND_FOLIAGE = 0.4; // alpha masked: the roof map holds one sample per 15.6 cm texel of a ragged canopy
 

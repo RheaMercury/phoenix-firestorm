@@ -579,12 +579,6 @@ void RlvStrings::removeBlockedSendImMessage(size_t index)
     }
 }
 
-void RlvStrings::setBlockedSendImMessages(const std::vector<std::string>& messages)
-{
-    m_BlockedSendImMessages = messages;
-    m_BlockedSendImMessagesCustomized = true;
-}
-
 void RlvStrings::resetBlockedSendImMessagesToDefault()
 {
     m_BlockedSendImMessages = m_BlockedSendImMessagesDefault;

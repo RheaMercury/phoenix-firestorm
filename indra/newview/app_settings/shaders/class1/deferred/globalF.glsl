@@ -52,37 +52,6 @@ void mirrorClip(vec3 pos)
     }
 }
 
-// <FS:Trish> GCP: for the screen-space reflections of alpha surfaces (screenSpaceReflAlphaF.glsl)
-// 4x4 Bayer dither matrix normalized to [0, 1]
-const float BAYER_PATTERN[16] = float[16](
-     0.0/16.0,  8.0/16.0,  2.0/16.0, 10.0/16.0,
-    12.0/16.0,  4.0/16.0, 14.0/16.0,  6.0/16.0,
-     3.0/16.0, 11.0/16.0,  1.0/16.0,  9.0/16.0,
-    15.0/16.0,  7.0/16.0, 13.0/16.0,  5.0/16.0
-);
-
-// Discard fragment based on dithered alpha threshold.
-// Fragments with alpha < 0.05 are always discarded.
-// Fragments with alpha >= threshold are always kept.
-// Fragments in between are dithered using a 4x4 Bayer pattern.
-void bayerDitherDiscard(float alpha, float threshold)
-{
-    if (alpha < 0.05)
-    {
-        discard;
-    }
-
-    if (alpha < threshold)
-    {
-        ivec2 ipos = ivec2(mod(gl_FragCoord.xy, 4.0));
-        if (alpha < BAYER_PATTERN[ipos.y * 4 + ipos.x])
-        {
-            discard;
-        }
-    }
-}
-// </FS:Trish>
-
  // Octahedron normal vector encoding
  // https://knarkowicz.wordpress.com/2014/04/16/octahedron-normal-vector-encoding/
  //
@@ -205,20 +174,6 @@ float screenNoise(vec2 frag_px)
 {
     return fract(52.9829189 * fract(dot(frag_px, vec2(0.06711056, 0.00583715))));
 }
-
-// Break quantization banding at the emissive store. R11F_G11F_B10F keeps 6/6/5 explicit
-// mantissa bits, so a value quantizes at roughly 2^-7/2^-7/2^-6 of its own magnitude --
-// coarse enough to band in the sky writers' smooth gradients, and coarsest in blue, which is
-// exactly where a sky lives. Adding ~1 ulp of screen-stable noise before the ROP rounds
-// trades the bands for imperceptible grain. Multiplicative, so black stays black and the
-// amplitude tracks the format's scale-relative precision; on the non-HDR GL_RGB8 emissive
-// it lands near a single 8-bit step, harmless.
-vec3 ditherEmissive(vec3 v, vec2 frag_px)
-{
-    float n = screenNoise(frag_px) - 0.5;
-    return v * (1.0 + n * vec3(1.0 / 64.0, 1.0 / 64.0, 1.0 / 32.0));
-}
-
 
 // Fold the sub-pixel normal variance a minified normal map has lost back into roughness
 // (Kaplanyan et al. 2016, "Filtering Distributions of Normals for Shading Antialiasing"; this

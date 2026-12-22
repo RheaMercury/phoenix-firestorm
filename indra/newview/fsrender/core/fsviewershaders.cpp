@@ -125,8 +125,6 @@ LLGLSLShader            gFSSkinSSSProgram;
 LLGLSLShader            gFSGTAOHalfProgram; // Half-resolution GTAO
 // GCP: screen-space reflections
 LLGLSLShader            gScreenSpaceReflTraceProgram;
-LLGLSLShader            gSSRAlphaProgram;
-LLGLSLShader            gSkinnedSSRAlphaProgram;
 LLGLSLShader            gSSRWaterProgram;
 LLGLSLShader            gHiZReduceProgram;
 LLGLSLShader            gFSIndirectHalfProgram; // FSRenderBentNormals, FSRenderSSGI
@@ -895,8 +893,6 @@ void fsUnloadDeferredPrograms()
     gFSGTAOHalfProgram.unload(); // Half-resolution GTAO
     // GCP: screen-space reflections
     gScreenSpaceReflTraceProgram.unload();
-    gSSRAlphaProgram.unload();
-    gSkinnedSSRAlphaProgram.unload();
     gSSRWaterProgram.unload();
     gHiZReduceProgram.unload();
     gFSIndirectHalfProgram.unload();
@@ -953,8 +949,6 @@ void fsUnloadDeferredPrograms()
     gFSGTAOHalfProgram.unload(); // Half-resolution GTAO
     // GCP: screen-space reflections
     gScreenSpaceReflTraceProgram.unload();
-    gSSRAlphaProgram.unload();
-    gSkinnedSSRAlphaProgram.unload();
     gSSRWaterProgram.unload();
     gHiZReduceProgram.unload();
     gFSIndirectHalfProgram.unload();
@@ -1928,8 +1922,6 @@ void fsLoadSSRAndOnDemandPrograms(LLViewerShaderMgr& mgr, bool success)
     // on, which rebuilds the shaders when it changes. Not fatal: if one fails, the pipeline skips
     // the passes that need it and the reflection probes show alone.
     gScreenSpaceReflTraceProgram.unload();
-    gSSRAlphaProgram.unload();
-    gSkinnedSSRAlphaProgram.unload();
     gSSRWaterProgram.unload();
     gHiZReduceProgram.unload();
     if (success && gSavedSettings.getBOOL("RenderScreenSpaceReflections"))
@@ -1951,23 +1943,6 @@ void fsLoadSSRAndOnDemandPrograms(LLViewerShaderMgr& mgr, bool success)
             gScreenSpaceReflTraceProgram.mFeatures.hasFullGBuffer            = true;
             gScreenSpaceReflTraceProgram.mShaderLevel = 3;
             ssr_ok = gScreenSpaceReflTraceProgram.createShader();
-        }
-
-        if (ssr_ok)
-        {
-            gSSRAlphaProgram.mName = "SSR Alpha";
-            gSSRAlphaProgram.mShaderFiles.clear();
-            gSSRAlphaProgram.mShaderFiles.push_back(make_pair("deferred/screenSpaceReflAlphaV.glsl", GL_VERTEX_SHADER));
-            gSSRAlphaProgram.mShaderFiles.push_back(make_pair("deferred/screenSpaceReflAlphaF.glsl", GL_FRAGMENT_SHADER));
-            gSSRAlphaProgram.mFeatures.hasScreenSpaceReflections = true;
-            gSSRAlphaProgram.mFeatures.isDeferred                = true;
-            gSSRAlphaProgram.mShaderLevel = 3;
-            ssr_ok = gSSRAlphaProgram.createShader();
-        }
-
-        if (ssr_ok)
-        {
-            ssr_ok = make_rigged_variant(gSSRAlphaProgram, gSkinnedSSRAlphaProgram);
         }
 
         if (ssr_ok)
@@ -1999,8 +1974,6 @@ void fsLoadSSRAndOnDemandPrograms(LLViewerShaderMgr& mgr, bool success)
         {
             LL_WARNS("ShaderLoading") << "Screen-space reflection programs failed to build; screen-space reflections are off" << LL_ENDL;
             gScreenSpaceReflTraceProgram.unload();
-            gSSRAlphaProgram.unload();
-            gSkinnedSSRAlphaProgram.unload();
             gSSRWaterProgram.unload();
             gHiZReduceProgram.unload();
         }
@@ -2086,7 +2059,7 @@ static void fs_upload_shading_occlusion(LLGLSLShader& shader)
                      llclamp((F32)smooth_terminator_length, 0.01f, 1.f));
     shader.uniform1f(sDiffuseAA, diffuse_aa ? llclamp((F32)diffuse_aa_strength, 0.f, 1.f) : 0.f);
 
-    // FSRenderEONDiffuse (deferredUtil.glsl fsDiffuseBase, fsEONAmbient): the energy-preserving
+    // FSRenderEONDiffuse (deferredUtil.glsl fsDiffuseBase, fsEONAmbientScale): the energy-preserving
     // Oren-Nayar diffuse of Portsmouth, Kutz and Hill 2025. 0 is off, and the diffuse is then exactly as before.
     static LLCachedControl<bool> eon_diffuse(gSavedSettings, "FSRenderEONDiffuse", false);
     static LLCachedControl<F32> eon_diffuse_strength(gSavedSettings, "FSRenderEONDiffuseStrength", 1.f);

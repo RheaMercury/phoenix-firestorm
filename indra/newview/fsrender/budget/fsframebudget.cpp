@@ -65,7 +65,6 @@ namespace
         { "GI walk steps", "FSRenderFrameBudgetIndirect" },
         { "glow iterations", "FSRenderFrameBudgetGlow" },
         { "mirror updates", "FSRenderFrameBudgetMirrors" },
-        { "SSR glossy samples", "FSRenderFrameBudgetSSRSamples" },
         { "SSR iterations", "FSRenderFrameBudgetSSRIterations" },
     };
 
@@ -87,8 +86,6 @@ namespace
     {
         switch (knob)
         {
-        case FSBudgetKnob::SSRGlossySamples:
-            return false;   // the SSR shader traces one ray whatever the count (screenSpaceReflUtil.glsl, numSamples)
         case FSBudgetKnob::SpotVolumetricSteps:
         {
             // the march never goes below 4 steps, and the temporal march takes half the setting (pipeline_effects.cpp)

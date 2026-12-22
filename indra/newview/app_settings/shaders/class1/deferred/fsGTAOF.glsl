@@ -57,7 +57,6 @@ uniform float ssao_factor;       // RenderSSAOFactor: AO strength, as the stock 
 
 float getDepth(vec2 pos_screen);
 bool isFarDepth(float d);
-vec4 getPositionWithDepth(vec2 pos_screen, float depth);
 vec3 fsPositionWithDepthPersp(vec2 pos_screen, float depth); // deferredUtil.glsl: the camera's perspective inverse, seven terms
 float screenNoise(vec2 frag_px);
 
