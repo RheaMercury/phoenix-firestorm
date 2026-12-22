@@ -1047,6 +1047,9 @@ void LLScrollListCtrl::swapWithPrevious(S32 index)
     if (index <= 0)
     {
         // At beginning of list, don't do anything
+        // <FS:Trish> Return early from LLScrollListCtrl::swapWithPrevious at index 0
+        return;
+        // </FS:Trish>
     }
 
     updateSort();
