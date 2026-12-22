@@ -376,7 +376,7 @@ float fsSpotNormalOffset(mat4 m, vec3 pos)
     return min(spot_shadow_offset, FS_SPOT_OFFSET_TEXELS * fsSpotTexelMetres(m, stc, proj_shadow_res));
 }
 
-// The five tap projector PCF with the bias above. m: the map's matrix, pm: its plane matrix
+// The projector PCF with the bias above. m: the map's matrix, pm: its plane matrix
 // (fs_shadow_plane_matrix), pos and norm: the receiver, view space.
 float pcfSpotShadow(sampler2DShadow shadowMap, mat4 m, mat4 pm, vec4 stc, vec3 pos, vec3 norm)
 {
@@ -399,10 +399,17 @@ float pcfSpotShadow(sampler2DShadow shadowMap, mat4 m, mat4 pm, vec4 stc, vec3 p
     // tap's offset and its 2x2 footprint, either way: a normal map tilts the plane, and no side is trusted
     vec2 slope = abs(fsReceiverDepthSlope(pm, pos, norm, depth_per_uv)) * texel;
 #define FS_SPOT_TAP(o) texture(shadowMap, vec3(stc.xy + (o) * texel, stc.z - min(dot(slope, abs(o) + 1.0), 1.0)))
-    float shadow = FS_SPOT_TAP(vec2(0.0));
-    shadow += FS_SPOT_TAP(vec2(2.0, 1.5)) + FS_SPOT_TAP(vec2(1.0, -1.5)) + FS_SPOT_TAP(vec2(-1.0, 1.5)) + FS_SPOT_TAP(vec2(-2.0, -1.5));
+    // The 3x3 tent of the sun's smooth filter in four bilinear taps: its weights (1-f, 2-f, 1+f, f) on each axis in
+    // pairs. The five equal taps before it, up to two texels apart, drew the edge as steps.
+    vec2 f = fract(stc.xy * proj_shadow_res - 0.5);
+    vec2 lo = 3.0 - 2.0 * f;
+    vec2 hi = 1.0 + 2.0 * f;
+    vec2 a = -f - (1.0 - f) / lo;
+    vec2 b = 1.0 - f + f / hi;
+    float shadow = lo.x * lo.y * FS_SPOT_TAP(a) + hi.x * lo.y * FS_SPOT_TAP(vec2(b.x, a.y))
+                 + lo.x * hi.y * FS_SPOT_TAP(vec2(a.x, b.y)) + hi.x * hi.y * FS_SPOT_TAP(b);
 #undef FS_SPOT_TAP
-    return shadow * 0.2;
+    return shadow * 0.0625;
 #else
     return 1.0;
 #endif

@@ -90,6 +90,8 @@
     <boolean>1</boolean>
     <key>FSRenderSpecularAA</key>
     <boolean>1</boolean>
+    <key>FSRenderSpecularAANormalStrength</key>
+    <real>1.0</real>
     <key>FSRenderSpecularAAStrength</key>
     <real>0.25</real>
     <key>FSRenderSpecularAAThreshold</key>

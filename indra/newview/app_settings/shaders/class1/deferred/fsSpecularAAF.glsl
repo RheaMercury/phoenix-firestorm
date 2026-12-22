@@ -30,6 +30,7 @@
 // Unset, both read 0 and the filter adds nothing
 uniform float fs_specular_aa_variance;  // sigma^2
 uniform float fs_specular_aa_threshold; // kappa
+uniform float fs_specular_aa_normal;    // how much of the normal map's lost detail counts, 1 all of it
 
 // Shortening of a decoded normal-map texel that is codec and quantization error, not variance.
 #define FS_SPECULAR_AA_TOKSVIG_DEADZONE 0.03
@@ -46,9 +47,9 @@ float fsSpecularAARoughness(float perceptualRoughness, vec3 n, vec3 mapNormal)
     float variance = fs_specular_aa_variance * (dot(du, du) + dot(dv, dv));
 
     float len = clamp(length(mapNormal), 0.05, 1.0);
-    // Relative to the 0.25 default, so the strength setting scales this term too and 0 turns
-    // it off, while the default looks as before
-    variance += max(1.0 - len - FS_SPECULAR_AA_TOKSVIG_DEADZONE, 0.0) / len * (fs_specular_aa_variance * 4.0);
+    // A strength of its own (FSRenderSpecularAANormalStrength): it is measured from the map, not a screen filter
+    // width, and scaled by the strength above only 40% of it counted at 0.1
+    variance += max(1.0 - len - FS_SPECULAR_AA_TOKSVIG_DEADZONE, 0.0) / len * fs_specular_aa_normal;
 
     float kernel = min(2.0 * variance, fs_specular_aa_threshold);
 

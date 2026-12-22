@@ -5391,7 +5391,7 @@
                      bottom="-1">
                         <panel
                          follows="left|top"
-                         height="1142"
+                         height="1170"
                          layout="topleft"
                          left="0"
                          name="experimental_rendering_aa_settings"
@@ -5420,7 +5420,7 @@
                              width="120">
                                 <button.commit_callback
                                  function="FSExperimental.ResetSection"
-                                 parameter="FSRenderSpecularAA,FSRenderSpecularAAStrength,FSRenderSpecularAAThreshold" />
+                                 parameter="FSRenderSpecularAA,FSRenderSpecularAAStrength,FSRenderSpecularAANormalStrength,FSRenderSpecularAAThreshold" />
                             </button>
                             <check_box
                              control_name="FSRenderSpecularAA"
@@ -5464,9 +5464,35 @@
                              height="18"
                              layout="topleft"
                              left="35"
+                             name="fs_fsrenderspecularaanormalstrength_label"
+                             tool_tip="EXPERIMENTAL. How much of the fine detail a normal map loses at a distance is turned into softer highlights. 1 calms the sparkle of far bumpy surfaces the most; 0 leaves it to the strength above."
+                             top="93"
+                             width="285">
+                                Normal map strength
+                            </text>
+                            <spinner
+                             control_name="FSRenderSpecularAANormalStrength"
+                             decimal_digits="2"
+                             enabled_control="FSRenderSpecularAA"
+                             follows="left|top"
+                             height="20"
+                             increment="0.1"
+                             layout="topleft"
+                             left="330"
+                             max_val="1.0"
+                             min_val="0.0"
+                             name="fs_fsrenderspecularaanormalstrength"
+                             tool_tip="EXPERIMENTAL. How much of the fine detail a normal map loses at a distance is turned into softer highlights. 1 calms the sparkle of far bumpy surfaces the most; 0 leaves it to the strength above."
+                             top="91"
+                             width="100" />
+                            <text
+                             follows="left|top"
+                             height="18"
+                             layout="topleft"
+                             left="35"
                              name="fs_fsrenderspecularaathreshold_label"
                              tool_tip="EXPERIMENTAL. Upper limit on how much roughness the filter may add."
-                             top="93"
+                             top="121"
                              width="285">
                                 Max widening
                             </text>
@@ -5483,7 +5509,7 @@
                              min_val="0.02"
                              name="fs_fsrenderspecularaathreshold"
                              tool_tip="EXPERIMENTAL. Upper limit on how much roughness the filter may add."
-                             top="91"
+                             top="119"
                              width="100" />
                             <text
                              follows="left|top"
@@ -5492,7 +5518,7 @@
                              layout="topleft"
                              left="15"
                              name="fs_heading_dynamic_resolution"
-                             top="133"
+                             top="161"
                              width="340">
                                 Dynamic resolution and upscaling
                             </text>
@@ -5504,7 +5530,7 @@
                              left="370"
                              name="reset_fs_heading_dynamic_resolution"
                              tool_tip="Set every option in &quot;Dynamic resolution and upscaling&quot; back to its default value."
-                             top="132"
+                             top="160"
                              width="120">
                                 <button.commit_callback
                                  function="FSExperimental.ResetSection"
@@ -5519,7 +5545,7 @@
                              left="15"
                              name="fs_fsrenderdynamicresolution"
                              tool_tip="EXPERIMENTAL. When the frame rate drops below the target because the graphics card is the bottleneck, render the 3D scene at a lower resolution and upscale it with sharpening. The UI stays sharp. Has no effect while a resolution divisor or multiplier is set."
-                             top="159"
+                             top="187"
                              width="475" />
                             <text
                              follows="left|top"
@@ -5528,7 +5554,7 @@
                              left="35"
                              name="fs_fsrenderdynamicresolutiontargetfps_label"
                              tool_tip="EXPERIMENTAL. Frame rate to keep: dynamic resolution and the frame budget aim at it, and with FSR frame generation it caps the frames shown (rendered frames held to half). 0 uses your frame rate limit if one is set, else 60 (frame generation then uses the limit or the refresh rate)."
-                             top="187"
+                             top="215"
                              width="285">
                                 Target frame rate
                             </text>
@@ -5544,7 +5570,7 @@
                              min_val="0"
                              name="fs_fsrenderdynamicresolutiontargetfps"
                              tool_tip="EXPERIMENTAL. Frame rate to keep: dynamic resolution and the frame budget aim at it, and with FSR frame generation it caps the frames shown (rendered frames held to half). 0 uses your frame rate limit if one is set, else 60 (frame generation then uses the limit or the refresh rate)."
-                             top="185"
+                             top="213"
                              width="100" />
                             <text
                              follows="left|top"
@@ -5553,7 +5579,7 @@
                              left="35"
                              name="fs_fsrenderdynamicresolutionminscale_label"
                              tool_tip="EXPERIMENTAL. Lowest scene resolution allowed, as a fraction of the window size. Lower is faster but softer."
-                             top="215"
+                             top="243"
                              width="285">
                                 Minimum resolution scale
                             </text>
@@ -5570,7 +5596,7 @@
                              min_val="0.5"
                              name="fs_fsrenderdynamicresolutionminscale"
                              tool_tip="EXPERIMENTAL. Lowest scene resolution allowed, as a fraction of the window size. Lower is faster but softer."
-                             top="213"
+                             top="241"
                              width="100" />
                             <text
                              follows="left|top"
@@ -5579,7 +5605,7 @@
                              left="35"
                              name="fs_fsrenderdynamicresolutioninterval_label"
                              tool_tip="EXPERIMENTAL. Minimum time between resolution changes. Each change causes a brief hitch."
-                             top="243"
+                             top="271"
                              width="285">
                                 Seconds between changes
                             </text>
@@ -5596,7 +5622,7 @@
                              min_val="1"
                              name="fs_fsrenderdynamicresolutioninterval"
                              tool_tip="EXPERIMENTAL. Minimum time between resolution changes. Each change causes a brief hitch."
-                             top="241"
+                             top="269"
                              width="100" />
                             <text
                              follows="left|top"
@@ -5605,7 +5631,7 @@
                              left="35"
                              name="fs_fsrenderdynamicresolutionsharpness_label"
                              tool_tip="EXPERIMENTAL. Extra sharpening when the scene is upscaled. 0 keeps the plain bicubic filter."
-                             top="271"
+                             top="299"
                              width="285">
                                 Upscale sharpness
                             </text>
@@ -5621,7 +5647,7 @@
                              min_val="0"
                              name="fs_fsrenderdynamicresolutionsharpness"
                              tool_tip="EXPERIMENTAL. Extra sharpening when the scene is upscaled. 0 keeps the plain bicubic filter."
-                             top="269"
+                             top="297"
                              width="100" />
                             <text
                              follows="left|top"
@@ -5630,7 +5656,7 @@
                              left="35"
                              name="fs_fsrenderupscaler_label"
                              tool_tip="EXPERIMENTAL. How the scene is enlarged to the window when it renders below window size (dynamic resolution, or a resolution multiplier below 1). Standard: the built-in sharpened filter. NVIDIA Image Scaling: edge-directed scaling with adaptive sharpening, works on any graphics card; its strength follows the Sharpness setting and it replaces the CAS sharpening on those frames. Reloads shaders."
-                             top="299"
+                             top="327"
                              width="285">
                                 Upscaler
                             </text>
@@ -5642,7 +5668,7 @@
                              left="330"
                              name="fs_fsrenderupscaler"
                              tool_tip="EXPERIMENTAL. How the scene is enlarged to the window when it renders below window size (dynamic resolution, or a resolution multiplier below 1). Standard: the built-in sharpened filter. NVIDIA Image Scaling: edge-directed scaling with adaptive sharpening, works on any graphics card; its strength follows the Sharpness setting and it replaces the CAS sharpening on those frames. Reloads shaders."
-                             top="297"
+                             top="325"
                              width="160">
                                 <combo_box.item
                                  label="Standard"
@@ -5662,7 +5688,7 @@
                              left="15"
                              name="fs_fsrenderbicubicupsample"
                              tool_tip="EXPERIMENTAL. Smoother filtering of the effects drawn at reduced resolution: sun rays, underwater rays, projector light cones and point lights in fog lose the faint blocky grid at their edges, bloom is filtered up smoothly, and the temporal passes (projector light, indirect light, sun shadow filter) keep their history sharp instead of blurring it a little every frame. Costs a few extra texture reads per pixel in those passes. Rebuilds shaders."
-                             top="325"
+                             top="353"
                              width="475" />
                             <text
                              follows="left|top"
@@ -5671,7 +5697,7 @@
                              layout="topleft"
                              left="15"
                              name="fs_heading_frame_budget"
-                             top="367"
+                             top="395"
                              width="340">
                                 Frame budget
                             </text>
@@ -5683,7 +5709,7 @@
                              left="370"
                              name="reset_fs_heading_frame_budget"
                              tool_tip="Set every option in &quot;Frame budget&quot; back to its default value."
-                             top="366"
+                             top="394"
                              width="120">
                                 <button.commit_callback
                                  function="FSExperimental.ResetSection"
@@ -5698,7 +5724,7 @@
                              left="15"
                              name="fs_fsrenderframebudget"
                              tool_tip="EXPERIMENTAL. When the frame rate drops below the target (the dynamic resolution target above, else the frame rate limit) because the graphics card is the bottleneck, lower what the costliest effects do, one small step at a time, least visible first, and raise them back when there is room. Each step is free: no hitch. With Dynamic resolution also on, the resolution only goes down once everything below is at its lowest. The changes are logged (FSFrameBudget)."
-                             top="393"
+                             top="421"
                              width="475" />
                             <text
                              follows="left|top"
@@ -5706,7 +5732,7 @@
                              layout="topleft"
                              left="35"
                              name="fs_frame_budget_knobs_label"
-                             top="421"
+                             top="449"
                              width="440">
                                 It may lower, in this order:
                             </text>
@@ -5720,7 +5746,7 @@
                              left="35"
                              name="fs_fsrenderframebudgetproberefresh"
                              tool_tip="EXPERIMENTAL. With Frame budget on: Reflection probes that are already complete refresh less often (up to 3 times longer). Off: the frame budget leaves it alone."
-                             top="443"
+                             top="471"
                              width="220" />
                             <check_box
                              control_name="FSRenderFrameBudgetFarCascades"
@@ -5732,7 +5758,7 @@
                              left="35"
                              name="fs_fsrenderframebudgetfarcascades"
                              tool_tip="EXPERIMENTAL. With Frame budget on: The two far sun shadow maps re-render less often while the camera and sun are still. Off: the frame budget leaves it alone."
-                             top="467"
+                             top="495"
                              width="220" />
                             <check_box
                              control_name="FSRenderFrameBudgetProjectorShadows"
@@ -5744,7 +5770,7 @@
                              left="35"
                              name="fs_fsrenderframebudgetprojectorshadows"
                              tool_tip="EXPERIMENTAL. With Frame budget on: Unchanged projector shadows re-render less often. Off: the frame budget leaves it alone."
-                             top="491"
+                             top="519"
                              width="220" />
                             <check_box
                              control_name="FSRenderFrameBudgetPointShadows"
@@ -5756,7 +5782,7 @@
                              left="35"
                              name="fs_fsrenderframebudgetpointshadows"
                              tool_tip="EXPERIMENTAL. With Frame budget on: Fewer local light shadow map faces are drawn per frame. Off: the frame budget leaves it alone."
-                             top="515"
+                             top="543"
                              width="220" />
                             <check_box
                              control_name="FSRenderFrameBudgetSpotVolumetrics"
@@ -5768,7 +5794,7 @@
                              left="35"
                              name="fs_fsrenderframebudgetspotvolumetrics"
                              tool_tip="EXPERIMENTAL. With Frame budget on: Fewer march steps for projector light volumetrics. Off: the frame budget leaves it alone."
-                             top="539"
+                             top="567"
                              width="220" />
                             <check_box
                              control_name="FSRenderFrameBudgetUnderwaterRays"
@@ -5780,7 +5806,7 @@
                              left="35"
                              name="fs_fsrenderframebudgetunderwaterrays"
                              tool_tip="EXPERIMENTAL. With Frame budget on: Fewer march steps for underwater light rays. Off: the frame budget leaves it alone."
-                             top="563"
+                             top="591"
                              width="220" />
                             <check_box
                              control_name="FSRenderFrameBudgetSunRays"
@@ -5792,7 +5818,7 @@
                              left="260"
                              name="fs_fsrenderframebudgetsunrays"
                              tool_tip="EXPERIMENTAL. With Frame budget on: Fewer march steps for sun rays. Off: the frame budget leaves it alone."
-                             top="443"
+                             top="471"
                              width="220" />
                             <check_box
                              control_name="FSRenderFrameBudgetGlow"
@@ -5804,7 +5830,7 @@
                              left="260"
                              name="fs_fsrenderframebudgetglow"
                              tool_tip="EXPERIMENTAL. With Frame budget on: Fewer glow blur passes. Off: the frame budget leaves it alone."
-                             top="467"
+                             top="495"
                              width="220" />
                             <check_box
                              control_name="FSRenderFrameBudgetMirrors"
@@ -5816,7 +5842,7 @@
                              left="260"
                              name="fs_fsrenderframebudgetmirrors"
                              tool_tip="EXPERIMENTAL. With Frame budget on: Mirrors update less often. Off: the frame budget leaves it alone."
-                             top="491"
+                             top="519"
                              width="220" />
                             <check_box
                              control_name="FSRenderFrameBudgetSSRIterations"
@@ -5828,7 +5854,7 @@
                              left="260"
                              name="fs_fsrenderframebudgetssriterations"
                              tool_tip="EXPERIMENTAL. With Frame budget on: Fewer screen-space reflection trace steps. Off: the frame budget leaves it alone."
-                             top="515"
+                             top="543"
                              width="220" />
                             <check_box
                              control_name="FSRenderFrameBudgetIndirect"
@@ -5840,7 +5866,7 @@
                              left="260"
                              name="fs_fsrenderframebudgetindirect"
                              tool_tip="EXPERIMENTAL. With Frame budget on: Fewer samples for screen-space GI, bent normals and the ambient occlusion made with them: a little more noise in the bounced light and shading. Off: the frame budget leaves it alone."
-                             top="539"
+                             top="567"
                              width="220" />
                             <text
                              follows="left|top"
@@ -5849,7 +5875,7 @@
                              layout="topleft"
                              left="15"
                              name="fs_heading_motionvectors"
-                             top="624"
+                             top="652"
                              width="340">
                                 Motion vectors
                             </text>
@@ -5861,7 +5887,7 @@
                              left="370"
                              name="reset_fs_heading_motionvectors"
                              tool_tip="Set every option in &quot;Motion vectors&quot; back to its default value."
-                             top="623"
+                             top="651"
                              width="120">
                                 <button.commit_callback
                                  function="FSExperimental.ResetSection"
@@ -5874,7 +5900,7 @@
                              left="55"
                              name="fs_fsrendermotionvectorsminpixels_label"
                              tool_tip="Avatars and their rigged meshes smaller on screen than about this many pixels across keep the camera's motion instead of being drawn again for their own. In a crowd most avatars are small. 0 draws every avatar."
-                             top="652"
+                             top="680"
                              width="265">
                                 Smallest avatar given its own motion (px)
                             </text>
@@ -5890,7 +5916,7 @@
                              min_val="0"
                              name="fs_fsrendermotionvectorsminpixels"
                              tool_tip="Avatars and their rigged meshes smaller on screen than about this many pixels across keep the camera's motion instead of being drawn again for their own. In a crowd most avatars are small. 0 draws every avatar."
-                             top="650"
+                             top="678"
                              width="100" />
                             <check_box
                              control_name="FSRenderMotionVectorsDebug"
@@ -5901,7 +5927,7 @@
                              left="35"
                              name="fs_fsrendermotionvectorsdebug"
                              tool_tip="EXPERIMENTAL. Shows the motion vectors as colours instead of the image: grey where nothing moves, red and green with the sideways and up-down motion, bluer as it grows. For checking only."
-                             top="678"
+                             top="706"
                              width="455" />
                             <text
                              follows="left|top"
@@ -5910,7 +5936,7 @@
                              left="55"
                              name="fs_fsrendermotionvectorsdebugscale_label"
                              tool_tip="How strong the colours of the motion vector view are: a motion of 1 / this screen widths per frame is full colour."
-                             top="706"
+                             top="734"
                              width="265">
                                 Motion debug colour strength
                             </text>
@@ -5927,7 +5953,7 @@
                              min_val="1"
                              name="fs_fsrendermotionvectorsdebugscale"
                              tool_tip="How strong the colours of the motion vector view are: a motion of 1 / this screen widths per frame is full colour."
-                             top="704"
+                             top="732"
                              width="100" />
                             <text
                              follows="left|top"
@@ -5936,7 +5962,7 @@
                              layout="topleft"
                              left="15"
                              name="fs_heading_fsr"
-                             top="744"
+                             top="772"
                              width="340">
                                 FSR 3.1 upscaling
                             </text>
@@ -5948,7 +5974,7 @@
                              left="370"
                              name="reset_fs_heading_fsr"
                              tool_tip="Set every option in &quot;FSR 3.1 upscaling&quot; back to its default value."
-                             top="743"
+                             top="771"
                              width="120">
                                 <button.commit_callback
                                  function="FSExperimental.ResetSection"
@@ -5963,7 +5989,7 @@
                              left="15"
                              name="fs_fsrenderfsr"
                              tool_tip="EXPERIMENTAL. Renders the scene below the window size and builds the full resolution image with AMD FidelityFX Super Resolution 3.1, from this frame and the ones before it. Anti-aliases too, so FXAA, SMAA and CAS are not used while it runs, and motion vectors are turned on with it. Snapshots render at full resolution. Windows with OpenGL 4.5. Switching it rebuilds the shaders."
-                             top="770"
+                             top="798"
                              width="475" />
                             <text
                              follows="left|top"
@@ -5972,7 +5998,7 @@
                              left="35"
                              name="fs_fsrenderfsrratio_label"
                              tool_tip="EXPERIMENTAL. How many times smaller than the window the scene renders on each axis. 1.2x is barely softer than native; 1.5x renders 44% of the pixels, 2x a quarter, 3x a ninth. Native AA renders at full size and only anti-aliases."
-                             top="798"
+                             top="826"
                              width="285">
                                 Render scale
                             </text>
@@ -5985,7 +6011,7 @@
                              left="330"
                              name="fs_fsrenderfsrratio"
                              tool_tip="EXPERIMENTAL. How many times smaller than the window the scene renders on each axis. 1.2x is barely softer than native; 1.5x renders 44% of the pixels, 2x a quarter, 3x a ninth. Native AA renders at full size and only anti-aliases."
-                             top="796"
+                             top="824"
                              width="160">
                                 <combo_box.item
                                  label="Native AA (1x)"
@@ -6023,7 +6049,7 @@
                              left="35"
                              name="fs_fsrenderfsrsharpness_label"
                              tool_tip="EXPERIMENTAL. FSR's own sharpening (RCAS) after the upscale. 0 turns it off."
-                             top="826"
+                             top="854"
                              width="285">
                                 Sharpening
                             </text>
@@ -6040,7 +6066,7 @@
                              min_val="0.0"
                              name="fs_fsrenderfsrsharpness"
                              tool_tip="EXPERIMENTAL. FSR's own sharpening (RCAS) after the upscale. 0 turns it off."
-                             top="824"
+                             top="852"
                              width="100" />
                             <check_box
                              control_name="FSRenderFSRDebug"
@@ -6052,7 +6078,7 @@
                              left="35"
                              name="fs_fsrenderfsrdebug"
                              tool_tip="EXPERIMENTAL. FSR's own debug view in place of the image: its inputs and internal buffers. For checking only."
-                             top="852"
+                             top="880"
                              width="455" />
                             <check_box
                              control_name="FSRenderFSRFrameGen"
@@ -6064,7 +6090,7 @@
                              left="35"
                              name="fs_fsrenderfsrframegen"
                              tool_tip="EXPERIMENTAL. Shows a frame made by FSR 3.1 between every two rendered frames, so the window shows twice as many. Adds about half a frame of delay. Best when the viewer renders 40 to 60 frames a second; with vsync on, rendering at half your refresh rate fills it. Needs the render thread (Performance tab). Menus, chat and name tags stay sharp."
-                             top="878"
+                             top="906"
                              width="455" />
                             <check_box
                              control_name="FSRenderFSRFrameGenAdaptive"
@@ -6076,7 +6102,7 @@
                              left="55"
                              name="fs_fsrenderfsrframegenadaptive"
                              tool_tip="EXPERIMENTAL. Generate frames only while the viewer can't render a frame within one refresh of the display. When it can, frames are shown as rendered: with vsync, generating frames would halve the rendered rate and add delay for nothing. Measured while the frame budget or dynamic resolution is on; without either, every frame gets one."
-                             top="904"
+                             top="932"
                              width="435" />
                             <check_box
                              control_name="FSRenderFSRFrameGenHalveLimit"
@@ -6088,7 +6114,7 @@
                              left="55"
                              name="fs_fsrenderfsrframegenhalvelimit"
                              tool_tip="EXPERIMENTAL. While frame generation shows frames, the cap counts the frames shown: rendered frames are held to half of it and each gets a generated frame in between (45 rendered frames show as 60 under a 60 cap, evenly spaced). Off: frame generation doubles the rendered frames."
-                             top="930"
+                             top="958"
                              width="435" />
                             <text
                              follows="left|top"
@@ -6097,7 +6123,7 @@
                              left="55"
                              name="fs_fsrenderfsrframegennativefraction_label"
                              tool_tip="With adaptive frame generation generating, the frame budget and dynamic resolution aim for this fraction of the target in rendered frames (0.75: 45 rendered and about 90 shown at a 60 target). Lower keeps more quality; 1 aims for the full target in rendered frames."
-                             top="958"
+                             top="986"
                              width="265">
                                 Rendered share of the target
                             </text>
@@ -6114,7 +6140,7 @@
                              min_val="0.5"
                              name="fs_fsrenderfsrframegennativefraction"
                              tool_tip="With adaptive frame generation generating, the frame budget and dynamic resolution aim for this fraction of the target in rendered frames (0.75: 45 rendered and about 90 shown at a 60 target). Lower keeps more quality; 1 aims for the full target in rendered frames."
-                             top="956"
+                             top="984"
                              width="100" />
                             <check_box
                              control_name="FSRenderFSRReactive"
@@ -6126,7 +6152,7 @@
                              left="35"
                              name="fs_fsrenderfsrreactive"
                              tool_tip="EXPERIMENTAL. Tells FSR where blended surfaces (particles, water, glass, blended hair) changed the image this frame, so it relies on the current frame there instead of blending in older frames. Costs a copy of the scene and a small pass."
-                             top="984"
+                             top="1012"
                              width="455" />
                             <text
                              follows="left|top"
@@ -6135,7 +6161,7 @@
                              left="55"
                              name="fs_fsrenderfsrreactivescale_label"
                              tool_tip="How strongly a change made by blended alpha counts in the reactive mask: higher, less ghosting of particles and glass and more of their aliasing."
-                             top="1012"
+                             top="1040"
                              width="265">
                                 Reactive mask strength
                             </text>
@@ -6152,7 +6178,7 @@
                              min_val="0"
                              name="fs_fsrenderfsrreactivescale"
                              tool_tip="How strongly a change made by blended alpha counts in the reactive mask: higher, less ghosting of particles and glass and more of their aliasing."
-                             top="1010"
+                             top="1038"
                              width="100" />
                             <text
                              follows="left|top"
@@ -6161,7 +6187,7 @@
                              left="35"
                              name="fs_fsrenderfsrshadingchangescale_label"
                              tool_tip="EXPERIMENTAL. How strongly a pixel looking different from last frame makes FSR drop its history there (FSR's own default is 1). Detail finer than a pixel, like thin bars or grilles, looks different at every jitter position and reads as a change, so it danced; lower keeps it steady. 0.25 by default."
-                             top="1040"
+                             top="1068"
                              width="285">
                                 Keep history through shading changes
                             </text>
@@ -6178,7 +6204,7 @@
                              min_val="0.0"
                              name="fs_fsrenderfsrshadingchangescale"
                              tool_tip="EXPERIMENTAL. How strongly a pixel looking different from last frame makes FSR drop its history there (FSR's own default is 1). Detail finer than a pixel, like thin bars or grilles, looks different at every jitter position and reads as a change, so it danced; lower keeps it steady. 0.25 by default."
-                             top="1038"
+                             top="1066"
                              width="100" />
                             <text
                              follows="left|top"
@@ -6187,7 +6213,7 @@
                              left="35"
                              name="fs_fsrenderfsraccumulationperframe_label"
                              tool_tip="EXPERIMENTAL. How much of each new frame goes into FSR's result (FSR's own default is 0.333). Lower averages more frames: steadier fine detail, a little slower to follow lighting changes and moving things. 0.15 by default."
-                             top="1068"
+                             top="1096"
                              width="285">
                                 New frame weight
                             </text>
@@ -6204,7 +6230,7 @@
                              min_val="0.01"
                              name="fs_fsrenderfsraccumulationperframe"
                              tool_tip="EXPERIMENTAL. How much of each new frame goes into FSR's result (FSR's own default is 0.333). Lower averages more frames: steadier fine detail, a little slower to follow lighting changes and moving things. 0.15 by default."
-                             top="1066"
+                             top="1094"
                              width="100" />
                             <text
                              follows="left|top"
@@ -6213,7 +6239,7 @@
                              left="35"
                              name="fs_fsrenderfsrvelocityfactor_label"
                              tool_tip="EXPERIMENTAL. How much motion lowers the weight of FSR's history (FSR's own default is 1). Lower is steadier while moving but trails more."
-                             top="1096"
+                             top="1124"
                              width="285">
                                 Motion lowers history
                             </text>
@@ -6230,7 +6256,7 @@
                              min_val="0.0"
                              name="fs_fsrenderfsrvelocityfactor"
                              tool_tip="EXPERIMENTAL. How much motion lowers the weight of FSR's history (FSR's own default is 1). Lower is steadier while moving but trails more."
-                             top="1094"
+                             top="1122"
                              width="100" />
                         </panel>
                     </scroll_container>

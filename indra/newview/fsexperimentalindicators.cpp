@@ -396,6 +396,7 @@ namespace
         // Rendering
         { "FSRenderSpecularAA", CL, VM },
         { "FSRenderSpecularAAStrength", CL, VM },
+        { "FSRenderSpecularAANormalStrength", CL, VM },
         { "FSRenderSpecularAAThreshold", CL, VM },
         { "FSRenderSunDiscSpecular", CL, VM },
         { "FSRenderAlphaCoverage", CL, VM },

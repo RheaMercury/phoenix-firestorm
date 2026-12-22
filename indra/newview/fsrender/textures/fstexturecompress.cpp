@@ -282,8 +282,8 @@ namespace
             // y only and the shaders rebuild z at unit length, so distant bumpy surfaces kept their sparkle. BC5
             // keeps x and y a little more exactly otherwise. A map already encoded keeps its format until reloaded.
             static LLCachedControl<bool> specular_aa(gSavedSettings, "FSRenderSpecularAA", false);
-            static LLCachedControl<F32> specular_aa_strength(gSavedSettings, "FSRenderSpecularAAStrength", 0.25f);
-            format = specular_aa && specular_aa_strength > 0.f ? GL_COMPRESSED_RGBA_BPTC_UNORM : GL_COMPRESSED_RG_RGTC2;
+            static LLCachedControl<F32> specular_aa_normal(gSavedSettings, "FSRenderSpecularAANormalStrength", 1.f);
+            format = specular_aa && specular_aa_normal > 0.f ? GL_COMPRESSED_RGBA_BPTC_UNORM : GL_COMPRESSED_RG_RGTC2;
         }
         else if (as_orm)
         {

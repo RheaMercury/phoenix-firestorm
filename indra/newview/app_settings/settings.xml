@@ -29358,6 +29358,17 @@ Change of this parameter will affect the layout of buttons in notification toast
       <key>Value</key>
       <real>0.1</real>
     </map>
+    <key>FSRenderSpecularAANormalStrength</key>
+    <map>
+      <key>Comment</key>
+      <string>With FSRenderSpecularAA: how much of the detail a distant normal map has lost is turned into roughness, which calms the sparkle of far bumpy surfaces (1 = all of it, 0 = none). Costs nothing. Before, this part followed FSRenderSpecularAAStrength, at 40% with the strength at 0.1.</string>
+      <key>Persist</key>
+      <integer>1</integer>
+      <key>Type</key>
+      <string>F32</string>
+      <key>Value</key>
+      <real>1.0</real>
+    </map>
     <key>FSRenderSpecularAAThreshold</key>
     <map>
       <key>Comment</key>

@@ -786,6 +786,8 @@
       <real>0.5</real>
       <key>FSRenderSpecularAA</key>
       <boolean>1</boolean>
+      <key>FSRenderSpecularAANormalStrength</key>
+      <real>1.0</real>
       <key>FSRenderSpecularAAStrength</key>
       <real>0.10000000149011612</real>
       <key>FSRenderSpecularAAThreshold</key>

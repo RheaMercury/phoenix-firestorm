@@ -2029,10 +2029,13 @@ void fsUpdateShaderUniforms(LLGLSLShader* shader)
     {
         static LLCachedControl<F32> strength(gSavedSettings, "FSRenderSpecularAAStrength", 0.25f);
         static LLCachedControl<F32> threshold(gSavedSettings, "FSRenderSpecularAAThreshold", 0.18f);
+        static LLCachedControl<F32> normal_strength(gSavedSettings, "FSRenderSpecularAANormalStrength", 1.f);
         static LLStaticHashedString sVariance("fs_specular_aa_variance");
+        static LLStaticHashedString sNormal("fs_specular_aa_normal");
         static LLStaticHashedString sThreshold("fs_specular_aa_threshold");
         shader->uniform1f(sVariance, llclamp((F32)strength, 0.f, 1.f));
         shader->uniform1f(sThreshold, llclamp((F32)threshold, 0.f, 1.f));
+        shader->uniform1f(sNormal, llclamp((F32)normal_strength, 0.f, 1.f));
     }
 
     LLViewerShaderMgr::uploadValueUniforms(*shader);
