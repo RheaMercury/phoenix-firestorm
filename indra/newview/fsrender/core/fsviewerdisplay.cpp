@@ -90,6 +90,7 @@ LLTrace::BlockTimerStatHandle FTM_FS_RENDER_UPDATE_GEOM("FS Render Update Geom")
 LLTrace::BlockTimerStatHandle FTM_FS_RENDER_CULL("FS Render Cull");
 LLTrace::BlockTimerStatHandle FTM_FS_RENDER_SUN_SHADOW("FS Render Shadows");
 LLTrace::BlockTimerStatHandle FTM_FS_RENDER_IMPOSTORS("FS Render Impostors");
+LLTrace::BlockTimerStatHandle FTM_FS_RENDER_WEATHER_MAPS("FS Render Weather Maps");
 LLTrace::BlockTimerStatHandle FTM_FS_RENDER_UPDATE_IMAGES("FS Render Update Images");
 LLTrace::BlockTimerStatHandle FTM_FS_RENDER_STATESORT("FS Render StateSort");
 LLTrace::BlockTimerStatHandle FTM_FS_RENDER_SKY("FS Render Sky");
@@ -227,6 +228,8 @@ void FSViewerDisplay::updateWeather()
 
 void FSViewerDisplay::renderWeatherMaps()
 {
+    // FSPerfProfileLogInterval: the roof map has a timer of its own inside, the snow, trails and puddles counted as "FS Render"
+    FS_RECORD_BLOCK_TIME(FTM_FS_RENDER_WEATHER_MAPS);
     if (gFrameCount > 1)
     {
         // Snapshots (and every tile of a big one) draw the maps as they stand: the lying snow takes no time step and
