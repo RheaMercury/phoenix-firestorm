@@ -940,18 +940,31 @@ void LLViewerObject::buildReturnablesForChildrenVO( std::vector<PotentialReturna
 void LLViewerObject::constructAndAddReturnable( std::vector<PotentialReturnableObject>& returnables, LLViewerObject* pChild, LLViewerRegion* pTargetRegion )
 {
 
-    LLVector3 targetRegionPos;
-    targetRegionPos.setVec( pChild->getPositionGlobal() );
+    // <FS:Trish> Build cross-region returnable boxes in the target region's frame
+    //LLVector3 targetRegionPos;
+    //targetRegionPos.setVec( pChild->getPositionGlobal() );
+    // The box is checked against the target region's parcel overlay, which
+    // works in that region's local coordinates.
+    const LLVector3d childPosGlobal = pChild->getPositionGlobal();
+    LLVector3 targetRegionPos = pTargetRegion->getPosRegionFromGlobal( childPosGlobal );
+    // </FS:Trish>
 
     LLBBox childBBox = LLBBox( targetRegionPos, pChild->getRotationRegion(), pChild->getScale() * -0.5f,
                                 pChild->getScale() * 0.5f).getAxisAligned();
 
-    LLVector3 edgeA = targetRegionPos + childBBox.getMinLocal();
-    LLVector3 edgeB = targetRegionPos + childBBox.getMaxLocal();
+    // <FS:Trish> Build cross-region returnable boxes in the target region's frame
+    //LLVector3 edgeA = targetRegionPos + childBBox.getMinLocal();
+    //LLVector3 edgeB = targetRegionPos + childBBox.getMaxLocal();
 
+    //LLVector3d edgeAd, edgeBd;
+    //edgeAd.setVec(edgeA);
+    //edgeBd.setVec(edgeB);
     LLVector3d edgeAd, edgeBd;
-    edgeAd.setVec(edgeA);
-    edgeBd.setVec(edgeB);
+    edgeAd.setVec(childBBox.getMinLocal());
+    edgeAd += childPosGlobal;
+    edgeBd.setVec(childBBox.getMaxLocal());
+    edgeBd += childPosGlobal;
+    // </FS:Trish>
 
     //Only add the box when either of the extents are in a neighboring region
     if ( pTargetRegion->pointInRegionGlobal( edgeAd ) || pTargetRegion->pointInRegionGlobal( edgeBd ) )
