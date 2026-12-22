@@ -591,10 +591,18 @@ bool LLImageTGA::decodeColorMap( LLImageRaw* raw_image, bool rle, bool flipped )
 
     if( rle )
     {
+        // <FS:Trish> Check input bounds in the colour mapped TGA decoder
+        U8* last_src = getData() + getDataSize();
+        // </FS:Trish>
         U8* last_dst = dst + getComponents() * (getHeight() * getWidth() - 1);
         while( dst <= last_dst )
         {
             // Read RLE block header
+            // <FS:Trish> Check input bounds in the colour mapped TGA decoder
+            if (src >= last_src)
+                return false;
+            // </FS:Trish>
+
             U8 block_header_byte = *src;
             src++;
 
@@ -610,6 +618,11 @@ bool LLImageTGA::decodeColorMap( LLImageRaw* raw_image, bool rle, bool flipped )
             if( block_header_byte & 0x80 )
             {
                 // Encoded (duplicate-pixel) block
+                // <FS:Trish> Check input bounds in the colour mapped TGA decoder
+                if (src >= last_src)
+                    return false;
+                // </FS:Trish>
+
                 do
                 {
                     (this->*pixel_decoder)( dst, src );
@@ -624,6 +637,11 @@ bool LLImageTGA::decodeColorMap( LLImageRaw* raw_image, bool rle, bool flipped )
                 // Unencoded block
                 do
                 {
+                    // <FS:Trish> Check input bounds in the colour mapped TGA decoder
+                    if (src >= last_src)
+                        return false;
+                    // </FS:Trish>
+
                     (this->*pixel_decoder)( dst, src );
                     dst += getComponents();
                     src++;
@@ -637,6 +655,14 @@ bool LLImageTGA::decodeColorMap( LLImageRaw* raw_image, bool rle, bool flipped )
     }
     else
     {
+        // <FS:Trish> Check input bounds in the colour mapped TGA decoder
+        if (getWidth() * getHeight() > getDataSize() - (S32)mDataOffset)
+        {
+            // not enough data for the whole image
+            return false;
+        }
+        // </FS:Trish>
+
         S32 src_row_bytes = getWidth();
         S32 dst_row_bytes = getWidth() * getComponents();
 
