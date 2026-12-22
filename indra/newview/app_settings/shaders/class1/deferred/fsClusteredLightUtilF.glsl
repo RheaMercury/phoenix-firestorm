@@ -31,6 +31,10 @@
 //  - the tile class builds of the sun light program when they light the point lights themselves
 //    (FSPerfTiledClusteredLights, FS_TILED_CLUSTERED in softenLightF.glsl, fstiledsoften.cpp).
 // fsclusteredlights.cpp binds the light data and the cluster lists to either program.
+// <FS:Trish> FS_ALPHA_CLUSTERED: also the main view's blended surfaces (pbralphaF.glsl, alphaF.glsl, materialF.glsl,
+// FSRenderAlphaClusteredLights), so that they take the same point lights as the opaque surfaces behind them. They
+// hand in their own colours, already linear, and the lists sit on two fixed units (FSClusteredLights::uploadForward).
+// </FS:Trish>
 //
 // The per light maths is multiPointLightF.glsl's, line for line: the same attenuation, PBR and
 // legacy branches, clamps and classic mode scale.
@@ -57,8 +61,17 @@
 #define FS_CL_NO_PBR 1
 #endif
 
+// <FS:Trish> Blended surfaces: on untracked units 55 and 56 from the link on, so that these samplers never share a
+// unit with a 2D sampler of the program, also while no lists are bound (FSClusteredLights::uploadForward sets them
+// below GLSL 4.20)
+#if defined(FS_ALPHA_CLUSTERED) && __VERSION__ >= 420
+layout(binding = 55) uniform samplerBuffer fs_cl_lights;
+layout(binding = 56) uniform usamplerBuffer fs_cl_lists;
+#else
+// </FS:Trish>
 uniform samplerBuffer fs_cl_lights;     // per light: eye space centre + size, linear colour + falloff
 uniform usamplerBuffer fs_cl_lists;     // per cluster: offset, count; then the light indices
+#endif // <FS:Trish/>
 uniform ivec4 fs_cl_dims;               // tiles across, tiles down, depth slices
 uniform vec4 fs_cl_scale;               // tiles per unit of screen coordinate across and down,
                                         // slices per unit of log depth, log of the first slice's depth
@@ -154,7 +167,11 @@ ivec2 fsClusterListOf(vec2 tc, vec3 pos)
 }
 
 // The sum of the lights of a cluster list on one pixel, before the classic mode scale
-vec3 fsClusteredLightSum(vec2 tc, vec3 pos, GBufferInfo gb, int first, int count)
+// <FS:Trish> glare: the blended legacy materials' highlight opacity, as calcLegacyPointLightOrSpotLight adds it
+// (materialF.glsl); only the FS_ALPHA_CLUSTERED builds add to it
+//vec3 fsClusteredLightSum(vec2 tc, vec3 pos, GBufferInfo gb, int first, int count)
+vec3 fsClusteredLightSum(vec2 tc, vec3 pos, GBufferInfo gb, int first, int count, inout float glare)
+// </FS:Trish>
 {
     vec3 final_color = vec3(0, 0, 0);
 #ifdef FS_SKIN_LIGHTING
@@ -258,8 +275,10 @@ vec3 fsClusteredLightSum(vec2 tc, vec3 pos, GBufferInfo gb, int first, int count
     else
 #endif // FS_CL_NO_PBR
     {
+#ifndef FS_ALPHA_CLUSTERED // <FS:Trish/> blended surfaces hand in linear colours
         diffuse = srgb_to_linear(diffuse);
         spec.rgb = srgb_to_linear(spec.rgb);
+#endif // <FS:Trish/>
 
         for (int i = 0; i < count; ++i)
         {
@@ -303,6 +322,13 @@ vec3 fsClusteredLightSum(vec2 tc, vec3 pos, GBufferInfo gb, int first, int count
 #else
                             col += lit * scol * light_col.rgb * spec.rgb;
 #endif
+                            // <FS:Trish> Blended legacy materials: the highlight's opacity, as the forward lights add it
+#ifdef FS_ALPHA_CLUSTERED
+                            vec3 glare_src = clamp(lit * scol * light_col.rgb * spec.rgb, vec3(0), vec3(1));
+                            glare = max(glare, glare_src.r);
+                            glare += max(max(glare_src.r, glare_src.g), glare_src.b);
+#endif
+                            // </FS:Trish>
                         }
                     }
 #ifdef FS_SKIN_DUAL_SPEC
@@ -340,6 +366,14 @@ vec3 fsClusteredLightSum(vec2 tc, vec3 pos, GBufferInfo gb, int first, int count
     return final_color;
 }
 
+// <FS:Trish> Without the glare, for the passes that have none
+vec3 fsClusteredLightSum(vec2 tc, vec3 pos, GBufferInfo gb, int first, int count)
+{
+    float glare = 0.0;
+    return fsClusteredLightSum(tc, pos, gb, first, count, glare);
+}
+// </FS:Trish>
+
 // What the separate pass adds for the lights (its debug heat map aside): the sum scaled for classic
 // mode (classic: the sky can auto adjust, as the light passes' classic_mode) and floored at 0
 vec3 fsClusteredLightScale(vec3 sum, int classic)
@@ -349,6 +383,19 @@ vec3 fsClusteredLightScale(vec3 sum, int classic)
         final_scale = 0.9;
     return max(sum * final_scale, vec3(0));
 }
+
+// <FS:Trish>
+#ifdef FS_ALPHA_CLUSTERED
+// Blended surfaces: scaled as the separate pass scales the lights (fs_cl_classic, the light passes' classic
+// mode, as softenLightF.glsl takes it), less the 1.1 a blended program gives its whole colour in its own classic mode
+// (final_scale, classic), which the opaque surfaces' lights don't take
+uniform int fs_cl_classic;
+vec3 fsClusteredLightScaleBlended(vec3 sum, int classic)
+{
+    return fsClusteredLightScale(sum, fs_cl_classic) / (classic > 0 ? 1.1 : 1.0);
+}
+#endif
+// </FS:Trish>
 
 // The tiled sun light pass's share of a pixel: nothing for the sky (no surface to light), else the
 // pixel's cluster lit as the separate pass lights it

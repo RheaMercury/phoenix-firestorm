@@ -323,6 +323,20 @@ void fs_attach_avatar_weather(LLGLSLShader& shader)
     }
 }
 
+// FSRenderAlphaClusteredLights: the clustered point light loop (fsClusteredLightUtilF.glsl) in the programs that
+// light blended surfaces in place, so that they can take the main view's point lights from the lists the opaque
+// surfaces take them from (FSClusteredLights::uploadForward). Built in whatever the settings, as whether it is used
+// is a uniform; its two samplers sit on fixed units, which the driver must have. Call it where
+// fs_attach_avatar_weather goes: before make_rigged_variant, so the rigged, GPU-driven and splat copies get it too.
+void fs_attach_alpha_clustered_lights(LLGLSLShader& shader)
+{
+    if (FSClusteredLights::forwardUnitsAvailable())
+    {
+        shader.addPermutation("FS_ALPHA_CLUSTERED", "1");
+        shader.mShaderFiles.push_back(make_pair("deferred/fsClusteredLightUtilF.glsl", GL_FRAGMENT_SHADER));
+    }
+}
+
 // Bicubic upsampling (FSRenderBicubicUpsample): the cubic filters of fsBicubicF.glsl for
 // the programs that filter a reduced resolution buffer up (sun ray and projector light composites,
 // the bloom fetch of the tone mapper) or fetch a history between texels (the projector light and sun shadow

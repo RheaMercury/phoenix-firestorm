@@ -253,6 +253,15 @@ bool fsFroxelSurfaceLight(vec3 pos, out vec4 light); // fsHeightFogF.glsl
 // of a surface that faces them
 const float FS_FROXEL_LOCAL_NL = 0.5;
 // </FS:Trish>
+// <FS:Trish> FSRenderAlphaClusteredLights: the main view's point lights from the clustered light lists, as the
+// opaque surfaces take them (fsClusteredLightUtilF.glsl); the light slots then add their spotlights only
+#ifdef FS_ALPHA_CLUSTERED
+uniform int fs_cl_forward; // 1 while this frame's lists are bound (FSClusteredLights::uploadForward)
+ivec2 fsClusterListOf(vec2 tc, vec3 pos);
+vec3 fsClusteredLightSum(vec2 tc, vec3 pos, GBufferInfo gb, int first, int count, inout float glare);
+vec3 fsClusteredLightScaleBlended(vec3 sum, int classic); // the light passes' scale, less final_scale's
+#endif
+// </FS:Trish>
 
 void sampleReflectionProbesLegacy(inout vec3 ambenv, inout vec3 glossenv, inout vec3 legacyenv,
         vec2 tc, vec3 pos, vec3 norm, float glossiness, float envIntensity, bool transparent, vec3 amblit_linear);
@@ -811,7 +820,14 @@ void main()
 // <FS:Trish> The shared model (see above), and a slot without a light (black, see
 // LLPipeline::setupHWLights) is skipped: it adds exactly nothing. The test is on a uniform.
 //#define LIGHT_LOOP(i) light.rgb += calcPointLightOrSpotLight(light_diffuse[i].rgb, npos, diffuse.rgb, spec, pos.xyz, norm.xyz, light_position[i], light_direction[i].xyz, light_attenuation[i].x, light_attenuation[i].y, light_attenuation[i].z, glare, light_attenuation[i].w );
-#define LIGHT_LOOP(i) if (any(notEqual(light_diffuse[i], vec3(0.0)))) { light.rgb += calcLegacyPointLightOrSpotLight(diffuse.rgb, spec, norm.xyz, pos.xyz, npos, light_position[i].xyz, light_direction[i].xyz, light_diffuse[i].rgb, light_deferred_attenuation[i].x, light_deferred_attenuation[i].y, light_attenuation[i].z, glare); }
+// FSRenderAlphaClusteredLights: with the clustered lists bound, a slot's point light (light_attenuation.z 1) is in
+// them already, so the slots add their spotlights only. Not the cheap tier, which keeps its four slots.
+    bool fs_cl = false;
+#ifdef FS_ALPHA_CLUSTERED
+    fs_cl = fs_cl_forward != 0 && !fs_cheap;
+#endif
+//#define LIGHT_LOOP(i) if (any(notEqual(light_diffuse[i], vec3(0.0)))) { light.rgb += calcLegacyPointLightOrSpotLight(diffuse.rgb, spec, norm.xyz, pos.xyz, npos, light_position[i].xyz, light_direction[i].xyz, light_diffuse[i].rgb, light_deferred_attenuation[i].x, light_deferred_attenuation[i].y, light_attenuation[i].z, glare); }
+#define LIGHT_LOOP(i) if (any(notEqual(light_diffuse[i], vec3(0.0))) && (!fs_cl || light_attenuation[i].z < 0.5)) { light.rgb += calcLegacyPointLightOrSpotLight(diffuse.rgb, spec, norm.xyz, pos.xyz, npos, light_position[i].xyz, light_direction[i].xyz, light_diffuse[i].rgb, light_deferred_attenuation[i].x, light_deferred_attenuation[i].y, light_attenuation[i].z, glare); }
 // </FS:Trish>
 
     // <FS:Trish> FSRenderAlphaFroxelLighting: the grid's local light (diffuse only) in place of the loop
@@ -839,6 +855,22 @@ void main()
         LIGHT_LOOP(6)
         LIGHT_LOOP(7)
         } // <FS:Trish/>
+
+    // <FS:Trish> FSRenderAlphaClusteredLights: the point lights of this fragment's cluster, with the opaque
+    // surfaces' legacy maths, and their highlights' opacity as the slots add it
+#ifdef FS_ALPHA_CLUSTERED
+    if (fs_cl)
+    {
+        vec2 fs_cl_tc = gl_FragCoord.xy / screen_res;
+        ivec2 fs_cl_list = fsClusterListOf(fs_cl_tc, pos.xyz);
+        if (fs_cl_list.y > 0)
+        {
+            GBufferInfo fs_cl_gb = GBufferInfo(vec4(diffuse.rgb, 1.0), spec, norm.xyz, norm.xyz, vec4(0.0), 0.0, 0.0);
+            light += fsClusteredLightScaleBlended(fsClusteredLightSum(fs_cl_tc, pos.xyz, fs_cl_gb, fs_cl_list.x, fs_cl_list.y, glare), classic_mode);
+        }
+    }
+#endif
+    // </FS:Trish>
 
     color += light;
 

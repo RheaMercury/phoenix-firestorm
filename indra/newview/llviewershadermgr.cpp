@@ -1540,6 +1540,12 @@ bool LLViewerShaderMgr::loadShadersDeferred()
 
             gDeferredMaterialProgram[i].clearPermutations();
             fs_attach_avatar_weather(gDeferredMaterialProgram[i]); // <FS:Trish/> Weather
+            // <FS:Trish> FSRenderAlphaClusteredLights: the blended ones light in place
+            if (alpha_mode == LLMaterial::DIFFUSE_ALPHA_MODE_BLEND)
+            {
+                fs_attach_alpha_clustered_lights(gDeferredMaterialProgram[i]);
+            }
+            // </FS:Trish>
 
             bool has_normal_map   = (i & 0x8) > 0;
             bool has_specular_map = (i & 0x4) > 0;
@@ -1734,6 +1740,7 @@ bool LLViewerShaderMgr::loadShadersDeferred()
         shader->mShaderLevel = mShaderLevel[SHADER_DEFERRED];
         add_specular_aa(shader); // <FS:Trish/>
         fs_attach_avatar_weather(*shader); // <FS:Trish/> Weather: the rigged and hair split variants take it too
+        fs_attach_alpha_clustered_lights(*shader); // <FS:Trish/> FSRenderAlphaClusteredLights, the variants too
         // <FS:Trish> The hair split (hybrid OIT, core prepass)
         //success = make_rigged_variant(*shader, gDeferredSkinnedPBRAlphaProgram);
         success = make_rigged_variant_fs_hair(*shader, gDeferredSkinnedPBRAlphaProgram);
@@ -2139,6 +2146,7 @@ bool LLViewerShaderMgr::loadShadersDeferred()
             if (!hud)
             {
                 fs_attach_avatar_weather(*shader);
+                fs_attach_alpha_clustered_lights(*shader); // FSRenderAlphaClusteredLights
             }
             // </FS:Trish>
 
@@ -2772,6 +2780,7 @@ bool LLViewerShaderMgr::loadShadersDeferred()
         gDeferredAvatarAlphaProgram.addPermutation("USE_DIFFUSE_TEX", "1");
         gDeferredAvatarAlphaProgram.addPermutation("IS_AVATAR_SKIN", "1");
         fs_attach_avatar_weather(gDeferredAvatarAlphaProgram); // <FS:Trish/> Weather: the system hair and clothes
+        fs_attach_alpha_clustered_lights(gDeferredAvatarAlphaProgram); // <FS:Trish/> FSRenderAlphaClusteredLights
         if (use_sun_shadow)
         {
             gDeferredAvatarAlphaProgram.addPermutation("HAS_SUN_SHADOW", "1");
