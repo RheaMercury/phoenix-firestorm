@@ -51,7 +51,12 @@ struct HttpOpRetryCompare
 {
     bool operator()(const HttpOpRequest::ptr_t &lhs, const HttpOpRequest::ptr_t &rhs)
         {
-            return lhs->mPolicyRetryAt < rhs->mPolicyRetryAt;
+            // <FS:Trish> Retry the HTTP request that is due first
+            //return lhs->mPolicyRetryAt < rhs->mPolicyRetryAt;
+            // priority_queue puts the greatest element on top, so invert the
+            // comparison to keep the earliest retry time there.
+            return lhs->mPolicyRetryAt > rhs->mPolicyRetryAt;
+            // </FS:Trish>
         }
 };
 
