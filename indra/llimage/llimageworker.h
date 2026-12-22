@@ -77,7 +77,7 @@ public:
     S32 getTotalDecodeCount() { return mDecodeCount; }
     void shutdown();
 
-    // <FS:Trish> Run decode threads below normal priority, applied by each thread before its next decode
+    // <FS:Trish> Run decodes below normal priority, applied by each thread from its next decode
     static void setBackgroundPriority(bool background);
     // At most this many decodes run at once (0: as many as the pool has threads). Set from the main thread
     // as video memory fills, so decoded textures don't reach the GPU faster than the texture memory bias

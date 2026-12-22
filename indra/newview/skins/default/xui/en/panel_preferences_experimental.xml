@@ -13648,7 +13648,7 @@
                      layout="topleft"
                      left="15"
                      name="low_priority_texture_threads"
-                     tool_tip="EXPERIMENTAL. Texture decoding and caching only use CPU time the main and render threads leave free. Smoother frames while a scene loads, but loading can take longer on CPUs with few cores."
+                     tool_tip="EXPERIMENTAL. Texture decoding only uses CPU time the main and render threads leave free. Smoother frames while a scene loads, but loading can take longer on CPUs with few cores."
                      top="351"
                      width="475" />
                     <check_box
@@ -16518,7 +16518,7 @@
                              layout="topleft"
                              left="15"
                              name="fs_fsperfworkersnormalpriority"
-                             tool_tip="EXPERIMENTAL, for testing. Off: the worker threads above run at a higher priority than other programs, so the main thread never waits for one. On: they run at normal priority and texture decoding and caching below normal, so no viewer worker thread can take CPU time from other programs (for example sound or video playing in a browser stuttering while the viewer is busy). Frames may be a little less smooth while loading. Windows only for the worker threads."
+                             tool_tip="EXPERIMENTAL, for testing. Off: the worker threads above run at a higher priority than other programs, so the main thread never waits for one. On: they run at normal priority and texture decoding below normal, so no viewer worker thread can take CPU time from other programs (for example sound or video playing in a browser stuttering while the viewer is busy). Frames may be a little less smooth while loading. Windows only for the worker threads."
                              top="558"
                              width="475" />
                             <text

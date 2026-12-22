@@ -32,6 +32,7 @@
 #include <boost/fiber/timed_mutex.hpp>
 #include LLCOROS_CONDVAR_HEADER
 #include "llexception.h"
+#include <atomic> // <FS:Trish/>
 #include <mutex>
 #include <chrono>
 #include <queue>
@@ -180,6 +181,9 @@ protected:
     typedef QueueT queue_type;
     QueueT mStorage;
     size_t mCapacity;
+    // <FS:Trish> mStorage's size, written under mLock, so size() needs no lock
+    std::atomic<size_t> mCount{ 0 };
+    // </FS:Trish>
     std::atomic<bool> mClosed; // <FS:Beq/> Try harder to stop the compiler optimising the mClosed state inside the loops
 
     boost::fibers::timed_mutex mLock;
@@ -317,6 +321,7 @@ bool LLThreadSafeQueue<ElementT, QueueT>::push_(lock_t& lock, T&& element)
     // </FS:Beq>
 
     mStorage.push(std::forward<T>(element));
+    mCount.store(mStorage.size(), std::memory_order_release); // <FS:Trish/>
     lock.unlock();
     // now that we've pushed, if somebody's been waiting to pop, signal them
     mEmptyCond.notify_one();
@@ -439,6 +444,7 @@ LLThreadSafeQueue<ElementT, QueueT>::pop_(lock_t& lock, ElementT& element)
     // std::queue::front() is the element about to pop()
     element = mStorage.front();
     mStorage.pop();
+    mCount.store(mStorage.size(), std::memory_order_release); // <FS:Trish/>
     lock.unlock();
     // now that we've popped, if somebody's been waiting to push, signal them
     mCapacityCond.notify_one();
@@ -559,8 +565,13 @@ template<typename ElementT, typename QueueT>
 size_t LLThreadSafeQueue<ElementT, QueueT>::size(void)
 {
     LL_PROFILE_ZONE_SCOPED_CATEGORY_THREAD;
-    lock_t lock(mLock);
-    return mStorage.size();
+    // <FS:Trish> No lock: the answer is out of date as soon as it is returned either way, and the main
+    // thread asks several times a frame. mLock passes to the next waiting thread when it is released, so
+    // with the cores busy the main thread waited until that thread got to run, up to seconds.
+    //lock_t lock(mLock);
+    //return mStorage.size();
+    return mCount.load(std::memory_order_acquire);
+    // </FS:Trish>
 }
 
 

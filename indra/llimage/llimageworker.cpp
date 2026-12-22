@@ -78,15 +78,27 @@ namespace
     // What the current pool thread last applied, so the priority call only happens on a change
     thread_local bool tAppliedBackground = false;
 
-    void applyDecodeThreadPriority()
+    void applyDecodeThreadPriority(bool background)
     {
-        const bool background = sDecodeInBackground;
         if (background != tAppliedBackground)
         {
             LLThread::setCurrentThreadBackground(background);
             tAppliedBackground = background;
         }
     }
+
+    // Below normal priority for the decode alone. The thread is back at normal before it takes the next
+    // task or hands over its result: those need locks the main and fetch threads also take, and a thread
+    // that gets no CPU time while it holds one stops them too. (On Linux a thread can't raise its
+    // priority again, so there it stays low after its first decode.)
+    class DecodePriorityScope
+    {
+    public:
+        DecodePriorityScope() { applyDecodeThreadPriority(sDecodeInBackground); }
+        ~DecodePriorityScope() { applyDecodeThreadPriority(false); }
+        DecodePriorityScope(const DecodePriorityScope&) = delete;
+        DecodePriorityScope& operator=(const DecodePriorityScope&) = delete;
+    };
 }
 
 //static
@@ -183,11 +195,7 @@ bool LLImageDecodeThread::enqueue(std::function<void()> task, F32 priority)
 {
     if (!sPrioritize)
     {
-        return mThreadPool->getQueue().post([task = std::move(task)]()
-            {
-                applyDecodeThreadPriority();
-                task();
-            });
+        return mThreadPool->getQueue().post(std::move(task));
     }
 
     auto less_important = [](const PendingTask& a, const PendingTask& b)
@@ -230,8 +238,6 @@ void LLImageDecodeThread::resumeParked()
 
 void LLImageDecodeThread::runNext()
 {
-    applyDecodeThreadPriority();
-
     // setMaxRunning: over the limit, this post is parked and the thread goes back to the pool; a decode
     // finishing posts it again. (It slept 5 ms on the pool thread and posted itself again, so every
     // thread over the limit woke 200 times a second while decodes ran.) The pending heap keeps its order.
@@ -331,6 +337,7 @@ bool ImageRequest::processRequest()
     LLImageDataLock lockFormatted(mFormattedImage);
     LLImageDataLock lockDecodedRaw(mDecodedImageRaw);
     LLImageDataLock lockDecodedAux(mDecodedImageAux);
+    DecodePriorityScope decode_priority; // <FS:Trish/>
 
     if (!mDecodedRaw)
     {

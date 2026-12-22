@@ -34121,7 +34121,7 @@ Change of this parameter will affect the layout of buttons in notification toast
     <key>FSLowPriorityTextureThreads</key>
     <map>
       <key>Comment</key>
-      <string>EXPERIMENTAL. Run texture decode and texture cache threads below normal priority, so they use cores the main and render threads leave idle. Smoother frames while loading, loading may take longer on CPUs with few cores. On Linux, turning it back off may need a restart.</string>
+      <string>EXPERIMENTAL. Decode textures below normal priority, so decoding uses cores the main and render threads leave idle. Smoother frames while loading, loading may take longer on CPUs with few cores or while other programs are busy. Off: decode at normal priority, as before. On Linux, turning it back off may need a restart.</string>
       <key>Persist</key>
       <integer>1</integer>
       <key>Type</key>
@@ -34132,7 +34132,7 @@ Change of this parameter will affect the layout of buttons in notification toast
     <key>FSPerfWorkersNormalPriority</key>
     <map>
       <key>Comment</key>
-      <string>EXPERIMENTAL, for A/B testing. Run the render worker threads (culling, geometry, avatar animation, texture priorities) at normal priority instead of above normal, and the texture decode and cache threads below normal. Keeps the same order inside the viewer without any of its worker threads outranking other applications, such as audio or video playing in a browser. Windows only for the worker threads.</string>
+      <string>EXPERIMENTAL, for A/B testing. Run the render worker threads (culling, geometry, avatar animation, texture priorities) at normal priority instead of above normal, and texture decodes below normal. Keeps the same order inside the viewer without any of its worker threads outranking other applications, such as audio or video playing in a browser. Windows only for the worker threads.</string>
       <key>Persist</key>
       <integer>1</integer>
       <key>Type</key>
