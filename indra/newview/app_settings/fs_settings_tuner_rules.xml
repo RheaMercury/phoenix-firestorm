@@ -889,6 +889,19 @@
     <key>description</key><string>Local point lights are shaded in one full screen pass, each pixel lit only by the lights of its own screen tile, instead of one light volume draw per light.</string>
   </map>
   <map>
+    <key>id</key><string>alpha_clustered_lights_off</string>
+    <key>bound</key><string>gpu</string>
+    <key>zones</key><array><string>gpu:alpha avatars</string></array>
+    <key>min_ms</key><real>1.0</real>
+    <key>fraction</key><real>0.15</real>
+    <key>when</key><array><string>FSRenderAlphaClusteredLights eq 1</string><string>FSRenderClusteredLights eq 1</string><string>RenderLocalLightCount gt 6</string></array>
+    <key>set</key><array>
+      <map><key>setting</key><string>FSRenderAlphaClusteredLights</string><key>value</key><string>0</string></map>
+    </array>
+    <key>looks</key><string>Hair and glass lit by the six nearest point lights only, which fade in and out as the camera moves</string>
+    <key>description</key><string>Blended surfaces go back to the six local point lights nearest the camera instead of every light that reaches them. Saves the most in places with many lights and avatars.</string>
+  </map>
+  <map>
     <key>id</key><string>point_scatter_lights</string>
     <key>bound</key><string>gpu</string>
     <key>zones</key><array><string>gpu:point light scatter</string></array>

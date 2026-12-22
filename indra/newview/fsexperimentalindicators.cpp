@@ -412,6 +412,7 @@ namespace
         { "FSMeshLODRebuildCacheMB", CL, VN },
         { "FSMeshLODRebuildDebug", CL, VN },
         { "FSRenderClusteredLights", CS, VN },
+        { "FSRenderAlphaClusteredLights", CM, VM },
         { "FSRenderLocalLightShadows", CM, VL },
         { "FSRenderLocalLightShadowResolution", CL, VM },
         { "FSRenderLocalLightShadowDistance", CL, VN },

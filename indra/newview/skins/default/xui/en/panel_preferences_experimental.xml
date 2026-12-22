@@ -2462,7 +2462,7 @@
                      bottom="-1">
                         <panel
                          follows="left|top"
-                         height="796"
+                         height="822"
                          layout="topleft"
                          left="0"
                          name="experimental_rendering_lighting_settings"
@@ -2491,7 +2491,7 @@
                              width="120">
                                 <button.commit_callback
                                  function="FSExperimental.ResetSection"
-                                 parameter="FSRenderClusteredLights,FSRenderClusteredLightsDebug" />
+                                 parameter="FSRenderClusteredLights,FSRenderAlphaClusteredLights,FSRenderClusteredLightsDebug" />
                             </button>
                             <check_box
                              control_name="FSRenderClusteredLights"
@@ -2505,6 +2505,18 @@
                              top="36"
                              width="475" />
                             <check_box
+                             control_name="FSRenderAlphaClusteredLights"
+                             enabled_control="FSRenderClusteredLights"
+                             follows="left|top"
+                             height="20"
+                             label="Same lights on transparent surfaces"
+                             layout="topleft"
+                             left="35"
+                             name="fs_fsrenderalphaclusteredlights"
+                             tool_tip="EXPERIMENTAL. Lights glass, hair and other blended surfaces with every local point light around them, as the solid surfaces next to them are. Off: only the six lights nearest the camera light them, fading in and out as the camera moves. Costs GPU time where many layers of hair or glass stand among many lights. Projectors and spotlights are unchanged. Local light shadows do not fall on these surfaces, on or off."
+                             top="62"
+                             width="455" />
+                            <check_box
                              control_name="FSRenderClusteredLightsDebug"
                              enabled_control="FSRenderClusteredLights"
                              follows="left|top"
@@ -2514,7 +2526,7 @@
                              left="35"
                              name="fs_fsrenderclusteredlightsdebug"
                              tool_tip="EXPERIMENTAL. Tints lit surfaces by how many lights their tile and depth slice lists: blue for one, through green to red for 32 or more. For checking where lights pile up; turn it off for normal viewing."
-                             top="62"
+                             top="88"
                              width="455" />
                             <text
                              follows="left|top"
@@ -2523,7 +2535,7 @@
                              layout="topleft"
                              left="15"
                              name="fs_heading_shading"
-                             top="104"
+                             top="130"
                              width="340">
                                 Surface shading
                             </text>
@@ -2535,7 +2547,7 @@
                              left="370"
                              name="reset_fs_heading_shading"
                              tool_tip="Set every option in &quot;Surface shading&quot; back to its default value."
-                             top="103"
+                             top="129"
                              width="120">
                                 <button.commit_callback
                                  function="FSExperimental.ResetSection"
@@ -2550,7 +2562,7 @@
                              left="15"
                              name="fs_fsrenderspecularocclusion"
                              tool_tip="EXPERIMENTAL. Makes reflections respect ambient occlusion the way a glossy surface really would: reflections inside creases, corners and under objects fade at grazing views, while a reflection looking straight out of an opening stays bright. Works best with Ambient Occlusion enabled or PBR materials that have an occlusion map. Almost no GPU cost."
-                             top="130"
+                             top="156"
                              width="475" />
                             <text
                              follows="left|top"
@@ -2559,7 +2571,7 @@
                              left="35"
                              name="fs_fsrenderspecularocclusionstrength_label"
                              tool_tip="EXPERIMENTAL. 0 keeps the old, plain occlusion of reflections, 1 is the full view-dependent specular occlusion."
-                             top="158"
+                             top="184"
                              width="285">
                                 Specular occlusion strength
                             </text>
@@ -2576,7 +2588,7 @@
                              min_val="0"
                              name="fs_fsrenderspecularocclusionstrength"
                              tool_tip="EXPERIMENTAL. 0 keeps the old, plain occlusion of reflections, 1 is the full view-dependent specular occlusion."
-                             top="156"
+                             top="182"
                              width="100" />
                             <check_box
                              control_name="FSRenderMicroShadows"
@@ -2587,7 +2599,7 @@
                              left="15"
                              name="fs_fsrendermicroshadows"
                              tool_tip="EXPERIMENTAL. Lets the fine detail of normal maps (brick, fabric, bark) shadow itself when the sun or a local light comes in at a low angle, for more depth, and keeps the far side of a normal mapped wall dark when a light is behind it. Needs ambient occlusion: from Ambient Occlusion or a PBR material's occlusion map. Almost no GPU cost."
-                             top="184"
+                             top="210"
                              width="475" />
                             <text
                              follows="left|top"
@@ -2596,7 +2608,7 @@
                              left="35"
                              name="fs_fsrendermicroshadowsstrength_label"
                              tool_tip="EXPERIMENTAL. How strongly normal-map detail shadows itself at low light angles. 0 is none."
-                             top="212"
+                             top="238"
                              width="285">
                                 Micro-shadow strength
                             </text>
@@ -2613,7 +2625,7 @@
                              min_val="0"
                              name="fs_fsrendermicroshadowsstrength"
                              tool_tip="EXPERIMENTAL. How strongly normal-map detail shadows itself at low light angles. 0 is none."
-                             top="210"
+                             top="236"
                              width="100" />
                             <check_box
                              control_name="FSRenderMultiscatter"
@@ -2624,7 +2636,7 @@
                              left="15"
                              name="fs_fsrendermultiscatter"
                              tool_tip="EXPERIMENTAL. Adds back the light that rough PBR surfaces lose between their microscopic facets, for reflections and for the sun and local lights. Rough metals (brushed steel, gold, copper) are up to about 40 % too dark without it; shiny and non-metal surfaces barely change. Changes the look of PBR content. Costs one lookup per light. Changing it rebuilds the shaders."
-                             top="238"
+                             top="264"
                              width="475" />
                             <check_box
                              control_name="FSRenderPhysicalLights"
@@ -2635,7 +2647,7 @@
                              left="15"
                              name="fs_fsrenderphysicallights"
                              tool_tip="EXPERIMENTAL. Point lights and spotlights fall off with the inverse square of the distance (bright near the light, a natural fade) with a smooth cut-off at their radius, instead of Second Life's curve, scaled to match it at half the radius. Their highlights on shiny PBR surfaces come from a small sphere instead of a point. Builds were lit with the stock curve, so rooms look brighter near lamps and darker at the edges. Changing it rebuilds the shaders."
-                             top="264"
+                             top="290"
                              width="475" />
                             <check_box
                              control_name="FSRenderMultiscatterDiffuse"
@@ -2646,7 +2658,7 @@
                              left="15"
                              name="fs_fsrendermultiscatterdiffuse"
                              tool_tip="EXPERIMENTAL. PBR materials: a diffuse lighting model that follows the surface roughness (Call of Duty: WWII), for the sun and local lights. Rough surfaces like concrete, stone and cloth look flatter and brighter towards grazing angles; smooth ones darken towards their edges as their reflection takes the light, so materials of different roughness look more different. Changes the look of PBR content. Almost no GPU cost."
-                             top="290"
+                             top="316"
                              width="475" />
                             <text
                              follows="left|top"
@@ -2655,7 +2667,7 @@
                              left="35"
                              name="fs_fsrendermultiscatterdiffusestrength_label"
                              tool_tip="EXPERIMENTAL. 0 is plain Lambert diffuse, 1 the full multiple-scattering diffuse model."
-                             top="318"
+                             top="344"
                              width="285">
                                 Multiple-scattering diffuse strength
                             </text>
@@ -2672,7 +2684,7 @@
                              min_val="0"
                              name="fs_fsrendermultiscatterdiffusestrength"
                              tool_tip="EXPERIMENTAL. 0 is plain Lambert diffuse, 1 the full multiple-scattering diffuse model."
-                             top="316"
+                             top="342"
                              width="100" />
                             <check_box
                              control_name="FSRenderSmoothTerminator"
@@ -2683,7 +2695,7 @@
                              left="15"
                              name="fs_fsrendersmoothterminator"
                              tool_tip="EXPERIMENTAL. PBR materials: softens the hard line where a surface turns away from the sun or a local light (The Callisto Protocol). Helps low-polygon content most. Almost no GPU cost."
-                             top="344"
+                             top="370"
                              width="475" />
                             <text
                              follows="left|top"
@@ -2692,7 +2704,7 @@
                              left="35"
                              name="fs_fsrendersmoothterminatorstrength_label"
                              tool_tip="EXPERIMENTAL. How strongly the terminator is softened. Negative values lift the light near the terminator instead."
-                             top="372"
+                             top="398"
                              width="285">
                                 Smooth terminator strength
                             </text>
@@ -2709,7 +2721,7 @@
                              min_val="-1"
                              name="fs_fsrendersmoothterminatorstrength"
                              tool_tip="EXPERIMENTAL. How strongly the terminator is softened. Negative values lift the light near the terminator instead."
-                             top="370"
+                             top="396"
                              width="100" />
                             <text
                              follows="left|top"
@@ -2718,7 +2730,7 @@
                              left="35"
                              name="fs_fsrendersmoothterminatorlength_label"
                              tool_tip="EXPERIMENTAL. How wide the softened band is, from the terminator towards light falling straight on."
-                             top="400"
+                             top="426"
                              width="285">
                                 Smooth terminator width
                             </text>
@@ -2735,7 +2747,7 @@
                              min_val="0.01"
                              name="fs_fsrendersmoothterminatorlength"
                              tool_tip="EXPERIMENTAL. How wide the softened band is, from the terminator towards light falling straight on."
-                             top="398"
+                             top="424"
                              width="100" />
                             <check_box
                              control_name="FSRenderDiffuseAA"
@@ -2746,7 +2758,7 @@
                              left="15"
                              name="fs_fsrenderdiffuseaa"
                              tool_tip="EXPERIMENTAL. PBR materials: diffuse lighting that follows surface roughness (The Callisto Protocol), so normal-map detail lost to distance keeps lighting as the detail did. Pairs with Specular anti-aliasing. Almost no GPU cost."
-                             top="426"
+                             top="452"
                              width="475" />
                             <text
                              follows="left|top"
@@ -2755,7 +2767,7 @@
                              left="35"
                              name="fs_fsrenderdiffuseaastrength_label"
                              tool_tip="EXPERIMENTAL. 0 is plain Lambert diffuse, 1 the full roughness-aware diffuse."
-                             top="454"
+                             top="480"
                              width="285">
                                 Diffuse anti-aliasing strength
                             </text>
@@ -2772,7 +2784,7 @@
                              min_val="0"
                              name="fs_fsrenderdiffuseaastrength"
                              tool_tip="EXPERIMENTAL. 0 is plain Lambert diffuse, 1 the full roughness-aware diffuse."
-                             top="452"
+                             top="478"
                              width="100" />
                             <check_box
                              control_name="FSRenderEONDiffuse"
@@ -2783,7 +2795,7 @@
                              left="15"
                              name="fs_fsrendereondiffuse"
                              tool_tip="EXPERIMENTAL. PBR materials: the Energy-preserving Oren-Nayar diffuse of Portsmouth, Kutz and Hill (SIGGRAPH 2025). Rough surfaces flatten and brighten towards back-lit grazing light like real cloth, stone and skin-like matte surfaces, without the energy loss of classic Oren-Nayar. Takes over from Diffuse anti-aliasing when both are on. Almost no GPU cost."
-                             top="478"
+                             top="504"
                              width="475" />
                             <text
                              follows="left|top"
@@ -2792,7 +2804,7 @@
                              left="35"
                              name="fs_fsrendereondiffusestrength_label"
                              tool_tip="EXPERIMENTAL. 0 is plain Lambert diffuse, 1 the full energy-preserving rough diffuse."
-                             top="506"
+                             top="532"
                              width="285">
                                 Rough diffuse strength
                             </text>
@@ -2809,7 +2821,7 @@
                              min_val="0"
                              name="fs_fsrendereondiffusestrength"
                              tool_tip="EXPERIMENTAL. 0 is plain Lambert diffuse, 1 the full energy-preserving rough diffuse."
-                             top="504"
+                             top="530"
                               width="100" />
                             <text
                              follows="left|top"
@@ -2818,7 +2830,7 @@
                              layout="topleft"
                              left="15"
                              name="fs_heading_sun_reflections"
-                             top="546"
+                             top="572"
                              width="340">
                                 Sun and foliage
                             </text>
@@ -2830,7 +2842,7 @@
                              left="370"
                              name="reset_fs_heading_sun_reflections"
                              tool_tip="Set every option in &quot;Sun and foliage&quot; back to its default value."
-                             top="493"
+                             top="519"
                              width="120">
                                 <button.commit_callback
                                  function="FSExperimental.ResetSection"
@@ -2845,7 +2857,7 @@
                              left="15"
                              name="fs_fsrendersundiscspecular"
                              tool_tip="EXPERIMENTAL. The reflection of the sun on smooth surfaces and water is the disc of the sun, with a crisp edge and the right brightness, instead of a widened point. On water the highlight also widens with distance so it does not sparkle into noise, and keeps its colour where it is limited."
-                             top="572"
+                             top="598"
                              width="475" />
                             <check_box
                              control_name="FSRenderFoliage"
@@ -2856,7 +2868,7 @@
                              left="15"
                              name="fs_fsrenderfoliage"
                              tool_tip="EXPERIMENTAL. Leaves and grass (alpha masked surfaces) glow with the sunlight coming through them when the sun is behind them. Changing it reloads the shaders."
-                             top="598"
+                             top="624"
                              width="475" />
                             <text
                              follows="left|top"
@@ -2865,7 +2877,7 @@
                              left="35"
                              name="foliage_strength_label"
                              tool_tip="EXPERIMENTAL. Strength of the sunlight seen through backlit leaves and grass."
-                             top="626"
+                             top="652"
                              width="285">
                                 Backlit foliage strength
                             </text>
@@ -2882,7 +2894,7 @@
                              min_val="0"
                              name="foliage_strength"
                              tool_tip="EXPERIMENTAL. Strength of the sunlight seen through backlit leaves and grass."
-                             top="624"
+                             top="650"
                              width="100" />
                             <check_box
                              control_name="FSRenderLightCaustics"
@@ -2893,7 +2905,7 @@
                              left="15"
                              name="light_caustics"
                              tool_tip="EXPERIMENTAL. Sunlight reflected by smooth surfaces (polished metal, glossy floors, mirrors) onto the surfaces near them, focused where curved ones gather it. Screen space: only what is on screen reflects or receives. Glass and water refraction are not included."
-                             top="654"
+                             top="680"
                              width="475" />
                             <text
                              enabled_control="FSRenderLightCaustics"
@@ -2903,7 +2915,7 @@
                              left="35"
                              name="light_caustics_strength_label"
                              tool_tip="EXPERIMENTAL. How bright the reflected sunlight is; 1 is physically based."
-                             top="682"
+                             top="708"
                              width="285">
                                 Reflected sunlight strength
                             </text>
@@ -2920,7 +2932,7 @@
                              min_val="0"
                              name="light_caustics_strength"
                              tool_tip="EXPERIMENTAL. How bright the reflected sunlight is; 1 is physically based."
-                             top="680"
+                             top="706"
                              width="100" />
                             <text
                              follows="left|top"
@@ -2929,7 +2941,7 @@
                              left="35"
                              name="fs_fsrenderlightcausticsdistance_label"
                              tool_tip="How far the reflected sunlight is followed."
-                             top="710"
+                             top="736"
                              width="285">
                                 Reflected sunlight distance (m)
                             </text>
@@ -2946,7 +2958,7 @@
                              min_val="1"
                              name="fs_fsrenderlightcausticsdistance"
                              tool_tip="How far the reflected sunlight is followed."
-                             top="708"
+                             top="734"
                              width="100" />
                             <text
                              follows="left|top"
@@ -2955,7 +2967,7 @@
                              left="35"
                              name="fs_fsrenderlightcausticsroughness_label"
                              tool_tip="Surfaces rougher than this reflect nothing; smoother ones reflect more as they near a mirror."
-                             top="738"
+                             top="764"
                              width="285">
                                 Roughest surface that reflects
                             </text>
@@ -2972,7 +2984,7 @@
                              min_val="0"
                              name="fs_fsrenderlightcausticsroughness"
                              tool_tip="Surfaces rougher than this reflect nothing; smoother ones reflect more as they near a mirror."
-                             top="736"
+                             top="762"
                              width="100" />
                             <text
                              follows="left|top"
@@ -2981,7 +2993,7 @@
                              left="35"
                              name="fs_fsrenderlightcausticssteps_label"
                              tool_tip="More steps find thin receivers further away, at more cost."
-                             top="766"
+                             top="792"
                              width="285">
                                 Steps along each reflected ray
                             </text>
@@ -2998,7 +3010,7 @@
                              min_val="4"
                              name="fs_fsrenderlightcausticssteps"
                              tool_tip="More steps find thin receivers further away, at more cost."
-                             top="764"
+                             top="790"
                              width="100" />
                         </panel>
                     </scroll_container>

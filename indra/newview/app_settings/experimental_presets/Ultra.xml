@@ -258,6 +258,8 @@
       <integer>96</integer>
       <key>FSRenderAerialPerspectiveLUTSlices</key>
       <integer>32</integer>
+      <key>FSRenderAlphaClusteredLights</key>
+      <boolean>1</boolean>
       <key>FSRenderAlphaCorePrepass</key>
       <boolean>0</boolean>
       <key>FSRenderAlphaCoverage</key>
