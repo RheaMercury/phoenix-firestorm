@@ -26294,7 +26294,7 @@ Change of this parameter will affect the layout of buttons in notification toast
     <key>FSWeatherOpenSeaFront</key>
       <map>
       <key>Comment</key>
-      <string>EXPERIMENTAL. A fog bank over open sea where a sim has no neighbour. It grows into a dark front in heavy rain. Works with the weather off too. Main view only.</string>
+      <string>EXPERIMENTAL. A bank of fog over the open sea where a region has no neighbour, instead of an empty horizon. In heavy rain it grows into a dark storm front. Works with the weather off too. Asks the grid which regions are around you when you arrive, when you move on and every 5 minutes. Costs little graphics card time; main view only, not mirrors or reflections. Off leaves the horizon as in stock Firestorm.</string>
       <key>Persist</key>
       <integer>1</integer>
       <key>Type</key>

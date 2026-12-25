@@ -69,6 +69,36 @@ float billow(vec3 p, float top_m, vec3 noise)
     return smoothstep(0.25, 0.75, 0.75 * masses + 0.25 * noise.b);
 }
 
+// A storm's clouds this way, as if painted on a wall STORM_M out: x how much of the bank stands at this height, y how light
+// the cloud is. The march's own steps even out to a smooth grey, so the storm's shape and detail come from here.
+const float STORM_M = 1200.0;
+vec3 storm_pattern(vec2 p, float times) // whole numbers of times finer, so that it still repeats with NOISE_M
+{
+    return textureLod(fs_front_noise_map, (fs_front_noise + p - fs_front_cam.xy) * (times / NOISE_M), 0.0).rgb;
+}
+vec2 storm_cloud(vec3 dir, float top, out float up)
+{
+    float level = max(length(dir.xy), 0.05);
+    vec2 out_dir = dir.xy / level;
+    vec2 at = fs_front_cam.xy + out_dir * STORM_M;
+    float z = fs_front_cam.z + dir.z / level * STORM_M;
+    up = clamp(z / top, 0.0, 1.0);
+    // Higher up is farther out in the pattern: any other way the clouds came out as slanted streaks
+    float broad = storm_pattern(at + out_dir * (0.6 * z), 1.0).g;
+    float lumps = storm_pattern(at + out_dir * (1.1 * z), 3.0).g;
+    float fine = storm_pattern(at + out_dir * (1.3 * z), 7.0).g;
+    float cloud = 0.42 * broad + 0.36 * lumps + 0.22 * fine;
+    // The clouds' edge. Its height goes by the direction alone, so there are no holes in them, but for the finer lumps
+    vec3 skyline = storm_pattern(at, 1.0);
+    float edge = top * (0.5 + 0.35 * smoothstep(0.2, 0.8, skyline.g) + 0.45 * smoothstep(0.2, 0.8, storm_pattern(at, 2.0).r));
+    float stands = 1.0 - smoothstep(0.78, 1.0, z / edge + 0.45 * (0.5 - (0.6 * lumps + 0.4 * fine)));
+    // rain under them, in shafts
+    float shafts = storm_pattern(at + out_dir * (0.12 * z), 2.0).b;
+    float dark = mix(0.03, 0.22, smoothstep(0.26, 0.8, cloud)) + 0.12 * (fine - 0.5) * lumps + 0.1 * smoothstep(0.7, 1.0, z / edge) * lumps; // lit edges
+    float veil = 0.34 * mix(1.0, mix(0.6, 1.1, shafts), smoothstep(0.0, 0.2, up));
+    return vec2(stands, mix(veil, dark, smoothstep(0.03, 0.42, up + 0.35 * (broad - 0.5) * smoothstep(0.0, 0.15, up))));
+}
+
 void main()
 {
     vec2 uv = gl_FragCoord.xy / screen_res;
@@ -113,7 +143,7 @@ void main()
     for (int i = 0; i < STEPS && begin < dist; ++i)
     {
         float s = float(i + 1) / float(STEPS);
-        float end = SKY_M * s * sqrt(s);
+        float end = SKY_M * s * sqrt(s); // amd-ok s is over 0
         vec3 p = fs_front_cam + dir * min(0.5 * (begin + end), dist);
         float step_m = min(end, dist) - begin;
         begin = end;
@@ -164,6 +194,15 @@ void main()
     }
 
     float a_bank = (1.0 - (1.0 - a_march) * (1.0 - a_close)) * open_end;
+    float up = 0.0;
+    vec2 cloud = vec2(1.0, 0.0);
+    if (fs_front.y > 0.0)
+    {
+        cloud = storm_cloud(dir, top, up);
+        // fuller than the calm bank up to the clouds' edge, and nothing over it
+        float body = 1.0 - (1.0 - a_bank) * (1.0 - a_bank) * (1.0 - a_bank);
+        a_bank = mix(a_bank, body * cloud.x, fs_front.y);
+    }
     // the mist: where the view skims the water, away from the camera and every sim (30: fsweather::SEA_CLEAR_M), and
     // out within a few pixels over the horizon, which would show as a line otherwise. By 1 / distance: even over the
     // rows of pixels.
@@ -207,17 +246,13 @@ void main()
 
     vec3 ambient = srgb_to_linear(amblit) * 0.25; // so a night's bank is not blacker than its sky
     vec3 pale = mix(horizon, vec3(grey), 0.35);
-    // A storm's light and dark masses, some 12 degrees wide: two layers leaning either way as they rise, or they stand
-    // like pillars. By themselves the fog's steps even out to one grey, darker than the haze of the rain in front.
-    vec2 mass_p = fs_front_cam.xy + dir.xy * 1200.0;
-    vec2 lean = vec2(170.0, 110.0) * (dir.z * 1200.0 / top);
-    float mass = smoothstep(0.32, 0.68, 0.5 * (pattern(mass_p + lean).g + pattern(mass_p + vec2(1900.0, 700.0) - lean).g));
-    vec3 storm = mix(horizon, vec3(grey), 0.75) * vec3(0.92, 0.97, 1.08) * mix(0.01, 0.36, mass * mix(0.4, 1.0, shade));
+    // the clouds, the rain under them and the mist share one grey, or a band shows along the horizon
+    vec3 storm_grey = mix(horizon, vec3(grey), 0.8) * vec3(0.95, 0.98, 1.05);
+    vec3 storm = storm_grey * max(cloud.y, 0.02);
     // At the horizon the calm bank has the mist's colour, or a line shows between them; not from above, where no mist is.
-    // In a storm the mist has the grey of the rain's haze, which lies over both.
     vec3 calm = mix(pale * 0.95, pale * mix(0.66, 1.04, shade), mix(1.0, smoothstep(0.0, 0.08, abs(dir.z)), fs_front_mist));
     vec3 color = mix(calm, storm, fs_front.y) + ambient;
-    vec3 mist_color = mix(pale * 0.95 + ambient, vec3(grey) * 0.34, fs_front.y);
+    vec3 mist_color = mix(pale * 0.95 + ambient, storm_grey * 0.34, fs_front.y);
     if (fs_flash.w > 0.0)
     {
         float toward = max(dot(ray, normalize(fs_flash.xyz)), 0.0);
