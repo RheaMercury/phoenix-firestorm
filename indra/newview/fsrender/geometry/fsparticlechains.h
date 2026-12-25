@@ -77,7 +77,8 @@ public:
     // caller has bound the program and set its uniforms.
     bool moved(FSParticleLook look) const;
     void drawMoved(FSParticleLook look) { draw(look, nullptr, WORN | PLACED | MOVED); }
-    FSParticleLooks& looks();
+    // Read on the disk thread the first time it is asked for. `now`: a choice adds to the list, so it has to be there.
+    FSParticleLooks& looks(bool now = false);
     // The texture of the stream an object sends to a target, for the menus. Null: it has no such stream
     LLUUID streamTexture(const LLUUID& object_id) const;
     // The source of the nearest chain drawn on the line from start to end, null if none: its particles cannot be clicked
@@ -164,6 +165,7 @@ private:
     std::map<LLUUID, std::optional<LLColor3>> mTextureColors; // fschain::midColor; empty: the picture has none
     FSParticleLooks mLooks;
     bool mLooksLoaded = false;
+    bool mLooksAsked = false;
     bool mWasOn = false;
     bool mWanted = false;                       // a stream could be a chain: the programs are needed
     bool mProgramsTried = false;

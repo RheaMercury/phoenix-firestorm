@@ -82,6 +82,7 @@
 // [/RLVa:KB]
 
 #include "llviewernetwork.h"    // <FS:CR> For prim equivilance hiding
+#include "fsparticlechainmenu.h" // <FS:Trish/> Particle chains
 #include "fstoolhudmove.h"      // <FS:Trish/> Ctrl+drag moves a HUD
 #include "fsriggedpick.h" // <FS:Trish/> FSPerfFastRiggedPick
 
@@ -2492,17 +2493,6 @@ bool LLToolPie::handleRightClickPick()
 
     // Can't ignore children here.
     LLToolSelect::handleObjectSelection(mPick, false, true);
-
-    // <FS:Trish> Particle chains
-    if (gSavedSettings.getBOOL("UsePieMenu"))
-    {
-        for (PieMenu* pie : { gPieMenuLand, gPieMenuAvatarSelf, gPieMenuAvatarOther, gPieMenuObject, gPieMenuAttachmentSelf,
-                              gPieMenuAttachmentOther, gPieMenuMuteParticle })
-        {
-            fs_tick_draw_particles_as(pie);
-        }
-    }
-    // </FS:Trish>
 
     // Spawn pie menu
     if (mPick.mPickType == LLPickInfo::PICK_LAND)

@@ -183,4 +183,30 @@ namespace tut
         ensure("not saved over a file that broke", !two.choose(CHAIN_ID, FSParticleLook::ROPE));
         ensure_equals("unchanged", readUser(), "not llsd");
     }
+
+    template<> template<> void fsparticlelooks_object::test<10>()
+    {
+        set_test_name("saves handed to another thread");
+        std::vector<std::function<void()>> jobs;
+        bool takes = true;
+        FSParticleLooks looks;
+        looks.load(mShipped, mUser);
+        looks.setPost([&](std::function<void()> work) { if (takes) jobs.push_back(std::move(work)); return takes; });
+        ensure("one", looks.choose(OTHER_ID, FSParticleLook::CHAIN));
+        ensure("two", looks.choose(ROPE_ID, FSParticleLook::NORMAL));
+        ensure("three", looks.resize(OTHER_ID, 2.f));
+        ensure("chosen at once", looks.find(OTHER_ID).look == FSParticleLook::CHAIN);
+        ensure("nothing written yet", !std::filesystem::exists(mUser));
+        const F32 thickness = looks.find(OTHER_ID).thickness;
+        for (const std::function<void()>& job : jobs) job();
+        FSParticleLooks again;
+        again.load(mShipped, mUser);
+        ensure("the first choice", again.find(OTHER_ID).look == FSParticleLook::CHAIN);
+        ensure_equals("with the last thickness", again.find(OTHER_ID).thickness, thickness);
+        ensure("the second", again.find(ROPE_ID).look == FSParticleLook::NORMAL);
+        takes = false;
+        ensure("no thread: saved at once", looks.choose(OTHER_ID, FSParticleLook::HEX));
+        again.load(mShipped, mUser);
+        ensure("there", again.find(OTHER_ID).look == FSParticleLook::HEX);
+    }
 }

@@ -122,6 +122,7 @@ set(viewer_SOURCE_FILES
     fsweather.cpp # <FS:Trish/> Weather
     fsweathermath.cpp # <FS:Trish/> Weather math
     fschainmath.cpp # <FS:Trish/> Particle chains
+    fsparticlechainmenu.cpp # <FS:Trish/> Particle chains
     fsparticlelooks.cpp # <FS:Trish/> Particle chains
     fsweatherscript.cpp # <FS:Trish/> Weather: script control
     fsavatarrenderpersistence.cpp
@@ -1191,6 +1192,7 @@ set(viewer_HEADER_FILES
     fsweather.h # <FS:Trish/> Weather
     fsweathermath.h # <FS:Trish/> Weather math
     fschainmath.h # <FS:Trish/> Particle chains
+    fsparticlechainmenu.h # <FS:Trish/> Particle chains
     fsparticlelooks.h # <FS:Trish/> Particle chains
     fsweatherscript.h # <FS:Trish/> Weather: script control
     fsavatarrenderpersistence.h

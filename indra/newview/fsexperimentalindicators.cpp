@@ -391,6 +391,7 @@ namespace
         { "FSRenderFoliageStrength", CL, VM },
         { "FSRenderSoftParticles", CL, VM },
         { "FSRenderSoftParticlesDistance", CL, VN },
+        { "FSRenderParticleChains", CL, VM },
         { "FSRenderBicubicUpsample", CL, VN },
         { "FSRenderAerialPerspectiveLUTResolution", CL, VN },
         { "FSRenderAerialPerspectiveLUTSlices", CL, VN },

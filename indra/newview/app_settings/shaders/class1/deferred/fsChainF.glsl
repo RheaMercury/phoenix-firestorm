@@ -98,7 +98,7 @@ void main()
     float twist = TWO_PI * vary_across.z / LAY;
     // The place on the true surface, not on the flat triangles, which would bend the fibres. The near tube turns with the
     // strands, the far one does not
-    float round_rope = atan(vary_across.y, vary_across.x) - (fs_rope_far > 0.5 ? twist : 0.0);
+    float round_rope = atan(vary_across.y, vary_across.x + 1e-6) - (fs_rope_far > 0.5 ? twist : 0.0); // amd-ok not 0 on both sides, even at the tip
     float strand = round(round_rope / (TWO_PI / 3.0));
     float strand_at = strand * TWO_PI / 3.0;
     strand = mod(strand, 3.0);
@@ -107,7 +107,7 @@ void main()
     vec2 q = vec2(cos(round_rope), sin(round_rope)) * (STRAND_AT * cos(round_rope) + sqrt(max(STRAND_R * STRAND_R - h * h, 0.0)));
     vec2 p = spin(q, twist + strand_at);                                    // the same across the rope
     vec2 v = normalize(q - vec2(STRAND_AT, 0.0) + vec2(1e-5, 0.0));
-    float round_strand = atan(v.y, v.x);
+    float round_strand = atan(v.y, v.x); // amd-ok v has length 1
 
     // Fibres: laid against the strands, so on the outside they run along the rope. Yarns, then hairs, each fading out
     // before it is finer than the pixels

@@ -30355,7 +30355,7 @@ Change of this parameter will affect the layout of buttons in notification toast
     <key>FSRenderParticleChains</key>
     <map>
       <key>Comment</key>
-      <string>Draw known chains and ropes in 3D: particle leashes and chains whose texture is on the list are drawn as solid links or a twisted rope.</string>
+      <string>EXPERIMENTAL. Draws leashes and chains made of particles as solid links or a twisted rope, with light, shadows and motion blur like an object. Only streams that hang from one object to another and whose texture is on the list: the shipped one, plus what you add by right-clicking a leash, Draw Particles As. Costs a little graphics card time for each chain in view, nothing when there is none. Off draws them as flat particles, as in stock Firestorm.</string>
       <key>Persist</key>
       <integer>1</integer>
       <key>Type</key>

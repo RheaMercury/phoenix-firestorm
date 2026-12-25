@@ -152,12 +152,21 @@ bool FSParticleLooks::keep(const LLUUID& texture, const FSParticleLookEntry& ent
         return false;
     }
     mUser[texture] = entry;
+    if (mPost && mPost([file = mUserFile, texture, entry]() { save(file, texture, entry); }))
+    {
+        return true;
+    }
+    return save(mUserFile, texture, entry);
+}
+
+bool FSParticleLooks::save(const std::string& user_file, const LLUUID& texture, const FSParticleLookEntry& entry)
+{
     // Added to the file as it is now: another viewer, or the user, may have changed it since it was loaded
     LLSD file;
     entries_t entries;
-    if (!readFile(mUserFile, file, entries))
+    if (!readFile(user_file, file, entries))
     {
-        LL_WARNS("FSParticleChains") << "Cannot read " << mUserFile << ": the choice is not saved" << LL_ENDL;
+        LL_WARNS("FSParticleChains") << "Cannot read " << user_file << ": the choice is not saved" << LL_ENDL;
         return false;
     }
     LLSD data;
@@ -166,17 +175,17 @@ bool FSParticleLooks::keep(const LLUUID& texture, const FSParticleLookEntry& ent
     file[texture.asString()] = data;
 
     // Written beside it and moved over it: a crash halfway never leaves half a file
-    const std::string part = mUserFile + ".tmp";
+    const std::string part = user_file + ".tmp";
     llofstream out(part.c_str(), std::ios::binary | std::ios::trunc);
     if (out.is_open())
     {
         LLSDSerialize::toPrettyXML(file, out);
         out.close();
-        if (out.good() && LLFile::rename(part, mUserFile) == 0)
+        if (out.good() && LLFile::rename(part, user_file) == 0)
         {
             return true;
         }
     }
-    LL_WARNS("FSParticleChains") << "Cannot write " << mUserFile << LL_ENDL;
+    LL_WARNS("FSParticleChains") << "Cannot write " << user_file << LL_ENDL;
     return false;
 }

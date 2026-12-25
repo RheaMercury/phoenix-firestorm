@@ -4828,7 +4828,7 @@
                      bottom="-1">
                         <panel
                          follows="left|top"
-                         height="745"
+                         height="773"
                          layout="topleft"
                          left="0"
                          name="experimental_rendering_alpha_settings"
@@ -5276,7 +5276,7 @@
                              width="120">
                                 <button.commit_callback
                                  function="FSExperimental.ResetSection"
-                                 parameter="FSRenderSoftParticles,FSRenderSoftParticlesDistance,FSRenderCheapParticles,FSRenderLowResParticles,FSRenderLowResParticlesDivisor" />
+                                 parameter="FSRenderSoftParticles,FSRenderSoftParticlesDistance,FSRenderCheapParticles,FSRenderLowResParticles,FSRenderLowResParticlesDivisor,FSRenderParticleChains" />
                             </button>
                             <check_box
                              control_name="FSRenderSoftParticles"
@@ -5368,6 +5368,17 @@
                                  name="lowresparticles_quarter"
                                  value="4" />
                             </combo_box>
+                            <check_box
+                             control_name="FSRenderParticleChains"
+                             follows="left|top"
+                             height="20"
+                             label="Draw known chains and ropes in 3D"
+                             layout="topleft"
+                             left="15"
+                             name="fs_fsrenderparticlechains"
+                             tool_tip="EXPERIMENTAL. Leashes and chains made of particles are drawn as solid links or a twisted rope, lit and shadowed like an object. Known textures only: right-click a leash and choose Draw Particles As to add its texture, or to make it thinner or thicker."
+                             top="741"
+                             width="475" />
                         </panel>
                     </scroll_container>
                 </panel>

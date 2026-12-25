@@ -75,7 +75,7 @@ vec3 across()
     }
     // The tube turns with the strands, so its edges stay in the grooves between them
     float twist = TWO_PI * s / LAY;
-    float r = end ? 0.0 : outline(atan(position.z, position.y));
+    float r = end ? 0.0 : outline(atan(position.z, position.y)); // amd-ok position.yz has length 1
     return vec3(r * (position.y * cos(twist) - position.z * sin(twist)), r * (position.y * sin(twist) + position.z * cos(twist)), s);
 }
 

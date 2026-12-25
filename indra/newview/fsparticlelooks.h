@@ -31,6 +31,7 @@
 #include "llsd.h"
 #include "lluuid.h"
 
+#include <functional>
 #include <map>
 #include <string>
 
@@ -54,14 +55,21 @@ public:
     // The same for the thickness: times `factor`, within the limits.
     bool resize(const LLUUID& texture, F32 factor);
 
+    // Saves then go through it (the disk thread, one after the other); the result is only in the log. When it returns
+    // false, or there is none, the choice is saved at once.
+    typedef std::function<bool(std::function<void()>)> post_t;
+    void setPost(const post_t& post) { mPost = post; }
+
 private:
     bool keep(const LLUUID& texture, const FSParticleLookEntry& entry);
+    static bool save(const std::string& user_file, const LLUUID& texture, const FSParticleLookEntry& entry);
 
     typedef std::map<LLUUID, FSParticleLookEntry> entries_t;
 
     entries_t mShipped;
     entries_t mUser;
     std::string mUserFile;
+    post_t mPost;
 };
 
 #endif // FS_PARTICLELOOKS_H

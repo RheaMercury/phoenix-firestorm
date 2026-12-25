@@ -33,6 +33,7 @@
 #include "fsrender/core/fsrenderlifecycle.h"
 #include "fsrender/core/fsviewershaders.h"
 
+#include "fsdiskthread.h"
 #include "lldir.h"
 #include "lldrawable.h"
 #include "llgl.h"
@@ -51,6 +52,7 @@
 
 #include <algorithm>
 #include <cmath>
+#include <memory>
 
 namespace
 {
@@ -80,14 +82,34 @@ namespace
         []() { if (FSParticleChains::instanceExists()) FSParticleChains::instance().release(); });
 }
 
-FSParticleLooks& FSParticleChains::looks()
+FSParticleLooks& FSParticleChains::looks(bool now)
 {
-    if (!mLooksLoaded)
+    if (mLooksLoaded || (mLooksAsked && !now))
     {
-        mLooksLoaded = true;
-        mLooks.load(gDirUtilp->getExpandedFilename(LL_PATH_APP_SETTINGS, "fs_particle_looks.xml"),
-                    gDirUtilp->getExpandedFilename(LL_PATH_USER_SETTINGS, "fs_particle_looks.xml"));
+        return mLooks;
     }
+    const std::string shipped = gDirUtilp->getExpandedFilename(LL_PATH_APP_SETTINGS, "fs_particle_looks.xml");
+    const std::string user = gDirUtilp->getExpandedFilename(LL_PATH_USER_SETTINGS, "fs_particle_looks.xml");
+    mLooks.setPost([](std::function<void()> work) { return FSDiskThread::post(std::move(work)); });
+    if (!now)
+    {
+        auto read = std::make_shared<FSParticleLooks>(mLooks);
+        mLooksAsked = FSDiskThread::post([read, shipped, user]() { read->load(shipped, user); },
+            [read]()
+            {
+                if (instanceExists() && !instance().mLooksLoaded)
+                {
+                    instance().mLooks = *read;
+                    instance().mLooksLoaded = true;
+                }
+            });
+        if (mLooksAsked)
+        {
+            return mLooks; // empty until then: particles stay particles
+        }
+    }
+    mLooksLoaded = true;
+    mLooks.load(shipped, user);
     return mLooks;
 }
 
