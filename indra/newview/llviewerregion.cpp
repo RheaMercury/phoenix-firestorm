@@ -1341,7 +1341,14 @@ void LLViewerRegion::killCacheEntry(LLVOCacheEntry* entry, bool for_rendering)
         }
     }
     // Kill the assocaited overrides
-    mImpl->mGLTFOverridesLLSD.erase(entry->getLocalID());
+    // <FS:Trish> Not when it only leaves the cache as it is live now: its base material can still be loading, and the
+    // overrides are applied from here once it has
+    //mImpl->mGLTFOverridesLLSD.erase(entry->getLocalID());
+    if (!for_rendering)
+    {
+        mImpl->mGLTFOverridesLLSD.erase(entry->getLocalID());
+    }
+    // </FS:Trish>
     //will remove it from the object cache, real deletion
     entry->setState(LLVOCacheEntry::INACTIVE);
     entry->removeOctreeEntry();
@@ -1353,6 +1360,7 @@ void LLViewerRegion::killCacheEntry(LLVOCacheEntry* entry, bool for_rendering)
 void LLViewerRegion::killCacheEntry(U32 local_id)
 {
     killCacheEntry(getCacheEntry(local_id));
+    mImpl->mGLTFOverridesLLSD.erase(local_id); // <FS:Trish/> an object that already left the cache can still have them
 }
 
 U32 LLViewerRegion::getNumOfActiveCachedObjects() const
