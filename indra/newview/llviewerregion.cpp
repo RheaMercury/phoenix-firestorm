@@ -1240,7 +1240,13 @@ void LLViewerRegion::processRegionInfo(LLMessageSystem* msg, void**)
 
 void LLViewerRegion::setCacheID(const LLUUID& id)
 {
-    mImpl->mCacheID = id;
+    // <FS:Trish> Regions on different grids can share a map position and cache ID, so tie the object cache to the
+    // login grid and, outside Second Life where regions of other grids can be visited, to the simulator
+    //mImpl->mCacheID = id;
+    static const std::string grid = LLGridManager::getInstance()->getGrid(); // the selected grid can change after login
+    const std::string origin = LLGridManager::getInstance()->isInSecondLife() ? grid : grid + " " + getHost().getIPandPort();
+    mImpl->mCacheID = id.combine(LLUUID::generateNewID(origin));
+    // </FS:Trish>
 }
 
 void LLViewerRegion::renderPropertyLines()
