@@ -633,6 +633,19 @@ void LLPipeline::setupHWLights()
 
                 const LLColor4 specular(0.f, 0.f, 0.f, spotParams[2]);
                 light_state->setSpecular(specular);
+
+                // <FS:Trish> FSRenderAlphaSpotCone: the projector's real cone for fsSpotCone (deferredUtil.glsl), in the two
+                // attenuations the deferred forward shaders don't read. The same picture as setupSpotLight's.
+                static LLCachedControl<bool> fs_spot_cone(gSavedSettings, "FSRenderAlphaSpotCone", false);
+                if (fs_spot_cone && sRenderDeferred)
+                {
+                    const LLVector3& scale = light->getScale();
+                    const F32 tan_y = tanf(llclamp(spotParams[0], 0.01f, 3.1f) * 0.5f);
+                    const F32 aspect = scale.mV[VX] / llmax(scale.mV[VY], 0.001f);
+                    light_state->setLinearAttenuation(-tan_y * sqrtf(1.f + aspect * aspect));
+                    light_state->setQuadraticAttenuation(0.5f * scale.mV[VY] / tan_y - 0.5f * scale.mV[VZ]);
+                }
+                // </FS:Trish>
             }
             else // omnidirectional (point) light
             {

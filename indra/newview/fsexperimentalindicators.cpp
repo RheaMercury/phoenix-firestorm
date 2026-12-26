@@ -417,6 +417,7 @@ namespace
         { "FSMeshLODRebuildDebug", CL, VN },
         { "FSRenderClusteredLights", CS, VN },
         { "FSRenderAlphaClusteredLights", CM, VM },
+        { "FSRenderAlphaSpotCone", CL, VM },
         { "FSRenderLocalLightShadows", CM, VL },
         { "FSRenderLocalLightShadowResolution", CL, VM },
         { "FSRenderLocalLightShadowDistance", CL, VN },

@@ -310,6 +310,7 @@ vec3 calcLegacyPointLightOrSpotLight(vec3 diffuse, vec4 spec,
                     inout float glare);
 vec3 fsScrubNaN(vec3 c);
 uniform vec2 light_deferred_attenuation[8];
+float fsSpotCone(vec3 p, vec3 lp, vec3 ld, vec4 atten); // FSRenderAlphaSpotCone (deferredUtil.glsl)
 //vec3 calcPointLightOrSpotLight(vec3 light_col, vec3 npos, vec3 diffuse, vec4 spec, vec3 v, vec3 n, vec4 lp, vec3 ln, float la, float fa, float is_pointlight, inout float glare, float ambiance)
 //{
 //    // SL-14895 inverted attenuation work-around
@@ -871,7 +872,7 @@ void main()
     fs_cl = fs_cl_forward != 0 && !fs_cheap;
 #endif
 //#define LIGHT_LOOP(i) if (any(notEqual(light_diffuse[i], vec3(0.0)))) { light.rgb += calcLegacyPointLightOrSpotLight(diffuse.rgb, spec, norm.xyz, pos.xyz, npos, light_position[i].xyz, light_direction[i].xyz, light_diffuse[i].rgb, light_deferred_attenuation[i].x, light_deferred_attenuation[i].y, light_attenuation[i].z, glare); }
-#define LIGHT_LOOP(i) if (any(notEqual(light_diffuse[i], vec3(0.0))) && (!fs_cl || light_attenuation[i].z < 0.5)) { light.rgb += calcLegacyPointLightOrSpotLight(diffuse.rgb, spec, norm.xyz, pos.xyz, npos, light_position[i].xyz, light_direction[i].xyz, light_diffuse[i].rgb, light_deferred_attenuation[i].x, light_deferred_attenuation[i].y, light_attenuation[i].z, glare); }
+#define LIGHT_LOOP(i) if (any(notEqual(light_diffuse[i], vec3(0.0))) && (!fs_cl || light_attenuation[i].z < 0.5)) { light.rgb += calcLegacyPointLightOrSpotLight(diffuse.rgb, spec, norm.xyz, pos.xyz, npos, light_position[i].xyz, light_direction[i].xyz, light_diffuse[i].rgb * fsSpotCone(pos.xyz, light_position[i].xyz, light_direction[i].xyz, light_attenuation[i]), light_deferred_attenuation[i].x, light_deferred_attenuation[i].y, light_attenuation[i].z, glare); }
 // </FS:Trish>
 
     // <FS:Trish> FSRenderAlphaFroxelLighting: the grid's local light (diffuse only) in place of the loop

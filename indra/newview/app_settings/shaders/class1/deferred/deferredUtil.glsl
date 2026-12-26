@@ -1538,6 +1538,28 @@ vec3 pbrCalcPointLightOrSpotLight(vec3 diffuseColor, vec3 specularColor,
     return color * final_scale;
 }
 
+// <FS:Trish> FSRenderAlphaSpotCone: how much of a projector in a forward light slot reaches p. The forward passes light a
+// blended surface with a wide falloff around the projector's axis, as if it had no cone, so hair beside a beam was lit.
+// atten.x, negative only with the setting on: minus the tangent of the angle from the axis to the corners of the
+// projected picture. atten.y: metres from the light back to the point the picture spreads from (LLPipeline::setupHWLights).
+// Full up to the edge of a square picture, gone at its corners: the slot doesn't carry which way up the picture is.
+float fsSpotCone(vec3 p, vec3 lp, vec3 ld, vec4 atten)
+{
+    if (atten.x >= 0.0)
+    {
+        return 1.0;
+    }
+    vec3 d = p - lp;
+    float along = dot(d, ld);
+    float reach = -atten.x * (along + atten.y);
+    if (reach <= 1.0e-4)
+    {
+        return 0.0;
+    }
+    return 1.0 - smoothstep(0.7 * reach, reach, length(d - ld * along));
+}
+// </FS:Trish>
+
 // The legacy (Blinn-Phong) twin of pbrCalcPointLightOrSpotLight: one punctual light against a
 // legacy surface, in the form the forward passes need to light alpha in place. Two entry points
 // over one model -- a diffuse-only one for the surfaces that carry no specular data, and the
