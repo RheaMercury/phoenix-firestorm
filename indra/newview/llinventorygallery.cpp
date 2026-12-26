@@ -2375,7 +2375,7 @@ void LLInventoryGallery::refreshList(const LLUUID& category_id)
         LLInventoryObject* obj = gInventory.getObject(*items_iter);
         if(!obj)
         {
-            return;
+            continue;
         }
 
         updateChangedItemData(*items_iter, obj->getName(), get_is_favorite(obj));

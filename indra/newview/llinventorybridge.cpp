@@ -6228,7 +6228,10 @@ void LLFolderBridge::onCanDeleteIdle(void* user_data)
                     }
                     self->mItemsToCheck.pop_back();
                 }
-                self->mCanDeleteFolderState = CDS_PROCESSING_FOLDERS;
+                if (self->mItemsToCheck.empty())
+                {
+                    self->mCanDeleteFolderState = CDS_PROCESSING_FOLDERS;
+                }
                 break;
             case CDS_PROCESSING_FOLDERS:
                 {
@@ -6264,7 +6267,10 @@ void LLFolderBridge::onCanDeleteIdle(void* user_data)
                         self->mFoldersToCheck.pop_back();
                     }
                 }
-                self->mCanDeleteFolderState = CDS_DONE;
+                if (self->mFoldersToCheck.empty())
+                {
+                    self->mCanDeleteFolderState = CDS_DONE;
+                }
                 break;
             case CDS_DONE:
                 self->completeDeleteProcessing();
@@ -6350,7 +6356,6 @@ void LLFolderBridge::completeDeleteProcessing()
     {
         mLastCheckedVersion = mInProgressVersion;
         mCanDeleteFolderState = CDS_DONE;
-        gIdleCallbacks.deleteFunction(onCanDeleteIdle, this);
     }
     else
     {
@@ -6359,6 +6364,7 @@ void LLFolderBridge::completeDeleteProcessing()
         mLastCheckedVersion = LLViewerInventoryCategory::VERSION_UNKNOWN;
         mCanDeleteFolderState = CDS_DONE;
     }
+    gIdleCallbacks.deleteFunction(onCanDeleteIdle, this);
 
     if (mRoot)
     {

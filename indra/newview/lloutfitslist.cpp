@@ -529,13 +529,15 @@ void LLOutfitsList::onDoubleClick(LLWearableItemsList* list)
 //virtual
 void LLOutfitsList::onHighlightBaseOutfit(LLUUID base_id, LLUUID prev_id)
 {
-    if (mOutfitsMap[prev_id])
+    outfits_map_t::iterator prev_it = mOutfitsMap.find(prev_id);
+    if (prev_it != mOutfitsMap.end() && prev_it->second)
     {
-        mOutfitsMap[prev_id]->setOutfitSelected(false);
+        prev_it->second->setOutfitSelected(false);
     }
-    if (mOutfitsMap[base_id])
+    outfits_map_t::iterator base_it = mOutfitsMap.find(base_id);
+    if (base_it != mOutfitsMap.end() && base_it->second)
     {
-        mOutfitsMap[base_id]->setOutfitSelected(true);
+        base_it->second->setOutfitSelected(true);
     }
 }
 

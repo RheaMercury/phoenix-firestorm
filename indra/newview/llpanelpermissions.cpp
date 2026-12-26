@@ -936,6 +936,7 @@ void LLPanelPermissions::refresh()
     }
 
     // <FS:CR> Opensim export permissions - Codeblock courtesy of Liru F�rs.
+    getChildView("checkbox allow export")->setVisible(LFSimFeatureHandler::instance().simSupportsExport());
     // Is this user allowed to toggle export on this object?
     if (LFSimFeatureHandler::instance().simSupportsExport()
         && self_owned && mCreatorID == mOwnerID
@@ -957,8 +958,6 @@ void LLPanelPermissions::refresh()
     else
     {
         getChildView("checkbox allow export")->setEnabled(false);
-        if (!LFSimFeatureHandler::instance().simSupportsExport())
-            getChildView("checkbox allow export")->setVisible(false);
     }
     // </FS:CR>
 

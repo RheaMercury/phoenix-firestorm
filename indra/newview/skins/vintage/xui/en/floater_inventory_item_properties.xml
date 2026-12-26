@@ -242,6 +242,13 @@
      name="CheckOwnerTransfer"
      left_delta="78"
      width="78" />
+    <check_box
+     height="16"
+     label="Export"
+     layout="topleft"
+     name="CheckOwnerExport"
+     left_delta="78"
+     width="78" />
 
     <text
      type="string"

@@ -2142,6 +2142,11 @@ bool LLInventoryPanel::beginIMSession()
         }
     } //for selected_items
 
+    if (members.empty())
+    {
+        return true;
+    }
+
     // the session_id is randomly generated UUID which will be replaced later
     // with a server side generated number
 

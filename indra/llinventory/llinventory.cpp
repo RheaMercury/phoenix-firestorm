@@ -1760,7 +1760,7 @@ bool LLInventoryCategory::importLLSD(const std::string& label, const LLSD& value
         setThumbnailUUID(thumbnail_uuid);
         return true;
     }
-    if (label == INV_FAVORITE_LABEL)
+    else if (label == INV_FAVORITE_LABEL)
     {
         bool favorite = false;
         if (value.has(INV_TOGGLED_LABEL))
@@ -1768,6 +1768,7 @@ bool LLInventoryCategory::importLLSD(const std::string& label, const LLSD& value
             favorite = value[INV_TOGGLED_LABEL].asBoolean();
         }
         setFavorite(favorite);
+        return true;
     }
     else if (label == INV_NAME_LABEL)
     {
