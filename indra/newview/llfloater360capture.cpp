@@ -251,7 +251,7 @@ const std::string LLFloater360Capture::getSelectedQualityTooltip()
             // if we match the selected index (which we can get easily)
             // with our position in the list of children
             if (mQualityRadioGroup->getSelectedIndex() ==
-                    std::distance(mQualityRadioGroup->getChildList()->rend(), iter) - 1)
+                    std::distance(mQualityRadioGroup->getChildList()->rbegin(), iter))
             {
                 // return the plain old tooltip text
                 return (*iter)->getToolTip();

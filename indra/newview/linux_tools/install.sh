@@ -89,6 +89,19 @@ prune_old_backups() {
 install_to_prefix() {
     local install_prefix="$1"
 
+    # <FS:Trish> Check this before the existing directory is moved, and compare whole directory names.
+    # Prevent recursive copy if install_prefix is inside tarball_path.
+    # If tarball_path is inside install_prefix, the backup would move the package away.
+    # A target that is itself a symlink is not followed, because the backup moves only the link.
+    local source_real target_real
+    source_real="$(readlink -f "$tarball_path")"
+    target_real="$(readlink -m "$(dirname "$install_prefix")")"
+    target_real="${target_real%/}/$(basename "$install_prefix")"
+    if [[ "$target_real/" == "$source_real/"* || "$source_real/" == "$target_real/"* ]]; then
+        die "Cannot install into the source package, one of its subdirectories or a directory that contains it."
+    fi
+    # </FS:Trish>
+
     # Check if the installation directory already exists
     if [[ -e "$install_prefix" ]]; then
         backup_previous_installation "$install_prefix"
@@ -101,10 +114,12 @@ install_to_prefix() {
     # Create the installation directory
     mkdir -p "$install_prefix" || die "Failed to create installation directory: $install_prefix"
 
+    # <FS:Trish> Checked at the top of this function.
     # Prevent recursive copy if install_prefix is inside tarball_path
-    if [[ "$(readlink -f "$install_prefix")" == "$(readlink -f "$tarball_path")"* ]]; then
-        die "Cannot install into a subdirectory of the source package."
-    fi
+    # if [[ "$(readlink -f "$install_prefix")" == "$(readlink -f "$tarball_path")"* ]]; then
+    #     die "Cannot install into a subdirectory of the source package."
+    # fi
+    # </FS:Trish>
 
     echo " - Installing Firestorm Viewer to $install_prefix"
 

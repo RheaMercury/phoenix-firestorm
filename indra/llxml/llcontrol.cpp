@@ -1258,6 +1258,15 @@ U32 LLControlGroup::loadFromFile(const std::string& filename, bool set_default_v
         }
         else
         {
+            eControlType type = typeStringToEnum(control_map["Type"].asString());
+            if (static_cast<U32>(type) >= TYPE_COUNT)
+            {
+                // typeEnumToString() would index past mTypeString when this is saved.
+                LL_WARNS("Settings") << "Skipping control " << name << " with unknown type '"
+                                     << control_map["Type"].asString() << "' in " << filename << LL_ENDL;
+                continue;
+            }
+
             // We've never seen this control before. Either we're loading up
             // the initial set of default settings files (set_default_values)
             // -- or we're loading user settings last saved by a viewer that
@@ -1308,7 +1317,7 @@ U32 LLControlGroup::loadFromFile(const std::string& filename, bool set_default_v
             }
 
             declareControl(name,
-                           typeStringToEnum(control_map["Type"].asString()),
+                           type,
                            control_map["Value"],
                            comment,
                            sanityTypeStringToEnum(control_map["SanityCheckType"].asString()),

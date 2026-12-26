@@ -442,6 +442,9 @@ bool LLTimer::knownBadTimer()
     HKEY hKey = NULL;
     LONG nResult = ::RegOpenKeyEx(HKEY_LOCAL_MACHINE,L"SYSTEM\\CurrentControlSet\\Enum\\PCI", 0,
                                   KEY_EXECUTE | KEY_QUERY_VALUE | KEY_ENUMERATE_SUB_KEYS, &hKey);
+    // <FS:Trish> Fix PCI id comparison and registry key leak in LLTimer::knownBadTimer
+    const bool key_opened = (nResult == ERROR_SUCCESS);
+    // </FS:Trish>
 
     WCHAR name[1024];
     DWORD name_len = 1024;
@@ -458,8 +461,12 @@ bool LLTimer::knownBadTimer()
 
         if (nResult == ERROR_SUCCESS)
         {
-            memcpy(&pci_id[0],&name[4],4);      /* Flawfinder: ignore */
-            memcpy(&pci_id[5],&name[13],4);     /* Flawfinder: ignore */
+            // <FS:Trish> Fix PCI id comparison and registry key leak in LLTimer::knownBadTimer
+            //memcpy(&pci_id[0],&name[4],4);      /* Flawfinder: ignore */
+            //memcpy(&pci_id[5],&name[13],4);     /* Flawfinder: ignore */
+            memcpy(&pci_id[0],&name[4],4 * sizeof(WCHAR));      /* Flawfinder: ignore */
+            memcpy(&pci_id[5],&name[13],4 * sizeof(WCHAR));     /* Flawfinder: ignore */
+            // </FS:Trish>
 
             for (S32 check = 0; bad_pci_list[check][0]; check++)
             {
@@ -474,6 +481,13 @@ bool LLTimer::knownBadTimer()
             name_len = 1024;
         }
     }
+
+    // <FS:Trish> Fix PCI id comparison and registry key leak in LLTimer::knownBadTimer
+    if (key_opened)
+    {
+        ::RegCloseKey(hKey);
+    }
+    // </FS:Trish>
 #endif
     return(failed);
 }

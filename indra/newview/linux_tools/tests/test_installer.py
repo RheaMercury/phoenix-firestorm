@@ -156,6 +156,29 @@ class InstallerTests(unittest.TestCase):
         self.check_success(self.install("--yes"))
         self.assertEqual(self.entry.read_text(), "Exec=my-launcher\n")
 
+    def test_source_directory_is_refused_untouched(self):
+        outer = self.home / "outer"
+        outer.mkdir()
+        self.package = self.package.rename(outer / "bundle")
+        self.installer = self.package / "install.sh"
+        for self.prefix in (self.package, self.package / "sub", outer):
+            with self.subTest(prefix=self.prefix):
+                before = sorted(self.home.rglob("*"))
+                self.assertNotEqual(self.install("--yes").returncode, 0)
+                self.assertEqual(sorted(self.home.rglob("*")), before)
+
+    def test_link_to_source_directory_is_replaced(self):
+        self.prefix.symlink_to(self.package)
+        self.check_success(self.install("--yes"))
+        self.assertFalse(self.prefix.is_symlink())
+        self.assertTrue((self.prefix / "firestorm").is_file())
+        self.assertTrue((self.package / "firestorm").is_file())
+
+    def test_sibling_sharing_source_name_prefix(self):
+        self.prefix = self.home / "bundle_beta"
+        self.check_success(self.install("--yes"))
+        self.assertTrue((self.prefix / "firestorm").is_file())
+
     def test_default_data_directory(self):
         del self.env["XDG_DATA_HOME"]
         self.check_success(self.install("--yes"))

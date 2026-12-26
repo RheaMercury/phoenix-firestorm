@@ -1391,6 +1391,11 @@ bool gunzip_file(const std::string& srcfile, const std::string& dstfile)
     do
     {
         bytes = gzread(src, buffer, UNCOMPRESS_BUFFER_SIZE);
+        if (bytes < 0)
+        {
+            LL_WARNS() << "Error decompressing " << srcfile << LL_ENDL;
+            goto err;
+        }
         size_t nwrit = fwrite(buffer, sizeof(U8), bytes, dst);
         if (nwrit < (size_t) bytes)
         {

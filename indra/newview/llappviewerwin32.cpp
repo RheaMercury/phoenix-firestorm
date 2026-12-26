@@ -724,7 +724,7 @@ void ll_nvapi_init(NvDRSSessionHandle hSession)
         wsprintf(reinterpret_cast<wchar_t*>(application.appName), L"%s", w_exe_name.c_str());
         wsprintf(reinterpret_cast<wchar_t*>(application.userFriendlyName), L"%s", w_exe_name.c_str());
         wsprintf(reinterpret_cast<wchar_t*>(application.launcher), L"%s", w_exe_name.c_str());
-        wsprintf(reinterpret_cast<wchar_t*>(application.fileInFolder), L"%s", "");
+        wsprintf(reinterpret_cast<wchar_t*>(application.fileInFolder), L"%s", L"");
 
         status = NvAPI_DRS_CreateApplication(hSession, hProfile, &application);
         if (status != NVAPI_OK)

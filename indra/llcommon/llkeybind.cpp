@@ -205,7 +205,10 @@ static bool controllerActionFromString(const std::string& string,  U8& actionTyp
         actionType = 1;
         if(string == "button_a")
         {
-            action = 9;
+            // <FS:Trish> Map button_a to controller action 0 in controllerActionFromString
+            //action = 9;
+            action = 0;
+            // </FS:Trish>
         }
         else if(string == "button_b")
         {

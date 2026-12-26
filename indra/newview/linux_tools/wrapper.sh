@@ -68,13 +68,6 @@ fi
 #export ASAN_OPTIONS="halt_on_error=0 detect_leaks=1 symbolize=1"
 #export UBSAN_OPTIONS="print_stacktrace=1 print_summary=1 halt_on_error=0"
 
-FSJEMALLOC="$(pwd)/lib/libjemalloc.so"
-if [ -f ${FSJEMALLOC} ]
-then
-        echo "Using jemalloc"
-        export LD_PRELOAD="${LD_PRELOAD}:${FSJEMALLOC}"
-fi
-
 ## Nothing worth editing below this line.
 ##-------------------------------------------------------------------
 
@@ -90,6 +83,15 @@ cd "${RUN_PATH}"
 # Re-register the application with the desktop system every launch, for now.
 # ./etc/refresh_desktop_app_entry.sh
 # </FS:Beq>
+
+# <FS:Trish> Look for jemalloc only after changing to the install folder, $(pwd) is the caller's folder before that.
+FSJEMALLOC="$(pwd)/lib/libjemalloc.so"
+if [ -f ${FSJEMALLOC} ]
+then
+        echo "Using jemalloc"
+        export LD_PRELOAD="${LD_PRELOAD}:${FSJEMALLOC}"
+fi
+# </FS:Trish>
 
 ## Before we mess with LD_LIBRARY_PATH, save the old one to restore for
 ##  subprocesses that care.

@@ -406,7 +406,7 @@ void LLPanelScriptLimitsRegionMemory::setRegionDetails(LLSD content)
     auto number_parcels = content["parcels"].size();
 
     LLStringUtil::format_map_t args_parcels;
-    args_parcels["[PARCELS]"] = llformat ("%d", number_parcels);
+    args_parcels["[PARCELS]"] = llformat ("%d", (S32)number_parcels);
     std::string msg_parcels = LLTrans::getString("ScriptLimitsParcelsOwned", args_parcels);
     getChild<LLUICtrl>("parcels_listed")->setValue(LLSD(msg_parcels));
 

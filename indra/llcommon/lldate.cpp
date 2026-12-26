@@ -102,6 +102,12 @@ std::string LLDate::toHTTPDateString (tm * gmt, std::string fmt)
 {
     LL_PROFILE_ZONE_SCOPED;
 
+    // gmtime() and localtime() return NULL for times they cannot represent
+    if (!gmt)
+    {
+        return std::string();
+    }
+
     // avoid calling setlocale() unnecessarily - it's expensive.
     static std::string prev_locale = "";
     std::string this_locale = LLStringUtil::getLocale();
@@ -113,7 +119,11 @@ std::string LLDate::toHTTPDateString (tm * gmt, std::string fmt)
 
     // use strftime() as it appears to be faster than std::time_put
     char buffer[128];
-    strftime(buffer, 128, fmt.c_str(), gmt);
+    if (strftime(buffer, 128, fmt.c_str(), gmt) == 0)
+    {
+        // buffer contents are indeterminate on overflow
+        return std::string();
+    }
     std::string res(buffer);
 #if LL_WINDOWS
     // Convert from locale-dependant charset to UTF-8 (EXT-8524).

@@ -427,7 +427,7 @@ void BlockTimer::dumpCurTimes()
 }
 
 #if defined(LL_GNUC) && GCC_VERSION >= 130000
-#   pragma GCC diagnostic push
+#   pragma GCC diagnostic pop
 #endif
 
 //static

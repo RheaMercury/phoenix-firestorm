@@ -1333,7 +1333,10 @@ struct ScopedFile
 
     ~ScopedFile()
     {
-        fclose(mFile);
+        if (mFile)
+        {
+            fclose(mFile);
+        }
         mFile = NULL;
     }
 
