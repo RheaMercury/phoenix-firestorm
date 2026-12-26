@@ -117,7 +117,13 @@ bool OmnifilterEngine::matchStrings(std::string_view needle_string, std::string_
             {
                 re_flags |= boost::regex::icase;
             }
-            boost::regex re(std::string(needle_string), re_flags);            
+            // The pattern is typed by the user, so report a bad one through status() instead of throwing
+            boost::regex re(std::string(needle_string), re_flags | boost::regex::no_except);
+            if (re.status() != 0)
+            {
+                LL_WARNS_ONCE("Omnifilter") << "Ignoring rule with invalid regular expression: " << needle_string << LL_ENDL;
+                break;
+            }
             if (ll_regex_match(std::string(haystack_string), re))
             {
                 return true;
@@ -185,7 +191,13 @@ bool OmnifilterEngine::searchStrings(std::string_view needle_string,
             {
                 re_flags |= boost::regex::icase;
             }
-            boost::regex re(std::string(needle_string), re_flags);
+            // The pattern is typed by the user, so report a bad one through status() instead of throwing
+            boost::regex re(std::string(needle_string), re_flags | boost::regex::no_except);
+            if (re.status() != 0)
+            {
+                LL_WARNS_ONCE("Omnifilter") << "Ignoring rule with invalid regular expression: " << needle_string << LL_ENDL;
+                break;
+            }
             if (ll_regex_search(std::string(haystack_string), re))
             {
                 return true;
@@ -476,6 +488,10 @@ OmnifilterEngine::rule_set_t OmnifilterEngine::importRuleSetFromLLSD(const LLSD&
 {
     // Generate a new rule set
     rule_set_t new_rule_set = rule_set_t(needle_ordered_list_t(), needle_list_t());
+    if (!data.isMap())
+    {
+        return new_rule_set;
+    }
     // Apply the size of the rule set (number of rules) to the ordered rule set set.
     // First = Ordered Rule Set Vector, Second = Actual Rule Set Map
     new_rule_set.first.resize(data.size());
@@ -483,6 +499,8 @@ OmnifilterEngine::rule_set_t OmnifilterEngine::importRuleSetFromLLSD(const LLSD&
     // keeps old code valid.
     LLSD needles_llsd = data;
     S32  index        = 0;
+    // Rules whose order value is out of range or already taken
+    needle_ordered_list_t unplaced_needles;
     // Now loop over the rule map stored in the rule set.
     for (const auto& [new_needle_name, needle_data] : llsd::inMap(needles_llsd))
     {
@@ -538,14 +556,26 @@ OmnifilterEngine::rule_set_t OmnifilterEngine::importRuleSetFromLLSD(const LLSD&
         // Needles are stored in order added to the map originally so use the
         // order value stored to restore the order back to the user
         // defined order.
-        if (needle_data.has("order"))
+        S32 order = needle_data.has("order") ? needle_data["order"].asInteger() : index++;
+        if (order >= 0 && order < static_cast<S32>(new_rule_set.first.size()) && new_rule_set.first[order].empty())
         {
-            new_rule_set.first[needle_data["order"].asInteger()] = new_needle_name;
+            new_rule_set.first[order] = new_needle_name;
         }
         else
         {
-            new_rule_set.first[index++] = new_needle_name;
+            unplaced_needles.push_back(new_needle_name);
         }
+    }
+
+    // Put the unplaced rules into the slots that are still free. There is one slot per rule, so there is always a free one.
+    size_t slot = 0;
+    for (const auto& needle_name : unplaced_needles)
+    {
+        while (!new_rule_set.first[slot].empty())
+        {
+            ++slot;
+        }
+        new_rule_set.first[slot] = needle_name;
     }
 
     return new_rule_set;

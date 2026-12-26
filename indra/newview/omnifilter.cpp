@@ -465,11 +465,11 @@ void Omnifilter::onRemoveRuleSetConfirmedCallback(const LLSD& notification, cons
         // If the removal succeeded
         if (return_value == 1)
         {
-            // Remove the rule set from the Rule Set Drop Down
-            mRuleSetsCmb->remove(current_index);
+            // Rebuild the Rule Set Drop Down, as the rule sets after the removed one have a new index now.
+            // This also selects the Default rule set.
+            reloadRules();
             // Reload the current rule set and switch the UI over to the Default rule set.
             reloadRule();
-            mRuleSetsCmb->setCurrentByIndex(0);
 
             // Save the state of the OmniFilter Window
             instance->setDirty(true);
@@ -567,7 +567,7 @@ bool Omnifilter::handleDragAndDrop(S32 x, S32 y, MASK mask, bool drop, EDragAndD
     if (!item)
     {
         *accept = ACCEPT_NO;
-        LLNotificationsUtil::add("OmniFilterNotANotecard", LLSD(), LLSD());
+        tooltip_msg = getString("OmnifilterDropNotecardOnly");
         return true;
     }
 
@@ -595,7 +595,7 @@ bool Omnifilter::handleDragAndDrop(S32 x, S32 y, MASK mask, bool drop, EDragAndD
     }
     else
     {
-        LLNotificationsUtil::add("OmniFilterNotANotecard", LLSD(), LLSD());
+        tooltip_msg = getString("OmnifilterDropNotecardOnly");
         *accept = ACCEPT_NO;
     }
 
