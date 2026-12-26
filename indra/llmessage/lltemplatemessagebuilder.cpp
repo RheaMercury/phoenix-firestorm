@@ -174,10 +174,10 @@ void LLTemplateMessageBuilder::nextBlock(const char* blockname)
         // if the block is type MBT_MULTIPLE then we need a known number,
         // make sure that we're not exceeding it
         if (  (template_data->mType == MBT_MULTIPLE)
-            &&(mCurrentSDataBlock->mBlockNumber == template_data->mNumber))
+            &&(block_data->mBlockNumber == template_data->mNumber))
         {
             LL_ERRS() << "LLTemplateMessageBuilder::nextBlock called "
-                << mCurrentSDataBlock->mBlockNumber << " times for " << bnamep
+                << block_data->mBlockNumber << " times for " << bnamep
                 << " exceeding " << template_data->mNumber
                 << " specified in type MBT_MULTIPLE." << LL_ENDL;
             return;

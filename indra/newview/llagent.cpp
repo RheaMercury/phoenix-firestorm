@@ -4388,6 +4388,7 @@ class LLAgentDropGroupViewerNode : public LLHTTPNode
         {
             //what to do with badly formed message?
             response->extendedResult(HTTP_BAD_REQUEST, LLSD("Invalid message parameters"));
+            return;
         }
 
         LLSD body = input["body"];

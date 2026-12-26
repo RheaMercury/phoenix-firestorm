@@ -436,6 +436,9 @@ U64 LLXferManager::requestFile(const std::string& local_filename,
         // Note: according to AaronB, this is here to deal with locks on files that were
         // in transit during a crash,
         if(delete_remote_on_completion &&
+           // <FS:Trish> Don't throw in LLXferManager::requestFile for remote names under 4 characters
+           (remote_filename.length() >= 4) &&
+           // </FS:Trish>
            (remote_filename.substr(remote_filename.length()-4) == ".tmp"))
         {
             LLFile::remove(local_filename, ENOENT);
@@ -580,6 +583,15 @@ void LLXferManager::processReceiveData (LLMessageSystem *mesgsys, void ** /*user
 
     if (xferp->mPacketNum == 0) // first packet has size encoded as additional S32 at beginning of data
     {
+        // <FS:Trish> Check the first xfer packet holds its size field
+        if (fdata_size < (S32)sizeof(S32))
+        {
+            LL_WARNS("Xfer") << "First xfer packet too short for its size field: "
+                << fdata_size << " bytes from " << mesgsys->getSender() << LL_ENDL;
+            return;
+        }
+        // </FS:Trish>
+
         ntohmemcpy(&xfer_size,fdata_buf,MVT_S32,sizeof(S32));
 
 // do any necessary things on first packet ie. allocate memory

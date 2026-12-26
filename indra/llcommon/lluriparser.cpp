@@ -29,11 +29,19 @@
 #include "linden_common.h"
 #include "lluriparser.h"
 
+// <FS:Trish> Strip the whole temporary https:// scheme in LLUriParser::normalize
+// Scheme prepended to scheme-less URIs so that they can be parsed
+static constexpr std::string_view TMP_SCHEME = "https://";
+// </FS:Trish>
+
 LLUriParser::LLUriParser(const std::string& u) : mTmpScheme(false), mNormalizedTmp(false), mRes(false)
 {
     if (u.find("://") == std::string::npos)
     {
-        mNormalizedUri = "https://";
+        // <FS:Trish> Strip the whole temporary https:// scheme in LLUriParser::normalize
+        //mNormalizedUri = "https://";
+        mNormalizedUri = TMP_SCHEME;
+        // </FS:Trish>
         mTmpScheme = true;
     }
 
@@ -154,13 +162,22 @@ bool LLUriParser::normalize()
     if (mRes)
     {
         mUri.normalize_scheme().normalize_authority();
-        mNormalizedUri = mUri.buffer().substr(mTmpScheme ? 7 : 0);
+        // <FS:Trish> Strip the whole temporary https:// scheme in LLUriParser::normalize
+        //mNormalizedUri = mUri.buffer().substr(mTmpScheme ? 7 : 0);
+        mNormalizedUri = mUri.buffer().substr(mTmpScheme ? TMP_SCHEME.size() : 0);
+        // </FS:Trish>
         mTmpScheme = false;
     }
 
-    if(mTmpScheme && mNormalizedUri.size() > 7)
+    // <FS:Trish> Strip the whole temporary https:// scheme in LLUriParser::normalize
+    //if(mTmpScheme && mNormalizedUri.size() > 7)
+    if(mTmpScheme && mNormalizedUri.size() > TMP_SCHEME.size())
+    // </FS:Trish>
     {
-        mNormalizedUri = mNormalizedUri.substr(7);
+        // <FS:Trish> Strip the whole temporary https:// scheme in LLUriParser::normalize
+        //mNormalizedUri = mNormalizedUri.substr(7);
+        mNormalizedUri = mNormalizedUri.substr(TMP_SCHEME.size());
+        // </FS:Trish>
         mTmpScheme = false;
     }
 

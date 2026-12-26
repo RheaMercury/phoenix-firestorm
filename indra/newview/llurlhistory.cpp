@@ -121,7 +121,7 @@ void LLURLHistory::removeURL(const std::string& collection, const std::string& u
     {
         LLURI u(url);
         std::string simplified_url = u.scheme() + "://" + u.authority() + u.path();
-        for(int index = 0; index < sHistorySD[collection].size(); index++)
+        for(int index = (int)sHistorySD[collection].size() - 1; index >= 0; index--)
         {
             if(sHistorySD[collection].get(index).asString() == simplified_url)
             {

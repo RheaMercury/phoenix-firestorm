@@ -425,7 +425,18 @@ LLWebsocketMgr::WSConnection::ptr_t LLScriptEditorWSServer::connectionFactory(LL
                                                                               LLWebsocketMgr::connection_h handle)
 {
     auto connection = std::make_shared<LLScriptEditorWSConnection>(server, handle);
-    mActiveConnections[connection->getConnectionID()] = connection;
+
+    // Called on the WS I/O thread; mActiveConnections is only used on the main thread.
+    std::weak_ptr<LLWebsocketMgr::WSServer> that = weak_from_this();
+    LLScriptEditorWSConnection::wptr_t weak_connection(connection);
+    U32 connection_id = connection->getConnectionID();
+    LL::WorkQueue::postToMainLoop([that, connection_id, weak_connection]()
+        {
+            if (auto self = std::static_pointer_cast<LLScriptEditorWSServer>(that.lock()))
+            {
+                self->mActiveConnections[connection_id] = weak_connection;
+            }
+        });
 
     // Call setupConnectionMethods to register any global methods
     setupConnectionMethods(connection);
@@ -491,12 +502,23 @@ void LLScriptEditorWSServer::onConnectionClosed(const LLWebsocketMgr::WSConnecti
     auto script_connection = std::dynamic_pointer_cast<LLScriptEditorWSConnection>(connection);
     if (script_connection)
     {
+        // This runs on the WS I/O thread, but the subscription and connection
+        // maps are only used on the main thread.
         U32 connection_id = script_connection->getConnectionID();
-        unsubscribeConnection(connection_id);
-        mActiveConnections.erase(connection_id);
+        std::weak_ptr<LLWebsocketMgr::WSServer> that = weak_from_this();
+        LL::WorkQueue::postToMainLoop([that, connection_id]()
+            {
+                auto server = std::static_pointer_cast<LLScriptEditorWSServer>(that.lock());
+                if (!server)
+                {
+                    return;
+                }
+                server->unsubscribeConnection(connection_id);
+                server->mActiveConnections.erase(connection_id);
 
-        LL_DEBUGS("ScriptEditorWS") << "Removed connection from active connections. Total: "
-                                   << mActiveConnections.size() << LL_ENDL;
+                LL_DEBUGS("ScriptEditorWS") << "Removed connection from active connections. Total: "
+                                           << server->mActiveConnections.size() << LL_ENDL;
+            });
         // TODO: When connections reach 0, stop the server after a timeout.
     }
 }
@@ -1287,7 +1309,7 @@ LLSD LLScriptEditorWSServer::handlePing(
         result["timestamp"] = params["timestamp"];
     }
 
-    result["server_time"] = static_cast<LLSD::Integer>(
+    result["server_time"] = static_cast<LLSD::Real>(
         LLDate::now().secondsSinceEpoch() * 1000.0);
     return result;
 }

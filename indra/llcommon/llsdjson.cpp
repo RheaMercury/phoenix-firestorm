@@ -46,8 +46,23 @@ LLSD LlsdFromJson(const boost::json::value& val)
     case boost::json::kind::null:
         break;
     case boost::json::kind::int64:
+    {
+        const int64_t number = val.get_int64();
+        if (number >= std::numeric_limits<LLSD::Integer>::min() &&
+            number <= std::numeric_limits<LLSD::Integer>::max())
+        {
+            result = LLSD(static_cast<LLSD::Integer>(number));
+        }
+        else
+        {
+            // Too big for the 32-bit LLSD::Integer: keep the value as a Real
+            result = LLSD(static_cast<LLSD::Real>(number));
+        }
+        break;
+    }
     case boost::json::kind::uint64:
-        result = LLSD(val.to_number<int64_t>());
+        // boost::json only uses uint64 for values above INT64_MAX
+        result = LLSD(static_cast<LLSD::Real>(val.get_uint64()));
         break;
     case boost::json::kind::double_:
         result = LLSD(val.to_number<double>());

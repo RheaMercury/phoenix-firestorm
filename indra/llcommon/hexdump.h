@@ -89,7 +89,7 @@ public:
             }
             else
             {
-                out << "\\x" << std::setw(2) << unsigned(c);
+                out << "\\x" << std::setw(2) << unsigned(static_cast<unsigned char>(c));
             }
         }
         out.setf(oldfmt, std::ios_base::basefield);

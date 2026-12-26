@@ -2648,7 +2648,7 @@ S32 LLMessageSystem::sendError(
     std::string temp;
     temp = message;
     if(temp.size() > (size_t)MTUBYTES) temp.resize((size_t)MTUBYTES);
-    addString("Message", message);
+    addString("Message", temp);
     LLPointer<LLSDBinaryFormatter> formatter = new LLSDBinaryFormatter;
     std::ostringstream ostr;
     formatter->format(data, ostr);

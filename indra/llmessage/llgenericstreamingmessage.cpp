@@ -65,7 +65,7 @@ void LLGenericStreamingMessage::unpack(LLMessageSystem* msg)
     U32 size = msg->getSizeFast(_PREHASH_DataBlock, _PREHASH_Data);
     msg->getBinaryDataFast(_PREHASH_DataBlock, _PREHASH_Data, buffer, size, 0, MAX_SIZE);
 
-    mData.assign(buffer, size);
+    mData.assign(buffer, llmin(size, (U32)MAX_SIZE));
 }
 
 
