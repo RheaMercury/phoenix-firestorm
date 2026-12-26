@@ -93,7 +93,7 @@ std::string LLDXHardware::getDriverVersionWMI(EGPUVendor vendor)
 
     if (FAILED(hres))
     {
-        LL_DEBUGS("AppInit") << "Failed to initialize COM library. Error code = 0x" << hres << LL_ENDL;
+        LL_DEBUGS("AppInit") << "Failed to initialize COM library. Error code = 0x" << std::hex << hres << LL_ENDL;
         return std::string();                  // Program has failed.
     }
 
@@ -115,7 +115,7 @@ std::string LLDXHardware::getDriverVersionWMI(EGPUVendor vendor)
 
     if (FAILED(hres))
     {
-        LL_WARNS("AppInit") << "Could not connect. Error code = 0x" << hres << LL_ENDL;
+        LL_WARNS("AppInit") << "Could not connect. Error code = 0x" << std::hex << hres << LL_ENDL;
         pLoc->Release();
         CoUninitialize();
         return std::string();                // Program has failed.
@@ -137,7 +137,7 @@ std::string LLDXHardware::getDriverVersionWMI(EGPUVendor vendor)
 
     if (FAILED(hres))
     {
-        LL_WARNS("AppInit") << "Could not set proxy blanket. Error code = 0x" << hres << LL_ENDL;
+        LL_WARNS("AppInit") << "Could not set proxy blanket. Error code = 0x" << std::hex << hres << LL_ENDL;
         pSvc->Release();
         pLoc->Release();
         CoUninitialize();
@@ -156,7 +156,7 @@ std::string LLDXHardware::getDriverVersionWMI(EGPUVendor vendor)
 
     if (FAILED(hres))
     {
-        LL_WARNS("AppInit") << "Query for operating system name failed." << " Error code = 0x" << hres << LL_ENDL;
+        LL_WARNS("AppInit") << "Query for video controllers failed." << " Error code = 0x" << std::hex << hres << LL_ENDL;
         pSvc->Release();
         pLoc->Release();
         CoUninitialize();
@@ -182,7 +182,7 @@ std::string LLDXHardware::getDriverVersionWMI(EGPUVendor vendor)
 
             if (FAILED(hr))
             {
-                LL_WARNS("AppInit") << "Query for Caption property failed." << " Error code = 0x" << hr << LL_ENDL;
+                LL_WARNS("AppInit") << "Query for Caption property failed." << " Error code = 0x" << std::hex << hr << LL_ENDL;
                 pSvc->Release();
                 pLoc->Release();
                 CoUninitialize();
@@ -234,7 +234,7 @@ std::string LLDXHardware::getDriverVersionWMI(EGPUVendor vendor)
 
         if (FAILED(hr))
         {
-            LL_WARNS("AppInit") << "Query for DriverVersion property failed." << " Error code = 0x" << hr << LL_ENDL;
+            LL_WARNS("AppInit") << "Query for DriverVersion property failed." << " Error code = 0x" << std::hex << hr << LL_ENDL;
             pSvc->Release();
             pLoc->Release();
             CoUninitialize();

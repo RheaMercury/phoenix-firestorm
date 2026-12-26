@@ -742,7 +742,7 @@ void LLFloaterTools::refresh()
         //S32 object_count = selection->getObjectCount(); // <FS:Ansariel> We got this already
 
         LLCrossParcelFunctor func;
-        if (!LLSelectMgr::getInstance()->getSelection()->applyToRootObjects(&func, true))
+        if (!selection->isEmpty() && !selection->applyToRootObjects(&func, true))
         {
             // Unless multiple parcels selected, higlight parcel object is at.
             LLViewerObject* selected_object = mObjectSelection->getFirstObject();

@@ -395,7 +395,7 @@ void FSFloaterPerformance::draw()
                     // If the target frame time < non avatar frame time then we can pototentially reach it.
                     if (non_avatar_time_ns < (U32)target_frame_time_ns)
                     {
-                        textbox->setColor(LLUIColorTable::instance().getColor("orange"));
+                        textbox->setColor(LLUIColorTable::instance().getColor("Orange"));
                     }
                     else
                     {

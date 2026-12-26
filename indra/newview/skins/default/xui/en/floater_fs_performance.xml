@@ -229,9 +229,6 @@
           top_delta="0"
           tool_tip="Save the current settings to a default for future use."
           width="24">
-          <button.commit_callback
-          function="Performance.PrefSave"
-          parameter="graphic" />
       </button>
       <button
           follows="left|top"
@@ -243,9 +240,6 @@
           top_delta="0"
           tool_tip="Load an existing preset."
           width="24">
-          <button.commit_callback
-          function="Performance.PrefLoad"
-          parameter="graphic" />
       </button>
       <!--Reset Button-->
       <button
@@ -258,8 +252,6 @@
           name="Defaults"
           top_delta="0"
           width="24">
-        <button.commit_callback
-          function="Performance.HardwareDefaults" />
       </button>   
       <text
           follows="left|top"

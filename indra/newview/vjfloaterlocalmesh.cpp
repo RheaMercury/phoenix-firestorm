@@ -305,7 +305,6 @@ void LLFloaterLocalMesh::onSuffixStandardSelected(LLUICtrl* ctrl)
         LL_WARNS() << "no UI element found! nothing changed" << LL_ENDL;
         return;
     }
-    gSavedSettings.setS32("FSMeshLodSuffixScheme",which);
     switch (which)
     {
         case 1: // SL

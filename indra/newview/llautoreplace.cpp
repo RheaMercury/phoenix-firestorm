@@ -374,10 +374,10 @@ std::string LLAutoReplaceSettings::replacementFor(std::string keyword, std::stri
                 LL_DEBUGS("AutoReplace")<<"'"<<keyword<<"' -> '"<<replacement<<"'"<<LL_ENDL;
             }
         }
-        if (!foundList)
-        {
-            LL_WARNS("AutoReplace")<<"failed to find list '"<<listName<<"'"<<LL_ENDL;
-        }
+    }
+    if (!foundList)
+    {
+        LL_WARNS("AutoReplace")<<"failed to find list '"<<listName<<"'"<<LL_ENDL;
     }
     if (replacement.empty())
     {

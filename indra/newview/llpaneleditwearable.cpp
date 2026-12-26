@@ -1431,7 +1431,7 @@ void LLPanelEditWearable::changeCamera(U8 subpart)
 
         if (subpart >= wearable_entry->mSubparts.size())
         {
-                LL_INFOS() << "accordion tab expanded for invalid subpart. Wearable type: " << mWearablePtr->getType() << " subpart num: " << subpart << LL_ENDL;
+                LL_INFOS() << "accordion tab expanded for invalid subpart. Wearable type: " << mWearablePtr->getType() << " subpart num: " << (S32)subpart << LL_ENDL;
                 return;
         }
 
@@ -1532,6 +1532,10 @@ void LLPanelEditWearable::updateScrollingPanelUI()
                         // dive into data structures to get the panel we need
                         ESubpart subpart_e = wearable_entry->mSubparts[index];
                         const LLEditWearableDictionary::SubpartEntry *subpart_entry = LLEditWearableDictionary::getInstance()->getSubpart(subpart_e);
+                        if (!subpart_entry || subpart_entry->mParamList.empty())
+                        {
+                            continue;
+                        }
 
                         const std::string& scrolling_panel = subpart_entry->mParamList;
 
@@ -1733,7 +1737,7 @@ void LLPanelEditWearable::onInvisibilityCommit(LLCheckBoxCtrl* checkbox_ctrl, LL
                 return;
         }
 
-        LL_INFOS() << "onInvisibilityCommit, self " << this << " checkbox_ctrl " << checkbox_ctrl << LL_ENDL;
+        LL_DEBUGS("Avatar") << "onInvisibilityCommit, self " << this << " checkbox_ctrl " << checkbox_ctrl << LL_ENDL;
 
         U32 index;
         if (!gAgentWearables.getWearableIndex(getWearable(), index))

@@ -1043,16 +1043,6 @@ void FloaterQuickPrefs::setSelectedDayCycle(const std::string& preset_name)
 // Phototools additions
 void FloaterQuickPrefs::refreshSettings()
 {
-    LLTextBox* sky_label = getChild<LLTextBox>("T_Sky_Detail");
-    LLSlider* sky_slider = getChild<LLSlider>("SB_Sky_Detail");
-    LLSpinCtrl* sky_spinner = getChild<LLSpinCtrl>("S_Sky_Detail");
-    LLButton* sky_default_button = getChild<LLButton>("Reset_Sky_Detail");
-
-    sky_label->setEnabled(true);
-    sky_slider->setEnabled(true);
-    sky_spinner->setEnabled(true);
-    sky_default_button->setEnabled(true);
-
     bool enabled = LLFeatureManager::getInstance()->isFeatureAvailable("RenderDeferredSSAO");
 
     mCtrlUseSSAO->setEnabled(enabled);
