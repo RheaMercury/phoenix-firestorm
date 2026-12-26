@@ -69,6 +69,7 @@
 #include "fsrender/textures/fsparalleltexture.h"
 #include "fsrender/core/fsworkerpriority.h"
 
+#include "fsblocktimer.h"
 #include "llappviewer.h"
 #include "lldrawable.h"
 #include "llface.h"
@@ -94,6 +95,10 @@
 #include <emmintrin.h>
 
 extern bool gCubeSnapshot;
+
+// FSPerfProfileLogInterval: inside "FS Texture Priority Sweep", the face pass shared with the workers. What is left
+// of the outer timer is the main thread applying the results.
+static LLTrace::BlockTimerStatHandle FTM_FS_TEX_SWEEP_WORKERS("FS Texture Priority Workers");
 
 namespace
 {
@@ -726,6 +731,7 @@ bool FSParallelTexture::prepare(const entries_t& entries, const skip_set_t& skip
     }
 
     LL_PROFILE_ZONE_NAMED_CATEGORY_TEXTURE("fs tex priority - prepare");
+    FS_RECORD_BLOCK_TIME(FTM_FS_TEX_SWEEP_WORKERS);
 
     const size_t count = entries.size();
     sTextures.resize(count);

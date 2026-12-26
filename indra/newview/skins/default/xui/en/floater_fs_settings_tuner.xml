@@ -21,6 +21,9 @@
     <string name="pick_suggestions">Tick the suggestions you want and press Apply selected. Select a row for its description.</string>
     <string name="nothing_ticked">Tick a suggestion first (or select one row).</string>
     <string name="applied">Applied. Undo puts the previous values back. Press Measure again in the same place to see whether it helped: the summary then compares the frame time before and after.</string>
+    <string name="list_outdated">One of those settings was changed since the list was made, so nothing was applied. The list is up to date now: tick what you want again.</string>
+    <string name="undo_not_saved">Nothing was applied: the previous values could not be saved for Undo. Check that the disk is not full.</string>
+    <string name="undo_unreadable">The saved values for Undo could not be read, so nothing was undone.</string>
     <string name="undone">Every change applied since the last Undo is undone: those settings have their earlier values again.</string>
     <string name="one_side_only">The main thread and the graphics card are both near their limit. This saves time on one side only, and the other side then holds the frame back, so on its own it gains little. Tick it together with a suggestion for the other side.</string>
     <string name="copied">The report is on the clipboard.</string>

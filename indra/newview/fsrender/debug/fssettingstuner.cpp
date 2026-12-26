@@ -870,6 +870,13 @@ void FSSettingsTuner::frame()
     }
     if (t >= CAPTURE_SECONDS)
     {
+        // the frame that ran past the end isn't averaged, but a long one still counts as such
+        const F64 last_dt = t - sLastFrameT;
+        if (last_dt > HITCH_SECONDS)
+        {
+            ++sHitches;
+            sHitchMaxMs = llmax(sHitchMaxMs, last_dt * 1000.0);
+        }
         finishMeasure();
         return;
     }
@@ -1162,6 +1169,7 @@ void FSFloaterSettingsTuner::evaluate()
                 continue;
             }
             s.mChanges.emplace_back(change.mSetting, value);
+            s.mFrom.push_back(current);
             if (!s.mChangeText.empty())
             {
                 s.mChangeText += ", ";
@@ -1350,12 +1358,19 @@ void FSFloaterSettingsTuner::onApply()
         {
             continue;
         }
-        for (const auto& [name, value] : mSuggestions[i].mChanges)
+        for (size_t c = 0; c < mSuggestions[i].mChanges.size(); ++c)
         {
+            const auto& [name, value] = mSuggestions[i].mChanges[c];
             LLControlVariablePtr control = gSavedSettings.getControl(name);
             if (!control)
             {
                 continue;
+            }
+            if (!sameValue(control->getValue(), mSuggestions[i].mFrom[c]))
+            {   // changed elsewhere (Preferences, a preset) since the list was made: the row shows an old value
+                evaluate();
+                mDetails->setText(getString("list_outdated"));
+                return;
             }
             if (!previous.has(name))
             {
@@ -1368,25 +1383,35 @@ void FSFloaterSettingsTuner::onApply()
     {
         return;
     }
+    LLSD undo;
+    undo["Settings"] = previous;
+    {
+        // Beside the old record and then over it: a full disk halfway through must not lose the earlier values
+        const std::string temp_path = undoPath() + ".tmp";
+        bool written = false;
+        {
+            llofstream file(temp_path.c_str());
+            if (file.is_open())
+            {
+                LLSDSerialize::toPrettyXML(undo, file);
+                file.close();
+                written = !file.fail();
+            }
+        }
+        if (!written || LLFile::rename(temp_path, undoPath()) != 0)
+        {
+            LL_WARNS("SettingsTuner") << "Cannot write " << undoPath() << "; nothing applied" << LL_ENDL;
+            LLFile::remove(temp_path, ENOENT);
+            mDetails->setText(getString("undo_not_saved"));
+            return;
+        }
+    }
     rememberBaseline();
     for (S32 i : picked)
     {
         if (i >= 0 && i < (S32)mSuggestions.size())
         {
             mBaseChanges += (mBaseChanges.empty() ? "" : "; ") + mSuggestions[i].mChangeText;
-        }
-    }
-    LLSD undo;
-    undo["Settings"] = previous;
-    {
-        llofstream file(undoPath().c_str());
-        if (file.is_open())
-        {
-            LLSDSerialize::toPrettyXML(undo, file);
-        }
-        else
-        {
-            LL_WARNS("SettingsTuner") << "Cannot write " << undoPath() << "; Undo will not survive a restart" << LL_ENDL;
         }
     }
     // The reflection probe and SSR settings rebuild the GL buffers and the shaders at once on each
@@ -1444,13 +1469,18 @@ void FSFloaterSettingsTuner::onUndo()
 {
     const std::string path = undoPath();
     LLSD undo;
+    bool readable = false;
     {
         llifstream file(path.c_str());
-        if (!file.is_open() || LLSDSerialize::fromXML(undo, file) == LLSDParser::PARSE_FAILURE || !undo["Settings"].isMap())
-        {
-            updateButtons();
-            return;
-        }
+        readable = file.is_open() && LLSDSerialize::fromXML(undo, file) != LLSDParser::PARSE_FAILURE && undo["Settings"].isMap();
+    }
+    if (!readable)
+    {   // set aside, or the button stayed on and did nothing, every time
+        LL_WARNS("SettingsTuner") << "Cannot read " << path << "; renamed to .bad" << LL_ENDL;
+        LLFile::rename(path, path + ".bad");
+        updateButtons();
+        mDetails->setText(getString("undo_unreadable"));
+        return;
     }
     rememberBaseline();
     mBaseChanges += mBaseChanges.empty() ? "Undo" : "; Undo";

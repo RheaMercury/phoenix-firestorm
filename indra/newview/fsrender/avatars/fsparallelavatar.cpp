@@ -59,6 +59,7 @@
 #include "fsrender/avatars/fsparallelavatar.h"
 #include "fsrender/core/fsworkerpriority.h"
 
+#include "fsblocktimer.h"
 #include "llapp.h"
 #include "llcriticaldamp.h"
 #include "lljoint.h"
@@ -76,6 +77,11 @@
 #include <emmintrin.h>
 
 bool FSParallelAvatar::sCollecting = false;
+
+// FSPerfProfileLogInterval: inside "FS Objects Avatar Poses", the part spent working with or waiting for the pose
+// workers, and the main thread's part after it. What is left of the outer timer is the poses only it may do.
+static LLTrace::BlockTimerStatHandle FTM_FS_AV_POSES_WORKERS("FS Avatar Poses Workers");
+static LLTrace::BlockTimerStatHandle FTM_FS_AV_POSES_FINISH("FS Avatar Poses Finish");
 
 namespace
 {
@@ -530,6 +536,7 @@ void FSParallelAvatar::endIdle()
 
     {
         LL_PROFILE_ZONE_NAMED_CATEGORY_AVATAR("FSParallelAvatar parallel");
+        FS_RECORD_BLOCK_TIME(FTM_FS_AV_POSES_WORKERS);
         LLSmoothInterpolation::setCacheFrozen(true);
         sPool.run(&FSParallelAvatar::runTask, &sBatch, (U32)sBatch.mIndices.size());
         LLSmoothInterpolation::setCacheFrozen(false);
@@ -565,6 +572,7 @@ void FSParallelAvatar::endIdle()
     }
 
     // Main thread part, in the original avatar order
+    FS_RECORD_BLOCK_TIME(FTM_FS_AV_POSES_FINISH);
     bool any_animesh = false;
     {
         LL_PROFILE_ZONE_NAMED_CATEGORY_AVATAR("FSParallelAvatar finish");

@@ -100,6 +100,7 @@ private:
         F64 mCPUSavingMs = 0.0;     // the main thread's part (cpu zones)
         F64 mGPUSavingMs = 0.0;     // the graphics card's part (gpu zones)
         std::vector<std::pair<std::string, LLSD>> mChanges;  // setting, new value
+        std::vector<LLSD> mFrom;    // what each of mChanges was when suggested
     };
 
     void startMeasure();

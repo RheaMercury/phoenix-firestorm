@@ -26,6 +26,9 @@
     looks        the visual cost, short
     description  what it does, shown when the row is selected
   A rule is listed only when at least one of its settings would really change.
+  What not to add: changes that make avatars look worse up close, that bring noise, blocks or popping, or that
+  saved nothing when measured. Quality numbers stop at what the built-in presets use. Give every multiplied or
+  clamped value a condition that keeps it from moving a setting the wrong way.
   Regenerated from a table; keep the format if editing by hand.
 -->
 <llsd>
@@ -36,12 +39,25 @@
     <key>zones</key><array><string>gpu:probe update</string></array>
     <key>min_ms</key><real>0.6</real>
     <key>fraction</key><real>0.4</real>
-    <key>when</key><array><string>RenderReflectionProbeLevel ge 0</string></array>
+    <key>when</key><array><string>RenderReflectionProbeLevel ge 0</string><string>RenderReflectionProbeRefreshFrameInterval lt 8</string></array>
     <key>set</key><array>
       <map><key>setting</key><string>RenderReflectionProbeRefreshFrameInterval</string><key>value</key><string>x2</string><key>min</key><real>2.0</real><key>max</key><real>8.0</real></map>
     </array>
     <key>looks</key><string>Reflections of changes nearby catch up a little later</string>
     <key>description</key><string>Reflection probes that are already complete refresh one cube face every few frames instead of every frame. New probes still update at once.</string>
+  </map>
+  <map>
+    <key>id</key><string>probe_min_refresh</string>
+    <key>bound</key><string>gpu</string>
+    <key>zones</key><array><string>gpu:probe update</string></array>
+    <key>min_ms</key><real>0.6</real>
+    <key>fraction</key><real>0.4</real>
+    <key>when</key><array><string>RenderReflectionProbeLevel ge 0</string><string>RenderReflectionProbeMinRefresh lt 9</string></array>
+    <key>set</key><array>
+      <map><key>setting</key><string>RenderReflectionProbeMinRefresh</string><key>value</key><string>10</string></map>
+    </array>
+    <key>looks</key><string>Reflections of things that changed nearby can be up to 10 seconds old</string>
+    <key>description</key><string>A finished reflection probe is redrawn at most once in 10 seconds instead of over and over. A change of the sky still updates them at once.</string>
   </map>
   <map>
     <key>id</key><string>probe_realtime_off</string>
@@ -101,9 +117,9 @@
     <key>zones</key><array><string>gpu:probe update</string><string>gpu:atmospherics</string></array>
     <key>min_ms</key><real>1.5</real>
     <key>fraction</key><real>0.15</real>
-    <key>when</key><array><string>RenderReflectionProbeLevel ge 1</string><string>RenderReflectionProbeCount gt 64</string></array>
+    <key>when</key><array><string>RenderReflectionProbeLevel ge 1</string><string>RenderReflectionProbeCount gt 128</string></array>
     <key>set</key><array>
-      <map><key>setting</key><string>RenderReflectionProbeCount</string><key>value</key><string>x0.5</string><key>min</key><real>32.0</real></map>
+      <map><key>setting</key><string>RenderReflectionProbeCount</string><key>value</key><string>x0.5</string><key>min</key><real>64.0</real></map>
     </array>
     <key>looks</key><string>Fewer local reflections in busy places</string>
     <key>description</key><string>Halves the number of reflection probes kept. Fewer probes are updated and searched for each pixel of the lighting pass.</string>
@@ -111,7 +127,7 @@
   <map>
     <key>id</key><string>ssr_half_res</string>
     <key>bound</key><string>gpu</string>
-    <key>zones</key><array><string>gpu:SSR trace</string><string>gpu:SSR alpha</string><string>gpu:SSR water</string><string>gpu:SSR mip chain</string></array>
+    <key>zones</key><array><string>gpu:SSR trace</string><string>gpu:SSR water</string><string>gpu:SSR mip chain</string></array>
     <key>min_ms</key><real>0.3</real>
     <key>fraction</key><real>0.55</real>
     <key>when</key><array><string>RenderScreenSpaceReflections eq 1</string><string>RenderScreenSpaceReflectionsResolutionMultiplier gt 0.55</string></array>
@@ -124,12 +140,12 @@
   <map>
     <key>id</key><string>ssr_iterations</string>
     <key>bound</key><string>gpu</string>
-    <key>zones</key><array><string>gpu:SSR trace</string><string>gpu:SSR alpha</string><string>gpu:SSR water</string></array>
+    <key>zones</key><array><string>gpu:SSR trace</string><string>gpu:SSR water</string></array>
     <key>min_ms</key><real>0.4</real>
     <key>fraction</key><real>0.3</real>
-    <key>when</key><array><string>RenderScreenSpaceReflections eq 1</string><string>RenderScreenSpaceReflectionIterations gt 16</string></array>
+    <key>when</key><array><string>RenderScreenSpaceReflections eq 1</string><string>RenderScreenSpaceReflectionIterations gt 48</string></array>
     <key>set</key><array>
-      <map><key>setting</key><string>RenderScreenSpaceReflectionIterations</string><key>value</key><string>x0.5</string><key>min</key><real>12.0</real></map>
+      <map><key>setting</key><string>RenderScreenSpaceReflectionIterations</string><key>value</key><string>x0.5</string><key>min</key><real>48.0</real></map>
     </array>
     <key>looks</key><string>Reflections of far things may be missed</string>
     <key>description</key><string>Halves the most steps a screen-space reflection ray may take through the depth pyramid.</string>
@@ -137,7 +153,7 @@
   <map>
     <key>id</key><string>ssr_off</string>
     <key>bound</key><string>gpu</string>
-    <key>zones</key><array><string>gpu:SSR trace</string><string>gpu:SSR alpha</string><string>gpu:SSR water</string><string>gpu:SSR mip chain</string><string>gpu:ssr copy</string><string>gpu:build Hi-Z</string><string>gpu:ssr stage</string></array>
+    <key>zones</key><array><string>gpu:SSR trace</string><string>gpu:SSR water</string><string>gpu:SSR mip chain</string><string>gpu:ssr copy</string><string>gpu:build Hi-Z</string><string>gpu:ssr stage</string></array>
     <key>min_ms</key><real>1.2</real>
     <key>fraction</key><real>0.9</real>
     <key>when</key><array><string>RenderScreenSpaceReflections eq 1</string></array>
@@ -166,9 +182,9 @@
     <key>zones</key><array><string>gpu:gtao half</string><string>gpu:sun program</string></array>
     <key>min_ms</key><real>0.6</real>
     <key>fraction</key><real>0.15</real>
-    <key>when</key><array><string>FSRenderGTAO eq 1</string><string>RenderDeferredSSAO eq 1</string><string>FSRenderGTAOSlices gt 1</string></array>
+    <key>when</key><array><string>FSRenderGTAO eq 1</string><string>RenderDeferredSSAO eq 1</string><string>FSRenderGTAOSlices gt 2</string></array>
     <key>set</key><array>
-      <map><key>setting</key><string>FSRenderGTAOSlices</string><key>value</key><string>-1</string><key>min</key><real>1.0</real></map>
+      <map><key>setting</key><string>FSRenderGTAOSlices</string><key>value</key><string>-1</string><key>min</key><real>2.0</real></map>
     </array>
     <key>looks</key><string>Ambient occlusion a little noisier</string>
     <key>description</key><string>One slice direction less per pixel for ground-truth ambient occlusion. Rebuilds the shaders.</string>
@@ -187,14 +203,40 @@
     <key>description</key><string>Turns ground-truth ambient occlusion off; the classic screen-space ambient occlusion is used instead.</string>
   </map>
   <map>
+    <key>id</key><string>contact_shadows_half</string>
+    <key>bound</key><string>gpu</string>
+    <key>zones</key><array><string>gpu:screen space shadows</string></array>
+    <key>min_ms</key><real>0.3</real>
+    <key>fraction</key><real>0.65</real>
+    <key>when</key><array><string>FSRenderScreenSpaceShadows eq 1</string><string>FSRenderScreenSpaceShadowsHalfRes eq 0</string></array>
+    <key>set</key><array>
+      <map><key>setting</key><string>FSRenderScreenSpaceShadowsHalfRes</string><key>value</key><string>1</string></map>
+    </array>
+    <key>looks</key><string>Contact shadows a little softer</string>
+    <key>description</key><string>The small shadows where things touch are worked out at half resolution and brought back to full size along the edges of things.</string>
+  </map>
+  <map>
+    <key>id</key><string>contact_shadows_off</string>
+    <key>bound</key><string>gpu</string>
+    <key>zones</key><array><string>gpu:screen space shadows</string></array>
+    <key>min_ms</key><real>0.6</real>
+    <key>fraction</key><real>0.95</real>
+    <key>when</key><array><string>FSRenderScreenSpaceShadows eq 1</string></array>
+    <key>set</key><array>
+      <map><key>setting</key><string>FSRenderScreenSpaceShadows</string><key>value</key><string>0</string></map>
+    </array>
+    <key>looks</key><string>No fine shadows where things touch; the normal shadows stay</string>
+    <key>description</key><string>Turns off contact shadows, the small shadows the shadow maps are too coarse for.</string>
+  </map>
+  <map>
     <key>id</key><string>spotvol_resolution</string>
     <key>bound</key><string>gpu</string>
     <key>zones</key><array><string>gpu:spot volumetrics</string></array>
     <key>min_ms</key><real>0.3</real>
     <key>fraction</key><real>0.5</real>
-    <key>when</key><array><string>FSRenderSpotVolumetric eq 1</string><string>FSRenderSpotVolumetricResolution gt 0.3</string></array>
+    <key>when</key><array><string>FSRenderSpotVolumetric eq 1</string><string>FSRenderSpotVolumetricResolution gt 0.4</string></array>
     <key>set</key><array>
-      <map><key>setting</key><string>FSRenderSpotVolumetricResolution</string><key>value</key><string>x0.5</string><key>min</key><real>0.25</real></map>
+      <map><key>setting</key><string>FSRenderSpotVolumetricResolution</string><key>value</key><string>x0.5</string><key>min</key><real>0.35</real></map>
     </array>
     <key>looks</key><string>Light cones a little softer at their edges</string>
     <key>description</key><string>The volumetric projector light is marched at half the resolution.</string>
@@ -224,6 +266,19 @@
     </array>
     <key>looks</key><string>Light cones slightly grainier</string>
     <key>description</key><string>Halves the samples taken along each view ray through a projector cone.</string>
+  </map>
+  <map>
+    <key>id</key><string>spotvol_unshadowed_off</string>
+    <key>bound</key><string>gpu</string>
+    <key>zones</key><array><string>gpu:spot volumetrics</string></array>
+    <key>min_ms</key><real>0.5</real>
+    <key>fraction</key><real>0.3</real>
+    <key>when</key><array><string>FSRenderSpotVolumetric eq 1</string><string>FSRenderSpotVolumetricUnshadowed eq 1</string></array>
+    <key>set</key><array>
+      <map><key>setting</key><string>FSRenderSpotVolumetricUnshadowed</string><key>value</key><string>0</string></map>
+    </array>
+    <key>looks</key><string>Only projectors that cast shadows show a light cone</string>
+    <key>description</key><string>Projectors without a shadow map no longer get a light cone in the air. Those cones also shone through walls.</string>
   </map>
   <map>
     <key>id</key><string>spotvol_off</string>
@@ -335,12 +390,53 @@
     <key>zones</key><array><string>gpu:generateSunShadow</string><string>-gpu:local light shadows</string><string>gpu:soften shadow</string></array>
     <key>min_ms</key><real>1.0</real>
     <key>fraction</key><real>0.2</real>
-    <key>when</key><array><string>RenderShadowDetail ge 1</string><string>RenderShadowResolutionScale gt 0.6</string></array>
+    <key>when</key><array><string>RenderShadowDetail ge 1</string><string>RenderShadowResolutionScale gt 1.05</string></array>
     <key>set</key><array>
-      <map><key>setting</key><string>RenderShadowResolutionScale</string><key>value</key><string>x0.75</string><key>min</key><real>0.5</real></map>
+      <map><key>setting</key><string>RenderShadowResolutionScale</string><key>value</key><string>1</string></map>
     </array>
     <key>looks</key><string>Shadow edges slightly softer</string>
     <key>description</key><string>Shadow maps are drawn at three quarters of their resolution.</string>
+  </map>
+  <map>
+    <key>id</key><string>shadow_small_casters_gpu</string>
+    <key>bound</key><string>gpu</string>
+    <key>zones</key><array><string>gpu:generateSunShadow</string><string>-gpu:local light shadows</string></array>
+    <key>min_ms</key><real>0.8</real>
+    <key>fraction</key><real>0.12</real>
+    <key>when</key><array><string>RenderShadowDetail ge 1</string><string>RenderShadowMinCasterTexels lt 3.9</string></array>
+    <key>set</key><array>
+      <map><key>setting</key><string>RenderShadowMinCasterTexels</string><key>value</key><string>4</string></map>
+      <map><key>setting</key><string>FSRenderShadowFarCascadeMinCasterScale</string><key>value</key><string>x1</string><key>min</key><real>5.0</real></map>
+    </array>
+    <key>looks</key><string>Tiny objects cast no sun shadow, sooner in the distance</string>
+    <key>description</key><string>Objects that would cover only a few dots of a sun shadow map are left out of it. The built-in presets use the same values.</string>
+  </map>
+  <map>
+    <key>id</key><string>shadow_small_casters_cpu</string>
+    <key>bound</key><string>cpu</string>
+    <key>zones</key><array><string>cpui:FS Shadow Sun Cascade</string><string>cpui:FS Shadow Deferred Cascades</string></array>
+    <key>min_ms</key><real>1.0</real>
+    <key>fraction</key><real>0.12</real>
+    <key>when</key><array><string>RenderShadowDetail ge 1</string><string>RenderShadowMinCasterTexels lt 3.9</string></array>
+    <key>set</key><array>
+      <map><key>setting</key><string>RenderShadowMinCasterTexels</string><key>value</key><string>4</string></map>
+      <map><key>setting</key><string>FSRenderShadowFarCascadeMinCasterScale</string><key>value</key><string>x1</string><key>min</key><real>5.0</real></map>
+    </array>
+    <key>looks</key><string>Tiny objects cast no sun shadow, sooner in the distance</string>
+    <key>description</key><string>Objects that would cover only a few dots of a sun shadow map are left out of it. The built-in presets use the same values.</string>
+  </map>
+  <map>
+    <key>id</key><string>photo_shadows_off</string>
+    <key>bound</key><string>gpu</string>
+    <key>zones</key><array><string>gpu:photo shadows</string></array>
+    <key>min_ms</key><real>0.5</real>
+    <key>fraction</key><real>0.95</real>
+    <key>when</key><array><string>FSRenderPhotoShadows eq 1</string></array>
+    <key>set</key><array>
+      <map><key>setting</key><string>FSRenderPhotoShadows</string><key>value</key><string>0</string></map>
+    </array>
+    <key>looks</key><string>Sun shadows no longer settle into real soft shadows while the camera is still</string>
+    <key>description</key><string>Photo shadows draw extra sun shadow maps every frame while the camera is still. They are meant for pictures.</string>
   </map>
   <map>
     <key>id</key><string>shadow_projector_interval</string>
@@ -356,14 +452,27 @@
     <key>description</key><string>Projector shadows whose light and settings are unchanged are redrawn every other frame.</string>
   </map>
   <map>
+    <key>id</key><string>shadow_projector_count</string>
+    <key>bound</key><string>cpu</string>
+    <key>zones</key><array><string>cpui:FS Shadow Projector</string></array>
+    <key>min_ms</key><real>1.0</real>
+    <key>fraction</key><real>0.35</real>
+    <key>when</key><array><string>RenderShadowDetail eq 2</string><string>FSRenderSpotShadowCount gt 2</string></array>
+    <key>set</key><array>
+      <map><key>setting</key><string>FSRenderSpotShadowCount</string><key>value</key><string>x0.5</string><key>min</key><real>2.0</real></map>
+    </array>
+    <key>looks</key><string>Fewer projectors cast shadows; the others shine through walls</string>
+    <key>description</key><string>Halves the number of projectors that draw a shadow map of their own.</string>
+  </map>
+  <map>
     <key>id</key><string>shadow_blur</string>
     <key>bound</key><string>gpu</string>
     <key>zones</key><array><string>gpu:soften shadow</string></array>
     <key>min_ms</key><real>0.4</real>
     <key>fraction</key><real>0.3</real>
-    <key>when</key><array><string>RenderShadowBlurSamples gt 3</string></array>
+    <key>when</key><array><string>RenderShadowBlurSamples gt 4</string></array>
     <key>set</key><array>
-      <map><key>setting</key><string>RenderShadowBlurSamples</string><key>value</key><string>x0.5</string><key>min</key><real>2.0</real></map>
+      <map><key>setting</key><string>RenderShadowBlurSamples</string><key>value</key><string>x0.5</string><key>min</key><real>4.0</real></map>
     </array>
     <key>looks</key><string>Shadow edges a little less smooth</string>
     <key>description</key><string>Halves the samples of the shadow and ambient occlusion blur.</string>
@@ -627,19 +736,6 @@
     <key>description</key><string>One glow blur pass less.</string>
   </map>
   <map>
-    <key>id</key><string>glow_resolution</string>
-    <key>bound</key><string>gpu</string>
-    <key>zones</key><array><string>gpu:glow generate</string><string>gpu:glow combine</string></array>
-    <key>min_ms</key><real>0.3</real>
-    <key>fraction</key><real>0.4</real>
-    <key>when</key><array><string>RenderGlow eq 1</string><string>RenderGlowResolutionPow gt 8</string></array>
-    <key>set</key><array>
-      <map><key>setting</key><string>RenderGlowResolutionPow</string><key>value</key><string>-1</string><key>min</key><real>8.0</real></map>
-    </array>
-    <key>looks</key><string>Glow slightly blockier</string>
-    <key>description</key><string>The glow map is half the width and height.</string>
-  </map>
-  <map>
     <key>id</key><string>bloom_levels</string>
     <key>bound</key><string>gpu</string>
     <key>zones</key><array><string>gpu:bloom</string><string>gpu:bloom streaks</string></array>
@@ -653,6 +749,19 @@
     <key>description</key><string>Two bloom blur levels less.</string>
   </map>
   <map>
+    <key>id</key><string>dual_filter_blur</string>
+    <key>bound</key><string>gpu</string>
+    <key>zones</key><array><string>gpu:bloom</string><string>gpu:SSR mip chain</string></array>
+    <key>min_ms</key><real>0.3</real>
+    <key>fraction</key><real>0.3</real>
+    <key>when</key><array><string>FSRenderDualFilterBlur eq 0</string></array>
+    <key>set</key><array>
+      <map><key>setting</key><string>FSRenderDualFilterBlur</string><key>value</key><string>1</string></map>
+    </array>
+    <key>looks</key><string>None expected</string>
+    <key>description</key><string>Blurs the bloom and the reflections on rough surfaces with a filter that reads far fewer pixels for about the same result.</string>
+  </map>
+  <map>
     <key>id</key><string>bloom_off</string>
     <key>bound</key><string>gpu</string>
     <key>zones</key><array><string>gpu:bloom</string><string>gpu:bloom streaks</string></array>
@@ -664,32 +773,6 @@
     </array>
     <key>looks</key><string>No bloom around bright parts (the classic glow stays)</string>
     <key>description</key><string>Turns the HDR bloom off.</string>
-  </map>
-  <map>
-    <key>id</key><string>smaa_to_fxaa</string>
-    <key>bound</key><string>gpu</string>
-    <key>zones</key><array><string>gpu:SMAA Edge</string><string>gpu:SMAA</string></array>
-    <key>min_ms</key><real>0.2</real>
-    <key>fraction</key><real>0.6</real>
-    <key>when</key><array><string>RenderFSAAType eq 2</string></array>
-    <key>set</key><array>
-      <map><key>setting</key><string>RenderFSAAType</string><key>value</key><string>1</string></map>
-    </array>
-    <key>looks</key><string>Edges a little softer, fine detail slightly blurred</string>
-    <key>description</key><string>Antialiasing goes from SMAA to FXAA, a single cheaper pass.</string>
-  </map>
-  <map>
-    <key>id</key><string>aa_quality</string>
-    <key>bound</key><string>gpu</string>
-    <key>zones</key><array><string>gpu:SMAA Edge</string><string>gpu:SMAA</string><string>gpu:FXAA</string></array>
-    <key>min_ms</key><real>0.25</real>
-    <key>fraction</key><real>0.3</real>
-    <key>when</key><array><string>RenderFSAAType ge 1</string><string>RenderFSAASamples gt 1</string></array>
-    <key>set</key><array>
-      <map><key>setting</key><string>RenderFSAASamples</string><key>value</key><string>-1</string><key>min</key><real>1.0</real></map>
-    </array>
-    <key>looks</key><string>Edges slightly less smooth</string>
-    <key>description</key><string>One step lower antialiasing quality.</string>
   </map>
   <map>
     <key>id</key><string>cheap_particles</string>
@@ -736,9 +819,9 @@
     <key>zones</key><array><string>gpu:alpha avatars</string></array>
     <key>min_ms</key><real>0.3</real>
     <key>fraction</key><real>0.2</real>
-    <key>when</key><array><string>FSRenderCheapAvatarAlpha eq 1</string><string>FSRenderCheapAvatarAlphaDistance gt 6</string></array>
+    <key>when</key><array><string>FSRenderCheapAvatarAlpha eq 1</string><string>FSRenderCheapAvatarAlphaDistance gt 7</string></array>
     <key>set</key><array>
-      <map><key>setting</key><string>FSRenderCheapAvatarAlphaDistance</string><key>value</key><string>x0.5</string><key>min</key><real>4.0</real></map>
+      <map><key>setting</key><string>FSRenderCheapAvatarAlphaDistance</string><key>value</key><string>x0.5</string><key>min</key><real>6.0</real></map>
     </array>
     <key>looks</key><string>Simpler hair lighting starts closer to the camera</string>
     <key>description</key><string>Halves the distance beyond which avatar transparent parts are lit cheaply.</string>
@@ -746,7 +829,7 @@
   <map>
     <key>id</key><string>impostors_unlimited</string>
     <key>bound</key><string>cpu</string>
-    <key>zones</key><array><string>cpu:FS Objects Idle Avatars</string><string>cpu:FS Objects Avatar Poses</string></array>
+    <key>zones</key><array><string>cpu:FS Objects Idle Avatars</string><string>cpui:FS Objects Avatar Poses</string></array>
     <key>min_ms</key><real>1.0</real>
     <key>fraction</key><real>0.35</real>
     <key>when</key><array><string>RenderAvatarMaxNonImpostors eq 0</string><string>$full_avatars gt 12</string></array>
@@ -759,28 +842,81 @@
   <map>
     <key>id</key><string>impostors_lower</string>
     <key>bound</key><string>cpu</string>
-    <key>zones</key><array><string>cpu:FS Objects Idle Avatars</string><string>cpu:FS Objects Avatar Poses</string></array>
+    <key>zones</key><array><string>cpu:FS Objects Idle Avatars</string><string>cpui:FS Objects Avatar Poses</string></array>
     <key>min_ms</key><real>1.0</real>
     <key>fraction</key><real>0.25</real>
     <key>when</key><array><string>RenderAvatarMaxNonImpostors gt 8</string><string>$full_avatars gt 8</string></array>
     <key>set</key><array>
-      <map><key>setting</key><string>RenderAvatarMaxNonImpostors</string><key>value</key><string>x0.67</string><key>min</key><real>6.0</real></map>
+      <map><key>setting</key><string>RenderAvatarMaxNonImpostors</string><key>value</key><string>x0.67</string><key>min</key><real>8.0</real></map>
     </array>
     <key>looks</key><string>More distant avatars drawn as impostors</string>
     <key>description</key><string>Lowers the number of fully drawn avatars by a third.</string>
   </map>
   <map>
-    <key>id</key><string>complexity_limit</string>
-    <key>bound</key><string>cpu</string>
-    <key>zones</key><array><string>cpu:FS Objects Idle Avatars</string><string>cpu:FS Objects Avatar Poses</string></array>
-    <key>min_ms</key><real>1.0</real>
-    <key>fraction</key><real>0.25</real>
-    <key>when</key><array><string>RenderAvatarMaxComplexity eq 0</string><string>$avatars ge 5</string></array>
+    <key>id</key><string>impostor_interval_gpu</string>
+    <key>bound</key><string>gpu</string>
+    <key>zones</key><array><string>gpu:generateImpostor</string></array>
+    <key>min_ms</key><real>0.3</real>
+    <key>fraction</key><real>0.5</real>
+    <key>when</key><array><string>FSImpostorMinInterval lt 0.9</string></array>
     <key>set</key><array>
-      <map><key>setting</key><string>RenderAvatarMaxComplexity</string><key>value</key><string>250000</string></map>
+      <map><key>setting</key><string>FSImpostorMinInterval</string><key>value</key><string>1</string></map>
     </array>
-    <key>looks</key><string>Very complex avatars shown as solid-colour shapes</string>
-    <key>description</key><string>Sets the avatar complexity limit to 250000. Avatars above it are drawn as plain shapes. You can still show any one of them fully from its context menu.</string>
+    <key>looks</key><string>Far avatars drawn as impostors move in steps</string>
+    <key>description</key><string>The flat stand-ins of far avatars are redrawn at most once a second.</string>
+  </map>
+  <map>
+    <key>id</key><string>impostor_interval_cpu</string>
+    <key>bound</key><string>cpu</string>
+    <key>zones</key><array><string>cpui:FS Render Impostors</string></array>
+    <key>min_ms</key><real>0.5</real>
+    <key>fraction</key><real>0.5</real>
+    <key>when</key><array><string>FSImpostorMinInterval lt 0.9</string></array>
+    <key>set</key><array>
+      <map><key>setting</key><string>FSImpostorMinInterval</string><key>value</key><string>1</string></map>
+    </array>
+    <key>looks</key><string>Far avatars drawn as impostors move in steps</string>
+    <key>description</key><string>The flat stand-ins of far avatars are redrawn at most once a second.</string>
+  </map>
+  <map>
+    <key>id</key><string>hidden_avatars_period</string>
+    <key>bound</key><string>cpu</string>
+    <key>zones</key><array><string>cpu:FS Objects Idle Avatars</string><string>cpui:FS Objects Avatar Poses</string></array>
+    <key>min_ms</key><real>1.0</real>
+    <key>fraction</key><real>0.1</real>
+    <key>when</key><array><string>RenderHiddenAvatarUpdatePeriod lt 4</string><string>$avatars ge 5</string></array>
+    <key>set</key><array>
+      <map><key>setting</key><string>RenderHiddenAvatarUpdatePeriod</string><key>value</key><string>4</string></map>
+    </array>
+    <key>looks</key><string>None expected</string>
+    <key>description</key><string>Avatars outside the view are updated every fourth frame (every second one with sun shadows on) instead of every frame.</string>
+  </map>
+  <map>
+    <key>id</key><string>texture_sweep</string>
+    <key>bound</key><string>cpu</string>
+    <key>zones</key><array><string>cpui:FS Texture Priority Sweep</string></array>
+    <key>min_ms</key><real>0.5</real>
+    <key>fraction</key><real>0.4</real>
+    <key>when</key><array><string>FSPerfTextureSweepSeconds lt 0.9</string></array>
+    <key>set</key><array>
+      <map><key>setting</key><string>FSPerfTextureSweepSeconds</string><key>value</key><string>1</string></map>
+    </array>
+    <key>looks</key><string>Textures already loaded may sharpen a moment later</string>
+    <key>description</key><string>Going over every texture to see which need more or less detail takes a second instead of half a second. Textures that just came into view keep their own faster check.</string>
+  </map>
+  <map>
+    <key>id</key><string>moving_rebuild_budget</string>
+    <key>bound</key><string>cpu</string>
+    <key>zones</key><array><string>cpu:FS Shadow Shared Priority Groups</string><string>cpu:Geo Update</string></array>
+    <key>min_ms</key><real>2.0</real>
+    <key>fraction</key><real>0.3</real>
+    <key>when</key><array><string>FSRenderMovingRebuildBudget eq 0</string></array>
+    <key>set</key><array>
+      <map><key>setting</key><string>FSRenderLighterWhileMoving</string><key>value</key><string>1</string></map>
+      <map><key>setting</key><string>FSRenderMovingRebuildBudget</string><key>value</key><string>1</string></map>
+    </array>
+    <key>looks</key><string>While you move, objects sharpen a little later</string>
+    <key>description</key><string>Objects that change detail while you move are rebuilt over more frames, the nearest first. Suggested when measuring while the camera moves.</string>
   </map>
   <map>
     <key>id</key><string>draw_distance_cpu</string>
@@ -811,12 +947,38 @@
     <key>description</key><string>Draw distance three quarters as far, so fewer objects are drawn. Distant objects cover few pixels, so expect a modest saving.</string>
   </map>
   <map>
+    <key>id</key><string>effective_draw_distance_cpu</string>
+    <key>bound</key><string>cpu</string>
+    <key>zones</key><array><string>cpu:FS Render Cull</string><string>cpu:FS Render StateSort</string></array>
+    <key>min_ms</key><real>1.5</real>
+    <key>fraction</key><real>0.25</real>
+    <key>when</key><array><string>RenderFarClip gt 300</string><string>FSRenderEffectiveDrawDistance eq 0</string></array>
+    <key>set</key><array>
+      <map><key>setting</key><string>FSRenderEffectiveDrawDistance</string><key>value</key><string>256</string></map>
+    </array>
+    <key>looks</key><string>Small objects past 256 m are not drawn; buildings and other big things still show</string>
+    <key>description</key><string>Past 256 m an object shows only as far as its size earns it (FSRenderEffectiveDrawDistanceScale). Much less is lost than with a shorter draw distance.</string>
+  </map>
+  <map>
+    <key>id</key><string>effective_draw_distance_gpu</string>
+    <key>bound</key><string>gpu</string>
+    <key>zones</key><array><string>gpu:renderGeomDeferred</string></array>
+    <key>min_ms</key><real>3.0</real>
+    <key>fraction</key><real>0.08</real>
+    <key>when</key><array><string>RenderFarClip gt 300</string><string>FSRenderEffectiveDrawDistance eq 0</string></array>
+    <key>set</key><array>
+      <map><key>setting</key><string>FSRenderEffectiveDrawDistance</string><key>value</key><string>256</string></map>
+    </array>
+    <key>looks</key><string>Small objects past 256 m are not drawn; buildings and other big things still show</string>
+    <key>description</key><string>Past 256 m an object shows only as far as its size earns it (FSRenderEffectiveDrawDistanceScale). Much less is lost than with a shorter draw distance.</string>
+  </map>
+  <map>
     <key>id</key><string>dynamic_resolution</string>
     <key>bound</key><string>gpu</string>
     <key>zones</key><array><string>gpu:renderDeferredLighting</string><string>gpu:renderGeomDeferred</string><string>gpu:renderGeomPostDeferred</string></array>
     <key>min_ms</key><real>8.0</real>
     <key>fraction</key><real>0.2</real>
-    <key>when</key><array><string>FSRenderDynamicResolution eq 0</string><string>$frame_ms gt 18</string></array>
+    <key>when</key><array><string>FSRenderDynamicResolution eq 0</string><string>$frame_ms gt 18</string><string>RenderResolutionDivisor le 1</string><string>RenderResolutionMultiplier ge 1</string></array>
     <key>set</key><array>
       <map><key>setting</key><string>FSRenderDynamicResolution</string><key>value</key><string>1</string></map>
     </array>
@@ -824,30 +986,17 @@
     <key>description</key><string>Lowers the scene resolution in steps when the frame rate is under its target, and raises it again when there is headroom.</string>
   </map>
   <map>
-    <key>id</key><string>ui_cap_gpu</string>
+    <key>id</key><string>frame_budget</string>
     <key>bound</key><string>gpu</string>
-    <key>zones</key><array><string>gpu:ui</string></array>
-    <key>min_ms</key><real>0.8</real>
-    <key>fraction</key><real>0.6</real>
-    <key>when</key><array><string>FSRenderUICap eq 0</string></array>
+    <key>zones</key><array><string>gpu:probe update</string><string>gpu:generateSunShadow</string><string>gpu:spot volumetrics</string><string>gpu:sun rays</string><string>gpu:underwater rays</string><string>gpu:indirect half</string><string>gpu:bloom</string><string>gpu:SSR trace</string><string>gpu:SSR water</string><string>gpu:hero manager</string></array>
+    <key>min_ms</key><real>3.0</real>
+    <key>fraction</key><real>0.25</real>
+    <key>when</key><array><string>FSRenderFrameBudget eq 0</string><string>$frame_ms gt 17</string></array>
     <key>set</key><array>
-      <map><key>setting</key><string>FSRenderUICap</string><key>value</key><string>30</string></map>
+      <map><key>setting</key><string>FSRenderFrameBudget</string><key>value</key><string>1</string></map>
     </array>
-    <key>looks</key><string>Changing text and counters in windows update a little later</string>
-    <key>description</key><string>The 2D UI is drawn into its own buffer and redrawn only when needed (every frame while you use it), instead of every frame.</string>
-  </map>
-  <map>
-    <key>id</key><string>ui_cap_cpu</string>
-    <key>bound</key><string>cpu</string>
-    <key>zones</key><array><string>cpui:FS Render UI 2D</string></array>
-    <key>min_ms</key><real>0.8</real>
-    <key>fraction</key><real>0.6</real>
-    <key>when</key><array><string>FSRenderUICap eq 0</string></array>
-    <key>set</key><array>
-      <map><key>setting</key><string>FSRenderUICap</string><key>value</key><string>30</string></map>
-    </array>
-    <key>looks</key><string>Changing text and counters in windows update a little later</string>
-    <key>description</key><string>The 2D UI is drawn into its own buffer and redrawn only when needed (every frame while you use it), instead of every frame.</string>
+    <key>looks</key><string>Reflections and distant shadows update less often, and rays and glow get coarser, only while the frame rate is low</string>
+    <key>description</key><string>Holds the target frame rate by lowering the costliest effects a step at a time, the least visible first, and puts them back when there is room.</string>
   </map>
   <map>
     <key>id</key><string>ssgi_off</string>
@@ -887,19 +1036,6 @@
     </array>
     <key>looks</key><string>None expected</string>
     <key>description</key><string>Local point lights are shaded in one full screen pass, each pixel lit only by the lights of its own screen tile, instead of one light volume draw per light.</string>
-  </map>
-  <map>
-    <key>id</key><string>alpha_clustered_lights_off</string>
-    <key>bound</key><string>gpu</string>
-    <key>zones</key><array><string>gpu:alpha avatars</string></array>
-    <key>min_ms</key><real>1.0</real>
-    <key>fraction</key><real>0.15</real>
-    <key>when</key><array><string>FSRenderAlphaClusteredLights eq 1</string><string>FSRenderClusteredLights eq 1</string><string>RenderLocalLightCount gt 6</string></array>
-    <key>set</key><array>
-      <map><key>setting</key><string>FSRenderAlphaClusteredLights</string><key>value</key><string>0</string></map>
-    </array>
-    <key>looks</key><string>Hair and glass lit by the six nearest point lights only, which fade in and out as the camera moves</string>
-    <key>description</key><string>Blended surfaces go back to the six local point lights nearest the camera instead of every light that reaches them. Saves the most in places with many lights and avatars.</string>
   </map>
   <map>
     <key>id</key><string>point_scatter_lights</string>
@@ -967,14 +1103,27 @@
     <key>description</key><string>Skin subsurface scattering off: the screen-space pass that diffuses the light on avatar skin no longer runs.</string>
   </map>
   <map>
+    <key>id</key><string>skin_sss_taps</string>
+    <key>bound</key><string>gpu</string>
+    <key>zones</key><array><string>gpu:skin sss</string></array>
+    <key>min_ms</key><real>0.3</real>
+    <key>fraction</key><real>0.35</real>
+    <key>when</key><array><string>FSRenderSkinSSS eq 1</string><string>FSRenderSkinTapLOD eq 0</string></array>
+    <key>set</key><array>
+      <map><key>setting</key><string>FSRenderSkinTapLOD</string><key>value</key><string>1</string></map>
+    </array>
+    <key>looks</key><string>None expected</string>
+    <key>description</key><string>Skin more than a metre or two away gets its soft light bleed from fewer samples, as it spreads over only a few pixels there.</string>
+  </map>
+  <map>
     <key>id</key><string>sun_rays_steps</string>
     <key>bound</key><string>gpu</string>
     <key>zones</key><array><string>gpu:sun rays</string></array>
     <key>min_ms</key><real>0.3</real>
     <key>fraction</key><real>0.35</real>
-    <key>when</key><array><string>FSRenderSunRays eq 1</string><string>FSRenderSunRaysSteps gt 16</string></array>
+    <key>when</key><array><string>FSRenderSunRays eq 1</string><string>FSRenderSunRaysSteps gt 32</string></array>
     <key>set</key><array>
-      <map><key>setting</key><string>FSRenderSunRaysSteps</string><key>value</key><string>x0.5</string><key>min</key><real>12.0</real></map>
+      <map><key>setting</key><string>FSRenderSunRaysSteps</string><key>value</key><string>x0.5</string><key>min</key><real>32.0</real></map>
     </array>
     <key>looks</key><string>Sun ray shafts slightly noisier</string>
     <key>description</key><string>Halves the samples along each sun ray.</string>
@@ -1011,12 +1160,90 @@
     <key>zones</key><array><string>gpu:underwater rays</string></array>
     <key>min_ms</key><real>0.3</real>
     <key>fraction</key><real>0.35</real>
-    <key>when</key><array><string>FSRenderUnderwaterRays eq 1</string><string>FSRenderUnderwaterRaysSteps gt 16</string></array>
+    <key>when</key><array><string>FSRenderUnderwaterRays eq 1</string><string>FSRenderUnderwaterRaysSteps gt 20</string></array>
     <key>set</key><array>
-      <map><key>setting</key><string>FSRenderUnderwaterRaysSteps</string><key>value</key><string>x0.5</string><key>min</key><real>12.0</real></map>
+      <map><key>setting</key><string>FSRenderUnderwaterRaysSteps</string><key>value</key><string>x0.5</string><key>min</key><real>20.0</real></map>
     </array>
     <key>looks</key><string>Underwater light shafts slightly noisier</string>
     <key>description</key><string>Halves the samples along each view ray for the underwater light rays.</string>
+  </map>
+  <map>
+    <key>id</key><string>underwater_rays_off</string>
+    <key>bound</key><string>gpu</string>
+    <key>zones</key><array><string>gpu:underwater rays</string></array>
+    <key>min_ms</key><real>0.8</real>
+    <key>fraction</key><real>0.9</real>
+    <key>when</key><array><string>FSRenderUnderwaterRays eq 1</string></array>
+    <key>set</key><array>
+      <map><key>setting</key><string>FSRenderUnderwaterRays</string><key>value</key><string>0</string></map>
+    </array>
+    <key>looks</key><string>No moving light shafts under water</string>
+    <key>description</key><string>Turns off the sunlight shafts seen while the camera is under water.</string>
+  </map>
+  <map>
+    <key>id</key><string>volumetric_fog_grid</string>
+    <key>bound</key><string>gpu</string>
+    <key>zones</key><array><string>gpu:volumetric fog</string></array>
+    <key>min_ms</key><real>0.4</real>
+    <key>fraction</key><real>0.4</real>
+    <key>when</key><array><string>FSRenderVolumetricFog eq 1</string><string>FSRenderVolumetricFogResolution lt 8</string></array>
+    <key>set</key><array>
+      <map><key>setting</key><string>FSRenderVolumetricFogResolution</string><key>value</key><string>8</string></map>
+    </array>
+    <key>looks</key><string>Light shafts in the fog a little softer</string>
+    <key>description</key><string>The grid the lit fog is worked out in goes back to its normal size, 8 pixels a cell.</string>
+  </map>
+  <map>
+    <key>id</key><string>volumetric_fog_off</string>
+    <key>bound</key><string>gpu</string>
+    <key>zones</key><array><string>gpu:volumetric fog</string></array>
+    <key>min_ms</key><real>0.8</real>
+    <key>fraction</key><real>0.95</real>
+    <key>when</key><array><string>FSRenderVolumetricFog eq 1</string></array>
+    <key>set</key><array>
+      <map><key>setting</key><string>FSRenderVolumetricFog</string><key>value</key><string>0</string></map>
+    </array>
+    <key>looks</key><string>Fog stays, without light shafts or lamps glowing in it</string>
+    <key>description</key><string>The height fog goes back to one colour along each line of sight instead of being lit by the sun and lamps.</string>
+  </map>
+  <map>
+    <key>id</key><string>open_sea_front_off</string>
+    <key>bound</key><string>gpu</string>
+    <key>zones</key><array><string>gpu:open sea front</string></array>
+    <key>min_ms</key><real>0.4</real>
+    <key>fraction</key><real>0.95</real>
+    <key>when</key><array><string>FSWeatherOpenSeaFront eq 1</string></array>
+    <key>set</key><array>
+      <map><key>setting</key><string>FSWeatherOpenSeaFront</string><key>value</key><string>0</string></map>
+    </array>
+    <key>looks</key><string>An empty horizon over the open sea</string>
+    <key>description</key><string>Turns off the fog bank and storm front over open sea.</string>
+  </map>
+  <map>
+    <key>id</key><string>particle_chains_off</string>
+    <key>bound</key><string>gpu</string>
+    <key>zones</key><array><string>gpu:particle chains</string><string>gpu:particle chain shadows</string></array>
+    <key>min_ms</key><real>0.4</real>
+    <key>fraction</key><real>0.95</real>
+    <key>when</key><array><string>FSRenderParticleChains eq 1</string></array>
+    <key>set</key><array>
+      <map><key>setting</key><string>FSRenderParticleChains</string><key>value</key><string>0</string></map>
+    </array>
+    <key>looks</key><string>Leashes and chains drawn as flat particles again</string>
+    <key>description</key><string>Turns off the solid links and ropes drawn in place of leash particles.</string>
+  </map>
+  <map>
+    <key>id</key><string>depth_of_field_off</string>
+    <key>bound</key><string>gpu</string>
+    <key>zones</key><array><string>gpu:dof</string></array>
+    <key>min_ms</key><real>0.4</real>
+    <key>fraction</key><real>0.95</real>
+    <key>when</key><array><string>RenderDepthOfField eq 1</string></array>
+    <key>set</key><array>
+      <map><key>setting</key><string>RenderDepthOfField</string><key>value</key><string>0</string></map>
+    </array>
+    <key>looks</key><string>Things out of focus are no longer blurred</string>
+    <key>description</key><string>Turns off depth of field.</string>
   </map>
   <map>
     <key>id</key><string>dust_motes_off</string>
@@ -1045,6 +1272,85 @@
     <key>description</key><string>See-through layers that the ones in front of them hide more than 92 % are lit the cheap way: one sun shadow sample, sky light instead of reflections, the four nearest lights.</string>
   </map>
   <map>
+    <key>id</key><string>vboit_grid</string>
+    <key>bound</key><string>gpu</string>
+    <key>zones</key><array><string>gpu:vboit splat</string><string>gpu:vboit integrate</string></array>
+    <key>min_ms</key><real>0.5</real>
+    <key>fraction</key><real>0.4</real>
+    <key>when</key><array><string>FSRenderAlphaVBOIT eq 1</string><string>FSRenderAlphaVBOITResolution lt 4</string></array>
+    <key>set</key><array>
+      <map><key>setting</key><string>FSRenderAlphaVBOITResolution</string><key>value</key><string>4</string></map>
+    </array>
+    <key>looks</key><string>Where hair or glass edges cross, a little less sharp</string>
+    <key>description</key><string>See-through layers are measured on a coarser grid before they are blended.</string>
+  </map>
+  <map>
+    <key>id</key><string>vboit_off</string>
+    <key>bound</key><string>gpu</string>
+    <key>zones</key><array><string>gpu:vboit splat</string><string>gpu:vboit integrate</string></array>
+    <key>min_ms</key><real>0.8</real>
+    <key>fraction</key><real>0.95</real>
+    <key>when</key><array><string>FSRenderAlphaVBOIT eq 1</string><string>FSRenderAlphaHybridOIT eq 1</string></array>
+    <key>set</key><array>
+      <map><key>setting</key><string>FSRenderAlphaVBOIT</string><key>value</key><string>0</string></map>
+    </array>
+    <key>looks</key><string>Many see-through layers over each other blend less exactly</string>
+    <key>description</key><string>The soft parts of hair, glass and foliage go back to simple weights that need no measuring pass. Order-independent transparency stays on.</string>
+  </map>
+  <map>
+    <key>id</key><string>glass_scattering_off</string>
+    <key>bound</key><string>gpu</string>
+    <key>zones</key><array><string>gpu:glass scene copy</string></array>
+    <key>min_ms</key><real>0.3</real>
+    <key>fraction</key><real>0.95</real>
+    <key>when</key><array><string>FSRenderAlphaGlassScattering eq 1</string></array>
+    <key>set</key><array>
+      <map><key>setting</key><string>FSRenderAlphaGlassScattering</string><key>value</key><string>0</string></map>
+    </array>
+    <key>looks</key><string>Glass no longer bends, tints or blurs what is behind it</string>
+    <key>description</key><string>Turns off glass scattering and the copy of the scene it needs. The glass itself gets a little cheaper too.</string>
+  </map>
+  <map>
+    <key>id</key><string>mirror_resolution</string>
+    <key>bound</key><string>gpu</string>
+    <key>zones</key><array><string>gpu:hero manager</string></array>
+    <key>min_ms</key><real>1.0</real>
+    <key>fraction</key><real>0.35</real>
+    <key>when</key><array><string>RenderMirrors eq 1</string><string>FSRenderMirrorPlanarScale gt 0.55</string><string>FSRenderMirrorPlanarMaxResolution gt 512</string></array>
+    <key>set</key><array>
+      <map><key>setting</key><string>FSRenderMirrorPlanarScale</string><key>value</key><string>0.5</string></map>
+      <map><key>setting</key><string>FSRenderMirrorPlanarMaxResolution</string><key>value</key><string>512</string></map>
+    </array>
+    <key>looks</key><string>Mirrors less sharp</string>
+    <key>description</key><string>Mirrors are drawn at half their size on screen, at most 512 pixels.</string>
+  </map>
+  <map>
+    <key>id</key><string>mirror_avatars_off</string>
+    <key>bound</key><string>gpu</string>
+    <key>zones</key><array><string>gpu:hero manager</string></array>
+    <key>min_ms</key><real>1.0</real>
+    <key>fraction</key><real>0.3</real>
+    <key>when</key><array><string>RenderMirrors eq 1</string><string>FSRenderMirrorAvatars eq 1</string><string>$avatars ge 2</string></array>
+    <key>set</key><array>
+      <map><key>setting</key><string>FSRenderMirrorAvatars</string><key>value</key><string>0</string></map>
+    </array>
+    <key>looks</key><string>Avatars and particles show only in mirrors made for it</string>
+    <key>description</key><string>Mirrors whose creator did not tick Dynamic no longer show avatars, animesh and particles.</string>
+  </map>
+  <map>
+    <key>id</key><string>mirrors_off</string>
+    <key>bound</key><string>gpu</string>
+    <key>zones</key><array><string>gpu:hero manager</string></array>
+    <key>min_ms</key><real>2.5</real>
+    <key>fraction</key><real>0.95</real>
+    <key>when</key><array><string>RenderMirrors eq 1</string></array>
+    <key>set</key><array>
+      <map><key>setting</key><string>RenderMirrors</string><key>value</key><string>0</string></map>
+    </array>
+    <key>looks</key><string>Mirrors stop reflecting the scene</string>
+    <key>description</key><string>Turns off real-time mirrors, which draw the scene once more.</string>
+  </map>
+  <map>
     <key>id</key><string>rigged_alpha_no_discard</string>
     <key>bound</key><string>gpu</string>
     <key>zones</key><array><string>gpu:alpha avatars</string></array>
@@ -1056,19 +1362,6 @@
     </array>
     <key>looks</key><string>None expected</string>
     <key>description</key><string>Rigged alpha faces that can never fail the alpha test are drawn without it, so the graphics card can skip the hidden hair and clothing layers behind them early.</string>
-  </map>
-  <map>
-    <key>id</key><string>auto_mask_rigged_alpha</string>
-    <key>bound</key><string>gpu</string>
-    <key>zones</key><array><string>gpu:alpha avatars</string></array>
-    <key>min_ms</key><real>0.6</real>
-    <key>fraction</key><real>0.25</real>
-    <key>when</key><array><string>FSRenderAutoMaskRiggedAlpha eq 0</string></array>
-    <key>set</key><array>
-      <map><key>setting</key><string>FSRenderAutoMaskRiggedAlpha</string><key>value</key><string>1</string></map>
-    </array>
-    <key>looks</key><string>Some rigged faces lose their soft alpha fringe</string>
-    <key>description</key><string>Rigged faces whose alpha is all on or off are drawn as cutouts with the opaque surfaces instead of blended in the alpha pass. Rebuilds every object once.</string>
   </map>
   <map>
     <key>id</key><string>cheap_avatar_alpha_crowd</string>
@@ -1084,27 +1377,14 @@
     <key>description</key><string>With 8 or more avatars drawn in full, the transparent parts of every other avatar are lit cheaply, whatever their distance.</string>
   </map>
   <map>
-    <key>id</key><string>avatar_triangle_budget</string>
-    <key>bound</key><string>gpu</string>
-    <key>zones</key><array><string>gpu:gbuffer rigged</string><string>gpu:alpha avatars</string><string>gpu:shadow rigged</string></array>
-    <key>min_ms</key><real>1.5</real>
-    <key>fraction</key><real>0.15</real>
-    <key>when</key><array><string>FSRenderAvatarTriangleBudget eq 0</string><string>$full_avatars ge 4</string></array>
-    <key>set</key><array>
-      <map><key>setting</key><string>FSRenderAvatarTriangleBudget</string><key>value</key><string>300000</string></map>
-    </array>
-    <key>looks</key><string>The heaviest bodies, hair and clothing of nearby avatars show less detail</string>
-    <key>description</key><string>Each other avatar gets about 300000 triangles: while over, its heaviest rigged mesh drops one level of detail.</string>
-  </map>
-  <map>
     <key>id</key><string>ssr_max_roughness</string>
     <key>bound</key><string>gpu</string>
-    <key>zones</key><array><string>gpu:SSR trace</string><string>gpu:SSR alpha</string><string>gpu:SSR water</string></array>
+    <key>zones</key><array><string>gpu:SSR trace</string><string>gpu:SSR water</string></array>
     <key>min_ms</key><real>0.4</real>
     <key>fraction</key><real>0.25</real>
-    <key>when</key><array><string>RenderScreenSpaceReflections eq 1</string><string>RenderScreenSpaceReflectionMaxRoughness gt 0.75</string></array>
+    <key>when</key><array><string>RenderScreenSpaceReflections eq 1</string><string>RenderScreenSpaceReflectionMaxRoughness gt 0.4</string></array>
     <key>set</key><array>
-      <map><key>setting</key><string>RenderScreenSpaceReflectionMaxRoughness</string><key>value</key><string>0.6</string></map>
+      <map><key>setting</key><string>RenderScreenSpaceReflectionMaxRoughness</string><key>value</key><string>0.35</string></map>
     </array>
     <key>looks</key><string>Rough surfaces show probe reflections instead of screen-space ones</string>
     <key>description</key><string>Screen-space reflections are traced only on surfaces smoother than 0.6 roughness; rougher ones, where the reflection is a blur anyway, keep the reflection probes.</string>
@@ -1234,6 +1514,28 @@
     <key>effect</key><string>less texture memory</string>
     <key>looks</key><string>Distant objects drop out sooner</string>
     <key>description</key><string>Draw distance three quarters as far: fewer objects, fewer textures to hold, so the ones near you stay sharp.</string>
+  </map>
+  <map>
+    <key>id</key><string>effective_draw_distance_memory</string>
+    <key>bound</key><string>memory</string>
+    <key>when</key><array><string>RenderFarClip gt 300</string><string>FSRenderEffectiveDrawDistance eq 0</string></array>
+    <key>set</key><array>
+      <map><key>setting</key><string>FSRenderEffectiveDrawDistance</string><key>value</key><string>256</string></map>
+    </array>
+    <key>effect</key><string>less texture memory</string>
+    <key>looks</key><string>Small objects past 256 m are not drawn; buildings and other big things still show</string>
+    <key>description</key><string>Past 256 m an object shows only as far as its size earns it (FSRenderEffectiveDrawDistanceScale). Much less is lost than with a shorter draw distance.</string>
+  </map>
+  <map>
+    <key>id</key><string>texture_compress</string>
+    <key>bound</key><string>memory</string>
+    <key>when</key><array><string>FSRenderTextureCompress eq 0</string></array>
+    <key>set</key><array>
+      <map><key>setting</key><string>FSRenderTextureCompress</string><key>value</key><string>1</string></map>
+    </array>
+    <key>effect</key><string>less texture memory</string>
+    <key>looks</key><string>Smooth gradients may show faint bands; textures stay at full size instead of turning blurry</string>
+    <key>description</key><string>Colour textures are compressed on the graphics card a few frames after they load, to a quarter or an eighth of the memory.</string>
   </map>
   <map>
     <key>id</key><string>soft_zone_lower</string>
