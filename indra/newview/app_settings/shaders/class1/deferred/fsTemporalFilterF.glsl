@@ -206,7 +206,9 @@ void main()
                         vec3 cm = (hi_c - lo_c) * fs_tf_clamp + vec3(0.002);
                         c = clamp(c, lo_c - cm, hi_c + cm);
                         float l = dot(c, fs_lum);
-                        float l_max = min(hi_l + 0.02, 0.98);
+                        // never under what this frame shows: a fixed 0.98 dimmed a still reflection of anything
+                        // brighter than 49, a lamp or the sun, to half
+                        float l_max = max(hi_l, min(hi_l + 0.02, 0.98));
                         c *= l > l_max ? l_max / l : 1.0;
                     }
                     hist = vec4(max(c, vec3(0.0)) * a, a);
