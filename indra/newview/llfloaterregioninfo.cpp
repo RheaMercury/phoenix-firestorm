@@ -1071,10 +1071,17 @@ void LLPanelRegionGeneralInfo::onKickCommit(const uuid_vec_t& ids)
 void LLPanelRegionGeneralInfo::onClickKickAll(void* userdata)
 {
     LL_INFOS() << "LLPanelRegionGeneralInfo::onClickKickAll" << LL_ENDL;
+    LLHandle<LLPanelRegionGeneralInfo> handle = ((LLPanelRegionGeneralInfo*)userdata)->getDerivedHandle<LLPanelRegionGeneralInfo>();
     LLNotificationsUtil::add("KickUsersFromRegion",
                                     LLSD(),
                                     LLSD(),
-                                    boost::bind(&LLPanelRegionGeneralInfo::onKickAllCommit, (LLPanelRegionGeneralInfo*)userdata, _1, _2));
+                                    [handle](const LLSD& notification, const LLSD& response)
+                                    {
+                                        if (LLPanelRegionGeneralInfo* panel = handle.get())
+                                        {
+                                            panel->onKickAllCommit(notification, response);
+                                        }
+                                    });
 }
 
 bool LLPanelRegionGeneralInfo::onKickAllCommit(const LLSD& notification, const LLSD& response)
@@ -1099,10 +1106,17 @@ bool LLPanelRegionGeneralInfo::onKickAllCommit(const LLSD& notification, const L
 void LLPanelRegionGeneralInfo::onClickMessage(void* userdata)
 {
     LL_INFOS() << "LLPanelRegionGeneralInfo::onClickMessage" << LL_ENDL;
+    LLHandle<LLPanelRegionGeneralInfo> handle = ((LLPanelRegionGeneralInfo*)userdata)->getDerivedHandle<LLPanelRegionGeneralInfo>();
     LLNotificationsUtil::add("MessageRegion",
         LLSD(),
         LLSD(),
-        boost::bind(&LLPanelRegionGeneralInfo::onMessageCommit, (LLPanelRegionGeneralInfo*)userdata, _1, _2));
+        [handle](const LLSD& notification, const LLSD& response)
+        {
+            if (LLPanelRegionGeneralInfo* panel = handle.get())
+            {
+                panel->onMessageCommit(notification, response);
+            }
+        });
 }
 
 // static
@@ -1528,8 +1542,15 @@ void LLPanelRegionDebugInfo::onClickRestart(void* data)
     else delay = LLSD(120);
     // </Ansariel FIRE-1073>
 
+    LLHandle<LLPanelRegionDebugInfo> handle = ((LLPanelRegionDebugInfo*)data)->getDerivedHandle<LLPanelRegionDebugInfo>();
     LLNotificationsUtil::add("ConfirmRestart", LLSD(), LLSD(),
-        boost::bind(&LLPanelRegionDebugInfo::callbackRestart, (LLPanelRegionDebugInfo*)data, _1, _2, delay));
+        [handle, delay](const LLSD& notification, const LLSD& response)
+        {
+            if (LLPanelRegionDebugInfo* panel = handle.get())
+            {
+                panel->callbackRestart(notification, response, delay);
+            }
+        });
 }
 
 bool LLPanelRegionDebugInfo::callbackRestart(const LLSD& notification, const LLSD& response, const LLSD& seconds)
@@ -2411,7 +2432,14 @@ void LLPanelEstateInfo::onKickUserCommit(const uuid_vec_t& ids)
     args["EVIL_USER"] = LLSLURL("agent", ids[0], "completename").getSLURLString();
     LLSD payload;
     payload["agent_id"] = ids[0];
-    LLNotificationsUtil::add("EstateKickUser", args, payload, boost::bind(&LLPanelEstateInfo::kickUserConfirm, this, _1, _2));
+    LLHandle<LLPanelEstateInfo> handle = getDerivedHandle<LLPanelEstateInfo>();
+    LLNotificationsUtil::add("EstateKickUser", args, payload, [handle](const LLSD& notification, const LLSD& response)
+    {
+        if (LLPanelEstateInfo* panel = handle.get())
+        {
+            panel->kickUserConfirm(notification, response);
+        }
+    });
 
 }
 
@@ -2653,7 +2681,14 @@ bool LLPanelEstateInfo::sendUpdate()
     LL_INFOS() << "LLPanelEsateInfo::sendUpdate()" << LL_ENDL;
 
     LLNotification::Params params("ChangeLindenEstate");
-    params.functor.function(boost::bind(&LLPanelEstateInfo::callbackChangeLindenEstate, this, _1, _2));
+    LLHandle<LLPanelEstateInfo> handle = getDerivedHandle<LLPanelEstateInfo>();
+    params.functor.function([handle](const LLSD& notification, const LLSD& response)
+    {
+        if (LLPanelEstateInfo* panel = handle.get())
+        {
+            panel->callbackChangeLindenEstate(notification, response);
+        }
+    });
 
     if (isLindenEstate())
     {
@@ -2751,7 +2786,14 @@ void LLPanelEstateInfo::setOwnerName(const std::string& name)
 void LLPanelEstateInfo::onClickMessageEstate(void* userdata)
 {
     LL_INFOS() << "LLPanelEstateInfo::onClickMessageEstate" << LL_ENDL;
-    LLNotificationsUtil::add("MessageEstate", LLSD(), LLSD(), boost::bind(&LLPanelEstateInfo::onMessageCommit, (LLPanelEstateInfo*)userdata, _1, _2));
+    LLHandle<LLPanelEstateInfo> handle = ((LLPanelEstateInfo*)userdata)->getDerivedHandle<LLPanelEstateInfo>();
+    LLNotificationsUtil::add("MessageEstate", LLSD(), LLSD(), [handle](const LLSD& notification, const LLSD& response)
+    {
+        if (LLPanelEstateInfo* panel = handle.get())
+        {
+            panel->onMessageCommit(notification, response);
+        }
+    });
 }
 
 bool LLPanelEstateInfo::onMessageCommit(const LLSD& notification, const LLSD& response)
@@ -2964,7 +3006,7 @@ void LLPanelEstateCovenant::loadInvItem(LLInventoryItem *itemp)
                                     itemp->getAssetUUID(),
                                     itemp->getType(),
                                     onLoadComplete,
-                                    (void*)this,
+                                    (void*)new LLHandle<LLPanelEstateCovenant>(getDerivedHandle<LLPanelEstateCovenant>()),
                                     high_priority);
         mAssetStatus = ASSET_LOADING;
     }
@@ -2982,7 +3024,9 @@ void LLPanelEstateCovenant::onLoadComplete(const LLUUID& asset_uuid,
                                            void* user_data, S32 status, LLExtStat ext_status)
 {
     LL_INFOS() << "LLPanelEstateCovenant::onLoadComplete()" << LL_ENDL;
-    LLPanelEstateCovenant* panelp = (LLPanelEstateCovenant*)user_data;
+    LLHandle<LLPanelEstateCovenant>* handlep = (LLHandle<LLPanelEstateCovenant>*)user_data;
+    LLPanelEstateCovenant* panelp = handlep->get();
+    delete handlep;
     if( panelp )
     {
         if(0 == status)
@@ -3673,7 +3717,14 @@ void LLPanelEstateAccess::onClickAddAllowedGroup()
     }
 
     LLNotification::Params params("ChangeLindenAccess");
-    params.functor.function(boost::bind(&LLPanelEstateAccess::addAllowedGroup, this, _1, _2));
+    LLHandle<LLPanelEstateAccess> handle = getDerivedHandle<LLPanelEstateAccess>();
+    params.functor.function([handle](const LLSD& notification, const LLSD& response)
+    {
+        if (LLPanelEstateAccess* panel = handle.get())
+        {
+            panel->addAllowedGroup(notification, response);
+        }
+    });
     if (LLPanelEstateInfo::isLindenEstate())
     {
         LLNotifications::instance().add(params);
@@ -4640,7 +4691,14 @@ void LLPanelRegionEnvironment::onChkAllowOverride(bool value)
     args["ESTATENAME"] = LLEstateInfoModel::instance().getName();
     LLNotification::Params params(notification);
     params.substitutions(args);
-    params.functor.function([this](const LLSD& notification, const LLSD& response) { confirmUpdateEstateEnvironment(notification, response); });
+    LLHandle<LLPanelRegionEnvironment> handle = getDerivedHandle<LLPanelRegionEnvironment>();
+    params.functor.function([handle](const LLSD& notification, const LLSD& response)
+    {
+        if (LLPanelRegionEnvironment* panel = handle.get())
+        {
+            panel->confirmUpdateEstateEnvironment(notification, response);
+        }
+    });
 
     if (!value || LLPanelEstateInfo::isLindenEstate())
     {   // warn if turning off or a Linden Estate

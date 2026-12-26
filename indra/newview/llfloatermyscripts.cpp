@@ -107,7 +107,7 @@ void LLFloaterMyScripts::getAttachmentLimitsCoro(std::string url)
         return;
     }
 
-    LLFloaterMyScripts* instance = LLFloaterReg::getTypedInstance<LLFloaterMyScripts>("my_scripts");
+    LLFloaterMyScripts* instance = LLFloaterReg::findTypedInstance<LLFloaterMyScripts>("my_scripts");
 
     if (!instance)
     {

@@ -385,10 +385,14 @@ void LLPanelGroupBulk::addUsers(uuid_vec_t& agent_ids)
                 if (!LLAvatarNameCache::get(agent_id, &av_name))
                 {
                     // Actually it shouldn't happen, just in case
+                    LLHandle<LLPanel> handle = getHandle();
                     LLAvatarNameCache::get(LLUUID(agent_id),
-                        [&](const LLUUID& agent_id, const LLAvatarName& av_name)
+                        [handle](const LLUUID& agent_id, const LLAvatarName& av_name)
                         {
-                            addUserCallback(agent_id, av_name);
+                            if (LLPanelGroupBulk* panel = static_cast<LLPanelGroupBulk*>(handle.get()))
+                            {
+                                panel->addUserCallback(agent_id, av_name);
+                            }
                         });
                     // for this special case!
                     // when there is no cached name we should remove resident from agent_ids list to avoid breaking of sequence

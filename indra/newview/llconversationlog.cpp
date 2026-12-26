@@ -305,7 +305,7 @@ void LLConversationLog::createConversation(const LLIMModel::LLIMSession* session
             {
                 mAvatarNameCacheConnection.disconnect();
             }
-            mAvatarNameCacheConnection = LLAvatarNameCache::get(session->mOtherParticipantID, boost::bind(&LLConversationLog::onAvatarNameCache, this, _1, _2, session));
+            mAvatarNameCacheConnection = LLAvatarNameCache::get(session->mOtherParticipantID, boost::bind(&LLConversationLog::onAvatarNameCache, this, _1, _2, session->mSessionID));
         }
 
         notifyObservers();
@@ -770,10 +770,11 @@ void LLConversationLog::onNewMessageReceived(const LLSD& data)
     logConversation(session_id, false);
 }
 
-void LLConversationLog::onAvatarNameCache(const LLUUID& participant_id, const LLAvatarName& av_name, const LLIMModel::LLIMSession* session)
+void LLConversationLog::onAvatarNameCache(const LLUUID& participant_id, const LLAvatarName& av_name, const LLUUID& session_id)
 {
     mAvatarNameCacheConnection.disconnect();
-    updateConversationName(session, av_name.getCompleteName());
+    // The session may have been closed while the name was being fetched
+    updateConversationName(LLIMModel::instance().findIMSession(session_id), av_name.getCompleteName());
 }
 
 void LLConversationLog::onClearLog()

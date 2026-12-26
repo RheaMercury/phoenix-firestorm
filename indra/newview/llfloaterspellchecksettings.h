@@ -47,6 +47,10 @@ protected:
     void refreshDictionaries(bool from_settings);
 
     bool mMainSelectionChanged{ false };
+    // <FS:Trish> Disconnect the spell checker settings floater callbacks when it closes
+    boost::signals2::scoped_connection mSpellCheckConnection;
+    boost::signals2::scoped_connection mSettingsChangeConnection;
+    // </FS:Trish>
 
 private:
     void commitChanges();

@@ -48,6 +48,10 @@ private:
     void onPresetsListChange();
 
     std::string mSubdirectory;
+
+    // <FS:Trish> Disconnect the preset floaters from preset list changes when they close
+    boost::signals2::scoped_connection mPresetListChangeConnection;
+    // </FS:Trish>
 };
 
 #endif // LL_LLFLOATERLOADPREFPRESET_H

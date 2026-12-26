@@ -136,8 +136,7 @@ private:
 
     std::vector<LLSD> mObjectListItems;
 
-    boost::signals2::scoped_connection mAvatarNameCacheConnection;
-    boost::signals2::scoped_connection mGroupNameCacheConnection;
+    std::vector<boost::signals2::scoped_connection> mNameCacheConnections;
 
     void getLandScriptResourcesCoro(std::string url);
     void getLandScriptSummaryCoro(std::string url);

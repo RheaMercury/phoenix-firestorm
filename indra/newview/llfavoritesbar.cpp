@@ -1139,6 +1139,10 @@ void LLFavoritesBarCtrl::updateButtons(bool force_update)
                 {
                     mLastTab = NULL;
                 }
+                if (mLandingTab == button)
+                {
+                    mLandingTab = NULL;
+                }
                 removeChild(button);
                 delete button;
             }

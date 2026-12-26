@@ -120,6 +120,9 @@ private:
     LLAccordionCtrl*    mAccordionCtrl;
 
     boost::signals2::scoped_connection mAvatarNameCacheConnection;
+    // <FS:Trish> Fix sale to user and region owner name sharing the same connection
+    boost::signals2::scoped_connection mSaleToNameCacheConnection;
+    // </FS:Trish>
 };
 
 #endif // LL_LLPANELPLACEPROFILE_H

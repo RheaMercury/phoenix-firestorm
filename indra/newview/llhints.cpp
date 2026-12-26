@@ -375,7 +375,7 @@ void LLHints::show(LLNotificationPtr hint)
     {
         LLHintPopup* popup = new LLHintPopup(p);
 
-        mHints[hint] = popup;
+        mHints[hint] = popup->getHandle();
 
         LLView* hint_holder = gViewerWindow->getHintHolder();
         if (hint_holder)
@@ -391,7 +391,11 @@ void LLHints::hide(LLNotificationPtr hint)
     hint_map_t::iterator found_it = mHints.find(hint);
     if (found_it != mHints.end())
     {
-        found_it->second->hide();
+        LLHintPopup* popup = static_cast<LLHintPopup*>(found_it->second.get());
+        if (popup)
+        {
+            popup->hide();
+        }
         mHints.erase(found_it);
     }
 }

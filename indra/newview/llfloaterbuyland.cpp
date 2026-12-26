@@ -155,6 +155,8 @@ private:
 
     LLViewerParcelMgr::ParcelBuyInfo*   mParcelBuyInfo;
 
+    boost::signals2::connection mGroupNameConnection;
+
 public:
     void setForGroup(bool is_for_group);
     void setParcel(LLViewerRegion* region, LLParcelSelectionHandle parcel);
@@ -308,6 +310,7 @@ LLFloaterBuyLandUI::~LLFloaterBuyLandUI()
 {
     LLViewerParcelMgr::getInstance()->removeObserver(&mParcelSelectionObserver);
     LLViewerParcelMgr::getInstance()->deleteParcelBuy(&mParcelBuyInfo);
+    mGroupNameConnection.disconnect();
 
     delete mTransaction;
 }
@@ -810,7 +813,8 @@ void LLFloaterBuyLandUI::updateNames()
     }
     else if (parcelp->getIsGroupOwned())
     {
-        gCacheName->getGroup(parcelp->getGroupID(),
+        mGroupNameConnection.disconnect();
+        mGroupNameConnection = gCacheName->getGroup(parcelp->getGroupID(),
             boost::bind(&LLFloaterBuyLandUI::updateGroupName, this,
                 _1, _2, _3));
     }

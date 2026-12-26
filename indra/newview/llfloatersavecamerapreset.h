@@ -55,6 +55,10 @@ private:
 
     void onPresetsListChange();
     void onPresetNameEdited();
+
+    // <FS:Trish> Disconnect the preset floaters from preset list changes when they close
+    boost::signals2::scoped_connection mPresetListChangeConnection;
+    // </FS:Trish>
 };
 
 #endif // LL_LLFLOATERSAVECAMERAPRESET_H

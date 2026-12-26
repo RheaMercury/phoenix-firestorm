@@ -407,11 +407,12 @@ void LLOutfitsList::updateAddedCategory(LLUUID cat_id)
 
     if (AISAPI::isAvailable() && LLInventoryModelBackgroundFetch::instance().folderFetchActive())
     {
-        // For reliability just fetch it whole, linked items included
-        // Todo: list is not warrantied to exist once callback arrives
-        // Fix it!
-        LLInventoryModelBackgroundFetch::instance().fetchFolderAndLinks(cat_id, [cat_id, list]
+        // For reliability just fetch it whole, linked items included.
+        // The list may be gone by the time the callback arrives, so hold a handle.
+        LLHandle<LLWearableItemsList> list_handle = list->getDerivedHandle<LLWearableItemsList>();
+        LLInventoryModelBackgroundFetch::instance().fetchFolderAndLinks(cat_id, [cat_id, list_handle]
         {
+            LLWearableItemsList* list = list_handle.get();
             if (list)
             {
                 list->updateList(cat_id);

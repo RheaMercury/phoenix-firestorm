@@ -97,7 +97,14 @@ void LLPanelExperiences::setExperienceList( const LLSD& experiences )
         const LLSD& experience_details = LLExperienceCache::instance().get(public_key);
         if (experience_details.isUndefined())
         {
-            LLExperienceCache::instance().get(public_key, boost::bind(&LLPanelExperiences::sortExperiencesList, this));
+            LLHandle<LLPanelExperiences> handle = getDerivedHandle<LLPanelExperiences>();
+            LLExperienceCache::instance().get(public_key, [handle](const LLSD&)
+                {
+                    if (LLPanelExperiences* self = handle.get())
+                    {
+                        self->sortExperiencesList();
+                    }
+                });
         }
     }
 

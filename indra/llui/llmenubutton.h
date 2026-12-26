@@ -90,6 +90,7 @@ private:
     void cleanup();
 
     LLHandle<LLView>        mMenuHandle;
+    boost::signals2::connection mMenuVisibilityConnection;
     bool                    mIsMenuShown;
     EMenuPosition           mMenuPosition;
     S32                     mX;

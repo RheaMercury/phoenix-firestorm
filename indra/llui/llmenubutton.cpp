@@ -115,7 +115,7 @@ void LLMenuButton::setMenu(LLToggleableMenu* menu, EMenuPosition position /*MP_T
     mMenuPosition = position;
     mOwnMenu = take_ownership;
 
-    menu->setVisibilityChangeCallback(boost::bind(&LLMenuButton::onMenuVisibilityChange, this, _2));
+    mMenuVisibilityConnection = menu->setVisibilityChangeCallback(boost::bind(&LLMenuButton::onMenuVisibilityChange, this, _2));
 }
 
 bool LLMenuButton::handleKeyHere(KEY key, MASK mask )
@@ -239,6 +239,7 @@ void LLMenuButton::onMenuVisibilityChange(const LLSD& param)
 
 void LLMenuButton::cleanup()
 {
+    mMenuVisibilityConnection.disconnect();
     if (mMenuHandle.get() && mOwnMenu)
     {
         mMenuHandle.get()->die();

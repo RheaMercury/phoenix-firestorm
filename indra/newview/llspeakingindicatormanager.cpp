@@ -196,6 +196,7 @@ void SpeakingIndicatorManager::cleanupSingleton()
     // Don't use LLVoiceClient::getInstance() here without a check,
     // singleton MAY have already been destroyed.
     LLVoiceClient::removeObserver(this);
+    mVoiceChannelChanged.disconnect();
 }
 
 void SpeakingIndicatorManager::sOnCurrentChannelChanged(const LLUUID& /*session_id*/)

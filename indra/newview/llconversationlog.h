@@ -189,7 +189,7 @@ private:
     bool saveToFile(const std::string& filename);
     bool loadFromFile(const std::string& filename);
 
-    void onAvatarNameCache(const LLUUID& participant_id, const LLAvatarName& av_name, const LLIMModel::LLIMSession* session);
+    void onAvatarNameCache(const LLUUID& participant_id, const LLAvatarName& av_name, const LLUUID& session_id);
 
     void createConversation(const LLIMModel::LLIMSession* session);
     void updateConversationTimestamp(LLConversation* conversation);

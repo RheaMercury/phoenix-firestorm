@@ -151,9 +151,24 @@ void LLFloaterRegionDebugConsole::onInput(LLUICtrl* ctrl, const LLSD& param)
         else
         {
             LLSD postData = LLSD(input->getText());
+            LLHandle<LLFloaterRegionDebugConsole> handle = getDerivedHandle<LLFloaterRegionDebugConsole>();
             LLCoreHttpUtil::HttpCoroutineAdapter::callbackHttpPost(url, postData,
-                boost::bind(&LLFloaterRegionDebugConsole::onConsoleSuccess, this, _1),
-                boost::bind(&LLFloaterRegionDebugConsole::onConsoleError, this, _1));
+                [handle](const LLSD& result)
+                {
+                    LLFloaterRegionDebugConsole* self = handle.get();
+                    if (self)
+                    {
+                        self->onConsoleSuccess(result);
+                    }
+                },
+                [handle](const LLSD& result)
+                {
+                    LLFloaterRegionDebugConsole* self = handle.get();
+                    if (self)
+                    {
+                        self->onConsoleError(result);
+                    }
+                });
         }
     }
     else

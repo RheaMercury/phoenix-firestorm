@@ -236,7 +236,7 @@ void LLPanelScriptLimitsRegionMemory::getLandScriptSummaryCoro(std::string url)
         return;
     }
 
-    LLFloaterScriptLimits* instance = LLFloaterReg::getTypedInstance<LLFloaterScriptLimits>("script_limits");
+    LLFloaterScriptLimits* instance = LLFloaterReg::findTypedInstance<LLFloaterScriptLimits>("script_limits");
     if (!instance)
     {
         LL_WARNS() << "Failed to get llfloaterscriptlimits instance" << LL_ENDL;
@@ -288,7 +288,7 @@ void LLPanelScriptLimitsRegionMemory::getLandScriptDetailsCoro(std::string url)
         return;
     }
 
-    LLFloaterScriptLimits* instance = LLFloaterReg::getTypedInstance<LLFloaterScriptLimits>("script_limits");
+    LLFloaterScriptLimits* instance = LLFloaterReg::findTypedInstance<LLFloaterScriptLimits>("script_limits");
 
     if (!instance)
     {
@@ -487,15 +487,15 @@ void LLPanelScriptLimitsRegionMemory::setRegionDetails(LLSD content)
                         names_requested.push_back(owner_id);
                         if (is_group_owned)
                         {
-                            mGroupNameCacheConnection = gCacheName->getGroup(owner_id,
+                            mNameCacheConnections.emplace_back(gCacheName->getGroup(owner_id,
                                 boost::bind(&LLPanelScriptLimitsRegionMemory::onNameCache,
-                                    this, _1, _2));
+                                    this, _1, _2)));
                         }
                         else
                         {
-                            mAvatarNameCacheConnection = LLAvatarNameCache::get(owner_id,
+                            mNameCacheConnections.emplace_back(LLAvatarNameCache::get(owner_id,
                                 boost::bind(&LLPanelScriptLimitsRegionMemory::onAvatarNameCache,
-                                    this, _1, _2));
+                                    this, _1, _2)));
                         }
                     }
                 }

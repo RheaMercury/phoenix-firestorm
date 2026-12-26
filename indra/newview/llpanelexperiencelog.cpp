@@ -175,7 +175,14 @@ void LLPanelExperienceLog::refresh()
     {
         mEventList->deleteAllItems();
         mEventList->setCommentText(getString("loading"));
-        LLExperienceCache::instance().get(waiting_id, boost::bind(&LLPanelExperienceLog::refresh, this));
+        LLHandle<LLPanelExperienceLog> handle = getDerivedHandle<LLPanelExperienceLog>();
+        LLExperienceCache::instance().get(waiting_id, [handle](const LLSD&)
+            {
+                if (LLPanelExperienceLog* self = handle.get())
+                {
+                    self->refresh();
+                }
+            });
     }
     else
     {
