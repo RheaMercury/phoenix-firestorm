@@ -139,8 +139,9 @@ float fsSSSUpsample(ivec2 px)
         sum += dot(w, vec4(1.0));
     }
     // Renormalizing a vanishing tap made it cast a full shadow until
-    // the depth cutoff. The full kernel adds up to about 4.
-    return mix(1.0, acc / max(sum, 1e-6), smoothstep(0.0, 0.0625, sum));
+    // the depth cutoff. The full kernel adds up to about 4, a row of
+    // texels along a thin wire to about 1, one texel to about 0.25.
+    return mix(1.0, acc / max(sum, 1e-6), smoothstep(0.0, 0.15, sum));
 }
 
 #endif
