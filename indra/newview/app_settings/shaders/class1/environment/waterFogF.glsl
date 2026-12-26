@@ -121,9 +121,16 @@ vec4 getWaterFogViewNoClip(vec3 pos)
 
     float t1 = -kd * pow(F, ks * e0);
     float t2 = kd + ks * es;
-    float t3 = pow(F, t2*l) - 1.0;
+    // <FS:Trish> t3/t2 is 0/0 where t2 crosses zero, looking up through the water with a low sun: use its limit there
+    //float t3 = pow(F, t2*l) - 1.0;
+    //
+    //float L = pow(min(t1/t2*t3, 1.0), 1.0/1.7);
+    const float LOG_F = -0.0202027073; // log(F)
+    float x = t2 * l * LOG_F;
+    float t3_t2 = abs(x) < 0.001 ? l * LOG_F * (1.0 + 0.5 * x) : (pow(F, t2*l) - 1.0) / t2;
 
-    float L = pow(min(t1/t2*t3, 1.0), 1.0/1.7);
+    float L = pow(clamp(t1 * t3_t2, 0.0, 1.0), 1.0/1.7);
+    // </FS:Trish>
 
     float D = pow(0.98, l*kd);
 
