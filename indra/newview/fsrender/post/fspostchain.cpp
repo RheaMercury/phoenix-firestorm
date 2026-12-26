@@ -188,7 +188,7 @@ void FSPostChain::prepareHDRScene()
         // FSRenderMergePostPasses: the rays the projector light did not take into its composite
         if (sFSPendingRayMap)
         {
-            fs_composite_rays(pipe.mRT->screen, pipe.mRT->deferredScreen, pipe.mScreenTriangleVB, sFSPendingRayMap, sFSPendingRayColor);
+            fs_composite_rays(pipe.mRT->screen, pipe.mScreenTriangleVB, sFSPendingRayMap, sFSPendingRayColor);
             sFSPendingRayMap = nullptr;
         }
         pipe.renderDustMotes(); // Dust motes, lit by the two passes above

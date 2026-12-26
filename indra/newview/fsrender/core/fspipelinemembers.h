@@ -311,6 +311,11 @@ public:
     // Sun rays, bloom, colour grading and lens effects
     LLRenderTarget          mSunRayMap;
     LLRenderTarget          mUnderwaterRayMap;  // Underwater light rays, as mSunRayMap
+    // The scene's depth before the hybrid OIT writes its see-through rigged layers' depth, for the rays: taken by
+    // fsTakeRayDepth in the frame (gFrameCount) mFSRayDepthFrame, when rays will be drawn
+    LLRenderTarget          mFSRayDepth;
+    U32                     mFSRayDepthFrame = 0;
+    void                    fsTakeRayDepth();
     LLRenderTarget          mSpotVolumeMap;     // volumetric projector light: rgb light, a distance marched to
     // FSRenderSpotVolumetricTemporal: this frame's resolved light and the last frame's, swapped each frame
     LLRenderTarget          mFSSpotVolumeHistory[2];

@@ -649,6 +649,7 @@ void LLPipeline::endWBOIT()
 void LLPipeline::releaseWBOITTarget()
 {
     mWBOITTarget.release();
+    mFSRayDepth.release(); // the depth the rays are marched to with it (fsTakeRayDepth)
     mFSGlassLayout = false;
     mFSGlassActive = false;
     // FSRenderAlphaVBOIT's grid and Water PPR's table no longer follow the screen: kept here, released when

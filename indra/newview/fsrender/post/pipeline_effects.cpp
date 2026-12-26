@@ -38,6 +38,8 @@ void LLPipeline::releaseFSPostTargets()
     releaseAvatarOnlyTargets();
     mSunRayMap.release();
     mUnderwaterRayMap.release(); // Underwater light rays
+    mFSRayDepth.release();
+    mFSRayDepthFrame = 0;
     mSpotVolumeMap.release();
     // FSRenderSpotVolumetricTemporal
     mFSSpotVolumeHistory[0].release();
@@ -84,12 +86,24 @@ bool fs_merge_post_passes()
 // composited through WBOIT this frame (FSRenderAlphaVBOIT, the hybrid OIT's fringe), its revealage dims the rays: the
 // light scattered behind a layer shows through it as much as the scene behind it does. Their binding: shader's
 // emissiveRect and fs_ray_reveal; true when bound, for unbind_ray_revealage.
+static bool ray_revealage_ready()
+{
+    LLRenderTarget& wboit = gPipeline.mWBOITTarget;
+    return gPipeline.mFSWBOITFrame == LLFrameTimer::getFrameCount() && wboit.isComplete() &&
+           wboit.getWidth() == gPipeline.mRT->screen.getWidth() && wboit.getHeight() == gPipeline.mRT->screen.getHeight();
+}
+
+// How far the sun rays were marched at most, for the composite to tell how much of a texel's light lies in front of a
+// strand too thin for the ray map. 0 for the underwater rays: they also end at the surface, and fade with depth.
+static F32 sFSRayReach = 0.f;
+
 static bool bind_ray_revealage(LLGLSLShader& shader)
 {
+    static LLStaticHashedString s_reach("fs_ray_reach");
+    shader.uniform1f(s_reach, sFSRayReach);
     static LLStaticHashedString s_reveal("fs_ray_reveal");
     LLRenderTarget& wboit = gPipeline.mWBOITTarget;
-    const bool on = gPipeline.mFSWBOITFrame == LLFrameTimer::getFrameCount() && wboit.isComplete() &&
-                    wboit.getWidth() == gPipeline.mRT->screen.getWidth() && wboit.getHeight() == gPipeline.mRT->screen.getHeight();
+    const bool on = ray_revealage_ready();
     if (on)
     {
         shader.bindTexture(LLShaderMgr::DEFERRED_EMISSIVE, &wboit, false, LLTexUnit::TFO_POINT, 0);
@@ -106,8 +120,70 @@ static void unbind_ray_revealage(LLGLSLShader& shader, bool bound)
     }
 }
 
+// The depth the rays are marched to and filtered up by. After the hybrid OIT's fringe the scene's depth holds every
+// rigged see-through layer, however faint (the depth of field needs it), so the rays stopped at the hair and the
+// revealage then dimmed them once more: dark cuts along see-through hair in front of the sun. The hybrid OIT keeps the
+// depth from before that (LLDrawPoolAlpha::renderHybridOIT), solid surfaces and solid cores only, and the revealage alone
+// accounts for the layers. Without the copy or the revealage, the scene's depth as before.
+static LLRenderTarget& fs_ray_depth()
+{
+    LLRenderTarget& scene = gPipeline.mRT->deferredScreen;
+    LLRenderTarget& copy = gPipeline.mFSRayDepth;
+    const bool use_copy = gPipeline.mFSRayDepthFrame == gFrameCount && copy.isComplete() &&
+                          copy.getWidth() == scene.getWidth() && copy.getHeight() == scene.getHeight() && ray_revealage_ready();
+    return use_copy ? copy : scene;
+}
+
+// Takes that copy, when rays will be drawn this frame
+void LLPipeline::fsTakeRayDepth()
+{
+    static LLCachedControl<bool> sun_rays(gSavedSettings, "FSRenderSunRays", false);
+    static LLCachedControl<F32> sun_strength(gSavedSettings, "FSRenderSunRaysStrength", 0.5f);
+    static LLCachedControl<bool> moon_rays(gSavedSettings, "FSRenderSunRaysMoon", true);
+    static LLCachedControl<bool> underwater_rays(gSavedSettings, "FSRenderUnderwaterRays", false);
+    static LLCachedControl<F32> underwater_strength(gSavedSettings, "FSRenderUnderwaterRaysStrength", 1.f);
+
+    if (!sun_rays && !underwater_rays)
+    {
+        mFSRayDepth.release();
+        return;
+    }
+    if (mRT != &mMainRT || gCubeSnapshot || gSnapshotNoPost || RenderShadowDetail <= 0 ||
+        LLRenderTarget::getCurrentBoundTarget() != &mRT->screen)
+    {
+        return;
+    }
+    LLEnvironment& environment = LLEnvironment::instance();
+    const bool sun_up = environment.getIsSunUp();
+    const bool wanted = underwater_rays && fs_camera_under_water()
+        ? sun_up && underwater_strength > 0.f
+        : sun_rays && sun_strength > 0.f && (sun_up || (moon_rays && environment.getIsMoonUp()));
+    if (!wanted)
+    {
+        return;
+    }
+
+    LLRenderTarget& scene = mRT->deferredScreen; // shares its depth with the screen
+    const U32 width = scene.getWidth();
+    const U32 height = scene.getHeight();
+    if (!mFSRayDepth.isComplete() || mFSRayDepth.getWidth() != width || mFSRayDepth.getHeight() != height)
+    {
+        mFSRayDepth.release();
+        if (!mFSRayDepth.allocate(width, height, 0, true)) // depth only
+        {
+            mFSRayDepth.release();
+            return;
+        }
+    }
+    LL_PROFILE_GPU_ZONE("sun rays depth copy");
+    mRT->screen.flush();
+    mFSRayDepth.copyContents(scene, 0, 0, width, height, 0, 0, width, height, GL_DEPTH_BUFFER_BIT, GL_NEAREST);
+    mRT->screen.bindTarget();
+    mFSRayDepthFrame = gFrameCount;
+}
+
 // The rays' composite as renderSunRays draws it
-void fs_composite_rays(LLRenderTarget& screen, LLRenderTarget& depth, LLVertexBuffer* tri, LLRenderTarget* map,
+void fs_composite_rays(LLRenderTarget& screen, LLVertexBuffer* tri, LLRenderTarget* map,
                        const LLColor3& color)
 {
     static LLStaticHashedString s_ray_color("ray_color");
@@ -118,7 +194,7 @@ void fs_composite_rays(LLRenderTarget& screen, LLRenderTarget& depth, LLVertexBu
 
     gFSSunRaysCompositeProgram.bind();
     gFSSunRaysCompositeProgram.bindTexture(LLShaderMgr::DEFERRED_DIFFUSE, map, false, LLTexUnit::TFO_POINT);
-    gFSSunRaysCompositeProgram.bindTexture(LLShaderMgr::DEFERRED_DEPTH, &depth, true);
+    gFSSunRaysCompositeProgram.bindTexture(LLShaderMgr::DEFERRED_DEPTH, &fs_ray_depth(), true);
     gFSSunRaysCompositeProgram.uniform2f(LLShaderMgr::DEFERRED_SCREEN_RES, (GLfloat)screen.getWidth(), (GLfloat)screen.getHeight());
     gFSSunRaysCompositeProgram.uniform3fv(s_ray_color, 1, color.mV);
     const bool reveal = bind_ray_revealage(gFSSunRaysCompositeProgram);
@@ -256,10 +332,12 @@ void LLPipeline::renderSunRays()
     {
         LLGLDisable blend(GL_BLEND);
         mSunRayMap.bindTarget();
-        bindDeferredShader(gFSSunRaysProgram); // depth, shadow maps, their matrices and the light directions
+        bindDeferredShader(gFSSunRaysProgram, nullptr, &fs_ray_depth()); // depth, shadow maps, their matrices and the light directions
         gFSSunRaysProgram.uniform1i(LLShaderMgr::SUN_UP_FACTOR, sun_up ? 1 : 0);
         gFSSunRaysProgram.uniform1i(s_ray_steps, llclamp(FSFrameBudget::apply(FSBudgetKnob::SunRaySteps, (S32)steps, 8), 4, 128)); // FSRenderFrameBudget
-        gFSSunRaysProgram.uniform1f(s_ray_max_dist, llclamp((F32)max_distance, 8.f, 1024.f));
+        const F32 ray_max_dist = llclamp((F32)max_distance, 8.f, 1024.f);
+        gFSSunRaysProgram.uniform1f(s_ray_max_dist, ray_max_dist);
+        sFSRayReach = llmin(ray_max_dist, mSunClipPlanes.mV[3]); // as the march clamps it
         gFSSunRaysProgram.uniform1f(s_ray_density, ray_density);
         gFSSunRaysProgram.uniform1f(s_ray_anisotropy, llclamp((F32)anisotropy, 0.f, 0.95f));
         gFSSunRaysProgram.uniform1f(s_ray_height_falloff, llclamp((F32)height_falloff, 0.f, 0.1f));
@@ -286,7 +364,7 @@ void LLPipeline::renderSunRays()
 
         gFSSunRaysCompositeProgram.bind();
         gFSSunRaysCompositeProgram.bindTexture(LLShaderMgr::DEFERRED_DIFFUSE, &mSunRayMap, false, LLTexUnit::TFO_POINT);
-        gFSSunRaysCompositeProgram.bindTexture(LLShaderMgr::DEFERRED_DEPTH, &mRT->deferredScreen, true);
+        gFSSunRaysCompositeProgram.bindTexture(LLShaderMgr::DEFERRED_DEPTH, &fs_ray_depth(), true);
         gFSSunRaysCompositeProgram.uniform2f(LLShaderMgr::DEFERRED_SCREEN_RES, (GLfloat)mRT->screen.getWidth(), (GLfloat)mRT->screen.getHeight());
         gFSSunRaysCompositeProgram.uniform3fv(s_ray_color, 1, light.mV);
         const bool reveal = bind_ray_revealage(gFSSunRaysCompositeProgram);
@@ -395,7 +473,8 @@ void LLPipeline::renderUnderwaterRays()
     {
         LLGLDisable blend(GL_BLEND);
         mUnderwaterRayMap.bindTarget();
-        bindDeferredShader(gFSUnderwaterRaysProgram); // depth, shadow maps, their matrices and the light directions
+        sFSRayReach = 0.f;
+        bindDeferredShader(gFSUnderwaterRaysProgram, nullptr, &fs_ray_depth()); // depth, shadow maps, their matrices and the light directions
         gFSUnderwaterRaysProgram.uniform4fv(LLShaderMgr::WATER_WATERPLANE, 1, LLDrawPoolAlpha::sWaterPlane.mV);
         gFSUnderwaterRaysProgram.uniform1i(s_ray_steps, llclamp(FSFrameBudget::apply(FSBudgetKnob::UnderwaterRaySteps, (S32)steps, 8), 4, 128)); // FSRenderFrameBudget
         gFSUnderwaterRaysProgram.uniform1f(s_ray_max_dist, llclamp((F32)max_distance, 4.f, 256.f));
@@ -426,7 +505,7 @@ void LLPipeline::renderUnderwaterRays()
 
         gFSSunRaysCompositeProgram.bind();
         gFSSunRaysCompositeProgram.bindTexture(LLShaderMgr::DEFERRED_DIFFUSE, &mUnderwaterRayMap, false, LLTexUnit::TFO_POINT);
-        gFSSunRaysCompositeProgram.bindTexture(LLShaderMgr::DEFERRED_DEPTH, &mRT->deferredScreen, true);
+        gFSSunRaysCompositeProgram.bindTexture(LLShaderMgr::DEFERRED_DEPTH, &fs_ray_depth(), true);
         gFSSunRaysCompositeProgram.uniform2f(LLShaderMgr::DEFERRED_SCREEN_RES, (GLfloat)mRT->screen.getWidth(), (GLfloat)mRT->screen.getHeight());
         gFSSunRaysCompositeProgram.uniform3fv(s_ray_color, 1, light.mV);
         const bool reveal = bind_ray_revealage(gFSSunRaysCompositeProgram);
@@ -891,7 +970,8 @@ void LLPipeline::renderSpotVolumetrics()
             merged.bind();
             merged.bindTexture(LLShaderMgr::DEFERRED_DIFFUSE, sFSPendingRayMap, false, LLTexUnit::TFO_POINT);
             merged.bindTexture(LLShaderMgr::DEFERRED_SPECULAR, fs_volume, false, LLTexUnit::TFO_POINT);
-            merged.bindTexture(LLShaderMgr::DEFERRED_DEPTH, &mRT->deferredScreen, true);
+            merged.bindTexture(LLShaderMgr::DEFERRED_DEPTH, &mRT->deferredScreen, true); // the projectors'
+            merged.bindTexture(LLShaderMgr::SCENE_DEPTH, &fs_ray_depth(), true);          // the rays'
             merged.uniform2f(LLShaderMgr::DEFERRED_SCREEN_RES, (GLfloat)mRT->screen.getWidth(), (GLfloat)mRT->screen.getHeight());
             merged.uniform3fv(s_ray_color, 1, sFSPendingRayColor.mV);
             merged.uniform1f(s_vol_strength, fs_spots ? (F32)strength : 1.f);

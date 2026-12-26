@@ -846,7 +846,13 @@ bool LLDrawPoolAlpha::renderHybridOIT()
         forwardRender(false, WBOIT_RESIDUAL);
     }
 
-    // 4. the stock depth
+    // 4. the stock depth. The sun rays read the depth from before it (LLPipeline::fsTakeRayDepth), only
+    // copied when one of the two draws below can change it
+    if (getType() == LLDrawPool::POOL_ALPHA_POST_WATER &&
+        (LLDrawPoolWater::sSkipScreenCopy || gPipeline.beginRiggedAlphaGroups() != gPipeline.endRiggedAlphaGroups()))
+    {
+        gPipeline.fsTakeRayDepth();
+    }
     {
         LL_PROFILE_GPU_ZONE("alpha oit depth");
         mHairPass = HAIR_DEPTH;

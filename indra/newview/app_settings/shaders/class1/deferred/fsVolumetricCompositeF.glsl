@@ -6,7 +6,7 @@
 
 // Drawn with additive blending over the HDR scene, in place of fsSunRaysCompositeF followed by
 // fsSpotVolumetricCompositeF: the same joint bilateral upsample of each map, with the same math, and
-// their sum added once. The screen's depth is read and turned into a distance once for both.
+// their sum added once. The rays have their own depth: from before the see-through hair wrote its own (fs_ray_depth).
 
 out vec4 frag_color;
 
@@ -17,7 +17,9 @@ uniform sampler2D specularRect; // the projectors, reduced resolution: rgb scatt
 uniform vec3 ray_color;         // linear light colour times strength
 uniform sampler2D emissiveRect; // the see-through layers' revealage, as in fsSunRaysCompositeF
 uniform float fs_ray_reveal;    // 1: emissiveRect holds this frame's revealage
+uniform float fs_ray_reach;     // meters the rays were marched at most, 0: leave the taps as they are
 uniform float vol_strength;
+uniform sampler2D sceneDepth;   // the depth the rays were marched to
 
 // Distance stored for the sky, as in fsSunRaysF and fsSpotVolumetricF
 const float SKY_DIST = 65000.0;
@@ -36,6 +38,12 @@ float fsUpsampleWeight(float x); // fsBicubicF.glsl
 #define FS_UP_LAST 1
 #endif
 
+// As in fsSunRaysCompositeF
+float fsRayShare(float dist, float tap_dist)
+{
+    return fs_ray_reach > 0.0 ? min(min(dist, fs_ray_reach) / max(min(tap_dist, fs_ray_reach), 0.01), 1.25) : 1.0;
+}
+
 void main()
 {
     vec2 tc = vary_fragcoord.xy;
@@ -45,6 +53,8 @@ void main()
     // The rays, as fsSunRaysCompositeF
     vec3 rays;
     {
+        float ray_depth = texture(sceneDepth, tc).r;
+        float ray_dist = isFarDepth(ray_depth) ? SKY_DIST : min(length(getPositionWithDepth(tc, ray_depth).xyz), SKY_DIST);
         ivec2 size = textureSize(diffuseRect, 0);
         vec2 low_pos = tc * vec2(size) - 0.5;   // in reduced resolution texel centres
 #ifdef FS_BICUBIC
@@ -86,7 +96,7 @@ void main()
                 float spatial = wx[x + 1] * wy[y + 1];
                 ivec2 p = clamp(base + ivec2(x, y), ivec2(0), size - ivec2(1));
                 vec2 tap = texelFetch(diffuseRect, p, 0).rg;
-                float rel = spatial > 0.0 ? abs(tap.g - center_dist) / max(center_dist, 0.1) : best_rel;
+                float rel = spatial > 0.0 ? abs(tap.g - ray_dist) / max(ray_dist, 0.1) : best_rel;
                 // The weights are kept relative to the best distance match so far (the running form of a
                 // softmax): the same filter, but where no tap matches the point they can't all underflow and
                 // leave the first tap to win every tie; the filter then spreads over the best matches.
@@ -99,7 +109,7 @@ void main()
                 weight_sum *= rescale;
                 best_rel = min(rel, best_rel);
                 float w = spatial * (closer ? 1.0 : ratio);
-                total += (w > 0.0 ? tap.r : 0.0) * w;
+                total += (w > 0.0 ? tap.r * fsRayShare(ray_dist, tap.g) : 0.0) * w;
                 weight_sum += w;
             }
         }

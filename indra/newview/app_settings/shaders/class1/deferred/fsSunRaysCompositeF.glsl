@@ -18,6 +18,7 @@ uniform vec3 ray_color;         // linear light colour times strength
 // solid surfaces only, so behind hair, glass and leaves drawn blended they are dimmed by what shows through them
 uniform sampler2D emissiveRect;
 uniform float fs_ray_reveal;    // 1: emissiveRect holds this frame's revealage
+uniform float fs_ray_reach;     // meters the rays were marched at most, 0: leave the taps as they are
 
 // Distance stored for the sky, as in fsSunRaysF
 const float SKY_DIST = 65000.0;
@@ -35,6 +36,15 @@ float fsUpsampleWeight(float x); // fsBicubicF.glsl
 #else
 #define FS_UP_LAST 1
 #endif
+
+// How much of the light a tap gathered lies in front of this pixel, its share of the tap's distance. A solid strand
+// too thin for the reduced resolution has only taps marched far behind it, and took all of their light: bright dots
+// that came and went as the camera moved. 1 where the tap matches; never far above it, a short march says little
+// about the air further out.
+float fsRayShare(float dist, float tap_dist)
+{
+    return fs_ray_reach > 0.0 ? min(min(dist, fs_ray_reach) / max(min(tap_dist, fs_ray_reach), 0.01), 1.25) : 1.0;
+}
 
 void main()
 {
@@ -97,7 +107,7 @@ void main()
             weight_sum *= rescale;
             best_rel = min(rel, best_rel);
             float w = spatial * (closer ? 1.0 : ratio);
-            total += (w > 0.0 ? tap.r : 0.0) * w;
+            total += (w > 0.0 ? tap.r * fsRayShare(center_dist, tap.g) : 0.0) * w;
             weight_sum += w;
         }
     }

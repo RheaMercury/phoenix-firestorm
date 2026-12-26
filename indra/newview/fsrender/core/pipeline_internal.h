@@ -301,7 +301,7 @@ void fs_unbind_sun_shadow_extras(LLGLSLShader& shader);
 
 // ---- from fsrender/post/pipeline_effects.cpp ----
 bool fs_ensure_target(LLRenderTarget& target, U32 width, U32 height, U32 format);
-void fs_composite_rays(LLRenderTarget& screen, LLRenderTarget& depth, LLVertexBuffer* tri, LLRenderTarget* map,
+void fs_composite_rays(LLRenderTarget& screen, LLVertexBuffer* tri, LLRenderTarget* map,
                        const LLColor3& color);
 
 // ---- from fsrender/shadows/pipeline_spotshadows.cpp ----
