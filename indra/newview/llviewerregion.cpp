@@ -1823,6 +1823,45 @@ void LLViewerRegion::lightIdleUpdate()
     mImpl->mVOCachePartition->resetOccluders();
 }
 
+// <FS:Trish> FSRenderNeighborAdjacentOnly: idleUpdate of a region that is held back. What its simulator sends still goes
+// into the object cache, so the region appears from there once it is adjacent. Objects created while it was adjacent go
+// back to the cache a few at a time, within the region's time.
+void LLViewerRegion::fsHeldBackUpdate(F32 max_time)
+{
+    mImpl->mWaitingList.clear();
+    mImpl->mVisibleGroups.clear();
+    if (!sVOCacheCullingEnabled || mImpl->mActiveSet.empty() || gAgent.getFSAreaSearchActive())
+    {
+        return;
+    }
+    constexpr S32 MAX_CHECKED = 256;
+    LLTimer timer;
+    std::vector<LLDrawable*> delete_list;
+    for (S32 i = 0; i < MAX_CHECKED && timer.getElapsedTimeF32() < max_time; ++i)
+    {
+        // looked up again each time: an object takes its children out of the set with it
+        auto iter = mImpl->mActiveSet.upper_bound(mLastVisitedEntry);
+        if (iter == mImpl->mActiveSet.end())
+        {
+            mLastVisitedEntry = NULL;
+            break;
+        }
+        LLVOCacheEntry* entry = *iter;
+        mLastVisitedEntry = entry;
+        if (!entry || !entry->getEntry() || !entry->getEntry()->hasDrawable() || entry->getParentID() > 0)
+        {
+            continue; // children go with their parent
+        }
+        delete_list.clear();
+        killObject(entry, delete_list); // only lists it, unless it is selected, sat on or in use
+        for (LLDrawable* drawable : delete_list)
+        {
+            gObjectList.killObject(drawable->getVObj());
+        }
+    }
+}
+// </FS:Trish>
+
 void LLViewerRegion::idleUpdate(F32 max_update_time)
 {
     LL_PROFILE_ZONE_SCOPED;
@@ -1836,6 +1875,11 @@ void LLViewerRegion::idleUpdate(F32 max_update_time)
     {
         mVOCacheFlushPending = false;
         clearVOCacheFromMemory();
+    }
+    if (fsIsHeldBack()) // FSRenderNeighborAdjacentOnly
+    {
+        fsHeldBackUpdate(max_update_time);
+        return;
     }
     // </FS:Trish>
 

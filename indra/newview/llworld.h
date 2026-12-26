@@ -80,12 +80,6 @@ public:
     void            removeRegion(const LLHost &host);
 
     void    disconnectRegions(); // Send quit messages to all child regions
-    // <FS:Trish> FSExperimentalReleaseNonAdjacentRegions
-    void    releaseNonAdjacentRegionExperimental();
-    void    noteRegionOffered(U64 handle, bool accepted);
-    // A released or turned down region connected: give it its kept seed capability if it has none (see mFSReleasedSeeds)
-    void    fsRestoreReleasedSeed(U64 handle, const LLHost& host);
-    // </FS:Trish>
     // <FS:Trish> FSPerfRegionTeardownBudgetMs: removeRegion's regions are torn down over several frames
     void    fsUpdateDyingRegions();
     void    fsFlushDyingRegions(bool all, U64 handle = 0, const LLHost& host = LLHost());
@@ -267,52 +261,7 @@ private:
 
     region_remove_signal_t mRegionRemovedSignal;
 
-    // <FS:Trish> FSExperimentalReleaseNonAdjacentRegions
-    std::map<U64, F64> mNonAdjacentSince;   // when each connected region was first seen non-adjacent
-    std::map<U64, F64> mReleasedRegions;    // regions released by the experiment, and when
-    // The seed capability of each released region, and of each region whose offer FSRenderNeighborAdjacentOnly turned
-    // down, and its host. The simulator sends a region's seed (in EstablishAgentCommunication) once, when it first sets
-    // up the neighbour; connecting later gets none, and a region without capabilities never loads. Applied when the
-    // region is connected.
-    struct FSReleasedSeed
-    {
-        LLHost mHost;
-        std::string mSeed;
-    };
-    std::map<U64, FSReleasedSeed> mFSReleasedSeeds;
-    std::map<U64, F64> mRecentAgentRegions; // regions the agent recently left (by crossing or teleport), and when
-    U64 mLastAgentRegionHandle = 0;
-    F64 mLastTeleportTime = 0.0;            // last time a teleport was seen in progress
-    LLFrameTimer mNonAdjacentCheckTimer;
-    // </FS:Trish>
-    // <FS:Trish> FSRenderNeighborAdjacentOnly: offers of non-adjacent regions the filter turned down, kept so a region
-    // that becomes adjacent is connected at once instead of at the simulator's next offer (about a minute later)
-    struct FSDeferredOffer
-    {
-        LLHost mHost;
-        U32 mSizeX = 256;
-        U32 mSizeY = 256;
-        F64 mTime = 0.0;
-        F64 mNotBefore = 0.0; // a connection just closed is opened again only after this
-    };
-    std::map<U64, FSDeferredOffer> mFSDeferredOffers;
-    // Neighbours being connected whose region handshake hasn't arrived yet
-    struct FSPendingNeighbour
-    {
-        F64 mSince = 0.0;
-        S32 mRetries = 0;
-    };
-    std::map<U64, FSPendingNeighbour> mFSPendingNeighbours;
-public:
-    void fsDeferOffer(U64 handle, const LLHost& host, U32 size_x, U32 size_y);
-    void fsDeferOfferClear(U64 handle) { mFSDeferredOffers.erase(handle); }
-    void fsWatchNeighbour(U64 handle);
-    bool fsKeepSeedForLater(const LLHost& host, const std::string& seed);
-private:
-    void fsConnectDeferredNeighbours();
-    void fsRetryPendingNeighbours();
-    void fsCloseNeighbour(LLViewerRegion* regionp);
-    // </FS:Trish>
+    void fsUpdateHeldBackRegions(); // <FS:Trish/> FSRenderNeighborAdjacentOnly
 
     // Number of points on edge
 // <FS:CR> Aurora Sim

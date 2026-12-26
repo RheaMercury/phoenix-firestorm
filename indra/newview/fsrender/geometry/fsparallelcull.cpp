@@ -516,6 +516,10 @@ void LLPipeline::fsParallelShadowCullFlush()
                     {
                         continue;
                     }
+                    if (region->fsHidesPartition(i)) // FSRenderNeighborAdjacentOnly
+                    {
+                        continue;
+                    }
                     LLSpatialPartition* part = region->getSpatialPartition(i);
                     if (part && (LLViewerRegion::PARTITION_BRIDGE == i || hasRenderType(part->mDrawableType)))
                     {
@@ -756,7 +760,7 @@ bool LLPipeline::fsParallelSpotShadowCull(LLCamera& camera, LLCullResult& result
                 {
                     continue;
                 }
-                if (fsShadowPassSkipsPartition(i))
+                if (fsShadowPassSkipsPartition(i) || region->fsHidesPartition(i))
                 {
                     continue;
                 }
@@ -1108,7 +1112,7 @@ bool LLPipeline::fsParallelMainCull(LLCamera& camera, LLCullResult& result, bool
             for (U32 i = 0; i < LLViewerRegion::NUM_PARTITIONS; i++)
             {
                 LLSpatialPartition* part = region->getSpatialPartition(i);
-                if (!fs_main_cull_partition(*this, part, i, avatars_only))
+                if (region->fsHidesPartition(i) || !fs_main_cull_partition(*this, part, i, avatars_only))
                 {
                     continue;
                 }
@@ -1127,7 +1131,7 @@ bool LLPipeline::fsParallelMainCull(LLCamera& camera, LLCullResult& result, bool
             }
 
             LLVOCachePartition* vo_part = region->getVOCachePartition();
-            if (vo_part)
+            if (vo_part && !region->fsIsHeldBack())
             {
                 LLVOCachePartition::sFSDeferFrontCull = true;
                 const S32 res = vo_part->cull(camera, vo_do_occlusion);
@@ -1341,7 +1345,7 @@ bool LLPipeline::fsParallelMainCull(LLCamera& camera, LLCullResult& result, bool
             for (U32 i = 0; i < LLViewerRegion::NUM_PARTITIONS; i++)
             {
                 LLSpatialPartition* part = region->getSpatialPartition(i);
-                if (fs_main_cull_partition(*this, part, i, avatars_only))
+                if (!region->fsHidesPartition(i) && fs_main_cull_partition(*this, part, i, avatars_only))
                 {
                     part->cull(camera);
                 }

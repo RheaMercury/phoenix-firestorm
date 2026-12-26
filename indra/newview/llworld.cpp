@@ -257,11 +257,6 @@ LLWorld::LLWorld() :
 
 void LLWorld::resetClass()
 {
-    // <FS:Trish> FSRenderNeighborAdjacentOnly: offers and seeds belong to this session's simulators
-    mFSDeferredOffers.clear();
-    mFSReleasedSeeds.clear();
-    mFSPendingNeighbours.clear();
-    // </FS:Trish>
     mHoleWaterObjects.clear();
     gObjectList.destroy();
     gSky.cleanup(); // references an object
@@ -1404,8 +1399,7 @@ void LLWorld::updateRegions(F32 max_update_time)
     LLTimer update_timer;
     mNumOfActiveCachedObjects = 0;
 
-    releaseNonAdjacentRegionExperimental(); // <FS:Trish/> FSExperimentalReleaseNonAdjacentRegions
-    fsConnectDeferredNeighbours(); // <FS:Trish/> FSRenderNeighborAdjacentOnly
+    fsUpdateHeldBackRegions(); // <FS:Trish/> FSRenderNeighborAdjacentOnly
     fsUpdateDyingRegions(); // <FS:Trish/> FSPerfRegionTeardownBudgetMs
     // <FS:Trish> The regions' budget starts after these: the teardown has its own (FSPerfRegionTeardownBudgetMs, 2 ms by
     // default) and used up their 1 ms, so while any region was being torn down the others got only lightIdleUpdate (no
@@ -1946,405 +1940,63 @@ void LLWorld::getInfo(LLSD& info)
     }
 }
 
-// <FS:Trish> FSExperimentalReleaseNonAdjacentRegions
-void LLWorld::releaseNonAdjacentRegionExperimental()
+// <FS:Trish> FSRenderNeighborAdjacentOnly: which neighbours are held back, connected but neither loaded nor drawn.
+// Every region a simulator offers is connected, and stays connected until its simulator closes it. Offers of regions
+// that weren't adjacent used to be turned down (and with FSExperimentalReleaseNonAdjacentRegions connected ones closed)
+// until the agent came close. A region connected that late never answered: no retry, nor the simulator's own later
+// offers, brought its handshake, and it stayed empty until a teleport into it.
+void LLWorld::fsUpdateHeldBackRegions()
 {
-    static constexpr F32 CHECK_INTERVAL_SECONDS = 2.f;
     static constexpr F64 RELEASE_AFTER_SECONDS = 5.0;
-    // A region the agent has just left (by crossing, or the departure region of a teleport) is still
-    // being handed off by the server. Releasing it from under that breaks teleports, so leave it to the
-    // server for a while; it normally disables such regions itself.
-    static constexpr F64 RECENT_REGION_GRACE_SECONDS = 120.0;
-    // Likewise give the connections a teleport set up time to settle before releasing anything.
-    static constexpr F64 AFTER_TELEPORT_GRACE_SECONDS = 60.0;
-
-    static LLCachedControl<bool> experiment(gSavedSettings, "FSExperimentalReleaseNonAdjacentRegions", false);
     static LLCachedControl<bool> adjacent_only(gSavedSettings, "FSRenderNeighborAdjacentOnly", false);
-    if (!experiment || !adjacent_only)
-    {
-        mNonAdjacentSince.clear();
-        return;
-    }
-    if (mNonAdjacentCheckTimer.getElapsedTimeF32() < CHECK_INTERVAL_SECONDS)
-    {
-        return;
-    }
-    mNonAdjacentCheckTimer.reset();
+    static LLCachedControl<bool> release(gSavedSettings, "FSExperimentalReleaseNonAdjacentRegions", false);
 
-    LLViewerRegion* current_region = gAgent.getRegion();
+    LLViewerRegion* agent_region = gAgent.getRegion();
+    // During a teleport the agent's region is still the old one
+    if (!agent_region || gAgent.getTeleportState() != LLAgent::TELEPORT_NONE)
+    {
+        return;
+    }
     const F64 now = LLFrameTimer::getTotalSeconds();
-
-    // Remember the region the agent leaves, however it leaves it. Done before the teleport check so a
-    // teleport's departure region is recorded too.
-    if (current_region && current_region->getHandle() != mLastAgentRegionHandle)
-    {
-        if (mLastAgentRegionHandle != 0)
-        {
-            mRecentAgentRegions[mLastAgentRegionHandle] = now;
-        }
-        mLastAgentRegionHandle = current_region->getHandle();
-        mRecentAgentRegions.erase(mLastAgentRegionHandle); // back in it: no longer "left"
-    }
-    for (auto it = mRecentAgentRegions.begin(); it != mRecentAgentRegions.end(); )
-    {
-        it = (now - it->second >= RECENT_REGION_GRACE_SECONDS) ? mRecentAgentRegions.erase(it) : std::next(it);
-    }
-
-    if (!current_region || gAgent.getTeleportState() != LLAgent::TELEPORT_NONE)
-    {
-        mLastTeleportTime = now;
-        mNonAdjacentSince.clear();
-        return;
-    }
-    if (now - mLastTeleportTime < AFTER_TELEPORT_GRACE_SECONDS)
-    {
-        mNonAdjacentSince.clear();
-        return;
-    }
-
-    F32 cur_x = 0.f;
-    F32 cur_y = 0.f;
-    from_region_handle(current_region->getHandle(), &cur_x, &cur_y);
-    const F32 width = current_region->getWidth();
-
-    LLViewerRegion* release = nullptr;
-    std::map<U64, F64> still_non_adjacent;
+    F32 agent_x = 0.f;
+    F32 agent_y = 0.f;
+    from_region_handle(agent_region->getHandle(), &agent_x, &agent_y);
+    const F32 agent_width = agent_region->getWidth();
     for (LLViewerRegion* regionp : mRegionList)
     {
-        if (!regionp || regionp == current_region)
+        F32 x = 0.f;
+        F32 y = 0.f;
+        from_region_handle(regionp->getHandle(), &x, &y);
+        const F32 width = regionp->getWidth();
+        // touching at an edge or a corner, whatever the size of either (OpenSim)
+        const bool adjacent = x <= agent_x + agent_width && agent_x <= x + width &&
+                              y <= agent_y + agent_width && agent_y <= y + width;
+
+        LLViewerRegion::FSNeighbourState& state = regionp->mFSNeighbour;
+        if (!adjacent_only || adjacent)
         {
-            continue;
+            state.mLoaded = true;
+            state.mAwaySince = 0.0;
         }
-
-        // Same adjacency test as the connection filter in process_enable_simulator.
-        F32 tgt_x = 0.f;
-        F32 tgt_y = 0.f;
-        from_region_handle(regionp->getHandle(), &tgt_x, &tgt_y);
-        if (llabs(tgt_x - cur_x) <= width && llabs(tgt_y - cur_y) <= width)
+        else if (state.mLoaded && release)
         {
-            continue;
-        }
-
-        const U64 handle = regionp->getHandle();
-        if (mRecentAgentRegions.count(handle))
-        {
-            continue; // recently the agent's own region; the countdown starts once the grace is over
-        }
-        auto found = mNonAdjacentSince.find(handle);
-        const F64 since = (found != mNonAdjacentSince.end()) ? found->second : now;
-        if (!release && now - since >= RELEASE_AFTER_SECONDS)
-        {
-            release = regionp; // one per check
-        }
-        else
-        {
-            still_non_adjacent[handle] = since;
-        }
-    }
-    mNonAdjacentSince.swap(still_non_adjacent);
-
-    if (!release)
-    {
-        return;
-    }
-
-    const LLHost host = release->getHost();
-    const U64 handle = release->getHandle();
-    const std::string name = release->getName();
-
-    LL_INFOS("FSRegionRelease") << "Releasing non-adjacent region " << name << " " << host
-                                << " (" << mRegionList.size() << " regions connected): sending CloseCircuit" << LL_ENDL;
-
-    fsCloseNeighbour(release);
-    mReleasedRegions[handle] = now;
-
-    LL_INFOS("FSRegionRelease") << "Released " << name << "; " << mRegionList.size() << " regions remain connected" << LL_ENDL;
-}
-
-// Closes a neighbour's connection so that it can be connected again later: its seed capability and an offer to
-// connect from are kept
-void LLWorld::fsCloseNeighbour(LLViewerRegion* regionp)
-{
-    LLMessageSystem* msg = gMessageSystem;
-    const LLHost host = regionp->getHost();
-    const U64 handle = regionp->getHandle();
-    const U32 size = (U32)regionp->getWidth();
-
-    // Its seed, for when it's connected again: the simulator won't send it a second time
-    const std::string seed = regionp->getCapability("Seed");
-    if (!seed.empty())
-    {
-        mFSReleasedSeeds[handle] = { host, seed };
-    }
-
-    msg->newMessageFast(_PREHASH_CloseCircuit);
-    msg->sendMessage(host);
-
-    // Then forget it locally exactly as process_disable_simulator does.
-    removeRegion(host);
-    msg->disableCircuit(host);
-    // A neighbour's circuit has no circuit code, so disableCircuit leaves its data in place. Connected again, the
-    // region would carry on with the old packet numbers, the old unacknowledged messages and the old list of packets
-    // it drops as duplicates: its region handshake never came through and the region stayed empty. Start it afresh.
-    if (msg->mCircuitInfo.findCircuit(host))
-    {
-        msg->mCircuitInfo.removeCircuitData(host);
-    }
-
-    // The simulator's next offer can be a minute away: without this one, a region that is adjacent again before
-    // then stayed unconnected
-    fsDeferOffer(handle, host, size, size);
-}
-
-// Connects to a simulator as an EnableSimulator offer asks: process_enable_simulator, and a deferred
-// offer of FSRenderNeighborAdjacentOnly once its region is adjacent
-static void fs_enable_simulator(U64 handle, const LLHost& sim, U32 region_size_x, U32 region_size_y)
-{
-    LLMessageSystem* msg = gMessageSystem;
-    // Viewer trusts the simulator.
-    msg->enableCircuit(sim, true);
-    LLWorld::getInstance()->addRegion(handle, sim, region_size_x, region_size_y);
-    LLWorld::getInstance()->fsRestoreReleasedSeed(handle, sim); // FSRenderNeighborAdjacentOnly
-    LLWorld::getInstance()->fsWatchNeighbour(handle); // FSRenderNeighborAdjacentOnly
-
-    // give the simulator a message it can use to get ip and port
-    LL_INFOS() << "simulator_enable() Enabling " << sim << " with code " << msg->getOurCircuitCode() << LL_ENDL;
-    msg->newMessageFast(_PREHASH_UseCircuitCode);
-    msg->nextBlockFast(_PREHASH_CircuitCode);
-    msg->addU32Fast(_PREHASH_Code, msg->getOurCircuitCode());
-    msg->addUUIDFast(_PREHASH_SessionID, gAgent.getSessionID());
-    msg->addUUIDFast(_PREHASH_ID, gAgent.getID());
-    // A new circuit starts with a 1 s ping estimate, so the default ping-based retry waited about 4-5 s after a
-    // lost packet. Use the login retry strategy instead.
-    msg->sendReliable(
-        sim,
-        gSavedSettings.getS32("UseCircuitCodeMaxRetries"),
-        false,
-        (F32Seconds)gSavedSettings.getF32("UseCircuitCodeTimeout"),
-        NULL,
-        NULL);
-}
-
-void LLWorld::fsDeferOffer(U64 handle, const LLHost& host, U32 size_x, U32 size_y)
-{
-    FSDeferredOffer& offer = mFSDeferredOffers[handle];
-    offer.mHost = host;
-    offer.mSizeX = size_x;
-    offer.mSizeY = size_y;
-    offer.mTime = LLFrameTimer::getTotalSeconds();
-    offer.mNotBefore = 0.0;
-}
-
-// FSRenderNeighborAdjacentOnly turned down the offers of regions that weren't adjacent, and the simulator offers a
-// region again only about once a minute: a region that became adjacent as the agent moved stayed unconnected, its
-// whole sim invisible, until that next offer or until the agent walked into it. Its last offer is kept instead, and
-// connected the moment it is adjacent. An offer is kept however long the agent stays where it is (it used to be let go
-// after 3 minutes), and let go once the agent is far away.
-void LLWorld::fsConnectDeferredNeighbours()
-{
-    static constexpr F32 FORGET_DISTANCE = 2048.f; // meters, twice the farthest draw distance
-    static LLCachedControl<bool> adjacent_only(gSavedSettings, "FSRenderNeighborAdjacentOnly", false);
-    static LLCachedControl<bool> no_neighbours(gSavedSettings, "FSDisableNeighbourRegionConnections", false);
-    if (!adjacent_only)
-    {
-        mFSDeferredOffers.clear();
-        mFSReleasedSeeds.clear();
-        mFSPendingNeighbours.clear();
-        return;
-    }
-    fsRetryPendingNeighbours();
-    if (mFSDeferredOffers.empty())
-    {
-        return;
-    }
-    LLViewerRegion* current_region = gAgent.getRegion();
-    // A teleport sets up its own neighbours
-    if (!current_region || no_neighbours || gAgent.getTeleportState() != LLAgent::TELEPORT_NONE)
-    {
-        return;
-    }
-    const F64 now = LLFrameTimer::getTotalSeconds();
-    F32 cur_x = 0.f;
-    F32 cur_y = 0.f;
-    from_region_handle(current_region->getHandle(), &cur_x, &cur_y);
-    const F32 width = current_region->getWidth();
-    for (auto it = mFSDeferredOffers.begin(); it != mFSDeferredOffers.end(); )
-    {
-        const U64 handle = it->first;
-        const FSDeferredOffer offer = it->second;
-        if (getRegionFromHandle(handle))
-        {
-            it = mFSDeferredOffers.erase(it);
-            continue;
-        }
-        F32 tgt_x = 0.f;
-        F32 tgt_y = 0.f;
-        from_region_handle(handle, &tgt_x, &tgt_y);
-        if (llabs(tgt_x - cur_x) > FORGET_DISTANCE || llabs(tgt_y - cur_y) > FORGET_DISTANCE)
-        {
-            mFSReleasedSeeds.erase(handle);
-            it = mFSDeferredOffers.erase(it);
-            continue;
-        }
-        if (now >= offer.mNotBefore && llabs(tgt_x - cur_x) <= width && llabs(tgt_y - cur_y) <= width)
-        {
-            it = mFSDeferredOffers.erase(it);
-            LL_INFOS("FSRegionRelease") << "Region " << handle << " is adjacent now: connecting from its offer of "
-                                        << llformat("%.0f", now - offer.mTime) << " s ago" << LL_ENDL;
-            mReleasedRegions.erase(handle);
-            fs_enable_simulator(handle, offer.mHost, offer.mSizeX, offer.mSizeY);
-            continue;
-        }
-        ++it;
-    }
-}
-
-// A neighbour is being connected: check that its region handshake arrives (fsRetryPendingNeighbours)
-void LLWorld::fsWatchNeighbour(U64 handle)
-{
-    static LLCachedControl<bool> adjacent_only(gSavedSettings, "FSRenderNeighborAdjacentOnly", false);
-    if (adjacent_only)
-    {
-        // Kept as it is when the simulator offers the region again: that neither restarts the wait nor the count
-        mFSPendingNeighbours.try_emplace(handle, FSPendingNeighbour{ LLFrameTimer::getTotalSeconds(), 0 });
-    }
-}
-
-// An adjacent region whose handshake doesn't arrive stayed empty until a teleport into it: the simulator's further
-// offers only repeat the request on the same stuck connection. Close the connection and start a new one, for as long
-// as the region is adjacent, waiting longer each time.
-void LLWorld::fsRetryPendingNeighbours()
-{
-    static constexpr F64 FIRST_WAIT_SECONDS = 20.0;
-    static constexpr F64 LONGEST_WAIT_SECONDS = 120.0;
-    static constexpr F64 RECONNECT_DELAY_SECONDS = 2.0; // lets the simulator see the old connection close
-    LLViewerRegion* current_region = gAgent.getRegion();
-    if (mFSPendingNeighbours.empty() || !current_region)
-    {
-        return;
-    }
-    const F64 now = LLFrameTimer::getTotalSeconds();
-    if (gAgent.getTeleportState() != LLAgent::TELEPORT_NONE ||
-        (isAgentAvatarValid() && gAgentAvatarp->isCrossingRegion()))
-    {
-        // The region may be the one the agent is on its way into: leave it alone, and start the wait again after
-        for (auto& pending : mFSPendingNeighbours)
-        {
-            pending.second.mSince = now;
-        }
-        return;
-    }
-
-    F32 cur_x = 0.f;
-    F32 cur_y = 0.f;
-    from_region_handle(current_region->getHandle(), &cur_x, &cur_y);
-    const F32 width = current_region->getWidth();
-    for (auto it = mFSPendingNeighbours.begin(); it != mFSPendingNeighbours.end(); )
-    {
-        const U64 handle = it->first;
-        FSPendingNeighbour& pending = it->second;
-        F32 tgt_x = 0.f;
-        F32 tgt_y = 0.f;
-        from_region_handle(handle, &tgt_x, &tgt_y);
-        LLViewerRegion* regionp = getRegionFromHandle(handle);
-        const bool adjacent = llabs(tgt_x - cur_x) <= width && llabs(tgt_y - cur_y) <= width;
-        // Between closing and connecting again the region is gone but its offer is kept
-        const bool gone = !regionp && !mFSDeferredOffers.count(handle);
-        if (!adjacent || gone || regionp == current_region)
-        {
-            it = mFSPendingNeighbours.erase(it);
-            continue;
-        }
-        if (regionp && regionp->getRegionID().notNull()) // set by the region handshake
-        {
-            if (pending.mRetries > 0)
+            if (state.mAwaySince == 0.0)
             {
-                LL_INFOS("FSRegionRelease") << "Region " << regionp->getName() << " connected after "
-                                            << pending.mRetries << " new attempts" << LL_ENDL;
+                state.mAwaySince = now;
             }
-            if (regionp->getCapability("Seed").empty())
+            else if (now - state.mAwaySince >= RELEASE_AFTER_SECONDS)
             {
-                LL_WARNS("FSRegionRelease") << "Region " << regionp->getName() << " " << regionp->getHost()
-                                            << " is connected but has no seed capability yet" << LL_ENDL;
+                state.mLoaded = false;
             }
-            it = mFSPendingNeighbours.erase(it);
-            continue;
         }
-        const F64 wait = llmin(FIRST_WAIT_SECONDS * (pending.mRetries + 1), LONGEST_WAIT_SECONDS);
-        if (regionp && now - pending.mSince >= wait)
+        const bool held_back = !state.mLoaded;
+        if (held_back != state.mHeldBack)
         {
-            ++pending.mRetries;
-            pending.mSince = now + RECONNECT_DELAY_SECONDS;
-            LL_WARNS("FSRegionRelease") << "Adjacent region " << handle << " " << regionp->getHost()
-                                        << " sent no region handshake in " << llformat("%.0f", wait)
-                                        << " s: connecting again, attempt " << pending.mRetries << LL_ENDL;
-            fsCloseNeighbour(regionp);
-            mFSDeferredOffers[handle].mNotBefore = now + RECONNECT_DELAY_SECONDS;
+            state.mHeldBack = held_back;
+            LL_INFOS("FSRegionRelease") << "Region " << regionp->getName() << " " << regionp->getHost()
+                                        << (held_back ? " isn't adjacent: connected, but not loaded or drawn"
+                                                      : " is adjacent now: loading it") << LL_ENDL;
         }
-        ++it;
-    }
-}
-
-// The simulator sends a neighbour's seed capability once, just after it first offers the region. When
-// FSRenderNeighborAdjacentOnly turned that offer down the region isn't known, and its seed was thrown away: connected
-// later, it had no capabilities. Keep the seed with the offer. A newer seed replaces a kept one.
-bool LLWorld::fsKeepSeedForLater(const LLHost& host, const std::string& seed)
-{
-    U64 handle = 0;
-    for (const auto& offer : mFSDeferredOffers)
-    {
-        if (offer.second.mHost == host)
-        {
-            handle = offer.first;
-            break;
-        }
-    }
-    if (!handle || seed.empty())
-    {
-        return false;
-    }
-    mFSReleasedSeeds[handle] = { host, seed };
-    LL_INFOS("FSRegionRelease") << "Region " << handle << " " << host
-                                << " isn't connected: keeping its seed capability for when it is" << LL_ENDL;
-    return true;
-}
-
-void LLWorld::fsRestoreReleasedSeed(U64 handle, const LLHost& host)
-{
-    auto found = mFSReleasedSeeds.find(handle);
-    if (found == mFSReleasedSeeds.end())
-    {
-        return;
-    }
-    const FSReleasedSeed seed = found->second;
-    mFSReleasedSeeds.erase(found);
-    if (seed.mHost != host)
-    {
-        return; // the region moved to another simulator since: its old seed is no use
-    }
-    LLViewerRegion* regionp = getRegion(host);
-    if (!regionp || !regionp->getCapability("Seed").empty())
-    {
-        return;
-    }
-    LL_INFOS("FSRegionRelease") << "Region " << handle << " " << host
-                                << " connected: using the seed capability kept for it" << LL_ENDL;
-    regionp->setSeedCapability(seed.mSeed);
-}
-
-void LLWorld::noteRegionOffered(U64 handle, bool accepted)
-{
-    auto found = mReleasedRegions.find(handle);
-    if (found == mReleasedRegions.end())
-    {
-        return;
-    }
-    LL_INFOS("FSRegionRelease") << "Released region " << handle << " offered again "
-                                << (LLFrameTimer::getTotalSeconds() - found->second) << "s after release; "
-                                << (accepted ? "accepted (adjacent now)" : "ignored (still non-adjacent)") << LL_ENDL;
-    if (accepted)
-    {
-        mReleasedRegions.erase(found);
     }
 }
 // </FS:Trish>
@@ -2406,63 +2058,6 @@ void process_enable_simulator(LLMessageSystem *msg, void **user_data)
     }
     // </FS:PP>
 
-    // <FS:Trish>
-    // <FS:Debug> Only connect to current/adjacent regions unless teleporting
-    static LLCachedControl<bool> fsRenderNeighborAdjacentOnly(gSavedSettings, "FSRenderNeighborAdjacentOnly", false);
-    if (fsRenderNeighborAdjacentOnly)
-    {
-        LLViewerRegion* current_region = gAgent.getRegion();
-        if (current_region && current_region->getHandle() != handle)
-        {
-            F32 cur_x = 0.f;
-            F32 cur_y = 0.f;
-            F32 tgt_x = 0.f;
-            F32 tgt_y = 0.f;
-            from_region_handle(current_region->getHandle(), &cur_x, &cur_y);
-            from_region_handle(handle, &tgt_x, &tgt_y);
-            const F32 width = current_region->getWidth();
-            const F32 dx = llabs(tgt_x - cur_x);
-            const F32 dy = llabs(tgt_y - cur_y);
-    // </FS:Trish>
-
-            const bool is_adjacent = (dx <= width && dy <= width);
-            // <FS:Trish> FSExperimentalReleaseNonAdjacentRegions: record re-offers of released regions
-            LLWorld::getInstance()->noteRegionOffered(handle, is_adjacent || gAgent.getTeleportState() != LLAgent::TELEPORT_NONE);
-            // </FS:Trish>
-            // <FS:Trish>
-            if (!is_adjacent)
-            {
-                if (gAgent.getTeleportState() == LLAgent::TELEPORT_NONE)
-                {
-            // </FS:Trish>
-                    // <FS:Trish> kept, to connect at once when it becomes adjacent (fsConnectDeferredNeighbours)
-                    U32 deferred_size_x = 256;
-                    U32 deferred_size_y = 256;
-#ifdef OPENSIM
-                    if (LLGridManager::getInstance()->isInOpenSim())
-                    {
-                        msg->getU32Fast(_PREHASH_SimulatorInfo, _PREHASH_RegionSizeX, deferred_size_x);
-                        msg->getU32Fast(_PREHASH_SimulatorInfo, _PREHASH_RegionSizeY, deferred_size_y);
-                        if (deferred_size_x == 0 || deferred_size_y == 0)
-                        {
-                            deferred_size_x = 256;
-                            deferred_size_y = 256;
-                        }
-                    }
-#endif
-                    LLWorld::getInstance()->fsDeferOffer(handle, LLHost(ip_u32, port), deferred_size_x, deferred_size_y);
-                    // </FS:Trish>
-                    // <FS:Trish>
-                    return;
-                }
-                LL_DEBUGS("Teleport") << "Allowing non-adjacent region during teleport: "
-                                      << (dx / width) << "," << (dy / width) << LL_ENDL;
-            }
-        }
-    }
-    // </FS:Debug>
-                    // </FS:Trish>
-
     // which simulator should we modify?
     LLHost sim(ip_u32, port);
 
@@ -2484,30 +2079,30 @@ void process_enable_simulator(LLMessageSystem *msg, void **user_data)
     }
 #endif
 // </FS:CR> Aurora Sim
-    // <FS:Trish> The connect step is shared with FSRenderNeighborAdjacentOnly's deferred offers (fs_enable_simulator):
-    // enableCircuit, addRegion, then UseCircuitCode with the login retry strategy (a new circuit starts with a 1 s
-    // ping estimate, so the default ping-based retry waited about 4-5 s after a lost packet)
-    //// Viewer trusts the simulator.
-    //msg->enableCircuit(sim, true);
+    // Viewer trusts the simulator.
+    msg->enableCircuit(sim, true);
+// <FS:CR> Aurora Sim
     //LLWorld::getInstance()->addRegion(handle, sim);
-    //// give the simulator a message it can use to get ip and port
-    //msg->newMessageFast(_PREHASH_UseCircuitCode);
-    //...
+    LLWorld::getInstance()->addRegion(handle, sim, region_size_x, region_size_y);
+// </FS:CR> Aurora Sim
+
+    // give the simulator a message it can use to get ip and port
+    LL_INFOS() << "simulator_enable() Enabling " << sim << " with code " << msg->getOurCircuitCode() << LL_ENDL;
+    msg->newMessageFast(_PREHASH_UseCircuitCode);
+    msg->nextBlockFast(_PREHASH_CircuitCode);
+    msg->addU32Fast(_PREHASH_Code, msg->getOurCircuitCode());
+    msg->addUUIDFast(_PREHASH_SessionID, gAgent.getSessionID());
+    msg->addUUIDFast(_PREHASH_ID, gAgent.getID());
+    // <FS:Trish> A new circuit starts with a 1 s ping estimate, so the default ping-based retry waited about 4-5 s
+    // after a lost packet. Use the login retry strategy instead.
     //msg->sendReliable(sim);
-    // // <FS:CR> Aurora Sim
-    //     LLWorld::getInstance()->addRegion(handle, sim, region_size_x, region_size_y);
-    // // </FS:CR> Aurora Sim
-    //
-    //     // give the simulator a message it can use to get ip and port
-    //     LL_INFOS() << "simulator_enable() Enabling " << sim << " with code " << msg->getOurCircuitCode() << LL_ENDL;
-    //     msg->newMessageFast(_PREHASH_UseCircuitCode);
-    //     msg->nextBlockFast(_PREHASH_CircuitCode);
-    //     msg->addU32Fast(_PREHASH_Code, msg->getOurCircuitCode());
-    //     msg->addUUIDFast(_PREHASH_SessionID, gAgent.getSessionID());
-    //     msg->addUUIDFast(_PREHASH_ID, gAgent.getID());
-    //     msg->sendReliable(sim);
-    LLWorld::getInstance()->fsDeferOfferClear(handle);
-    fs_enable_simulator(handle, sim, region_size_x, region_size_y);
+    msg->sendReliable(
+        sim,
+        gSavedSettings.getS32("UseCircuitCodeMaxRetries"),
+        false,
+        (F32Seconds)gSavedSettings.getF32("UseCircuitCodeTimeout"),
+        NULL,
+        NULL);
     // </FS:Trish>
 }
 
@@ -2559,12 +2154,6 @@ public:
         LLViewerRegion* regionp = LLWorld::getInstance()->getRegion(sim);
         if (!regionp)
         {
-            // <FS:Trish> FSRenderNeighborAdjacentOnly: a region turned down for now gets its seed when it's connected
-            if (LLWorld::getInstance()->fsKeepSeedForLater(sim, input["body"]["seed-capability"].asString()))
-            {
-                return;
-            }
-            // </FS:Trish>
             LL_WARNS() << "Got EstablishAgentCommunication for unknown region "
                     << sim << LL_ENDL;
             return;

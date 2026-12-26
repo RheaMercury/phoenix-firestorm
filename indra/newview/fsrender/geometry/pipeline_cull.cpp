@@ -282,7 +282,7 @@ void LLPipeline::updateCull(LLCamera& camera, LLCullResult& result, bool hud_att
             // </FS:Trish>
             // <FS:Trish> FSPerfSpotShadowSplit: the static pass walks only the region object and terrain
             // partitions, the dynamic pass everything else (fsShadowPassSkipsPartition)
-            if (fsShadowPassSkipsPartition(i))
+            if (fsShadowPassSkipsPartition(i) || region->fsHidesPartition(i)) // and FSRenderNeighborAdjacentOnly
             {
                 continue;
             }
@@ -299,7 +299,8 @@ void LLPipeline::updateCull(LLCamera& camera, LLCullResult& result, bool hud_att
 
         //scan the VO Cache tree
         LLVOCachePartition* vo_part = region->getVOCachePartition();
-        if(vo_part)
+        //if(vo_part)
+        if (vo_part && !region->fsIsHeldBack()) // <FS:Trish/> FSRenderNeighborAdjacentOnly
         {
             // <FS:Beq> Fix area search again
             //vo_part->cull(camera, sUseOcclusion > 0);

@@ -445,11 +445,11 @@
                      control_name="FSRenderNeighborAdjacentOnly"
                      follows="left|top"
                      height="20"
-                     label="Only connect to adjacent regions"
+                     label="Only load adjacent regions"
                      layout="topleft"
                      left="15"
                      name="render_neighbor_adjacent_only"
-                     tool_tip="Only connect to the current and adjacent regions, plus the teleport target, to limit neighbor loading"
+                     tool_tip="Only loads and draws the region you are in and the ones touching it. Farther regions stay connected and appear when you get close."
                      top="442"
                      width="475" />
                     <check_box
@@ -457,11 +457,11 @@
                      enabled_control="FSRenderNeighborAdjacentOnly"
                      follows="left|top"
                      height="20"
-                     label="Release regions that are no longer adjacent (experimental)"
+                     label="Unload regions that are no longer adjacent (experimental)"
                      layout="topleft"
                      left="35"
                      name="release_non_adjacent_regions"
-                     tool_tip="EXPERIMENTAL. Releases a neighbor region once it has been non-adjacent for 5 seconds, by closing that region's connection only. Requires 'Only connect to adjacent regions'. Logged under FSRegionRelease."
+                     tool_tip="EXPERIMENTAL. Hides and unloads a region 5 seconds after it stops touching the one you are in. It stays connected and comes back when you return. Requires 'Only load adjacent regions'. Logged under FSRegionRelease."
                      top="468"
                      width="455" />
                     <text

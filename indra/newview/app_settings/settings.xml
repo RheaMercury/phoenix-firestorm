@@ -27836,7 +27836,7 @@ Change of this parameter will affect the layout of buttons in notification toast
     <key>FSRenderNeighborAdjacentOnly</key>
     <map>
       <key>Comment</key>
-      <string>Only connect to current/adjacent regions (and teleport target) to limit neighbor loading. Debug setting.</string>
+      <string>Only load and draw the region you are in and the ones touching it. Regions farther away stay connected, so they appear as soon as you get close, but only their water is drawn. Saves memory and frame time with a long draw distance. Off: every region within the draw distance loads, as in stock Firestorm.</string>
       <key>Persist</key>
       <integer>1</integer>
       <key>Type</key>
@@ -27847,7 +27847,7 @@ Change of this parameter will affect the layout of buttons in notification toast
     <key>FSExperimentalReleaseNonAdjacentRegions</key>
     <map>
       <key>Comment</key>
-      <string>EXPERIMENTAL. With FSRenderNeighborAdjacentOnly, release neighbour regions that have been non-adjacent for 5 seconds by sending CloseCircuit to that region only, one region at a time. Logged under FSRegionRelease.</string>
+      <string>EXPERIMENTAL. With FSRenderNeighborAdjacentOnly, also hide and unload a region 5 seconds after it stops touching the one you are in: its objects go back to the object cache a few at a time. The region stays connected. Off: a region that was loaded stays loaded until its simulator disconnects it. Logged under FSRegionRelease.</string>
       <key>Persist</key>
       <integer>1</integer>
       <key>Type</key>

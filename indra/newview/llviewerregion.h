@@ -509,6 +509,18 @@ public:
     // before deleting it. They die as they did in the destructor, with the region marked dead.
     void fsBeginTeardown() { mDead = true; }
     bool fsIsDead() const { return mDead; }
+    // FSRenderNeighborAdjacentOnly: a region that isn't adjacent to the agent's stays connected, but its objects aren't
+    // created from the object cache and nothing of it but its water is drawn (LLWorld::fsUpdateHeldBackRegions)
+    struct FSNeighbourState
+    {
+        bool mHeldBack = false;
+        bool mLoaded = false;       // it was adjacent, and wasn't released since
+        F64 mAwaySince = 0.0;       // when it stopped being adjacent
+    };
+    FSNeighbourState mFSNeighbour;
+    bool fsIsHeldBack() const { return mFSNeighbour.mHeldBack; }
+    bool fsHidesPartition(U32 i) const { return mFSNeighbour.mHeldBack && i != PARTITION_WATER; }
+    void fsHeldBackUpdate(F32 max_time);
     // </FS:Trish>
 
 protected:
