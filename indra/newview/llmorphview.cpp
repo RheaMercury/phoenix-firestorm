@@ -129,11 +129,13 @@ void LLMorphView::setVisible(bool visible)
 
 void LLMorphView::updateCamera()
 {
+    if (!isAgentAvatarValid()) return;
+
     if (!mCameraTargetJoint)
     {
         setCameraTargetJoint( gAgentAvatarp->getJoint( "mHead" ) );
     }
-    if (!isAgentAvatarValid()) return;
+    if (!mCameraTargetJoint) return;
 
     LLJoint* root_joint = gAgentAvatarp->getRootJoint();
     if( !root_joint )

@@ -317,7 +317,10 @@ void LLSpatialGroup::expandExtents(const LLVector4a* addingExtents, const LLXfor
     // Calculate new center and size
     mBounds[0].setAdd(mExtents[0], mExtents[1]);
     mBounds[0].mul(0.5f);
-    mBounds[1].setSub(mExtents[0], mExtents[1]);
+    // <FS:Trish> Compute the half size as max - min in LLSpatialGroup::expandExtents
+    //mBounds[1].setSub(mExtents[0], mExtents[1]);
+    mBounds[1].setSub(mExtents[1], mExtents[0]);
+    // </FS:Trish>
     mBounds[1].mul(0.5f);
 }
 
@@ -1813,6 +1816,13 @@ void renderOctree(LLSpatialGroup* group)
                     gGL.loadMatrix(gGLModelView);
                     if (!LLRenderPass::uploadMatrixPalette(face->mAvatar, face->mSkinInfo, lastAvatar, lastMeshId, skipLastSkin))
                     {
+                        // <FS:Trish> Pop the matrices when skipping a rigged face in renderOctree
+                        gGL.popMatrix();
+                        if (!group->getSpatialPartition()->isBridge())
+                        {
+                            gGL.popMatrix();
+                        }
+                        // </FS:Trish>
                         continue;
                     }
                 }

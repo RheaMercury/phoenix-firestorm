@@ -792,7 +792,10 @@ void LLImageFilter::filterLinearize(F32 tail, const LLColor3& alpha)
         min_v++;
     }
     S32 max_v = 255;
-    while (cumulated_histo[max_v] > max_c)
+    // <FS:Trish> Stop LLImageFilter::filterLinearize reading before the histogram
+    //while (cumulated_histo[max_v] > max_c)
+    while (max_v > 0 && cumulated_histo[max_v] > max_c)
+    // </FS:Trish>
     {
         max_v--;
     }

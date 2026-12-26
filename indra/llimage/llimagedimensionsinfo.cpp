@@ -108,7 +108,10 @@ bool LLImageDimensionsInfo::getImageDimensionsTga()
     constexpr S32 TGA_FILE_HEADER_SIZE = 12;
 
     // Make sure the file is long enough.
-    if (!checkFileLength(TGA_FILE_HEADER_SIZE + 1 /* width */ + 1 /* height */))
+    // <FS:Trish> Read TGA dimensions in a defined byte order and check the file holds them
+    //if (!checkFileLength(TGA_FILE_HEADER_SIZE + 1 /* width */ + 1 /* height */))
+    if (!checkFileLength(TGA_FILE_HEADER_SIZE + 2 /* width */ + 2 /* height */))
+    // </FS:Trish>
     {
         LL_WARNS() << "Premature end of file" << LL_ENDL;
         return false;
@@ -116,8 +119,18 @@ bool LLImageDimensionsInfo::getImageDimensionsTga()
 
     // *TODO: Detect non-TGA files somehow.
     mInfile.seek(APR_CUR,TGA_FILE_HEADER_SIZE);
-    mWidth = read_byte() | read_byte() << 8;
-    mHeight = read_byte() | read_byte() << 8;
+    // <FS:Trish> Read TGA dimensions in a defined byte order and check the file holds them
+    //mWidth = read_byte() | read_byte() << 8;
+    //mHeight = read_byte() | read_byte() << 8;
+    // Read the bytes in separate statements: the evaluation order of the
+    // operands of | is unspecified.
+    U8 lo = read_byte();
+    U8 hi = read_byte();
+    mWidth = lo | hi << 8;
+    lo = read_byte();
+    hi = read_byte();
+    mHeight = lo | hi << 8;
+    // </FS:Trish>
 
     return true;
 }

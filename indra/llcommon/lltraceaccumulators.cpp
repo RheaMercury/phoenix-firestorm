@@ -197,6 +197,17 @@ void SampleAccumulator::addSamples(const SampleAccumulator& other, EBufferAppend
 
         mSumOfSquares = mergeSumsOfSquares(*this, other);
 
+        // <FS:Trish> Merge mean, sample count and sampling time in SampleAccumulator::addSamples
+        F64 total_sampling_time = mTotalSamplingTime.value() + other.mTotalSamplingTime.value();
+        if (total_sampling_time > 0.0)
+        {
+            F64 weight = mTotalSamplingTime.value() / total_sampling_time;
+            mMean = (mMean * weight) + (other.mMean * (1.0 - weight));
+        }
+        mTotalSamplingTime = total_sampling_time;
+        mNumSamples += other.mNumSamples;
+        // </FS:Trish>
+
         if (append_type == SEQUENTIAL)
         {
             mLastValue = other.mLastValue;

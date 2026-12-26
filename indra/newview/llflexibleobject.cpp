@@ -709,7 +709,7 @@ void LLVolumeImplFlexible::doFlexibleUpdate()
     {
         new_point = &path->mPath[i];
         LLVector3 pos = newSection[i].mPosition * rel_xform;
-        LLQuaternion rot = mSection[i].mAxisRotation * newSection[i].mRotation * delta_rot;
+        LLQuaternion rot = newSection[i].mAxisRotation * newSection[i].mRotation * delta_rot;
 
         LLVector3 np(new_point->mPos.getF32ptr());
 

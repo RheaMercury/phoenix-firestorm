@@ -194,7 +194,7 @@ void LLTextureInfo::setRequestCompleteTimeAndLog(const LLUUID& id, U64Microsecon
                 LLAppViewer::getTextureFetch()->getStateStats(&cache_read, &cache_write, &res_wait);
                 if (cache_read > 0 || cache_write > 0)
                 {
-                    cache_hit_rate = cache_read / (cache_read + cache_write);
+                    cache_hit_rate = (F64)cache_read / (cache_read + cache_write);
                 }
                 texture_cache["cache_read"] = LLSD::Integer(cache_read);
                 texture_cache["cache_write"] = LLSD::Integer(cache_write);

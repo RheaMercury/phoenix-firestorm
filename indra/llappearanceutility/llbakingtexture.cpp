@@ -47,7 +47,7 @@ LLBakingTexture::LLBakingTexture(bool usemipmaps)
 }
 
 LLBakingTexture::LLBakingTexture(const U32 width, const U32 height, const U8 components, bool usemipmaps)
-    : LLGLTexture(width, height, components, USE_MIP_MAPS),
+    : LLGLTexture(width, height, components, usemipmaps),
       mID(LLUUID::null)
 {
 }

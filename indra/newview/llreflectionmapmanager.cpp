@@ -335,8 +335,12 @@ void LLReflectionMapManager::update()
 
             if (mRenderReflectionProbeDynamicAllocation > 1)
             {
-                // Round mDynamicProbeCount to the nearest increment of 16
-                mDynamicProbeCount = ((mDynamicProbeCount + mRenderReflectionProbeDynamicAllocation / 2) / mRenderReflectionProbeDynamicAllocation) * 16;
+                // <FS:Trish> Round dynamic probe count to the allocation step in LLReflectionMapManager
+                //// Round mDynamicProbeCount to the nearest increment of 16
+                //mDynamicProbeCount = ((mDynamicProbeCount + mRenderReflectionProbeDynamicAllocation / 2) / mRenderReflectionProbeDynamicAllocation) * 16;
+                // Round mDynamicProbeCount to the nearest increment of mRenderReflectionProbeDynamicAllocation
+                mDynamicProbeCount = ((mDynamicProbeCount + mRenderReflectionProbeDynamicAllocation / 2) / mRenderReflectionProbeDynamicAllocation) * mRenderReflectionProbeDynamicAllocation;
+                // </FS:Trish>
                 mDynamicProbeCount = llclamp(mDynamicProbeCount, 1, mRenderReflectionProbeCount);
             }
             else

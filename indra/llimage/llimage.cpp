@@ -315,10 +315,11 @@ inline void bilinear_scale(
 
                         //for(c = 0; c < ch; ++c) {
                         //  comp[c] = pix[c] * (256 - info.xapoints[x]);
-                        //  comp[c] = (comp[c] + pix[c] * info.xapoints[x]) >> 8;
+                        //  comp[c] = (comp[c] + pix[c + ch] * info.xapoints[x]) >> 8;
                         //  *dptr++ = comp[c]&0xff;
                         //}
                         typename scale_info_t::uroll_inp_asgn_pix_mul_val_t()(comp, pix, 256 - info.xapoints[x]);
+                        pix += ch;
                         typename scale_info_t::uroll_comp_asgn_comp_plus_pix_mul_apoint_allshifted_8_r_t()(comp, pix, info.xapoints[x]);
                         typename scale_info_t::uroll_uref_dptr_inc_asgn_comp_and_ff_t()(dptr, comp);
                     }
@@ -1197,6 +1198,7 @@ LLImageRaw::LLImageRaw(const U8* data, U16 width, U16 height, S8 components)
     {
         memcpy(getData(), data, width * height * components);
     }
+    ++sRawImageCount;
 }
 
 LLImageRaw::LLImageRaw(U8 *data, U16 width, U16 height, S8 components, bool no_copy)

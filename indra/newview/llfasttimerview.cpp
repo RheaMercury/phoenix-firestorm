@@ -548,6 +548,7 @@ void LLFastTimerView::exportCharts(const std::string& base, const std::string& t
     gGL.pushMatrix();
     gGL.loadIdentity();
     gGL.matrixMode(LLRender::MM_PROJECTION);
+    gGL.pushMatrix();
     gGL.loadIdentity();
     gGL.ortho(-0.05f, 1.05f, -0.05f, 1.05f, -1.0f, 1.0f);
 

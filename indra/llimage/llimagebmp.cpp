@@ -121,12 +121,12 @@ bool LLImageBMP::updateData()
     {
         if ((mdata[0] != 'B') || (mdata[1] != 'A'))
         {
-            setLastError("OS/2 bitmap array BMP files are not supported");
+            setLastError("Does not appear to be a bitmap file");
             return false;
         }
         else
         {
-            setLastError("Does not appear to be a bitmap file");
+            setLastError("OS/2 bitmap array BMP files are not supported");
             return false;
         }
     }

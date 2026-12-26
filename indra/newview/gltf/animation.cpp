@@ -421,7 +421,8 @@ void Skin::uploadMatrixPalette(Asset& asset)
     {
         Node& joint = asset.mNodes[mJoints[i]];
         // build matrix palette in asset space
-        t_mp[i] = joint.mAssetMatrix * mInverseBindMatricesData[i];
+        // inverse bind matrices are optional and default to identity
+        t_mp[i] = i < mInverseBindMatricesData.size() ? joint.mAssetMatrix * mInverseBindMatricesData[i] : joint.mAssetMatrix;
     }
 
     std::vector<F32> glmp;

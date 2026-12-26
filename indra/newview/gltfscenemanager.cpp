@@ -1027,10 +1027,10 @@ void renderAssetDebug(LLViewerObject* obj, Asset* asset)
 
     for (auto& node : asset->mNodes)
     {
-        Mesh& mesh = asset->mMeshes[node.mMesh];
-
         if (node.mMesh != INVALID_INDEX)
         {
+            Mesh& mesh = asset->mMeshes[node.mMesh];
+
             gGL.pushMatrix();
             gGL.multMatrix((F32*)glm::value_ptr(node.mAssetMatrix));
 

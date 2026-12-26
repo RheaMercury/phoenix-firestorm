@@ -328,13 +328,18 @@ bool LLTexUnit::bind(LLImageGL* texture, bool for_rendering, bool forceBind, S32
     stop_glerror();
     if (mIndex < 0) return false;
 
-    U32 texname = usename ? usename : texture->getTexName();
-
+    // <FS:Trish> Fix null pointer crash in LLTexUnit::bind
+    //U32 texname = usename ? usename : texture->getTexName();
+    // </FS:Trish>
     if(!texture)
     {
         LL_DEBUGS() << "NULL LLTexUnit::bind texture" << LL_ENDL;
         return false;
     }
+
+    // <FS:Trish> Fix null pointer crash in LLTexUnit::bind
+    U32 texname = usename ? usename : texture->getTexName();
+    // </FS:Trish>
 
     if(!texname)
     {
