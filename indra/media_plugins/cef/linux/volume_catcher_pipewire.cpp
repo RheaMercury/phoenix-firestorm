@@ -130,11 +130,16 @@ void VolumeCatcherPipeWire::init()
 void VolumeCatcherPipeWire::cleanup()
 {
     {
-        std::unique_lock childNodesLock(mChildNodesMutex);
-        for (auto *childNode: mChildNodes)
-            childNode->destroy();
+        // ChildNode::destroy() locks mChildNodesMutex and erases itself from
+        // mChildNodes, so take the set out first and destroy without the lock.
+        std::unordered_set<ChildNode*> childNodes;
+        {
+            std::unique_lock childNodesLock(mChildNodesMutex);
+            childNodes.swap(mChildNodes);
+        }
 
-        mChildNodes.clear();
+        for (auto *childNode: childNodes)
+            childNode->destroy();
     }
 
     {

@@ -157,7 +157,10 @@ int32_t LLWebRTCAudioTransport::NeedMorePlayData(size_t   number_of_frames,
         // by number_of_channels again (that would overrun the playout buffer).
         const size_t bytes = number_of_frames * bytes_per_frame;
         memset(audio_data, 0, bytes);
-        number_of_samples_out = bytes_per_frame;
+        // <FS:Trish> Report the frame count when LLWebRTCAudioTransport outputs silence
+        //number_of_samples_out = bytes_per_frame;
+        number_of_samples_out = number_of_frames;
+        // </FS:Trish>
         return 0;
     }
 

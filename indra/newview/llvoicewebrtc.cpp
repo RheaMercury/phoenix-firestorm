@@ -230,7 +230,6 @@ LLWebRTCVoiceClient::LLWebRTCVoiceClient() :
     mVoiceEnabled(false),
     mProcessChannels(false),
 
-    mAvatarNameCacheConnection(),
     mIsInTuningMode(false),
     mIsProcessingChannels(false),
     mIsCoroutineActive(false),
@@ -259,10 +258,11 @@ LLWebRTCVoiceClient::~LLWebRTCVoiceClient()
 
 void LLWebRTCVoiceClient::cleanupSingleton()
 {
-    if (mAvatarNameCacheConnection.connected())
+    for (auto& name_connection : mAvatarNameCacheConnections)
     {
-        mAvatarNameCacheConnection.disconnect();
+        name_connection.second.disconnect();
     }
+    mAvatarNameCacheConnections.clear();
 
     if (mStopMicCaptureOnMuteConnection.connected())
     {
@@ -1176,7 +1176,8 @@ void LLWebRTCVoiceClient::OnConnectionEstablished(const std::string &channelID, 
 {
     LL_PROFILE_ZONE_SCOPED_CATEGORY_VOICE;
 
-    if (gAgent.getRegion()->getRegionID() == regionID)
+    LLViewerRegion* agent_region = gAgent.getRegion();
+    if (agent_region && agent_region->getRegionID() == regionID)
     {
         if (mNextSession && mNextSession->mChannelID == channelID)
         {
@@ -1191,7 +1192,7 @@ void LLWebRTCVoiceClient::OnConnectionEstablished(const std::string &channelID, 
         if (mSession)
         {
             // Add ourselves as a participant.
-            mSession->addParticipant(gAgentID, gAgent.getRegion()->getRegionID());
+            mSession->addParticipant(gAgentID, agent_region->getRegionID());
         }
 
         // The current session was established.
@@ -2600,17 +2601,23 @@ void LLWebRTCVoiceClient::deleteSession(const sessionStatePtr_t &session)
 // Name resolution
 void LLWebRTCVoiceClient::lookupName(const LLUUID &id)
 {
-    if (mAvatarNameCacheConnection.connected())
+    auto it = mAvatarNameCacheConnections.find(id);
+    if (it != mAvatarNameCacheConnections.end())
     {
-        mAvatarNameCacheConnection.disconnect();
+        it->second.disconnect();
+        mAvatarNameCacheConnections.erase(it);
     }
-    mAvatarNameCacheConnection = LLAvatarNameCache::get(id, boost::bind(&LLWebRTCVoiceClient::onAvatarNameCache, this, _1, _2));
+    boost::signals2::connection connection = LLAvatarNameCache::get(id, boost::bind(&LLWebRTCVoiceClient::onAvatarNameCache, this, _1, _2));
+    if (connection.connected())
+    {
+        mAvatarNameCacheConnections[id] = connection;
+    }
 }
 
 void LLWebRTCVoiceClient::onAvatarNameCache(const LLUUID& agent_id,
                                            const LLAvatarName& av_name)
 {
-    mAvatarNameCacheConnection.disconnect();
+    mAvatarNameCacheConnections.erase(agent_id);
     std::string display_name = av_name.getDisplayName();
     avatarNameResolved(agent_id, display_name);
 }
@@ -3595,7 +3602,7 @@ void LLVoiceWebRTCConnection::OnDataReceivedImpl(const std::string &data, bool b
                 F32 volume;
                 if(LLSpeakerVolumeStorage::getInstance()->getSpeakerVolume(agent_id, volume))
                 {
-                    user_gain[participant_id] = (uint32_t)(volume * 200);
+                    user_gain[participant_id] = (uint32_t)(volume * PEER_GAIN_CONVERSION_FACTOR);
                 }
             }
 
