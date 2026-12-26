@@ -86,7 +86,7 @@ void FSStreamTitleManager::processMetadataUpdate(const LLSD& metadata) noexcept
             mStreamTitleHistory.emplace_back(LLUUID::generateNewID(), mCurrentStreamTitle);
 
             static LLCachedControl<U32> fsStreamtitleHistoryLength(gSavedSettings, "FSStreamtitleHistoryLength");
-            if (mStreamTitleHistory.size() > fsStreamtitleHistoryLength)
+            while (mStreamTitleHistory.size() > fsStreamtitleHistoryLength)
             {
                 mStreamTitleHistory.erase(mStreamTitleHistory.begin());
             }

@@ -2241,8 +2241,6 @@ void LLWindowWin32::moveWindow( const LLCoordScreen& position, const LLCoordScre
 void LLWindowWin32::setTitle(const std::string& title)
 {
     // <FS:TT>
-    // TODO: Do we need to use the wide string version of this call
-    // to support non-ascii usernames (and region names?)
     //mWindowThread->post([=]()
     //    {
     //        SetWindowText(mWindowHandle, ll_convert<std::wstring>(title).c_str());
@@ -2256,7 +2254,8 @@ void LLWindowWin32::setTitle(const std::string& title)
     }
     else
     {
-        mbstowcs(mWindowTitle, title.c_str(), 255);
+        // The title is UTF-8, which mbstowcs() doesn't decode
+        wcsncpy(mWindowTitle, ll_convert<std::wstring>(title).c_str(), 255);
         mWindowTitle[255] = 0;
     }
 
@@ -5095,7 +5094,7 @@ void LLWindowWin32::handleCompositionMessage(const LLImeCompositionSnapshot& sna
     if ((indexes & GCS_CURSORPOS) && snapshot.cursor.status == LLImeFieldStatus::Value)
     {
         const S32 caret_position_utf16 = static_cast<S32>(snapshot.cursor.value);
-        if (caret_position_utf16 >= 0 && caret_position <= preedit_string_utf16_length)
+        if (caret_position_utf16 >= 0 && caret_position_utf16 <= preedit_string_utf16_length)
         {
             caret_position = wstring_wstring_length_from_utf16_length(
                 preedit_string, 0, caret_position_utf16);

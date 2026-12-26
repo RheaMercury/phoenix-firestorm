@@ -2272,6 +2272,17 @@ S32 LLTextBase::getLineOffsetFromDocIndex( S32 startpos, bool include_wordwrap) 
     else
     {
         line_list_t::const_iterator iter = std::upper_bound(mLineInfoList.begin(), mLineInfoList.end(), startpos, line_end_compare());
+        // <FS:Trish> Honor include_wordwrap in LLTextBase::getLineOffsetFromDocIndex
+        if (!include_wordwrap)
+        {
+            // measure from the first wrapped row of this line
+            S32 line_num = iter->mLineNum;
+            while (iter != mLineInfoList.begin() && (iter - 1)->mLineNum == line_num)
+            {
+                --iter;
+            }
+        }
+        // </FS:Trish>
         return startpos - iter->mDocIndexStart;
     }
 }
@@ -2926,7 +2937,7 @@ void LLTextBase::copyContents(const LLTextBase* source)
     }
 
     mLineInfoList.clear();
-    for (const line_info& li : mLineInfoList)
+    for (const line_info& li : source->mLineInfoList)
     {
         mLineInfoList.push_back(line_info(li));
     }
@@ -3503,7 +3514,15 @@ void LLTextBase::refreshHighlights()
 
             std::list<boost::iterator_range<LLWString::const_iterator> > highlightRanges;
             if (mHighlightCaseInsensitive)
-                boost::ifind_all(highlightRanges, wstrText, mHighlightWord);
+            {
+                // boost::ifind_all only compares the low byte of each character on Windows, where llwchar is not wchar_t.
+                // towlower takes 16 bits there, so only fold characters that have the same upper bits.
+                auto equal_no_case = [](llwchar a, llwchar b)
+                {
+                    return a == b || ((a >> 16) == (b >> 16) && LLStringOps::toLower(a) == LLStringOps::toLower(b));
+                };
+                boost::iter_find(highlightRanges, wstrText, boost::first_finder(mHighlightWord, equal_no_case));
+            }
             else
                 boost::find_all(highlightRanges, wstrText, mHighlightWord);
 

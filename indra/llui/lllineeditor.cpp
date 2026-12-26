@@ -1522,7 +1522,10 @@ bool LLLineEditor::handleSpecialKey(KEY key, MASK mask)
     case KEY_DELETE:
         if (!mReadOnly && mask == MASK_CONTROL)
         {
-            removeWord(false);
+            if (hasSelection())
+                deleteSelection();
+            else
+                removeWord(false);
             handled = true;
         }
         break;
@@ -2102,7 +2105,7 @@ void LLLineEditor::draw()
 
         if ( (mSpellCheckStart != start) || (mSpellCheckEnd != end) )
         {
-            const LLWString& text = mText.getWString().substr(start, end);
+            const LLWString& text = mText.getWString().substr(start, end - start);
 
             // Find the start of the first word
             U32 word_start = 0, word_end = 0;

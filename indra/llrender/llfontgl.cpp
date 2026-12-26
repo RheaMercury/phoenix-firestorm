@@ -556,7 +556,7 @@ F32 LLFontGL::getWidthF32(const llwchar* wchars, S32 begin_offset, S32 max_chars
     const S32 LAST_CHARACTER = LLFontFreetype::LAST_CHAR_FULL;
 
     F32 cur_x = 0;
-    const S32 max_index = begin_offset + max_chars;
+    const S32 max_index = begin_offset + llmin(S32_MAX - begin_offset, max_chars);
 
     const LLFontGlyphInfo* next_glyph = NULL;
 
@@ -587,7 +587,7 @@ F32 LLFontGL::getWidthF32(const llwchar* wchars, S32 begin_offset, S32 max_chars
         cur_x += advance;
         llwchar next_char = wchars[i+1];
 
-        if (((i + 1) < begin_offset + max_chars)
+        if (((i + 1) < max_index)
             && next_char
             && (next_char < LAST_CHARACTER))
         {

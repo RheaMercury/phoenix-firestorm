@@ -212,7 +212,7 @@ void LLProgressView::revealIntroPanel()
             !gSavedSettings.getBOOL("PostFirstLoginIntroViewed"))
     {
         // hide the progress bar
-        getChild<LLView>("stack1")->setVisible(false);
+        getChild<LLView>("horizontal_centering")->setVisible(false);
 
         // navigate to intro URL and reveal widget
         mMediaCtrl->navigateTo( intro_url );
@@ -775,7 +775,7 @@ void LLProgressView::handleMediaEvent(LLPluginClassMedia* self, EMediaEvent even
             }
 
             // show the progress bar
-            getChild<LLView>("stack1")->setVisible(true);
+            getChild<LLView>("horizontal_centering")->setVisible(true);
         }
     }
 }

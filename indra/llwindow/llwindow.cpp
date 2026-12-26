@@ -234,7 +234,7 @@ void LLWindow::setMinSize(U32 min_width, U32 min_height, bool enforce_immediatel
         {
             if (cur_size.mX < mMinWindowWidth || cur_size.mY < mMinWindowHeight)
             {
-                setSizeImpl(LLCoordScreen(llmin(cur_size.mX, mMinWindowWidth), llmin(cur_size.mY, mMinWindowHeight)));
+                setSizeImpl(LLCoordScreen(llmax(cur_size.mX, mMinWindowWidth), llmax(cur_size.mY, mMinWindowHeight)));
             }
         }
     }

@@ -437,7 +437,10 @@ void LLScrollListText::draw(const LLColor4& color, const LLColor4& highlight_col
         switch(mFontAlignment)
         {
         case LLFontGL::LEFT:
-            left = mFont->getWidth(mText.getWString().c_str(), 1, mHighlightOffset);
+            // <FS:Trish> Measure the search highlight from the start of the text in scroll list cells
+            //left = mFont->getWidth(mText.getWString().c_str(), 1, mHighlightOffset);
+            left = 1 + mFont->getWidth(mText.getWString().c_str(), 0, mHighlightOffset);
+            // </FS:Trish>
             break;
         case LLFontGL::RIGHT:
             left = getWidth() - mFont->getWidth(mText.getWString().c_str(), mHighlightOffset, S32_MAX);
@@ -695,7 +698,10 @@ void LLScrollListIconText::draw(const LLColor4& color, const LLColor4& highlight
         switch (mFontAlignment)
         {
         case LLFontGL::LEFT:
-            left = mFont->getWidth(mText.getWString().c_str(), icon_space + 1, mHighlightOffset);
+            // <FS:Trish> Measure the search highlight from the start of the text in scroll list cells
+            //left = mFont->getWidth(mText.getWString().c_str(), icon_space + 1, mHighlightOffset);
+            left = icon_space + 1 + mFont->getWidth(mText.getWString().c_str(), 0, mHighlightOffset);
+            // </FS:Trish>
             break;
         case LLFontGL::RIGHT:
             left = getWidth() - mFont->getWidth(mText.getWString().c_str(), mHighlightOffset, S32_MAX) - icon_space;

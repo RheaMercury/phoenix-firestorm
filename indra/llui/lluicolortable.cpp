@@ -141,7 +141,7 @@ void LLUIColorTable::insertFromParams(const Params& p, string_color_map_t& table
                         iter != visited_refs.end();
                         ++iter)
                     {
-                        setColor(iter->first, color_value->second, mLoadedColors);
+                        setColor(iter->first, color_value->second, table);
                         unresolved_refs.erase(iter->second);
                     }
 

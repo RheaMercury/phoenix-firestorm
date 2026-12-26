@@ -54,7 +54,7 @@
        menu_filename="menu_avatar_rendering_settings_add.xml"
        menu_position="bottomleft"
        name="plus_btn"
-       tool_tip="Actions on selected person"
+       tool_tip="Add a person to the display exceptions list"
        top="1"
        left="8"
        width="120" />

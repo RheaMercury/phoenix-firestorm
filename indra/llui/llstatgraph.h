@@ -103,6 +103,7 @@ public:
 
 private:
     LLTrace::StatType<LLTrace::CountAccumulator>*   mNewStatFloatp;
+    LLTrace::StatType<LLTrace::SampleAccumulator>*  mNewStatSamplep;
 
     bool mPerSec;
 

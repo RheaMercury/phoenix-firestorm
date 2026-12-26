@@ -987,11 +987,6 @@ bool LLFloaterColorPicker::handleMouseDown ( S32 x, S32 y, MASK mask )
 
             selectCurRgb ( selected [ 0 ], selected [ 1 ], selected [ 2 ] );
 
-            if (mApplyImmediateCheck->get())
-            {
-                LLColorSwatchCtrl::onColorChanged ( getSwatch (), LLColorSwatchCtrl::COLOR_CHANGE );
-            }
-
             updateTextEntry ();
         }
 

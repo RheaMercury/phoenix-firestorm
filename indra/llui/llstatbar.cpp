@@ -357,6 +357,7 @@ S32 calc_num_rapid_changes(LLTrace::PeriodicRecording& periodic_recording, const
         }
         last_value = cur_value;
 
+        time_since_value_changed += recording.getDuration();
         elapsed_time += recording.getDuration();
         if (elapsed_time > time_period) break;
     }

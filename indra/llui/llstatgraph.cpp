@@ -48,6 +48,7 @@ LLStatGraph::LLStatGraph(const Params& p)
     mValue(p.value),
     mUnits(p.units),
     mNewStatFloatp(p.stat.count_stat_float),
+    mNewStatSamplep(p.stat.sample_stat_float),
     // <FS:Ansariel> Proper variable initialization
     mLabel(p.label)
     // </FS:Ansariel>
@@ -89,6 +90,12 @@ void LLStatGraph::draw()
         {
             mValue = (F32)recording.getSum(*mNewStatFloatp);
         }
+    }
+    else if (mNewStatSamplep)
+    {
+        // last value is NaN until the first sample arrives
+        F64 last_value = LLTrace::get_frame_recording().getLastRecording().getLastValue(*mNewStatSamplep);
+        mValue = llfinite(last_value) ? (F32)last_value : 0.f;
     }
 
     frac = (mValue - mMin) / range;

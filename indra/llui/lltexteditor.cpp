@@ -2004,7 +2004,10 @@ bool LLTextEditor::handleSpecialKey(const KEY key, const MASK mask)
     case KEY_DELETE:
         if (getEnabled() && mask == MASK_CONTROL)
         {
-            removeWord(false);
+            if (hasSelection())
+                deleteSelection(false);
+            else
+                removeWord(false);
         }
         else
         {

@@ -239,6 +239,7 @@ void LLWindowShade::displayLatestNotification()
     if (mNotifications.empty()) return;
 
     LLNotificationPtr notification = mNotifications.back();
+    mNotificationResponse = notification->getResponseTemplate();
 
     LLSD payload = notification->getPayload();
 

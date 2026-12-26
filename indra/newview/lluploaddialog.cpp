@@ -107,7 +107,7 @@ void LLUploadDialog::setMessage( const std::string& msg)
     std::vector<char> temp_msg(size); // non-const copy to make strtok happy
     strcpy( &temp_msg[0], msg.c_str());
     char* token = strtok( &temp_msg[0], "\n" );
-    while( token )
+    while( token && msg_lines.size() < LL_ARRAY_SIZE(mLabelBox) )
     {
         std::string tokstr(token);
         S32 cur_width = S32(font->getWidth(tokstr) + 0.99f) + TEXT_PAD;

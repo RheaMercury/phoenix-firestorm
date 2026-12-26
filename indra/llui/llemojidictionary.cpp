@@ -150,10 +150,10 @@ bool LLEmojiDictionary::searchInShortCode(std::size_t& begin, std::size_t& end, 
     end = 1;
     std::size_t index = 1;
     // Search for begin
-    char d = tolower(needle[index++]);
+    char d = tolower((unsigned char)needle[index++]);
     while (end < shortCode.size())
     {
-        char s = tolower(shortCode[end++]);
+        char s = tolower((unsigned char)shortCode[end++]);
         if (s == d)
         {
             begin = end - 1;
@@ -163,17 +163,17 @@ bool LLEmojiDictionary::searchInShortCode(std::size_t& begin, std::size_t& end, 
     if (!begin)
         return false;
     // Search for end
-    d = tolower(needle[index++]);
+    d = tolower((unsigned char)needle[index++]);
     if (!d)
         return true;
     while (end < shortCode.size() && index <= needle.size())
     {
-        char s = tolower(shortCode[end++]);
+        char s = tolower((unsigned char)shortCode[end++]);
         if (s == d)
         {
             if (index == needle.size())
                 return true;
-            d = tolower(needle[index++]);
+            d = tolower((unsigned char)needle[index++]);
             continue;
         }
         switch (s)

@@ -15678,7 +15678,7 @@ Change of this parameter will affect the layout of buttons in notification toast
     <key>FriendsListHideUsernames</key>
     <map>
         <key>Comment</key>
-            <string>Show both Display name and Username in Friend list</string>
+            <string>Show only the Display name, not the Username, in Friend list</string>
         <key>Persist</key>
             <integer>1</integer>
         <key>Type</key>
@@ -15689,7 +15689,7 @@ Change of this parameter will affect the layout of buttons in notification toast
     <key>NearbyListHideUsernames</key>
     <map>
         <key>Comment</key>
-            <string>Show both Display name and Username in Nearby list</string>
+            <string>Show only the Display name, not the Username, in Nearby list</string>
         <key>Persist</key>
             <integer>1</integer>
         <key>Type</key>

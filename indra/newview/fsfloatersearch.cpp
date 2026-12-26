@@ -1424,7 +1424,7 @@ FSPanelSearchPlaces::FSPanelSearchPlaces() : FSSearchPanelBase()
 , mResultsReceived(0)
 , mResultsContent()
 {
-    mCommitCallbackRegistrar.add("CommitSearch", boost::bind(&FSPanelSearchPlaces::find, this));
+    mCommitCallbackRegistrar.add("CommitSearch", boost::bind(&FSPanelSearchPlaces::onBtnFind, this));
 }
 
 FSPanelSearchPlaces::~FSPanelSearchPlaces()
@@ -1777,7 +1777,7 @@ FSPanelSearchLand::FSPanelSearchLand() : FSSearchPanelBase()
 , mResultsReceived(0)
 , mResultsContent()
 {
-    mCommitCallbackRegistrar.add("CommitSearch", boost::bind(&FSPanelSearchLand::find, this));
+    mCommitCallbackRegistrar.add("CommitSearch", boost::bind(&FSPanelSearchLand::onBtnFind, this));
 }
 
 FSPanelSearchLand::~FSPanelSearchLand()
@@ -2175,7 +2175,7 @@ FSPanelSearchClassifieds::FSPanelSearchClassifieds() : FSSearchPanelBase()
 , mResultsReceived(0)
 , mResultsContent()
 {
-    mCommitCallbackRegistrar.add("CommitSearch", boost::bind(&FSPanelSearchClassifieds::find, this));
+    mCommitCallbackRegistrar.add("CommitSearch", boost::bind(&FSPanelSearchClassifieds::onBtnFind, this));
 }
 
 FSPanelSearchClassifieds::~FSPanelSearchClassifieds()
@@ -2491,7 +2491,7 @@ FSPanelSearchEvents::FSPanelSearchEvents() : FSSearchPanelBase()
 , mDay(0)
 , mResultsContent()
 {
-    mCommitCallbackRegistrar.add("CommitSearch", boost::bind(&FSPanelSearchEvents::find, this));
+    mCommitCallbackRegistrar.add("CommitSearch", boost::bind(&FSPanelSearchEvents::onBtnFind, this));
 }
 
 FSPanelSearchEvents::~FSPanelSearchEvents()

@@ -1431,6 +1431,14 @@ void LLTabContainer::removeTabPanel(LLPanel* child)
 //          delete tuple->mTabPanel;
             tuple->mTabPanel = NULL;
 
+            // <FS:Trish> Keep the selected tab when an earlier tab is removed from an LLTabContainer
+            // keep the same tab selected when one before it is removed
+            if ((S32)(iter - mTabList.begin()) < mCurrentTabIdx)
+            {
+                mCurrentTabIdx--;
+            }
+            // </FS:Trish>
+
             mTabList.erase( iter );
             delete tuple;
 

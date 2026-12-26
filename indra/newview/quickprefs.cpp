@@ -1621,6 +1621,8 @@ void FloaterQuickPrefs::onValuesChanged()
         {
             LL_WARNS() << "Selected control has already been added" << LL_ENDL;
             LLNotificationsUtil::add("QuickPrefsDuplicateControl");
+            // put the old name back, or every later edit would be rejected as a duplicate as well
+            selectControl(old_control_name);
             return;
         }
 

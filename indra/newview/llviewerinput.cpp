@@ -1322,6 +1322,11 @@ bool LLViewerInput::mouseFromString(const std::string& string, EMouseClickType *
         *mode = CLICK_LEFT;
         return true;
     }
+    else if (string == "RMB")
+    {
+        *mode = CLICK_RIGHT;
+        return true;
+    }
     else if (string == "Double LMB")
     {
         *mode = CLICK_DOUBLELEFT;
