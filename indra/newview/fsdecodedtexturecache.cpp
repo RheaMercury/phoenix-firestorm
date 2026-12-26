@@ -260,13 +260,17 @@ void FSDecodedTextureCache::shutdown()
 
 void FSDecodedTextureCache::clear()
 {
+    if (mReadOnly)
+    {
+        return; // the files belong to the first viewer, and stay usable here
+    }
     mReady = false;
     {
         std::lock_guard<std::mutex> lock(mMutex);
         mEntries.clear();
         mTotalBytes = 0;
     }
-    if (mWriter && !mReadOnly)
+    if (mWriter)
     {
         // moved aside and deleted file by file, so exiting soon after doesn't wait for it
         mWriter->getQueue().post([this]()
@@ -515,9 +519,13 @@ void FSDecodedTextureCache::scan()
         total += entry.mFileBytes;
     }
 
-    for (const auto& path : stale)
+    // A second viewer leaves the files alone: the first one may be writing them, and is in another region
+    if (!mReadOnly)
     {
-        std::filesystem::remove(path, ec);
+        for (const auto& path : stale)
+        {
+            std::filesystem::remove(path, ec);
+        }
     }
 
     std::unordered_map<LLUUID, Entry> entries;
@@ -533,6 +541,10 @@ void FSDecodedTextureCache::scan()
     }
     LL_INFOS("DecodedTextureCache") << "Indexed " << found.size() << " decoded textures, " << (total >> 20) << " MB" << LL_ENDL;
     mReady = true;
+    if (mReadOnly)
+    {
+        return;
+    }
 
     const U32 region = mCurrentRegion;
     if (sMode == MODE_CURRENT_REGION && region)
@@ -666,7 +678,9 @@ LLPointer<LLImageRaw> FSDecodedTextureCache::load(const LLUUID& id, S32 discard)
     {
         if (sMode == MODE_CURRENT_REGION)
         {
-            retag_here = true;
+            // a listed region's texture stays with it, or it would go when leaving this region
+            std::lock_guard<std::mutex> lock(mMutex);
+            retag_here = !isPinned(entry.mRegion);
         }
         else if (sMode == MODE_LISTED_ONLY)
         {
@@ -825,7 +839,7 @@ void FSDecodedTextureCache::write(const LLUUID& id, const LLPointer<LLImageRaw>&
     if (LLFILE* fp = LLFile::fopen(temp_path, LLFILE_MODE("wb")))
     {
         ok = fwrite(&header, sizeof(header), 1, fp) == 1 && fwrite(payload, 1, header.mDataSize, fp) == header.mDataSize;
-        LLFile::close(fp);
+        ok = LLFile::close(fp) == 0 && ok; // a full disk can show only here
     }
     if (ok)
     {
@@ -990,7 +1004,10 @@ void FSDecodedTextureCache::dropEntry(const LLUUID& id, const std::string* only_
         mEntries.erase(it);
     }
     ++mRemoved;
-    LLFile::remove(path, ENOENT);
+    if (!mReadOnly)
+    {
+        LLFile::remove(path, ENOENT);
+    }
 }
 
 // Writer thread
