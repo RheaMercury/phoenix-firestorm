@@ -914,7 +914,14 @@ void FSFloaterIM::changed(U32 mask)
     {
         bool is_online = LLAvatarTracker::instance().isBuddyOnline(mOtherParticipantUUID);
         getChild<LLButton>("teleport_btn")->setEnabled(is_online);
-        getChild<LLButton>("call_btn")->setEnabled(is_online);
+        if (is_online)
+        {
+            updateCallButton();
+        }
+        else
+        {
+            getChild<LLButton>("call_btn")->setEnabled(false);
+        }
         getChild<LLButton>("add_friend_btn")->setEnabled(false);
     }
     else
@@ -922,7 +929,7 @@ void FSFloaterIM::changed(U32 mask)
         // If friendship dissolved, enable buttons by default because we don't
         // know about their online status anymore
         getChild<LLButton>("teleport_btn")->setEnabled(true);
-        getChild<LLButton>("call_btn")->setEnabled(true);
+        updateCallButton();
         getChild<LLButton>("add_friend_btn")->setEnabled(true);
     }
 }

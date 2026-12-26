@@ -56,7 +56,7 @@ void LLAutoReplace::autoreplaceCallback(S32& replacement_start, S32& replacement
     replacement_string.clear();
 
     static LLCachedControl<bool> perform_autoreplace(gSavedSettings, "AutoReplace", 0);
-    if (perform_autoreplace)
+    if (perform_autoreplace && cursor_pos > 0)
     {
         S32 word_end = cursor_pos - 1;
         if (word_end < 0 ) { word_end = 0; }; // <FS:Beq/> FIRE-34765
@@ -596,7 +596,7 @@ LLAutoReplaceSettings::AddListResult LLAutoReplaceSettings::replaceList(const LL
 bool LLAutoReplaceSettings::removeReplacementList(std::string listName)
 {
     bool found = false;
-    for( S32 index = 0; !found && mLists[index].isDefined(); index++ )
+    for( S32 index = 0; !found && index < mLists.size(); index++ )
     {
         if( listNameMatches(mLists.get(index), listName) )
         {

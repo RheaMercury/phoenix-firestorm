@@ -675,10 +675,11 @@ bool LLConversationLog::loadFromFile(const std::string& filename)
     static constexpr int UTF_BUFFER{ 1024 }; // long enough to handle the most extreme Unicode nonsense and some to spare
 
     char buffer[UTF_BUFFER];
-    char conv_name_buffer[MAX_STRING];
-    char part_id_buffer[MAX_STRING];
-    char conv_id_buffer[MAX_STRING];
-    char history_file_name[MAX_STRING];
+    // each field is parsed from a line of up to UTF_BUFFER - 1 chars, so size them to match
+    char conv_name_buffer[UTF_BUFFER];
+    char part_id_buffer[UTF_BUFFER];
+    char conv_id_buffer[UTF_BUFFER];
+    char history_file_name[UTF_BUFFER];
     S32 has_offline_ims;
     S32 stype;
     S64 time;
@@ -689,10 +690,10 @@ bool LLConversationLog::loadFromFile(const std::string& filename)
     while (!feof(fp) && fgets(buffer, UTF_BUFFER, fp))
     {
         // force blank for added safety
-        memset(conv_name_buffer, '\0', MAX_STRING);
-        memset(part_id_buffer, '\0', MAX_STRING);
-        memset(conv_id_buffer, '\0', MAX_STRING);
-        memset(history_file_name, '\0', MAX_STRING);
+        memset(conv_name_buffer, '\0', UTF_BUFFER);
+        memset(part_id_buffer, '\0', UTF_BUFFER);
+        memset(conv_id_buffer, '\0', UTF_BUFFER);
+        memset(history_file_name, '\0', UTF_BUFFER);
 
         sscanf(buffer, "[%lld] %d %d %d %[^|]| %s %s %[^|]|",
                 &time,

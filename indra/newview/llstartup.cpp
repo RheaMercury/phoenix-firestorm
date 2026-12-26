@@ -3144,12 +3144,6 @@ bool idle_startup()
         // *TODO: Should we keep these around forever or just three release cycles?
         if (gSavedSettings.getBOOL("FSFirstRunAfterSettingsRestore"))
         {
-            // Post-chui merge logging change
-            if (gSavedPerAccountSettings.getBOOL("LogInstantMessages"))
-                gSavedPerAccountSettings.setS32("KeepConversationLogTranscript", 2);
-            else
-                gSavedPerAccountSettings.setS32("KeepConversationLogTranscript", 0);
-
             //ok, we're done, set it back to false.
             gSavedSettings.setBOOL("FSFirstRunAfterSettingsRestore", false);
         }

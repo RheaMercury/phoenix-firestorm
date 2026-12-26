@@ -432,8 +432,8 @@ void LLGoogleTranslationHandler::parseErrorResponse(
     std::string& err_msg)
 {
     boost::system::error_code ec;
-    auto message = root.find_pointer("/data/message", ec);
-    auto code = root.find_pointer("/data/code", ec);
+    auto message = root.find_pointer("/error/message", ec);
+    auto code = root.find_pointer("/error/code", ec);
     if (!message || !code)
     {
         return;
@@ -596,7 +596,7 @@ std::string LLAzureTranslationHandler::getTranslateURL(
     {
         std::string endpoint = key["endpoint"].asString();
 
-        if (*endpoint.rbegin() != '/')
+        if (!endpoint.empty() && endpoint.back() != '/')
         {
             endpoint += "/";
         }
@@ -615,7 +615,7 @@ std::string LLAzureTranslationHandler::getKeyVerificationURL(
     if (key.isMap())
     {
         std::string endpoint = key["endpoint"].asString();
-        if (*endpoint.rbegin() != '/')
+        if (!endpoint.empty() && endpoint.back() != '/')
         {
             endpoint += "/";
         }
@@ -893,7 +893,7 @@ std::string LLDeepLTranslationHandler::getTranslateURL(
     {
         url = key["domain"].asString();
 
-        if (*url.rbegin() != '/')
+        if (!url.empty() && url.back() != '/')
         {
             url += "/";
         }
@@ -912,7 +912,7 @@ std::string LLDeepLTranslationHandler::getKeyVerificationURL(
     {
         url = key["domain"].asString();
 
-        if (*url.rbegin() != '/')
+        if (!url.empty() && url.back() != '/')
         {
             url += "/";
         }

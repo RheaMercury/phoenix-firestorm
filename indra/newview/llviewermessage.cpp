@@ -2611,7 +2611,8 @@ void process_improved_im(LLMessageSystem *msg, void **user_data)
     U32 parent_estate_id = 0;
     LLUUID region_id;
     LLVector3 position;
-    U8 binary_bucket[MTUBYTES];
+    // Extra zeroed byte so the bucket is always null terminated when read as a string
+    U8 binary_bucket[MTUBYTES + 1] = {};
     S32 binary_bucket_size;
 
     // *TODO: Translate - need to fix the full name to first/last (maybe)
@@ -2629,7 +2630,7 @@ void process_improved_im(LLMessageSystem *msg, void **user_data)
     msg->getUUIDFast(_PREHASH_MessageBlock, _PREHASH_RegionID, region_id);
     msg->getVector3Fast(_PREHASH_MessageBlock, _PREHASH_Position, position);
     msg->getBinaryDataFast(_PREHASH_MessageBlock, _PREHASH_BinaryBucket, binary_bucket, 0, 0, MTUBYTES);
-    binary_bucket_size = msg->getSizeFast(_PREHASH_MessageBlock, _PREHASH_BinaryBucket);
+    binary_bucket_size = llmin(msg->getSizeFast(_PREHASH_MessageBlock, _PREHASH_BinaryBucket), MTUBYTES);
     EInstantMessage dialog = (EInstantMessage)d;
     LLHost sender = msg->getSender();
 

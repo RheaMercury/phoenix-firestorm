@@ -440,13 +440,13 @@ bool NACLAntiSpamRegistry::checkQueue(EAntispamQueue queue, const LLUUID& source
 
 bool NACLAntiSpamRegistry::checkNewlineFlood(EAntispamQueue queue, const LLUUID& source, const std::string& message)
 {
-    if (!isBlockedOnQueue(ANTISPAM_QUEUE_IM, source))
+    if (!isBlockedOnQueue(queue, source))
     {
         static LLCachedControl<U32> _NACL_AntiSpamNewlines(gSavedSettings, "_NACL_AntiSpamNewlines");
         boost::sregex_iterator iter(message.begin(), message.end(), NEWLINES);
         if ((std::abs(std::distance(iter, boost::sregex_iterator())) > _NACL_AntiSpamNewlines))
         {
-            blockOnQueue(ANTISPAM_QUEUE_IM, source);
+            blockOnQueue(queue, source);
             if (!LLMuteList::getInstance()->isMuted(source))
             {
                 LL_INFOS("AntiSpam") << "[antispam] blocked owner due to too many newlines: " << source << LL_ENDL;

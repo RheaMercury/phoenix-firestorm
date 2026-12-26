@@ -28,6 +28,9 @@
 #define LL_LLLOGCHAT_H
 #include "llthread.h"
 
+#include <condition_variable>
+#include <mutex>
+
 class LLChat;
 
 class LLActionThread : public LLThread
@@ -37,13 +40,13 @@ public:
     ~LLActionThread();
 
     void waitFinished();
-    bool isFinished() { return mFinished; }
+    bool isFinished();
 protected:
     void setFinished();
 private:
     bool mFinished;
-    LLMutex mMutex;
-    LLCondition mRunCondition;
+    std::mutex mMutex;
+    std::condition_variable mRunCondition;
 };
 
 class LLLoadHistoryThread : public LLActionThread

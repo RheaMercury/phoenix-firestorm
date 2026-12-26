@@ -294,7 +294,7 @@ void LLScriptFloater::onMouseDown()
             // Remove new message icon
             if (NULL == chicletp)
             {
-                LL_ERRS() << "Dock chiclet for LLScriptFloater doesn't exist" << LL_ENDL;
+                LL_WARNS() << "Dock chiclet for LLScriptFloater doesn't exist" << LL_ENDL;
             }
             else
             {
@@ -848,6 +848,11 @@ LLScriptFloaterManager::EObjectType LLScriptFloaterManager::getObjectType(const 
     static const object_type_map TYPE_MAP = initObjectTypeMap();
 
     LLNotificationPtr notification = LLNotificationsUtil::find(notification_id);
+    if (!notification)
+    {
+        LL_WARNS() << "Invalid notification" << LL_ENDL;
+        return OBJ_UNKNOWN;
+    }
     object_type_map::const_iterator it = TYPE_MAP.find(notification->getName());
     if(it != TYPE_MAP.end())
     {
