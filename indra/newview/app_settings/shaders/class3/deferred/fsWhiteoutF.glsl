@@ -71,12 +71,12 @@ void main()
     // Weather: rainbow. Its bands by the angle from the point opposite the sun; the sky and distant pixels only.
     vec3 bow = vec3(0.0);    // its colour, times the sun's light below
     float bow_band = 0.0;    // how much of a band is here 0..1, for the darkening that lets the light add
-    if (fs_rainbow > 0.0 && sun_up_factor == 1)
+    float far_away = sky ? 1.0 : smoothstep(40.0, 160.0, dist);
+    if (fs_rainbow > 0.0 && sun_up_factor == 1 && far_away > 0.0)
     {
         float angle = degrees(acos(clamp(dot(ray, -normalize(sun_dir)), -1.0, 1.0)));
         vec3 primary = fs_bow_spectrum((42.4 - angle) / 1.9);           // red at 42.4, violet at 40.5
         vec3 secondary = 0.4 * fs_bow_spectrum((angle - 50.0) / 3.4);   // red at 50, violet at 53.4
-        float far_away = sky ? 1.0 : smoothstep(40.0, 160.0, dist);
         float k = fs_rainbow * far_away;
         bow = (primary + secondary) * k;
         // the sky between the bows is a little darker (Alexander's band)

@@ -17,7 +17,7 @@ uniform vec2 fs_rain_offset;    // the agent region's global origin modulo FS_RA
 uniform sampler2D fs_puddle_ripple_map; // puddle trails: r height (m)
 uniform vec4 fs_puddle_ripple_rect;     // xy the grid corner (agent space), z its side (m), w 1 when bound
 
-vec4 getPosition(vec2 pos_screen); // deferredUtil.glsl
+vec4 getPositionWithDepth(vec2 pos_screen, float depth); // deferredUtil.glsl
 float fs_rain_exposed(vec3 pos_agent, vec3 geo_normal); // fsShelterF.glsl
 float fs_rain_beyond(vec3 pos_agent);
 float fs_ground_pattern(vec2 g); // fsRainNoiseF.glsl
@@ -35,7 +35,7 @@ void main()
 {
     vec2 uv = gl_FragCoord.xy / screen_res;
     float d = textureLod(depthMap, uv, 0.0).r;
-    vec3 pos = (fs_rain_inv_view * vec4(getPosition(uv).xyz, 1.0)).xyz;
+    vec3 pos = (fs_rain_inv_view * vec4(getPositionWithDepth(uv, d).xyz, 1.0)).xyz;
     // the geometric normal from the depth's derivatives, in uniform control flow, turned toward the camera
     vec3 geo_n = normalize(cross(dFdx(pos), dFdy(pos)));
     vec3 cam = fs_rain_inv_view[3].xyz;
@@ -53,12 +53,16 @@ void main()
     if (!sky && fs_rain_wet > 0.0 && fs_rain_puddle > 0.0 && geo_n.z > 0.15 && 1.05 + bias > th - 0.04)
     {
         float reach = fs_rain_exposed(pos, geo_n) * (1.0 - fs_rain_beyond(pos));
-        vec2 g = pos.xy + fs_rain_offset;
-        float pattern = fs_ground_pattern(g) + bias + fs_puddle_edge(g, 1.0);
-        float p = fs_puddle_share(pattern + 0.06, th, 0.12) * reach;
+        float p = 0.0;
+        if (reach > 0.0) // under a roof or on a steep slope: no puddle, whatever the pattern
+        {
+            vec2 g = pos.xy + fs_rain_offset;
+            float pattern = fs_ground_pattern(g) + bias + fs_puddle_edge(g, 1.0);
+            p = fs_puddle_share(pattern + 0.06, th, 0.12) * reach;
+        }
         float moving = fs_rain_amount > 0.0 ? 1.0 : 0.0; // the rings
         vec2 ruv = (pos.xy - fs_puddle_ripple_rect.xy) / max(fs_puddle_ripple_rect.z, 1.0e-3);
-        if (fs_puddle_ripple_rect.w > 0.0 && all(greaterThanEqual(ruv, vec2(0.0))) && all(lessThanEqual(ruv, vec2(1.0))))
+        if (p > 0.0 && moving < 1.0 && fs_puddle_ripple_rect.w > 0.0 && all(greaterThanEqual(ruv, vec2(0.0))) && all(lessThanEqual(ruv, vec2(1.0))))
         {
             moving = max(moving, smoothstep(0.0003, 0.002, abs(textureLod(fs_puddle_ripple_map, ruv, 0.0).r)));
         }
