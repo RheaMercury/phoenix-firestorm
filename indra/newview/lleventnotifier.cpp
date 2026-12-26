@@ -185,6 +185,11 @@ bool LLEventNotifier::add(U32 eventId, F64 eventEpoch, const std::string& eventD
         return false;
     }
 
+    en_map::iterator iter = mEventNotifications.find(new_enp->getEventID());
+    if (iter != mEventNotifications.end())
+    {
+        delete iter->second;
+    }
     mEventNotifications[new_enp->getEventID()] = new_enp;
     return true;
 }

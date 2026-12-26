@@ -234,6 +234,7 @@ LLOSInfo::LLOSInfo() :
             {
                 ubr = data;
             }
+            RegCloseKey(key);
         }
 
         if (mBuild >= 22000)

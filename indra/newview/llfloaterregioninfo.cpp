@@ -3895,9 +3895,12 @@ void LLPanelEstateAccess::accessAddCore3(const uuid_vec_t& ids, std::vector<LLAv
     change_info->mAgentOrGroupIDs = ids;
     // Can't put estate owner on ban list
     LLPanelEstateAccess* panel = LLFloaterRegionInfo::getPanelAccess();
-    if (!panel) return;
     LLViewerRegion* region = gAgent.getRegion();
-    if (!region) return;
+    if (!panel || !region)
+    {
+        delete change_info;
+        return;
+    }
 
     if (change_info->mOperationFlag & ESTATE_ACCESS_ALLOWED_AGENT_ADD)
     {
@@ -4039,6 +4042,7 @@ void LLPanelEstateAccess::accessAddCore3(const uuid_vec_t& ids, std::vector<LLAv
     params.substitutions(args)
         .payload(change_info->asLLSD())
         .functor.function(accessCoreConfirm);
+    delete change_info;
 
     if (LLPanelEstateInfo::isLindenEstate())
     {

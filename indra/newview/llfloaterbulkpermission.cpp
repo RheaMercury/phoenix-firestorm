@@ -269,8 +269,7 @@ bool LLFloaterBulkPermission::popNext()
         if(obj)
         {
             //LL_INFOS() << "requesting inv for " << mCurrentObjectID << LL_ENDL;
-            LLUUID* id = new LLUUID(mID);
-            registerVOInventoryListener(obj,id);
+            registerVOInventoryListener(obj, NULL);
             requestVOInventory();
             rv = true;
         }

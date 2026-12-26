@@ -533,9 +533,11 @@ std::vector<LLLocalTextureObject*> LLWearable::getLocalTextureListSeq()
 
 void LLWearable::setLocalTextureObject(S32 index, LLLocalTextureObject &lto)
 {
-    if( mTEMap.find(index) != mTEMap.end() )
+    te_map_t::iterator iter = mTEMap.find(index);
+    if( iter != mTEMap.end() )
     {
-        mTEMap.erase(index);
+        delete iter->second;
+        mTEMap.erase(iter);
     }
     mTEMap[index] = new LLLocalTextureObject(lto);
 }

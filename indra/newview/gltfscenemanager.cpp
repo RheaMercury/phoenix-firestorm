@@ -456,6 +456,7 @@ void GLTFSceneManager::onGLTFLoadComplete(const LLUUID& id, LLAssetType::EType a
                 {
                     asset->mPendingBuffers++;
 
+                    obj->ref(); // released in onGLTFBinLoadComplete
                     gAssetStorage->getAssetData(buffer_id, LLAssetType::AT_GLTF_BIN, onGLTFBinLoadComplete, obj);
                 }
                 else
@@ -466,6 +467,8 @@ void GLTFSceneManager::onGLTFLoadComplete(const LLUUID& id, LLAssetType::EType a
                     return;
                 }
             }
+
+            obj->unref(); // release the reference taken in addGLTFObject
         }
     }
     else

@@ -3752,13 +3752,14 @@ void LLMaterialEditor::loadAsset()
                         mAssetStatus = PREVIEW_ASSET_LOADED;
                         resetUnsavedChanges();
                         setEnableEditing(allow_modify && !source_library);
+                        delete user_data;
                         return;
                     }
                     user_data->with("taskid", mObjectUUID).with("itemid", mItemUUID);
                 }
                 else
                 {
-                    user_data = new LLSD(mItemUUID);
+                    *user_data = LLSD(mItemUUID);
                 }
 
                 setEnableEditing(false); // wait for it to load

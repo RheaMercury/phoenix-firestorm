@@ -551,6 +551,7 @@ void LLPluginProcessChild::receivePluginMessage(const std::string &message)
                 {
                     // detach the shared memory region
                     iter->second->detach();
+                    delete iter->second;
 
                     // and remove it from our map
                     mSharedMemoryRegions.erase(iter);

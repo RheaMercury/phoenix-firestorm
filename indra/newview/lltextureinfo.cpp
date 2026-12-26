@@ -232,6 +232,7 @@ void LLTextureInfo::setRequestCompleteTimeAndLog(const LLUUID& id, U64Microsecon
         }
     }
 
+    delete mTextures[id];
     mTextures.erase(id);
 }
 

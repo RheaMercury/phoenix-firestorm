@@ -1962,6 +1962,9 @@ U32 LLViewerObject::processUpdateMessage(LLMessageSystem *mesgsys,
                 }
                 else
                 {
+                    // <FS:Trish> Free the old object data when a compressed update carries none
+                    delete [] mData;
+                    // </FS:Trish>
                     mData = NULL;
                 }
 

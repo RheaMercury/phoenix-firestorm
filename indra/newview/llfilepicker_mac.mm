@@ -150,8 +150,7 @@ void doLoadDialogModeless(const std::vector<std::string>* allowed_types,
 
                         for (i=0; i<count; i++) {
                             NSString *aFile = [[filesToOpen objectAtIndex:i] path];
-                            std::string *afilestr = new std::string([aFile UTF8String]);
-                            outfiles.push_back(*afilestr);
+                            outfiles.push_back(std::string([aFile UTF8String]));
                         }
                         callback(true, outfiles, userdata);
                     }
@@ -182,8 +181,7 @@ void doLoadDialogModeless(const std::vector<std::string>* allowed_types,
 
                         for (i=0; i<count; i++) {
                             NSString *aFile = [[filesToOpen objectAtIndex:i] path];
-                            std::string *afilestr = new std::string([aFile UTF8String]);
-                            outfiles.push_back(*afilestr);
+                            outfiles.push_back(std::string([aFile UTF8String]));
                         }
                         callback(true, outfiles, userdata);
                     }

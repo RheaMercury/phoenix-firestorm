@@ -291,6 +291,7 @@ void MediaPluginLibVLC::eventCallbacks(const libvlc_event_t* event, void* ptr)
         if (title)
         {
             parent->updateTitle(title);
+            libvlc_free(title);
         }
     }
     break;

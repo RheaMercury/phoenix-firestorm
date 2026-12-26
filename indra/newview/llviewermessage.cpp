@@ -1132,6 +1132,7 @@ void LLViewerInventoryMoveObserver::changed(U32 mask)
     if (NULL == active_panel)
     {
         gInventory.removeObserver(this);
+        delete this;
         return;
     }
 
@@ -1152,7 +1153,8 @@ void LLViewerInventoryMoveObserver::changed(U32 mask)
                 active_panel->getRootFolder()->scrollToShowSelection();
 
                 gInventory.removeObserver(this);
-                break;
+                delete this;
+                return;
             }
         }
     }

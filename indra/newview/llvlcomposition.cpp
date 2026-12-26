@@ -449,7 +449,6 @@ LLVLComposition::LLVLComposition(LLSurface *surfacep, const U32 width, const F32
 
 LLVLComposition::~LLVLComposition()
 {
-    LLTerrainMaterials::~LLTerrainMaterials();
 }
 
 

@@ -214,6 +214,7 @@ void LLConversationLogFriendObserver::changed(U32 mask)
 /************************************************************************/
 
 LLConversationLog::LLConversationLog() :
+    mFriendObserver(NULL),
     mAvatarNameCacheConnection(),
     mLoggingEnabled(false)
 {
@@ -237,8 +238,15 @@ LLConversationLog::~LLConversationLog()
 
 void LLConversationLog::enableLogging(S32 log_mode)
 {
-    mLoggingEnabled = log_mode > 0;
-    if (log_mode > 0)
+    bool enable = log_mode > 0;
+    if (enable == mLoggingEnabled)
+    {
+        // Switching between "logs" and "logs and transcripts" must not
+        // register a second set of observers and callbacks.
+        return;
+    }
+    mLoggingEnabled = enable;
+    if (enable)
     {
         mConversations.clear();
         loadFromFile(getFileName());
@@ -255,6 +263,8 @@ void LLConversationLog::enableLogging(S32 log_mode)
         LLIMMgr::instance().removeSessionObserver(this);
         mNewMessageSignalConnection.disconnect();
         LLAvatarTracker::instance().removeObserver(mFriendObserver);
+        delete mFriendObserver;
+        mFriendObserver = NULL;
     }
 
     notifyObservers();

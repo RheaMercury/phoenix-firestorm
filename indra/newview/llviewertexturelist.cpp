@@ -2187,6 +2187,10 @@ void LLUIImageList::onUIImageLoaded( bool success, LLViewerFetchedTexture *src_v
     LL_PROFILE_ZONE_SCOPED_CATEGORY_TEXTURE;
     if(!success || !user_data)
     {
+        if (final)
+        {
+            delete (LLUIImageLoadData*)user_data;
+        }
         return;
     }
 

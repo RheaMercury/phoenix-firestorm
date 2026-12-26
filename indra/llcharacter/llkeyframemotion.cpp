@@ -611,6 +611,7 @@ LLMotion::LLMotionInitStatus LLKeyframeMotion::onInitialize(LLCharacter *charact
     if (!success)
     {
         LL_WARNS() << "Can't open animation file " << mID << LL_ENDL;
+        delete []anim_data;
         mAssetStatus = ASSET_FETCH_FAILED;
         return STATUS_FAILURE;
     }
@@ -622,6 +623,7 @@ LLMotion::LLMotionInitStatus LLKeyframeMotion::onInitialize(LLCharacter *charact
     if (!deserialize(dp, getID()))
     {
         LL_WARNS() << "Failed to decode asset for animation " << getName() << ":" << getID() << LL_ENDL;
+        delete []anim_data;
         mAssetStatus = ASSET_FETCH_FAILED;
         return STATUS_FAILURE;
     }

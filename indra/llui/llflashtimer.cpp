@@ -73,6 +73,8 @@ void LLFlashTimer::unset()
 {
     mUnset = true;
     mCallback = nullptr;
+    // tick() deletes an unset timer, so make sure a stopped one still ticks
+    mEventTimer.start();
 }
 
 bool LLFlashTimer::tick()

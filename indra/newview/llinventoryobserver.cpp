@@ -537,8 +537,6 @@ bool LLInventoryFetchDescendentsObserver::isCategoryComplete(const LLViewerInven
 LLInventoryFetchComboObserver::LLInventoryFetchComboObserver(const uuid_vec_t& folder_ids,
                                                              const uuid_vec_t& item_ids)
 {
-    mFetchDescendents = new LLInventoryFetchDescendentsObserver(folder_ids);
-
     uuid_vec_t pruned_item_ids;
     for (uuid_vec_t::const_iterator item_iter = item_ids.begin();
          item_iter != item_ids.end();
