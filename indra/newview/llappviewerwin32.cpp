@@ -35,6 +35,7 @@
 #include "llwindowwin32.h" // *FIX: for setting gIconResource.
 
 #include "llappviewerwin32.h"
+#include "fsprocessend.h" // <FS:Trish/>
 
 #include "llgl.h"
 #include "res/resource.h" // *FIX: for setting gIconResource.
@@ -901,10 +902,12 @@ int APIENTRY WINMAIN(HINSTANCE hInstance,
         // <FS:PP> FIRE-36191: A secondary helper process can intentionally quit after handing an external SLURL to the already-running viewer instance
         if (LLApp::isQuitting())
         {
+            fs_end_process(0); // <FS:Trish/> threads are running already, see the end of this function
             return 0;
         }
         // </FS:PP>
         LL_WARNS() << "Application init failed." << LL_ENDL;
+        fs_end_process(-1); // <FS:Trish/>
         return -1;
     }
 
@@ -996,6 +999,7 @@ int APIENTRY WINMAIN(HINSTANCE hInstance,
         hSession = 0;
     }
 
+    fs_end_process(0); // <FS:Trish/> all is saved: skip the global destructors, which crash at random
     return 0;
 }
 

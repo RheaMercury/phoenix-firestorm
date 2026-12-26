@@ -3304,6 +3304,7 @@ bool LLAgentCamera::setLookAt(ELookAtType target_type, LLViewerObject *object, L
 
     if(!mLookAt || mLookAt->isDead())
     {
+        if (gDisconnected) return false; // <FS:Trish/> cleanup() has run and won't again: a new effect lived until after main() and crashed there
         mLookAt = (LLHUDEffectLookAt *)LLHUDManager::getInstance()->createViewerEffect(LLHUDObject::LL_HUD_EFFECT_LOOKAT);
         mLookAt->setSourceObject(gAgentAvatarp);
     }
@@ -3949,6 +3950,7 @@ bool LLAgentCamera::setPointAt(EPointAtType target_type, LLViewerObject *object,
     }
     if (!mPointAt || mPointAt->isDead())
     {
+        if (gDisconnected) return false; // <FS:Trish/> as in setLookAt()
         mPointAt = (LLHUDEffectPointAt *)LLHUDManager::getInstance()->createViewerEffect(LLHUDObject::LL_HUD_EFFECT_POINTAT);
         mPointAt->setSourceObject(gAgentAvatarp);
     }

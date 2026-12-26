@@ -688,7 +688,11 @@ public:
 
     virtual void run();
     void cleanup();
-    bool isShuttingDown() { return mShuttingDown; }
+    // <FS:Trish> Exiting counts too: the flag is only set in cleanup(), and the workers first went through their
+    // whole backlog, which could outlast the wait for them and this thread
+    //bool isShuttingDown() { return mShuttingDown; }
+    bool isShuttingDown() { return mShuttingDown || LLApp::isExiting(); }
+    // </FS:Trish>
 
     // <FS:Trish> Wake the repo thread. The main thread calls it once per frame and the HTTP layer
     // whenever a reply lands, so replies get handled and free request slots refilled without

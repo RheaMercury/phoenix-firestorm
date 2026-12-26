@@ -36,6 +36,7 @@
 #include "llappviewermacosx-objc.h"
 
 #include "llappviewermacosx.h"
+#include "fsprocessend.h" // <FS:Trish/>
 #include "llappviewermacosx-for-objc.h"
 #include "llwindowmacosx-objc.h"
 #include "llcommandlineparser.h"
@@ -140,6 +141,7 @@ void cleanupViewer()
 
     delete gViewerAppPtr;
     gViewerAppPtr = NULL;
+    fs_end_process(0); // <FS:Trish/> all is saved: skip the global destructors, which crash at random
 }
 
 void startWatchdog(std::string_view state)

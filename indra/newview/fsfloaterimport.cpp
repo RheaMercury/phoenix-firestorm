@@ -124,7 +124,8 @@ FSFloaterImport::~FSFloaterImport()
 bool FSFloaterImport::postBuild()
 {
     if (LLAgentBenefitsMgr::current().getTextureUploadCost() == 0
-        || gAgent.getRegion()->getCentralBakeVersion() > 0)
+        //|| gAgent.getRegion()->getCentralBakeVersion() > 0)
+        || !gAgent.getRegion() || gAgent.getRegion()->getCentralBakeVersion() > 0) // <FS:Trish/> no region once disconnected
     {
         getChild<LLCheckBoxCtrl>("temp_asset")->setVisible(false);
         getChild<LLCheckBoxCtrl>("temp_asset")->set(false);

@@ -2631,7 +2631,7 @@ bool LLAppViewer::cleanup()
 
     disconnectViewer();
 
-    LLViewerCamera::deleteSingleton();
+    //LLViewerCamera::deleteSingleton(); // <FS:Trish/> further down: the HUD objects below can still ask for it
 
     LL_INFOS() << "Viewer disconnected" << LL_ENDL;
 
@@ -2668,6 +2668,7 @@ bool LLAppViewer::cleanup()
     // Must clean up texture references before viewer window is destroyed.
     if(LLHUDManager::instanceExists())
     {
+        gAgentCamera.cleanup(); // <FS:Trish/> its effects can be made again while disconnectViewer() runs
         LLHUDManager::getInstance()->updateEffects();
         LLHUDObject::updateAll();
         LLHUDManager::getInstance()->cleanupEffects();
@@ -3062,7 +3063,14 @@ bool LLAppViewer::cleanup()
     sFSMeshLODPool = nullptr;
     // </FS:Trish>
     // <FS:TJ> For CEF cache purging in a background thread
-    delete mCefCachePurgeThread;
+    // <FS:Trish> Still deleting a big folder after a 6 s wait, it was killed mid-call, maybe holding a lock the rest
+    // of the shutdown needs. Left alone, it goes with the process.
+    //delete mCefCachePurgeThread;
+    if (mCefCachePurgeThread && mCefCachePurgeThread->isStopped())
+    {
+        delete mCefCachePurgeThread;
+    }
+    // </FS:Trish>
     mCefCachePurgeThread = NULL;
     // </FS:TJ>
 
@@ -3139,8 +3147,9 @@ bool LLAppViewer::cleanup()
     LLViewerStatsRecorder::deleteSingleton();
     LLViewerEventRecorder::deleteSingleton();
     LLWorld::deleteSingleton();
+    LLViewerCamera::deleteSingleton(); // <FS:Trish/> moved from above
     LLVoiceClient::deleteSingleton();
-    LLUI::deleteSingleton();
+    //LLUI::deleteSingleton(); // <FS:Trish/> after the singletons below: LLChannelManager deletes its views there, which use it
     LLGridManager::deleteSingleton();
     LLWatchdog::deleteSingleton();
 
@@ -3155,6 +3164,7 @@ bool LLAppViewer::cleanup()
     // deleteSingleton() methods.
     LLSingletonBase::deleteAll();
 
+    LLUI::deleteSingleton(); // <FS:Trish/> moved from above
     LLUICtrlFactory::deleteSingleton();
 
     LLSplashScreen::hide();

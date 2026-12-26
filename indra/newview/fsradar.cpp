@@ -102,7 +102,10 @@ FSRadar::FSRadar() :
     mRegionChangedCallbackConnection()
 {
     // Use the callback from LLAvatarNameCache here or we might update the names too early!
-    LLAvatarNameCache::getInstance()->addUseDisplayNamesCallback(boost::bind(&FSRadar::updateNames, this));
+    // <FS:Trish> The name cache keeps this for good, and the radar is deleted when the grid disconnects us
+    //LLAvatarNameCache::getInstance()->addUseDisplayNamesCallback(boost::bind(&FSRadar::updateNames, this));
+    LLAvatarNameCache::getInstance()->addUseDisplayNamesCallback([]() { if (FSRadar::instanceExists()) FSRadar::instance().updateNames(); });
+    // </FS:Trish>
     mShowUsernamesCallbackConnection = gSavedSettings.getControl("NameTagShowUsernames")->getSignal()->connect(boost::bind(&FSRadar::updateNames, this));
 
     mNameFormatCallbackConnection = gSavedSettings.getControl("RadarNameFormat")->getSignal()->connect(boost::bind(&FSRadar::updateNames, this));

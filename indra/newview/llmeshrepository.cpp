@@ -6410,6 +6410,7 @@ void LLPhysicsDecomp::shutdown()
 
         while (!isStopped())
         {
+            mSignal->broadcast(); // <FS:Trish/> the one above is lost if the thread was just about to wait, and this never ended
             apr_sleep(10);
         }
     }

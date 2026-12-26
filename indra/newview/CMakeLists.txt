@@ -124,6 +124,7 @@ set(viewer_SOURCE_FILES
     fschainmath.cpp # <FS:Trish/> Particle chains
     fsparticlechainmenu.cpp # <FS:Trish/> Particle chains
     fsparticlelooks.cpp # <FS:Trish/> Particle chains
+    fsprocessend.cpp # <FS:Trish/> Shutdown
     fsweatherscript.cpp # <FS:Trish/> Weather: script control
     fsavatarrenderpersistence.cpp
     fsavatarsearchmenu.cpp
@@ -1194,6 +1195,7 @@ set(viewer_HEADER_FILES
     fschainmath.h # <FS:Trish/> Particle chains
     fsparticlechainmenu.h # <FS:Trish/> Particle chains
     fsparticlelooks.h # <FS:Trish/> Particle chains
+    fsprocessend.h # <FS:Trish/> Shutdown
     fsweatherscript.h # <FS:Trish/> Weather: script control
     fsavatarrenderpersistence.h
     fsavatarsearchmenu.h

@@ -108,6 +108,7 @@
 #include "lldrawpoolbump.h"
 #include "lldrawpoolwater.h"
 #include "llmaniptranslate.h"
+#include "fsmaniptranslatejoint.h" // <FS:Trish/>
 #include "llface.h"
 #include "llfeaturemanager.h"
 #include "llfilepicker.h"
@@ -7535,6 +7536,7 @@ void LLViewerWindow::stopGL()
         stop_glerror();
 
         LLManipTranslate::destroyGL() ;
+        FSManipTranslateJoint::destroyGL(); // <FS:Trish/> made again when next used
         stop_glerror();
 
         gBumpImageList.destroyGL();

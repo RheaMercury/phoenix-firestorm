@@ -38,6 +38,7 @@
 #include "llwindowcallbacks.h"
 
 // Linden library includes
+#include "llapp.h" // <FS:Trish/>
 #include "llerror.h"
 #include "llexception.h"
 #include "llfasttimer.h"
@@ -6255,7 +6256,18 @@ void LLWindowWin32::LLWindowWin32Thread::run()
                 TranslateMessage(&msg);
                 DispatchMessage(&msg);
 
-                mMessageQueue.pushFront(msg);
+                // <FS:Trish> Nothing empties this queue once the viewer is closing: when it was full, this thread
+                // waited here for good and the window stopped responding
+                //mMessageQueue.pushFront(msg);
+                if (LLApp::isExiting())
+                {
+                    mMessageQueue.tryPushFront(msg);
+                }
+                else
+                {
+                    mMessageQueue.pushFront(msg);
+                }
+                // </FS:Trish>
             }
         }
 

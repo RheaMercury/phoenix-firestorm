@@ -439,6 +439,8 @@ bool LLWebsocketMgr::WSServer::start()
         return false;
     }
 
+    if (mServerThread.joinable()) mServerThread.join(); // <FS:Trish/> one that ended by itself, see stop()
+
     // Reset the stop flag
     mShouldStop = false;
     mRunning = true;
@@ -476,6 +478,13 @@ void LLWebsocketMgr::WSServer::stop()
         // Check if already stopped
         if (!isRunning())
         {
+            // <FS:Trish> The thread ends by itself when the server can't listen (another viewer has the port).
+            // Destroying it without joining it first ends the viewer.
+            if (!mRunning && mServerThread.joinable())
+            {
+                mServerThread.join();
+            }
+            // </FS:Trish>
             return;
         }
 

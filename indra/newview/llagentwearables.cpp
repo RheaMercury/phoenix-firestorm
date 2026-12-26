@@ -1753,7 +1753,8 @@ void LLAgentWearables::createWearable(LLWearableType::EType type, bool wear, con
 {
     if (type == LLWearableType::WT_INVALID || type == LLWearableType::WT_NONE) return;
 
-    if (type == LLWearableType::WT_UNIVERSAL && !gAgent.getRegion()->bakesOnMeshEnabled())
+    //if (type == LLWearableType::WT_UNIVERSAL && !gAgent.getRegion()->bakesOnMeshEnabled())
+    if (type == LLWearableType::WT_UNIVERSAL && (!gAgent.getRegion() || !gAgent.getRegion()->bakesOnMeshEnabled())) // <FS:Trish/> no region once disconnected
     {
         LL_WARNS("Inventory") << "Can't create WT_UNIVERSAL type " << LL_ENDL;
         return;

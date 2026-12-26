@@ -27,6 +27,7 @@
 #include "llviewerprecompiledheaders.h"
 
 #include "llappviewerlinux.h"
+#include "fsprocessend.h" // <FS:Trish/>
 
 #include "llcommandlineparser.h"
 
@@ -295,6 +296,7 @@ void SDL_AppQuit(void *appstate, SDL_AppResult result)
 
     delete gViewerAppPtr;
     gViewerAppPtr = nullptr;
+    fs_end_process(result == SDL_APP_FAILURE ? 1 : 0); // <FS:Trish/> all is saved: skip the global destructors, which crash at random
 }
 
 LLAppViewerLinux::LLAppViewerLinux()

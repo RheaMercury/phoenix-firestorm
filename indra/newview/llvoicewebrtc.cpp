@@ -1214,7 +1214,8 @@ void LLWebRTCVoiceClient::OnConnectionShutDown(const std::string &channelID, con
 {
     if (mSession && (mSession->mChannelID == channelID))
     {
-        if (gAgent.getRegion()->getRegionID() == regionID)
+        //if (gAgent.getRegion()->getRegionID() == regionID)
+        if (gAgent.getRegion() && gAgent.getRegion()->getRegionID() == regionID) // <FS:Trish/> no region once disconnected
         {
             if (mSession && mSession->mChannelID == channelID)
             {
