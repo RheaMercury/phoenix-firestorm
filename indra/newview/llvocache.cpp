@@ -1962,7 +1962,15 @@ void LLVOCache::readCacheHeader()
                     continue ; //an empty entry
                 }
 
-                entry->mIndex = mNumEntries++ ;
+                // <FS:Trish> Keep the entry's own slot in the file, updates are written there. A region listed twice counts once.
+                //entry->mIndex = mNumEntries++ ;
+                if (mHandleEntryMap.count(entry->mHandle))
+                {
+                    continue;
+                }
+                entry->mIndex = num_read - 1;
+                ++mNumEntries;
+                // </FS:Trish>
                 mHeaderEntryQueue.insert(entry) ;
                 mHandleEntryMap[entry->mHandle] = entry ;
                 entry = NULL ;
@@ -2263,9 +2271,9 @@ namespace
             {
                 fs_write_extras_entry(entry, out);
             }
-            if (!out.good())
+            out.close(); // writes the last of it, which can fail too
+            if (out.fail())
             {
-                out.close();
                 LLFile::remove(temp);
                 return false;
             }
@@ -2327,7 +2335,11 @@ void LLVOCache::readGenericExtrasFromCache(U64 handle, const LLUUID& id, LLVOCac
         for (const LLSD& entry_llsd : *entries)
         {
             LLGLTFOverrideCacheEntry entry;
-            entry.fromLLSD(entry_llsd);
+            if (!entry.fromLLSD(entry_llsd))
+            {
+                discarded++;
+                continue;
+            }
             U32 local_id = entry_llsd["local_id"].asInteger();
             // as below
             if (cache_entry_map.find(local_id) != cache_entry_map.end())
@@ -2446,7 +2458,14 @@ void LLVOCache::readGenericExtrasFromCache(U64 handle, const LLUUID& id, LLVOCac
         }
 
         LLGLTFOverrideCacheEntry entry;
-        entry.fromLLSD(entry_llsd);
+        // <FS:Trish> Skip an entry that can't be read
+        //entry.fromLLSD(entry_llsd);
+        if (!entry.fromLLSD(entry_llsd))
+        {
+            discarded++;
+            continue;
+        }
+        // </FS:Trish>
         U32 local_id = entry_llsd["local_id"].asInteger();
         // only add entries that exist in the primary cache
         // this is a self-healing test that avoids us polluting the cache with entries that are no longer valid based on the main cache.
@@ -2514,7 +2533,16 @@ void LLVOCache::writeToCache(U64 handle, const LLUUID& id, const LLVOCacheEntry:
         entry = new HeaderEntryInfo();
         entry->mHandle = handle ;
         entry->mTime = (U32)time(NULL) ;
-        entry->mIndex = mNumEntries++;
+        // <FS:Trish> The first free slot: after a removal the count can be the slot of another region
+        //entry->mIndex = mNumEntries++;
+        std::vector<bool> used(MAX_NUM_OBJECT_ENTRIES + 1, false);
+        for (const HeaderEntryInfo* other : mHeaderEntryQueue)
+        {
+            used[llmin((U32)other->mIndex, MAX_NUM_OBJECT_ENTRIES)] = true;
+        }
+        entry->mIndex = (S32)(std::find(used.begin(), used.end(), false) - used.begin());
+        ++mNumEntries;
+        // </FS:Trish>
         mHeaderEntryQueue.insert(entry) ;
         mHandleEntryMap[handle] = entry ;
     }

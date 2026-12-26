@@ -915,6 +915,15 @@ void LLViewerRegion::loadObjectCache()
         mCacheDirty = !vocache.readFromCache(mHandle, mImpl->mCacheID, mImpl->mCacheMap);
         vocache.readGenericExtrasFromCache(mHandle, mImpl->mCacheID, mImpl->mGLTFOverridesLLSD, mImpl->mCacheMap);
 
+        // <FS:Trish> A rejected cache file is cleared here, before the simulator is told to send: the next idle update can
+        // be seconds away during login, and would drop the objects and material overrides received until then
+        if (mVOCacheFlushPending)
+        {
+            mVOCacheFlushPending = false;
+            clearVOCacheFromMemory();
+        }
+        // </FS:Trish>
+
         if (mImpl->mCacheMap.empty())
         {
             mCacheDirty = true;
@@ -4408,6 +4417,12 @@ void LLViewerRegion::applyCacheMiscExtras(LLViewerObject* obj)
         {
             iter->second.mObjectId = obj->getID();
         }
+        // <FS:Trish> Local IDs are reused: these are the overrides of an object that had this one before
+        if (iter->second.mObjectId != obj->getID())
+        {
+            return;
+        }
+        // </FS:Trish>
         llassert(iter->second.mGLTFMaterial.size() == iter->second.mSides.size());
 
         for (auto& side : iter->second.mGLTFMaterial)
