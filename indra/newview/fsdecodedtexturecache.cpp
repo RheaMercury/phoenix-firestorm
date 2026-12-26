@@ -1068,6 +1068,9 @@ void FSDecodedTextureCache::evictIfNeeded()
 
 #include <boost/algorithm/string.hpp>
 
+void fs_begin_settings_batch(); // llviewercontrol.cpp
+void fs_end_settings_batch();
+
 class FSPanelPreferenceExperimental : public LLPanelPreference
 {
     LOG_CLASS(FSPanelPreferenceExperimental);   // GCC: the base class's log typedef is private
@@ -1600,6 +1603,7 @@ private:
     // the floater was opened with, as for any other change on the panel.
     void applyPreset(const LLSD& settings)
     {
+        fs_begin_settings_batch(); // the probe settings rebuild the buffers and shaders once, after all of them
         for (const auto& [name, control] : collectPresetControls())
         {
             LLSD value;
@@ -1620,6 +1624,7 @@ private:
             }
         }
         applyOptionalPresetSettings(settings);
+        fs_end_settings_batch();
         refreshVectorComponents();
         refreshSunRaysQuality();
     }

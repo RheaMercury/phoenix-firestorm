@@ -291,12 +291,8 @@ namespace
         return look.rs > 0.01f || look.flash > 1e-3f;
     }
 
-    bool program_ready()
+    bool create_program()
     {
-        if (sProgramTried)
-        {
-            return sProgram.isComplete();
-        }
         sProgramTried = true;
         sProgram.mName = "FS Black Hole";
         sProgram.mShaderFiles.clear();
@@ -304,7 +300,8 @@ namespace
         sProgram.mShaderFiles.push_back(std::make_pair("deferred/postDeferredNoTCV.glsl", GL_VERTEX_SHADER));
         sProgram.mShaderFiles.push_back(std::make_pair("deferred/fsBlackHoleF.glsl", GL_FRAGMENT_SHADER));
         sProgram.mShaderLevel = LLViewerShaderMgr::instance()->getShaderLevel(LLViewerShaderMgr::SHADER_DEFERRED);
-        if (!sProgram.createShader())
+        // optional: failing doesn't fail the viewer's shader load it may be part of
+        if (!LLShaderMgr::instance()->fsCreateOptional(&sProgram))
         {
             LL_WARNS("ShaderLoading") << "FS Black Hole failed to build, no black hole on a region restart" << LL_ENDL;
             sProgram.unload();
@@ -313,10 +310,25 @@ namespace
         return true;
     }
 
+    bool program_ready()
+    {
+        return sProgramTried ? sProgram.isComplete() : create_program();
+    }
+
     void unload_program()
     {
         sProgram.unload();
         sProgramTried = false;
+    }
+
+    void shaders_loaded()
+    {
+        unload_program();
+        // With the viewer's other shaders: built when the hole opens, it froze the viewer for 3 s
+        if (feature_on())
+        {
+            create_program();
+        }
     }
 
     void release_gl()
@@ -325,7 +337,7 @@ namespace
         fsDeleteTarget(sCopy);
     }
 
-    FSRenderLifecycle::Registration sLife("FSBlackHole", &unload_program, &release_gl);
+    FSRenderLifecycle::Registration sLife("FSBlackHole", &shaders_loaded, &release_gl);
 
     // FSWeatherBlackHoleSound: every sound slows (time runs slower near the hole), loses its highs and, at 0, fades
     // out; each heartbeat ripple bends the pitch down for a moment. Back to neutral for a second when it ends, then
