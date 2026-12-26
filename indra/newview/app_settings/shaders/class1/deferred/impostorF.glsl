@@ -52,6 +52,9 @@ uniform float fs_imp_keep_gbuffer;
 // Its normals are in the eye space of the camera that captured it, which looked straight at the group: this turns them
 // into the current view's (the camera turns freely while a card stays in use, and the light found them facing away)
 uniform mat3 fs_imp_normal_rot;
+#if defined(HAS_EMISSIVE)
+uniform sampler2D fs_impostor_emissive; // its PBR emissive
+#endif
 vec2 octEncode(vec3 n);
 vec3 octDecode(vec2 f);
 float packGeoNormal(vec3 g);
@@ -154,6 +157,9 @@ void main()
     // </FS:Trish>
 
 #if defined(HAS_EMISSIVE)
-    frag_data[3] = vec4(0);
+    // <FS:Trish> FSRenderSceneImpostors: a far lit sign keeps its light
+    //frag_data[3] = vec4(0);
+    frag_data[3] = fs_imp_keep_gbuffer > 0.0 ? texture(fs_impostor_emissive, vary_texcoord0.xy) : vec4(0);
+    // </FS:Trish>
 #endif
 }

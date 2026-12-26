@@ -559,6 +559,10 @@ namespace
             glDeleteSync(sCountFence);
         }
         sCountFence = glFenceSync(GL_SYNC_GPU_COMMANDS_COMPLETE, 0);
+        if (!sCountFence)
+        {   // this count is lost; left pending, no later one was ever asked for
+            sCountPending.store(false, std::memory_order_release);
+        }
     }
 
     // Render thread, queued once per water pass while a count is pending: reads and counts the pack buffer when

@@ -145,6 +145,7 @@ namespace
 
     void reset_smoothing()
     {
+        ++sGeneration; // timings still in flight are from before the reset
         sSamples = 0;
         sGPUms = sCPUms = sFrameMs = 0.f;
         sLowerSince = sRaiseSince = sCPUBoundSince = -1.0;
@@ -296,7 +297,6 @@ namespace
         }
         sScale = scale;
         sLastChange = now_seconds();
-        ++sGeneration;
         reset_smoothing();
         reallocate_main(reason);
     }
@@ -646,7 +646,7 @@ void FSDynamicResolution::beginScene(bool for_snapshot)
     else
     {
         const F32 frame_ms = (F32)(frame * 1000.0);
-        sFrameMs = sSamples == 0 ? frame_ms : sFrameMs + (frame_ms - sFrameMs) * 0.08f;
+        sFrameMs = (sSamples == 0 || sFrameMs <= 0.f) ? frame_ms : sFrameMs + (frame_ms - sFrameMs) * 0.08f;
         if (enabled)
         {
             run_controller(now);

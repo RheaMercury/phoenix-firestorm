@@ -734,8 +734,7 @@ namespace
         FSGLRetire::finish();
     }
 
-    // Once per GL context: does deleting the sampler of a texture/sampler handle make the texture mutable
-    // again, as GL_ARB_bindless_texture says? Without that, the textures LLImageGL updates would break.
+    // Once per GL context: can a texture/sampler handle be made, used and released without a GL error?
     bool bindless_self_test()
     {
 #if FS_GDD_BINDLESS_API

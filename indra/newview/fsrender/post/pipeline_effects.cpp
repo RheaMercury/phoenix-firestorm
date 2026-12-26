@@ -1289,7 +1289,7 @@ void LLPipeline::renderBloom()
     }
     // the tonemap pass only reads bloom when it runs the post programs
     if (mFSNoPost || gSnapshotNoPost ||
-        !gFSBloomPrefilterProgram.isComplete() || !gFSBloomDownProgram.isComplete() || !gFSBloomUpProgram.isComplete())
+        !gFSBloomPrefilterProgram.isComplete() || !fs_down_program.isComplete() || !fs_up_program.isComplete())
     {
         return;
     }
@@ -1369,7 +1369,8 @@ void LLPipeline::renderBloom()
             static LLCachedControl<bool> cap_dirt_on(gSavedSettings, "FSRenderBloomLensDirt", false);
             static LLCachedControl<F32> cap_dirt(gSavedSettings, "FSRenderBloomLensDirtStrength", 1.f);
             static LLStaticHashedString s_bloom_cap("fs_bloom_cap");
-            const F32 streak_gain = 1.2f * 6.f * llclamp((F32)cap_streaks, 0.f, 4.f);
+            // the streaks need a second level (below)
+            const F32 streak_gain = count >= 2 ? 1.2f * 6.f * llclamp((F32)cap_streaks, 0.f, 4.f) : 0.f;
             const F32 dirt_gain = cap_dirt_on ? llclamp((F32)cap_dirt, 0.f, 10.f) : 0.f;
             const F32 headroom = (F32)count * (1.f + streak_gain) * (1.f + dirt_gain);
             gFSBloomPrefilterProgram.uniform1f(s_bloom_cap, llmin(60000.f / headroom, 8000.f));

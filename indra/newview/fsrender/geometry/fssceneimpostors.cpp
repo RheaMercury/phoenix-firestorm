@@ -71,7 +71,7 @@ namespace
         std::unique_ptr<LLRenderTarget> mTarget;
         LLVector3 mDir;             // unit direction from the camera to the group's centre when made
         F32 mDistance = 0.f;        // and the distance
-        F32 mRadius = 0.f;          // the card's half size (the group's bounding sphere)
+        F32 mRadius = 0.f;          // the card's half size (around the group's bounding sphere)
         F32 mDepthA = 0.f;          // the capture's depth row (impostorF.glsl's fs_imp_depth.xy)
         F32 mDepthB = 0.f;
         U64 mSignature = 0;         // the draw map it was made from
@@ -241,6 +241,19 @@ namespace
         return llclamp((up > FS_SI_MIN_RES && (F32)(up / 2) >= pixels * 0.85f) ? up / 2 : up, FS_SI_MIN_RES, FS_SI_MAX_RES);
     }
 
+    // The card just fits around the group's bounding sphere, whose outline is a little wider than its radius
+    F32 fs_si_half_angle(F32 radius, F32 distance)
+    {
+        return asinf(llmin(radius / distance, 0.99f));
+    }
+
+    // The resolution for the pixels the card covers on screen now
+    U32 fs_si_screen_resolution(F32 radius, F32 distance, U32 current)
+    {
+        const F32 pixels_per_radian = (F32)gViewerWindow->getWindowHeightRaw() / llmax(LLViewerCamera::getInstance()->getView(), 0.01f);
+        return fs_si_resolution(2.f * fs_si_half_angle(radius, distance) * pixels_per_radian, current);
+    }
+
     void fs_si_release(Entry& entry)
     {
         if (entry.mTarget)
@@ -290,10 +303,9 @@ namespace
         }
 
         // pixels on screen across the card now, and a target that size
-        const F32 pixels_per_radian = (F32)gViewerWindow->getWindowHeightRaw() / llmax(viewer_camera->getView(), 0.01f);
-        const F32 half_angle = atanf(radius / distance);
+        const F32 half_angle = fs_si_half_angle(radius, distance);
         const U32 current = entry.mTarget && entry.mTarget->isComplete() ? entry.mTarget->getWidth() : 0;
-        const U32 res = fs_si_resolution(2.f * half_angle * pixels_per_radian, current);
+        const U32 res = fs_si_screen_resolution(radius, distance, current);
         if (!entry.mTarget)
         {
             entry.mTarget = std::make_unique<LLRenderTarget>();
@@ -393,7 +405,7 @@ namespace
 
         entry.mDir = to_centre;
         entry.mDistance = distance;
-        entry.mRadius = radius;
+        entry.mRadius = distance * tanf(half_angle);
         entry.mDepthA = depth_proj[2][2];
         entry.mDepthB = depth_proj[3][2];
         entry.mViewRot = glm::mat3(mat);
@@ -511,7 +523,9 @@ FSSceneImpostors::Passes FSSceneImpostors::passes(LLSpatialGroup* group, LLCamer
     const F32 ratio = distance / llmax(entry->mDistance, 0.01f);
     const F32 age = gFrameTimeSeconds - entry->mMadeAt;
 
-    const bool stale = cos_turn < cosf(angle) || ratio < 0.9f || ratio > 1.1f ||
+    // also when a zoom or a larger window needs another resolution
+    const U32 res = entry->mTarget->getWidth();
+    const bool stale = cos_turn < cosf(angle) || ratio < 0.9f || ratio > 1.1f || fs_si_screen_resolution(radius, distance, res) != res ||
                        (entry->mCaptures == 1 && age > FS_SI_FIRST_REFRESH) || (refresh > 0.f && age > (F32)refresh);
     // past twice the turn, or a quarter nearer or further, the card no longer stands in for the group
     const bool usable = cos_turn >= cosf(llmin(angle * 2.f, F_PI_BY_TWO)) && ratio >= 0.8f && ratio <= 1.25f;
@@ -594,6 +608,35 @@ void FSSceneImpostors::update()
     const size_t cap = llclamp((U32)max_cards, 8U, 1024U);
     U32 budget = llclamp((U32)per_frame, 1U, 16U);
 
+    // The card to give up: one not wanted this frame or the last (the one wanted longest ago), else the cheapest group's
+    auto pick_victim = [frame](bool& unwanted)
+    {
+        auto victim = sEntries.end();
+        unwanted = false;
+        for (auto it = sEntries.begin(); it != sEntries.end(); ++it)
+        {
+            const Entry& e = *it->second;
+            const bool idle = frame - e.mWantedFrame >= 2;
+            if (victim == sEntries.end() || (idle && !unwanted) ||
+                (idle == unwanted && (idle ? e.mWantedFrame < victim->second->mWantedFrame
+                                           : e.mCost < victim->second->mCost)))
+            {
+                victim = it;
+                unwanted = idle;
+            }
+        }
+        return victim;
+    };
+
+    // FSRenderSceneImpostorMax was lowered: cards still wanted would otherwise keep their place for good
+    while (sEntries.size() > cap)
+    {
+        bool unwanted = false;
+        auto victim = pick_victim(unwanted);
+        fs_si_retire(std::move(victim->second));
+        sEntries.erase(victim);
+    }
+
     std::sort(sWanted.begin(), sWanted.end(), [](const Want& a, const Want& b) { return a.mPriority > b.mPriority; });
 
     const LLVector3 origin = LLViewerCamera::getInstance()->getOrigin();
@@ -622,28 +665,25 @@ void FSSceneImpostors::update()
             continue;
         }
 
+        // Too close for a card: before another card gives up its place for it
+        const LLVector4a* bounds = group->getObjectBounds();
+        const F32 radius = bounds[1].getLength3().getF32();
+        const LLVector3 centre(bounds[0].getF32ptr());
+        if ((centre - origin).length() <= radius * 1.5f)
+        {
+            continue;
+        }
+
         if (found == sEntries.end())
         {
             if (sEntries.size() >= cap)
             {
-                // Room from a card not wanted this frame or the last (the one wanted longest ago), else from the
-                // cheapest group's, if this one costs clearly more: by a quarter, so two near alike don't take
-                // turns. Wanted in cost order, so once that fails, no later group's does: the kept cards are still
-                // made again (break stopped those too, and the cards went stale on screen).
-                auto victim = sEntries.end();
+                // Room from a card nobody wants now, else from the cheapest group's, if this one costs clearly
+                // more: by a quarter, so two near alike don't take turns. Wanted in cost order, so once that
+                // fails, no later group's does: the kept cards are still made again (break stopped those too, and
+                // the cards went stale on screen).
                 bool unwanted = false;
-                for (auto it = sEntries.begin(); it != sEntries.end(); ++it)
-                {
-                    const Entry& e = *it->second;
-                    const bool idle = frame - e.mWantedFrame >= 2;
-                    if (victim == sEntries.end() || (idle && !unwanted) ||
-                        (idle == unwanted && (idle ? e.mWantedFrame < victim->second->mWantedFrame
-                                                   : e.mCost < victim->second->mCost)))
-                    {
-                        victim = it;
-                        unwanted = idle;
-                    }
-                }
+                auto victim = pick_victim(unwanted);
                 if (victim == sEntries.end() || (!unwanted && cost < victim->second->mCost * 1.25f))
                 {
                     ++sStats.mFull;
@@ -660,18 +700,12 @@ void FSSceneImpostors::update()
             found = sEntries.emplace(group, std::move(created)).first;
         }
 
-        const LLVector4a* bounds = group->getObjectBounds();
-        const F32 radius = bounds[1].getLength3().getF32();
-        const LLVector3 centre(bounds[0].getF32ptr());
-        if ((centre - origin).length() <= radius * 1.5f)
+        if (!fs_si_capture(*found->second, group, centre, radius, signature))
         {
-            continue;
+            break; // no memory for its target: the others would fail too, tried again next frame
         }
-        if (fs_si_capture(*found->second, group, centre, radius, signature))
-        {
-            --budget;
-            ++sStats.mMade;
-        }
+        --budget;
+        ++sStats.mMade;
     }
 
     sWanted.clear();
@@ -696,6 +730,7 @@ void FSSceneImpostors::render(LLCamera& camera)
     LL_PROFILE_GPU_ZONE("FS scene impostor cards");
 
     static LLStaticHashedString s_depth_map("fs_impostor_depth");
+    static LLStaticHashedString s_emissive_map("fs_impostor_emissive");
     static LLStaticHashedString s_imp_depth("fs_imp_depth");
     static LLStaticHashedString s_keep("fs_imp_keep_gbuffer");
     static LLStaticHashedString s_normal_rot("fs_imp_normal_rot");
@@ -707,11 +742,13 @@ void FSSceneImpostors::render(LLCamera& camera)
     shader.setMinimumAlpha(0.01f);
 
     const S32 depth_unit = shader.mActiveTextureChannels;
-    const bool have_depth_unit = depth_unit < llmin(gGLManager.mNumTextureImageUnits, (S32)LL_NUM_TEXTURE_LAYERS) &&
+    const S32 emissive_unit = depth_unit + 1; // the PBR emissive, where the G-buffer has one
+    const bool have_depth_unit = emissive_unit < llmin(gGLManager.mNumTextureImageUnits, (S32)LL_NUM_TEXTURE_LAYERS) &&
                                  shader.getUniformLocation(s_imp_depth) >= 0 && shader.getUniformLocation(s_keep) >= 0;
     if (have_depth_unit && specular_channel > -1 && normal_channel > -1)
     {
         shader.uniform1i(s_depth_map, depth_unit);
+        shader.uniform1i(s_emissive_map, emissive_unit);
         shader.uniform1f(s_keep, 1.f);
 
         gGL.matrixMode(LLRender::MM_MODELVIEW);
@@ -751,6 +788,10 @@ void FSSceneImpostors::render(LLCamera& camera)
             target.bindTexture(1, specular_channel, LLTexUnit::TFO_POINT);
             target.bindTexture(2, normal_channel, LLTexUnit::TFO_POINT);
             gGL.getTexUnit(depth_unit)->bindManual(LLTexUnit::TT_TEXTURE, target.getDepth());
+            if (target.getNumTextures() > 3)
+            {
+                target.bindTexture(3, emissive_unit, LLTexUnit::TFO_POINT);
+            }
             // the depth offsets reach as far as the group's radius (avatars keep impostorF.glsl's 4 m)
             shader.uniform4f(s_imp_depth, entry->mDepthA, entry->mDepthB, entry->mDistance, llmax(entry->mRadius, 1.01f));
             if (normal_rot_loc >= 0)
@@ -783,6 +824,7 @@ void FSSceneImpostors::render(LLCamera& camera)
         shader.uniform1f(s_keep, 0.f);
         shader.uniform4f(s_imp_depth, 0.f, 0.f, 0.f, 0.f);
         gGL.getTexUnit(depth_unit)->unbind(LLTexUnit::TT_TEXTURE);
+        gGL.getTexUnit(emissive_unit)->unbind(LLTexUnit::TT_TEXTURE);
     }
 
     shader.disableTexture(LLViewerShaderMgr::NORMAL_MAP);

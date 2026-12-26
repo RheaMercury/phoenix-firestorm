@@ -75,6 +75,7 @@ namespace
     U32 sStateIndex = 0;            // the one written last
     bool sStateValid = false;       // the history holds a drive for the body now in the sky
     U32 sStateFrame = 0;            // frame the drive was measured for
+    bool sStateSnapshot = false;    // the drive is a snapshot's, whose tiles may not have seen the sun
     bool sStateSun = true;          // the body the history is for
     LLRenderTarget* sPicks = nullptr;
     LLRenderTarget* sLights = nullptr;
@@ -274,11 +275,11 @@ void FSLensFlare::measureSun(LLRenderTarget& screen, LLRenderTarget& depth, LLRe
     LL_PROFILE_GPU_ZONE("lens flare sun");
 
     // Moved toward this frame's measure at a rate set by the frame time, so the fade takes as long
-    // at any frame rate. A snapshot or a fresh history takes it at once.
+    // at any frame rate. A snapshot, the frame after it and a fresh history take it at once.
     const F32 dt = llclamp(LLFrameTimer::getFrameDeltaTimeF32(), 0.f, 0.25f);
     F32 rise = 1.f - expf(-dt / RISE_SECONDS);
     F32 fall = 1.f - expf(-dt / FALL_SECONDS);
-    if (!sStateValid || gSnapshot)
+    if (!sStateValid || gSnapshot || sStateSnapshot)
     {
         rise = 1.f;
         fall = 1.f;
@@ -307,6 +308,7 @@ void FSLensFlare::measureSun(LLRenderTarget& screen, LLRenderTarget& depth, LLRe
 
     sStateIndex ^= 1;
     sStateValid = true;
+    sStateSnapshot = gSnapshot;
     sStateFrame = LLFrameTimer::getFrameCount();
 }
 

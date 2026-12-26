@@ -679,12 +679,22 @@ namespace
             {
                 continue;
             }
-            Entry entry{ iter->path(), entryCost(iter->file_size(entry_ec)), iter->last_write_time(entry_ec) };
+            // each checked by itself: the second call clears the first one's error
+            const U64 bytes = iter->file_size(entry_ec);
+            if (entry_ec)
+            {
+                continue;
+            }
+            const std::filesystem::file_time_type time = iter->last_write_time(entry_ec);
             if (!entry_ec)
             {
-                total += entry.mCost;
-                entries.push_back(std::move(entry));
+                total += entryCost(bytes);
+                entries.push_back({ iter->path(), entryCost(bytes), time });
             }
+        }
+        if (ec)
+        {
+            return; // only part of the folder seen: the running total is the better one, a later write tries again
         }
         std::sort(entries.begin(), entries.end(), [](const Entry& a, const Entry& b) { return a.mTime < b.mTime; });
 
@@ -868,20 +878,12 @@ namespace
         {
             ok = fwrite(&header, sizeof(header), 1, fp) == 1 &&
                  (payload.empty() || fwrite(payload.data(), 1, payload.size(), fp) == payload.size());
-            LLFile::close(fp);
+            ok = LLFile::close(fp) == 0 && ok;
         }
-        if (ok)
-        {
-            LLFile::remove(job.mCachePath, ENOENT);
-            ok = LLFile::rename(temp_path, job.mCachePath) == 0;
-        }
-        if (!ok)
+        // Replaces the old entry, which stays as it was (and counted) when this fails
+        if (!ok || LLFile::rename(temp_path, job.mCachePath) != 0)
         {
             LLFile::remove(temp_path, ENOENT);
-            if (had_old)
-            {
-                forgetEntry(job.mCacheName, 0); // the old file may be gone
-            }
             return;
         }
 

@@ -30586,7 +30586,7 @@ Change of this parameter will affect the layout of buttons in notification toast
     <key>FSRenderTextureCompressPerFrame</key>
     <map>
       <key>Comment</key>
-      <string>FSRenderTextureCompress: at most this many textures encoded a frame (also at most 8 million texels).</string>
+      <string>FSRenderTextureCompress: at most this many textures encoded a frame (at least 1). Also stops for the frame once about 8 million texels are done; the last texture may go over that.</string>
       <key>Persist</key>
       <integer>1</integer>
       <key>Type</key>

@@ -428,10 +428,11 @@ namespace
         }
         static LLCachedControl<U32> per_frame(gSavedSettings, "FSRenderTextureCompressPerFrame", 16);
         constexpr S64 MAX_TEXELS = 8 * 1024 * 1024;     // a frame's worth: a few tenths of a millisecond
+        const U32 max_count = llmax((U32)per_frame, 1U); // at 0 the queue only grew, holding on to every image in it
         U32 count = 0;
         S64 texels = 0;
         size_t i = 0;
-        for (; i < sPending.size() && count < (U32)per_frame && texels < MAX_TEXELS; ++i)
+        for (; i < sPending.size() && count < max_count && texels < MAX_TEXELS; ++i)
         {
             // a texture name without waiting for the render thread: with the stream's pool empty, glCreateTextures
             // would wait for everything queued (a frame's stall after a teleport's burst of loads). The rest wait for
