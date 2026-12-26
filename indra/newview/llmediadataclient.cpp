@@ -335,7 +335,7 @@ void LLMediaDataClient::serviceQueue()
             continue;
         }
 
-    } while(false);
+    } while(request->isDead());
 
     // try to send the HTTP message to the cap url
     std::string url = request->getCapability();

@@ -261,8 +261,9 @@ LLPluginSharedMemoryPlatformImpl::~LLPluginSharedMemoryPlatformImpl()
 bool LLPluginSharedMemory::map(void)
 {
     mMappedAddress = ::mmap(NULL, mSize, PROT_READ | PROT_WRITE, MAP_SHARED, mImpl->mSharedMemoryFD, 0);
-    if(mMappedAddress == NULL)
+    if(mMappedAddress == MAP_FAILED)
     {
+        mMappedAddress = NULL;
         return false;
     }
 

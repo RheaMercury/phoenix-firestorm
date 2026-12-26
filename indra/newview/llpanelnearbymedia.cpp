@@ -1118,7 +1118,7 @@ void LLPanelNearByMedia::updateControls()
             {
                 showTimeBasedControls(impl->isMediaPlaying(),
                                       ! impl->isParcelMedia(),  // include_zoom
-                                      LLViewerMediaFocus::getInstance()->isZoomed(),
+                                      LLViewerMediaFocus::getInstance()->isZoomedOnMedia(impl->getMediaTextureID()),
                                       impl->getVolume() == 0.0,
                                       impl->getVolume());
             }

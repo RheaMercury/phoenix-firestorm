@@ -191,9 +191,18 @@ void MediaPluginLibVLC::initVLC()
 //
 void MediaPluginLibVLC::resetVLC()
 {
-    libvlc_media_player_stop(mLibVLCMediaPlayer);
-    libvlc_media_player_release(mLibVLCMediaPlayer);
-    libvlc_release(mLibVLC);
+    if (mLibVLCMediaPlayer)
+    {
+        libvlc_media_player_stop(mLibVLCMediaPlayer);
+        libvlc_media_player_release(mLibVLCMediaPlayer);
+        mLibVLCMediaPlayer = 0;
+    }
+
+    if (mLibVLC)
+    {
+        libvlc_release(mLibVLC);
+        mLibVLC = 0;
+    }
 }
 
 ////////////////////////////////////////////////////////////////////////////////
@@ -528,9 +537,12 @@ void MediaPluginLibVLC::receiveMessage(const char* message_string)
                 {
                     if (mPixels == iter->second.mAddress)
                     {
-                        libvlc_media_player_stop(mLibVLCMediaPlayer);
-                        libvlc_media_player_release(mLibVLCMediaPlayer);
-                        mLibVLCMediaPlayer = 0;
+                        if (mLibVLCMediaPlayer)
+                        {
+                            libvlc_media_player_stop(mLibVLCMediaPlayer);
+                            libvlc_media_player_release(mLibVLCMediaPlayer);
+                            mLibVLCMediaPlayer = 0;
+                        }
 
                         mPixels = NULL;
                         mTextureSegmentName.clear();

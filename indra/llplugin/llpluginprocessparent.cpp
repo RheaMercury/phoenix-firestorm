@@ -485,7 +485,7 @@ void LLPluginProcessParent::idle(void)
                     break;
                 }
 
-                apr_socket_timeout_set(mListenSocket->getSocket(), 0);
+                status = apr_socket_timeout_set(mListenSocket->getSocket(), 0);
                 if(ll_apr_warn_status(status))
                 {
                     killSockets();
