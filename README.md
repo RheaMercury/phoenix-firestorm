@@ -8,21 +8,21 @@
 <br clear="left">
 
 > [!WARNING]
-> **TrishStorm is not a released viewer, and there are no downloads.** It is a dev test viewer. Branches here can contain experimental, unfinished or broken code, and history is frequently rewritten. Do not use it as your daily viewer, and please don't ask the Firestorm support team for help with it.
+> **TrishStorm is not a released viewer, and there are no download.** It is a dev test viewer. Branches here can contain experimental, unfinished or broken code, and history is frequently rewritten. Do not use it as your daily viewer, and please don't ask the Firestorm support team for help with it.
 
 ## What this fork is for
 
 TrishStorm is where I (TrishAce) develop and test fixes and improvements before upstreaming to the official [Second Life viewer](https://github.com/secondlife/viewer) and to [Firestorm](https://github.com/FirestormViewer/phoenix-firestorm), where they fit. Work here includes:
 
 - bug fixes for issues found in the upstream viewers;
-- rendering and performance work: shadows, lighting, post effects, culling, and moving work off the main thread;
+- rendering and performance work;
 - other experiments that need testing in-world before they are proposed upstream.
 
-Most new features are behind settings and are off by default. Changes that are ready are offered back as pull requests to the upstream projects, following their own contribution rules. Anything that isn't reeady for upstream stays here as an experiment. No-submitted code is often left in a "dirty" state during testing, there's no guarantee that the code you are looking at is proper or functional.
+Most new features are behind settings and are off by default. Changes that are ready are offered back as pull requests to the upstream projects, following their own contribution rules. Anything that isn't ready for upstream stays here as an experiment. Non-submitted code is often left in a "dirty" state during testing, there's no guarantee that the code you are looking at is proper or functional.
 
 ## Relationship to Firestorm and Second Life
 
-TrishStorm is based on Firestorm and aims to stay relatively on par with it, it is a third party viewer derived from the official Second Life viewer. All credit for those projects goes to The Phoenix Firestorm Project, Inc., Linden Lab, and their contributors. TrishStorm is not affiliated with or endorsed by either of them.
+TrishStorm is based on Firestorm and aims to stay contribute improvements back into FS or SLV where reasonable, Firestorm is a third party viewer derived from the official Second Life viewer. All credit for those projects goes to The Phoenix Firestorm Project, Inc., Linden Lab, and their contributors. TrishStorm is not affiliated with or endorsed by either of them.
 
 The code is available under the LGPL, like the projects it derives from. See [LICENSE](LICENSE) and the license headers in each file.
 
