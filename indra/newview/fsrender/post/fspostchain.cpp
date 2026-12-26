@@ -261,8 +261,9 @@ void FSPostChain::prepareHDRScene()
         pipe.generateExposure(&pipe.mLuminanceMap, &pipe.mExposureMap);
     }
     // FSRenderLensFlareHQ: how much of the sun is uncovered and how bright, on the resolved
-    // HDR scene with this frame's exposure, for the lens effects pass to draw the flare from
-    FSLensFlare::measureSun(pipe.mRT->screen, pipe.mRT->deferredScreen, pipe.mExposureMap, pipe.mScreenTriangleVB);
+    // HDR scene with this frame's exposure, for the lens effects pass to draw the flare from. See-through hair over
+    // the sun has dimmed the scene already, so its depth mustn't hide the sun as well (fs_ray_depth).
+    FSLensFlare::measureSun(pipe.mRT->screen, fs_ray_depth(), pipe.mExposureMap, pipe.mScreenTriangleVB);
 }
 
 void FSPostChain::toneMap()

@@ -125,7 +125,8 @@ static void unbind_ray_revealage(LLGLSLShader& shader, bool bound)
 // revealage then dimmed them once more: dark cuts along see-through hair in front of the sun. The hybrid OIT keeps the
 // depth from before that (LLDrawPoolAlpha::renderHybridOIT), solid surfaces and solid cores only, and the revealage alone
 // accounts for the layers. Without the copy or the revealage, the scene's depth as before.
-static LLRenderTarget& fs_ray_depth()
+// The lens flare looks for the sun in it too (FSPostChain::prepareHDRScene): faint hair over the sun counted as solid.
+LLRenderTarget& fs_ray_depth()
 {
     LLRenderTarget& scene = gPipeline.mRT->deferredScreen;
     LLRenderTarget& copy = gPipeline.mFSRayDepth;
@@ -134,7 +135,7 @@ static LLRenderTarget& fs_ray_depth()
     return use_copy ? copy : scene;
 }
 
-// Takes that copy, when rays will be drawn this frame
+// Takes that copy, when rays or the lens flare will be drawn this frame
 void LLPipeline::fsTakeRayDepth()
 {
     static LLCachedControl<bool> sun_rays(gSavedSettings, "FSRenderSunRays", false);
@@ -143,22 +144,23 @@ void LLPipeline::fsTakeRayDepth()
     static LLCachedControl<bool> underwater_rays(gSavedSettings, "FSRenderUnderwaterRays", false);
     static LLCachedControl<F32> underwater_strength(gSavedSettings, "FSRenderUnderwaterRaysStrength", 1.f);
 
-    if (!sun_rays && !underwater_rays)
+    const bool flare = FSLensFlare::enabled();
+    if (!sun_rays && !underwater_rays && !flare)
     {
         mFSRayDepth.release();
         return;
     }
-    if (mRT != &mMainRT || gCubeSnapshot || gSnapshotNoPost || RenderShadowDetail <= 0 ||
+    if (mRT != &mMainRT || gCubeSnapshot || gSnapshotNoPost ||
         LLRenderTarget::getCurrentBoundTarget() != &mRT->screen)
     {
         return;
     }
     LLEnvironment& environment = LLEnvironment::instance();
     const bool sun_up = environment.getIsSunUp();
-    const bool wanted = underwater_rays && fs_camera_under_water()
+    const bool rays = underwater_rays && fs_camera_under_water()
         ? sun_up && underwater_strength > 0.f
         : sun_rays && sun_strength > 0.f && (sun_up || (moon_rays && environment.getIsMoonUp()));
-    if (!wanted)
+    if (!(rays && RenderShadowDetail > 0) && !(flare && (sun_up || environment.getIsMoonUp())))
     {
         return;
     }

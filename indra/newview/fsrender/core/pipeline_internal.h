@@ -333,6 +333,7 @@ extern LLColor3 sFSPendingRayColor;
 extern LLRenderTarget* sFSPendingRayMap;
 extern F32 sFSVignetteQuantize[2];
 bool fs_merge_post_passes();
+LLRenderTarget& fs_ray_depth();  // the depth from before see-through hair wrote its own
 
 // ---- from fsrender/geometry/pipeline_rebuild.cpp ----
 extern F32 sFSGroupRebuildMs;

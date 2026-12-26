@@ -312,7 +312,7 @@ public:
     LLRenderTarget          mSunRayMap;
     LLRenderTarget          mUnderwaterRayMap;  // Underwater light rays, as mSunRayMap
     // The scene's depth before the hybrid OIT writes its see-through rigged layers' depth, for the rays: taken by
-    // fsTakeRayDepth in the frame (gFrameCount) mFSRayDepthFrame, when rays will be drawn
+    // fsTakeRayDepth in the frame (gFrameCount) mFSRayDepthFrame, when rays or the lens flare will be drawn
     LLRenderTarget          mFSRayDepth;
     U32                     mFSRayDepthFrame = 0;
     void                    fsTakeRayDepth();
