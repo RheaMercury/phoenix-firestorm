@@ -7340,7 +7340,10 @@ void LLVOAvatar::resolveHeightGlobal(const LLVector3d &inPos, LLVector3d &outPos
 //-----------------------------------------------------------------------------
 const LLUUID& LLVOAvatar::getStepSound() const
 {
-    if ( mStepOnLand )
+    // <FS:Trish> Range check the step material in LLVOAvatar::getStepSound
+    //if ( mStepOnLand )
+    if ( mStepOnLand || mStepMaterial >= LL_MCODE_END )
+    // </FS:Trish>
     {
         // <FS:PP> FIRE-3169: Option to change the default footsteps sound
         // return sStepSoundOnLand;
@@ -9240,7 +9243,7 @@ void LLVOAvatar::rebuildRiggedAttachments( void )
              attachmentIter != attachmentIterEnd; ++attachmentIter)
         {
             const LLViewerObject* pAttachedObject =  *attachmentIter;
-            if ( pAttachment && pAttachedObject->mDrawable.notNull() )
+            if ( pAttachedObject && pAttachedObject->mDrawable.notNull() )
             {
                 gPipeline.markRebuild(pAttachedObject->mDrawable);
             }

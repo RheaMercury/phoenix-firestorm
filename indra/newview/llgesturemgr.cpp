@@ -397,8 +397,8 @@ void LLGestureMgr::deactivateSimilarGestures(LLMultiGesture* in, const LLUUID& i
             delete gest;
             gest = NULL;
 
-            mActive.erase(it++);
             gInventory.addChangedMask(LLInventoryObserver::LABEL, item_id);
+            mActive.erase(it++);
 
         }
         else

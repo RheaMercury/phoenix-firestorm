@@ -872,14 +872,20 @@ void LLAgentListener::getAgentScreenPos(LLSD const& event_data)
     if (event_data.has("avatar_id") && (event_data["avatar_id"].asUUID() != gAgentID))
     {
         LLUUID avatar_id(event_data["avatar_id"]);
+        bool found = false;
         for (LLCharacter* character : LLCharacter::sInstances)
         {
             LLVOAvatar* avatar = (LLVOAvatar*)character;
             if (!avatar->isDead() && (avatar->getID() == avatar_id))
             {
                 render_pos = avatar->getRenderPosition();
+                found = true;
                 break;
             }
+        }
+        if (!found)
+        {
+            return response.error(stringize("Avatar ", std::quoted(avatar_id.asString()), " was not found"));
         }
     }
     else if (gAgentAvatarp.notNull() && gAgentAvatarp->isValid())

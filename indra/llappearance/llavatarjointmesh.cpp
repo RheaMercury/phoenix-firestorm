@@ -108,7 +108,8 @@ bool LLSkinJoint::setupSkinJoint( LLAvatarJoint *joint)
     mJoint = joint;
     if ( !mJoint )
     {
-        LL_INFOS() << "Can't find joint" << LL_ENDL;
+        LL_WARNS() << "Can't find joint" << LL_ENDL;
+        return false;
     }
 
     // compute the inverse root skin matrix

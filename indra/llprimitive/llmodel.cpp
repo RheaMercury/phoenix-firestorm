@@ -2289,8 +2289,8 @@ bool ll_is_degenerate(const LLVector4a& a, const LLVector4a& b, const LLVector4a
         const F32 len2sq = edge2.dot3(edge2).getF32();
         const F32 len3sq = edge3.dot3(edge3).getF32();
         bool abOK = (len1sq <= 100.f * len2sq) && (len1sq <= 100.f * len3sq);
-        bool acOK = (len2sq <= 100.f * len1sq) && (len1sq <= 100.f * len3sq);
-        bool cbOK = (len3sq <= 100.f * len1sq) && (len1sq <= 100.f * len2sq);
+        bool acOK = (len2sq <= 100.f * len1sq) && (len2sq <= 100.f * len3sq);
+        bool cbOK = (len3sq <= 100.f * len1sq) && (len3sq <= 100.f * len2sq);
         if ( abOK && acOK && cbOK )
         {
             tolerance *= 1e-4f;

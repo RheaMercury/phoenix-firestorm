@@ -370,14 +370,14 @@ void LLFloaterGesture::buildGestureList()
 void LLFloaterGesture::addGesture(const LLUUID& item_id , LLMultiGesture* gesture,LLCtrlListInterface * list )
 {
     // Note: Can have NULL item if inventory hasn't arrived yet.
-    static std::string item_name = getString("loading");
+    std::string item_name = getString("loading");
     LLInventoryItem* item = gInventory.getItem(item_id);
     if (item)
     {
         item_name = item->getName();
     }
 
-    static std::string font_style = "NORMAL";
+    std::string font_style = "NORMAL";
     // If gesture is playing, bold it
 
     LLSD element;
@@ -462,7 +462,7 @@ void LLFloaterGesture::addGesture(const LLUUID& item_id , LLMultiGesture* gestur
 
     LLScrollListItem* sl_item(0);
 
-    if( !updateItem( item_id, element ) )
+    if( !updateItem( item_id, element, gesture != NULL ) ) // <FS:Trish/> tell whether the gesture is loaded
         sl_item = list->addElement(element, ADD_BOTTOM);
 
     if(sl_item)
@@ -871,7 +871,7 @@ void LLFloaterGesture::playGesture(LLUUID item_id)
 #define UI_COL_KEY 3
 #define UI_COL_SHORTCUT 4
 
-bool LLFloaterGesture::updateItem( LLUUID const &aItem, LLSD const &aData )
+bool LLFloaterGesture::updateItem( LLUUID const &aItem, LLSD const &aData, bool aLoaded )
 {
     std::map< LLUUID, LLScrollListItem * >::iterator itr = mItems.find( aItem );
 
@@ -889,13 +889,14 @@ bool LLFloaterGesture::updateItem( LLUUID const &aItem, LLSD const &aData )
     if( aData[ "columns" ][ COL_NAME ][ "value" ] != "" )
         pItem->getColumn( UI_COL_NAME )->setValue( aData[ "columns" ][ COL_NAME ][ "value" ] );
 
-    if( aData[ "columns" ][ COL_TRIGGER ][ "value" ] != "" )
+    // Without a loaded gesture these are only placeholders, so keep what the row already shows.
+    if( aLoaded || aData[ "columns" ][ COL_TRIGGER ][ "value" ] != "" )
         pItem->getColumn( UI_COL_TRIGGER )->setValue( aData[ "columns" ][ COL_TRIGGER ][ "value" ] );
 
-    if( aData[ "columns" ][ COL_SHORTCUT ][ "value" ] != sDummyShortcut )
+    if( aLoaded || aData[ "columns" ][ COL_SHORTCUT ][ "value" ] != sDummyShortcut )
         pItem->getColumn( UI_COL_SHORTCUT )->setValue( aData[ "columns" ][ COL_SHORTCUT ][ "value" ] );
 
-    if( aData[ "columns" ][ COL_KEY ][ "value" ] != sDummyKey )
+    if( aLoaded || aData[ "columns" ][ COL_KEY ][ "value" ] != sDummyKey )
         pItem->getColumn( UI_COL_KEY )->setValue( aData[ "columns" ][ COL_KEY ][ "value" ] );
 
     pItem->getColumn( UI_COL_NAME )->setValue( aData[ "columns" ][ COL_NAME ][ "value" ] );
