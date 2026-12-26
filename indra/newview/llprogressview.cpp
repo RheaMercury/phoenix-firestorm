@@ -373,13 +373,7 @@ void LLProgressView::draw()
     {
         LLViewDrawContext context(opacity);
         drawChild(mCancelBtn);
-        const S32 x = getRect().getWidth()/2;
-        const std::string status = mProgressText->getValue().asString() + llformat("   %.0f%%", mPercentDone);
-        LLFontGL::getFontSansSerif()->renderUTF8(status, 0, x,
-            getRect().getHeight()-32, LLColor4::white, LLFontGL::HCENTER, LLFontGL::VCENTER,
-            LLFontGL::NORMAL, LLFontGL::DROP_SHADOW_SOFT);
-        LLFontGL::getFontSansSerifSmall()->renderUTF8(LLTrans::getString("FSMatrixWalk"), 0, x, 24,
-            LLColor4::white, LLFontGL::HCENTER, LLFontGL::VCENTER, LLFontGL::NORMAL, LLFontGL::DROP_SHADOW_SOFT);
+        FSMatrixWorld::drawStatus(getRect().getWidth(), getRect().getHeight(), mProgressText->getValue().asString(), mPercentDone, opacity);
         return;
     }
     // </FS:Trish>

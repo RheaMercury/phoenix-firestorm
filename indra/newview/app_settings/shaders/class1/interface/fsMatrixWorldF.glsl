@@ -121,6 +121,8 @@ void main()
     frag_color = vec4(body,1.);
 }
 #else
+uniform vec3 shadow_at; // where the feet are on the screen, and how strong their shadow is
+
 float lines(vec2 v)
 {
     vec2 w = max(fwidth(v),vec2(.0001));
@@ -184,8 +186,8 @@ void main()
         vec2 uv = stage_uv*vec2(walk.x,1.);
         vec3 col = corridor(uv,dark,glow,peak);
         float stride = sin(walk.w);
-        vec2 shadow = (uv-vec2(walk.y,-.74))*vec2(4.3,23.);
-        col *= 1.-.54*exp2(-dot(shadow,shadow));
+        vec2 shadow = (uv-shadow_at.xy)*vec2(4.3,23.);
+        col *= 1.-.54*shadow_at.z*exp2(-dot(shadow,shadow));
         vec2 p = (uv-vec2(walk.y,-.288+.014*stride*stride))/.49;
         float aa = max(fwidth(p.y),.003);
         if (stage.z < .5 && abs(p.x)<.62 && abs(p.y)<1.3)

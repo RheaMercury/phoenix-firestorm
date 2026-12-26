@@ -3,9 +3,10 @@
 in vec3 position;
 in vec2 texcoord0;
 in vec4 weight4;
-uniform vec4 walk_joints[51];
-uniform vec4 framing; // aspect, horizontal tracking, ankle height, ankle-to-head distance
-uniform vec4 walk;    // time, walking amplitude, depth direction, turn
+uniform vec4 walk_joints[270]; // three rows for each of the 90 bones, maxBones in fsmatrixworld.cpp
+uniform vec4 walk_view[3];     // from the avatar to the camera, in ankle-to-head heights
+uniform vec4 walk_lens;        // scale and shift of the picture
+uniform vec4 walk;             // time, walking amplitude, depth direction, turn
 out vec2 walk_uv;
 out vec3 view_pos;
 
@@ -22,18 +23,12 @@ void main()
         p += amount[i]*vec3(dot(walk_joints[j],v),dot(walk_joints[j+1],v),dot(walk_joints[j+2],v));
     }
     walk_uv = texcoord0;
-    p.z -= framing.z;
-    p /= max(.1,framing.w);
-    float approach = smoothstep(0.,.95,walk.x);
-    float distanceToPelvis = mix(2.88,2.45,approach);
-    // Keep the floor fixed as the camera follows the strafe. An oblique
-    // view gives the leading foot and trailing arm different perspective.
-    float angle = .14*sin(.72*walk.x) - .26*framing.y;
-    float c = cos(angle), s = sin(angle);
-    float depth = distanceToPelvis + c*p.x+s*p.y;
-    view_pos = vec3(s*p.x-c*p.y,p.z-.90,-depth);
-    vec2 clip = view_pos.xy*vec2(2.35/framing.x,2.35) + vec2(framing.y/framing.x,.125)*depth;
-    float z = 1.010101*depth-.121212;
+    vec4 body = vec4(p,1.);
+    view_pos = vec3(dot(walk_view[0],body),dot(walk_view[1],body),dot(walk_view[2],body));
+    float depth = -view_pos.z;
+    vec2 clip = view_pos.xy*walk_lens.xy + walk_lens.zw*depth;
+    // From .05 to 200 heights away: the world camera can be far off at both ends of the teleport.
+    float z = 1.00025006*depth-.0500125;
     // The viewer uses zero-to-one clip depth for reverse Z.
     gl_Position = vec4(clip,walk.z<0. ? depth-z : 2.*z-depth,depth);
 }

@@ -10,8 +10,10 @@ namespace FSMatrixWorld
     bool enabled();
     void beginTeleport(U64 destination);
     void endTeleport();
+    bool worldLive(); // the old region goes on as usual until it confirms the teleport
     bool holdScreen();
     bool drawTunnel(S32 width, S32 height, F32 alpha);
+    void drawStatus(S32 width, S32 height, const std::string& status, F32 percent, F32 alpha);
     void release();
     void remember(LLVOAvatar& avatar);
     void depart(LLVOAvatar& avatar);

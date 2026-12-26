@@ -30,6 +30,7 @@
 #include "fsrender/core/fsrenderthread.h" // <FS:Trish/> FSRenderThread
 #include "fsrender/core/fsworkerpriority.h" // <FS:Trish/> FSPerfWorkersNormalPriority
 #include "fsrender/post/fsfsr.h" // <FS:Trish/> FSRenderFSRFrameGenHalveLimit
+#include "fsrender/post/fsmatrixworld.h" // <FS:Trish/> Matrix world
 #include "fsrender/budget/fsvrampaging.h" // <FS:Trish/> FSVRAMPagingRecovery
 #include "fsdiskthread.h" // <FS:Trish/> FSPerfDiskThread
 #include <mutex> // <FS:Trish/> FSPerfDiskThread: writeDebugInfo
@@ -7392,7 +7393,10 @@ void LLAppViewer::idle()
         return;
     }
 
-    if (gTeleportDisplay)
+    // <FS:Trish> Matrix world shows the old region until the teleport is confirmed, so it and the avatar don't freeze
+    //if (gTeleportDisplay)
+    if (gTeleportDisplay && !FSMatrixWorld::worldLive())
+    // </FS:Trish>
     {
         if (gAgent.getTeleportState() == LLAgent::TELEPORT_ARRIVING)
         {

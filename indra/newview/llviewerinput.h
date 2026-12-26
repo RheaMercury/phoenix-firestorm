@@ -135,6 +135,7 @@ public:
 
     S32             loadBindingsXML(const std::string& filename);                                       // returns number bound, 0 on error
     EKeyboardMode   getMode() const;
+    const std::vector<LLKeyboardBinding>& fsKeyBindings(S32 mode) const { return mKeyBindings[mode]; } // <FS:Trish/> Matrix world walks with the same keys
 
     static bool     modeFromString(const std::string& string, S32 *mode);           // False on failure
     static bool     mouseFromString(const std::string& string, EMouseClickType *mode);// False on failure
