@@ -605,7 +605,10 @@ bool LLFolderViewItem::setSelection(LLFolderViewItem* selection, bool openitem, 
 
 bool LLFolderViewItem::changeSelection(LLFolderViewItem* selection, bool selected)
 {
-    if (selection == this)
+    // <FS:Trish> Set what is asked for, as folders do: toggling left an item selected in the list but not highlighted
+    //if (selection == this)
+    if (selection == this && mIsSelected != selected)
+    // </FS:Trish>
     {
         if (mIsSelected)
         {
@@ -1675,6 +1678,7 @@ bool LLFolderViewFolder::changeSelection(LLFolderViewItem* selection, bool selec
                 deselectItem();
             }
         }
+        return rv; // <FS:Trish/> found, nothing below is it
     }
 
     for (folders_t::iterator iter = mFolders.begin();

@@ -497,7 +497,10 @@ bool LLFolderView::changeSelection(LLFolderViewItem* selection, bool selected)
         removeFromSelectionList(selection);
     }
 
-    rv = LLFolderViewFolder::changeSelection(selection, selected);
+    // <FS:Trish> Ask the item itself instead of searching the whole tree for it, a range selection does this for every item
+    //rv = LLFolderViewFolder::changeSelection(selection, selected);
+    rv = selection->changeSelection(selection, selected);
+    // </FS:Trish>
 
     mSignalSelectCallback = SIGNAL_KEYBOARD_FOCUS;
 
@@ -542,7 +545,11 @@ void LLFolderView::sanitizeSelection()
         // could check cached mum selections count and only iterate if there are any
         // but that may be a premature optimization.
         selected_items_t::iterator other_item_iter;
-        for (other_item_iter = mSelectedItems.begin(); other_item_iter != mSelectedItems.end(); ++other_item_iter)
+        // <FS:Trish> Only folders contain others. This runs every frame, and took 75 ms with 4000 items selected
+        //for (other_item_iter = mSelectedItems.begin(); other_item_iter != mSelectedItems.end(); ++other_item_iter)
+        const bool is_folder = dynamic_cast<LLFolderViewFolder*>(item) != nullptr;
+        for (other_item_iter = mSelectedItems.begin(); is_folder && other_item_iter != mSelectedItems.end(); ++other_item_iter)
+        // </FS:Trish>
         {
             LLFolderViewItem* other_item = *other_item_iter;
             for( parent_folder = other_item->getParentFolder(); parent_folder; parent_folder = parent_folder->getParentFolder())
