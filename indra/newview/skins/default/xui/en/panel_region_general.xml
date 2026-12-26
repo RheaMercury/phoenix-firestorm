@@ -192,7 +192,7 @@
      layout="topleft"
      left="10"
      name="block_parcel_search_check"
-     tool_tip="Let people see this region and its parcels in search results"
+     tool_tip="Prevent people from seeing this region and its parcels in search results"
      top="210"
      width="80" />
 	<spinner

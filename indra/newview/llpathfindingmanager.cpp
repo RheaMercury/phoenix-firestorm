@@ -519,6 +519,9 @@ void LLPathfindingManager::navMeshStatusRequestCoro(std::string url, U64 regionH
     LLSD postData;
     result = httpAdapter->postAndSuspend(httpRequest, navMeshURL, postData);
 
+    httpResults = result[LLCoreHttpUtil::HttpCoroutineAdapter::HTTP_RESULTS];
+    status = LLCoreHttpUtil::HttpCoroutineAdapter::getStatusFromLLSD(httpResults);
+
     U32 navMeshVersion = navMeshStatus.getVersion();
 
     if (!status)

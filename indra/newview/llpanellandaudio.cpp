@@ -190,7 +190,12 @@ void LLPanelLandAudio::refresh()
         mMusicURLEdit->setEnabled( can_change_media );
 
         // <FS:Testy> FIRE-29157 - Remove invalid URLs that were rejected by the server
-        if (current_url != mLastSetURL)
+        if (!region || region->getRegionID() != mLastSetRegionID || parcel->getLocalID() != mLastSetParcelID)
+        {
+            // Another parcel is selected: its URL says nothing about the one we set
+            mLastSetURL.clear();
+        }
+        if (!mLastSetURL.empty() && current_url != mLastSetURL)
         {
             mMusicURLEdit->remove(mLastSetURL);
             LLSD::Integer index = 0;
@@ -260,6 +265,9 @@ void LLPanelLandAudio::onCommitAny(LLUICtrl*, void *userdata)
 
     // <FS:Testy> FIRE-29157 - Remove invalid URLs that were rejected by the server
     self->mLastSetURL = music_url;
+    self->mLastSetParcelID = parcel->getLocalID();
+    LLViewerRegion* region = LLViewerParcelMgr::getInstance()->getSelectionRegion();
+    self->mLastSetRegionID = region ? region->getRegionID() : LLUUID::null;
     // </FS:Testy>
 
     // Push data into current parcel

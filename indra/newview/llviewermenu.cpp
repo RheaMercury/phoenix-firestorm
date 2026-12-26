@@ -9203,27 +9203,6 @@ bool update_grid_help()
     gMenuHolder->childSetVisible("grid_help_seperator",needs_seperator);
     gMenuHolder->childSetVisible("grid_help_seperator_login",needs_seperator);
 
-// <FS:AW  opensim destinations and avatar picker>
-#ifdef OPENSIM // <FS:AW optional opensim support>
-    if (is_opensim)
-    {
-        if (!LLLoginInstance::getInstance()->hasResponse("destination_guide_url")
-        ||LLLoginInstance::getInstance()->getResponse("destination_guide_url").asString().empty()
-        )
-        {
-            gMenuHolder->childSetVisible("Avatar Picker", false);
-        }
-
-        if (!LLLoginInstance::getInstance()->hasResponse("avatar_picker_url")
-        ||LLLoginInstance::getInstance()->getResponse("avatar_picker_url").asString().empty()
-        )
-        {
-            gMenuHolder->childSetVisible("Destinations", false);
-        }
-    }
-#endif // OPENSIM // <FS:AW optional opensim support>
-// </FS:AW  opensim destinations and avatar picker>
-
     return true;
 }
 // </AW: OpenSim>

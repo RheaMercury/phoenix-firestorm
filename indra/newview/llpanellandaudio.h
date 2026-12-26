@@ -74,6 +74,8 @@ private:
 
     // <FS:Testy> FIRE-29157 - Remove invalid URLs that were rejected by the server
     std::string mLastSetURL;
+    S32 mLastSetParcelID{ -1 };
+    LLUUID mLastSetRegionID;
     // </FS:Testy>
 };
 

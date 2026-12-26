@@ -663,7 +663,7 @@ LLSD FSData::resolveClientTag(const LLUUID& id, bool new_system, const LLColor4&
     static const LLUUID id_kokua("4b6f6b75-bf77-d1ff-0000-000000000000");
     static const LLUUID id_radegast("b748af88-58e2-995b-cf26-9486dea8e830");
     static const LLUUID id_imprudence("cc7a030f-282f-c165-44d2-b5ee572e72bf");
-    static const LLUUID id_teapot("7eab0700-f000-0000-0000-546561706f7");
+    static const LLUUID id_teapot("7eab0700-f000-0000-0000-546561706f74");
     static const LLUUID id_lindenlab("c228d1cf-4b5d-4ba8-84f4-899a0796aa97");
 
     static LLCachedControl<U32> client_tag_visibility(gSavedSettings, "FSClientTagsVisibility");

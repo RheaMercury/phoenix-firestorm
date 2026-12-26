@@ -239,6 +239,13 @@ void LLFloaterTelehub::unpackTelehubInfo(LLMessageSystem* msg)
     msg->getQuat("TelehubBlock", "TelehubRot", mTelehubRot);
 
     mNumSpawn = msg->getNumberOfBlocks("SpawnPointBlock");
+    // <FS:Trish> Clamp the telehub spawn point count to the spawn point array size
+    if (mNumSpawn > MAX_SPAWNPOINTS_PER_TELEHUB)
+    {
+        LL_WARNS() << "Ignoring " << (mNumSpawn - MAX_SPAWNPOINTS_PER_TELEHUB) << " extra telehub spawn points" << LL_ENDL;
+        mNumSpawn = MAX_SPAWNPOINTS_PER_TELEHUB;
+    }
+    // </FS:Trish>
     for (S32 i = 0; i < mNumSpawn; i++)
     {
         msg->getVector3("SpawnPointBlock", "SpawnPointPos", mSpawnPointPos[i], i);
