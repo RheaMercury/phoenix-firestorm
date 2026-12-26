@@ -168,6 +168,10 @@ void LLPanelExperienceLog::refresh()
                 }
                 ++items;
             }
+            // <FS:Trish> Fix experience log pages skipping events from later days
+            // The skip only applies to the first day shown on this page
+            itemsToSkip = 0;
+            // </FS:Trish>
         } while (day != events.beginMap());
     }
     LLExperienceLog::getInstance()->setEventsToSave(events_to_save);

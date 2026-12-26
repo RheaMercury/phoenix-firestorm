@@ -274,6 +274,7 @@ const LLSD& LLExperienceLog::getEvents() const
 void LLExperienceLog::clear()
 {
     mEvents.clear();
+    mEventsToSave.clear();
 }
 
 void LLExperienceLog::setMaxDays( U32 val )
