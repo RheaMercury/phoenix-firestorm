@@ -46,7 +46,6 @@ private:
     void onClickSave();
     void onClickClear();
     void onClickLoad();
-    void onBackgroundChange();
 
     void onSaveCallback(const std::vector<std::string>& filenames);
     void onLoadCallback(const std::vector<std::string>& filenames);

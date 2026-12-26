@@ -877,6 +877,11 @@ bool FloaterAO::newSetCallback(const LLSD& notification, const LLSD& response)
 {
     std::string newSetName = response["message"].asString();
     S32 option = LLNotificationsUtil::getSelectedOption(notification, response);
+    if (option != 0)
+    {
+        return false;
+    }
+
     bool clone = notification["payload"]["clone"].asBoolean();
 
     LLStringUtil::trim(newSetName);

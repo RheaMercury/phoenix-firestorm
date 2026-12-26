@@ -518,6 +518,11 @@ bool LLToolCamera::handleRightMouseUp(S32 x, S32 y, MASK mask)
 
 void LLToolCamera::onMouseCaptureLost()
 {
-    releaseMouse();
+    // <FS:Trish> Send the steering key up before releasing the mouse in LLToolCamera
+    //releaseMouse();
+    // </FS:Trish>
     handleRightMouseUp(0, 0, 0);
+    // <FS:Trish> Send the steering key up before releasing the mouse in LLToolCamera
+    releaseMouse();
+    // </FS:Trish>
 }

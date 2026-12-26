@@ -614,10 +614,21 @@ void ParticleEditor::callbackReturned(const LLUUID& inventoryItemID)
     {
         std::string script = createScript();
 
+        // The upload can still fail after this window was destroyed, for example when quitting
+        LLHandle<ParticleEditor> handle = getDerivedHandle<ParticleEditor>();
+
         LLResourceUploadInfo::ptr_t uploadInfo(std::make_shared<LLScriptAssetUpload>(mObject->getID(), inventoryItemID, "mono", true, LLUUID::null, script,
             [this](LLUUID itemId, LLUUID, LLUUID, LLSD response) {
                 this->scriptInjectReturned();
-            }, nullptr));
+            },
+            [handle](LLUUID, LLUUID, LLSD, std::string) {
+                if (ParticleEditor* self = handle.get())
+                {
+                    self->setCanClose(true);
+                    self->mMainPanel->setEnabled(true);
+                }
+                return false; // the upload code has already shown the error
+            }));
         LLViewerAssetUpload::EnqueueInventoryUpload(url, uploadInfo);
 
         mMainPanel->setEnabled(false);

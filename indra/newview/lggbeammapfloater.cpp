@@ -40,7 +40,6 @@ bool lggBeamMapFloater::postBuild()
     getChild<LLUICtrl>("beamshape_load")->setCommitCallback(boost::bind(&lggBeamMapFloater::onClickLoad, this));
     getChild<LLUICtrl>("cancel")->setCommitCallback(boost::bind(&lggBeamMapFloater::closeFloater, this, false));
 
-    getChild<LLColorSwatchCtrl>("back_color_swatch")->setCommitCallback(boost::bind(&lggBeamMapFloater::onBackgroundChange, this));
     getChild<LLColorSwatchCtrl>("beam_color_swatch")->setColor(LLColor4::red);
 
     mBeamshapePanel = getChild<LLPanel>("beamshape_draw");
@@ -113,11 +112,6 @@ bool lggBeamMapFloater::handleRightMouseDown(S32 x, S32 y, MASK mask)
     mDots = newDots;
 
     return LLFloater::handleRightMouseDown(x, y, mask);
-}
-
-void lggBeamMapFloater::onBackgroundChange()
-{
-    mBeamshapePanel->setBackgroundColor(getChild<LLColorSwatchCtrl>("back_color_swatch")->get());
 }
 
 LLSD lggBeamMapFloater::getDataSerialized() const

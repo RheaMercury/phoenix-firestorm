@@ -1241,6 +1241,10 @@ void LLSidepanelTaskInfo::doClickAction(U8 click_action)
             // Set click action back to its old value
             U8 click_action = 0;
             LLSelectMgr::getInstance()->selectionGetClickAction(&click_action);
+            if (sActivePanel && sActivePanel->mDAComboClickAction)
+            {
+                sActivePanel->mDAComboClickAction->setValue(click_action_to_string_value(click_action));
+            }
             return;
         }
     }
@@ -1297,7 +1301,7 @@ void LLSidepanelTaskInfo::onOpenButtonClicked()
 
 void LLSidepanelTaskInfo::onPayButtonClicked()
 {
-    doClickAction(CLICK_ACTION_PAY);
+    handle_give_money_dialog();
 }
 
 void LLSidepanelTaskInfo::onBuyButtonClicked()

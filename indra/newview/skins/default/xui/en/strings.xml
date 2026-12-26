@@ -3312,6 +3312,8 @@ Your current position: [AVATAR_POS]
 
   <string name="DoubleClickTeleportEnabled">DoubleClick Teleport enabled.</string>
   <string name="DoubleClickTeleportDisabled">DoubleClick Teleport disabled.</string>
+  <string name="DoubleClickAutoPilotEnabled">Double-Click Auto-Pilot enabled.</string>
+  <string name="DoubleClickAutoPilotDisabled">Double-Click Auto-Pilot disabled.</string>
 
   <string name="AlwaysRunEnabled">Always Run enabled.</string>
   <string name="AlwaysRunDisabled">Always Run disabled.</string>

@@ -10846,6 +10846,7 @@ void setDoubleClickAction(const std::string& control)
         return;
     }
 
+    const bool is_teleport = (control == "teleport_to");
     bool is_enabled = conflictHandler.canHandleControl(control, click, key, mask);
     if (!is_enabled)
     {
@@ -10862,7 +10863,7 @@ void setDoubleClickAction(const std::string& control)
 
         bool ignore_mask = true;
         conflictHandler.registerControl(control, index, click, key, mask, ignore_mask);
-        FSCommon::report_to_nearby_chat(LLTrans::getString("DoubleClickTeleportEnabled"));
+        FSCommon::report_to_nearby_chat(LLTrans::getString(is_teleport ? "DoubleClickTeleportEnabled" : "DoubleClickAutoPilotEnabled"));
     }
     else
     {
@@ -10873,7 +10874,7 @@ void setDoubleClickAction(const std::string& control)
             if (data.mMouse == click && data.mKey == key && data.mMask == mask)
             {
                 conflictHandler.clearControl(control, i);
-                FSCommon::report_to_nearby_chat(LLTrans::getString("DoubleClickTeleportDisabled"));
+                FSCommon::report_to_nearby_chat(LLTrans::getString(is_teleport ? "DoubleClickTeleportDisabled" : "DoubleClickAutoPilotDisabled"));
             }
         }
     }

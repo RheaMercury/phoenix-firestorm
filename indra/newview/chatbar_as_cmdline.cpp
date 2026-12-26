@@ -425,9 +425,12 @@ public:
 
     bool tick()
     {
-        gZTake->mRunning = true;
-        delete gZTake;
-        gZTake = nullptr;
+        if (gZTake) // "ztake off" may have removed it already
+        {
+            gZTake->mRunning = true;
+            delete gZTake;
+            gZTake = nullptr;
+        }
         return true;
     }
 };
@@ -544,13 +547,6 @@ private:
     size_t zeroClearZ;
 };
 TMZtake* gMTake;
-
-static void invrepair()
-{
-    LLViewerInventoryCategory::cat_array_t cats;
-    LLViewerInventoryItem::item_array_t items;
-    gInventory.collectDescendents(gInventory.getRootFolderID(), cats, items, false);
-}
 
 static void key_to_name_callback(const LLUUID& id, const LLAvatarName& av_name)
 {
@@ -1140,12 +1136,12 @@ bool cmd_line_chat(std::string_view revised_text, EChatType type, bool from_gest
             }
             else if (command == "/zoffset_up")
             {
-                gSavedPerAccountSettings.setF32("AvatarHoverOffsetZ", gSavedPerAccountSettings.getF32("AvatarHoverOffsetZ") + gSavedPerAccountSettings.getF32("AvatarHoverOffsetStepSize"));
+                gSavedPerAccountSettings.setF32("AvatarHoverOffsetZ", llclamp(gSavedPerAccountSettings.getF32("AvatarHoverOffsetZ") + gSavedPerAccountSettings.getF32("AvatarHoverOffsetStepSize"), MIN_HOVER_Z, MAX_HOVER_Z));
                 return false;
             }
             else if (command == "/zoffset_down")
             {
-                gSavedPerAccountSettings.setF32("AvatarHoverOffsetZ", gSavedPerAccountSettings.getF32("AvatarHoverOffsetZ") - gSavedPerAccountSettings.getF32("AvatarHoverOffsetStepSize"));
+                gSavedPerAccountSettings.setF32("AvatarHoverOffsetZ", llclamp(gSavedPerAccountSettings.getF32("AvatarHoverOffsetZ") - gSavedPerAccountSettings.getF32("AvatarHoverOffsetStepSize"), MIN_HOVER_Z, MAX_HOVER_Z));
                 return false;
             }
             else if (command == "/zoffset_reset")
@@ -1577,6 +1573,11 @@ bool cmd_line_chat(std::string_view revised_text, EChatType type, bool from_gest
             }
             else if (command == "lpackage" || command == "cpackage")
             {
+                if (gZTake)
+                {
+                    FSCommon::report_cmdline_result("Another take or package command is still running.");
+                    return false;
+                }
                 std::string destination;
                 if (i >> destination)
                 {
@@ -1626,6 +1627,11 @@ bool cmd_line_chat(std::string_view revised_text, EChatType type, bool from_gest
             }
             else if (command == "kpackage")
             {
+                if (gZTake)
+                {
+                    FSCommon::report_cmdline_result("Another take or package command is still running.");
+                    return false;
+                }
                 std::string destination;
                 if (i >> destination)
                 {
@@ -1770,6 +1776,11 @@ bool cmd_line_chat(std::string_view revised_text, EChatType type, bool from_gest
             }
             else if (command == "ktake" || command == "kcopy")
             {
+                if (gZTake)
+                {
+                    FSCommon::report_cmdline_result("Another take or package command is still running.");
+                    return false;
+                }
                 std::string folder_name;
                 if (i >> folder_name)
                 {
@@ -1897,10 +1908,6 @@ bool cmd_line_chat(std::string_view revised_text, EChatType type, bool from_gest
                     FSCommon::report_cmdline_result("Valid commands: mtake on (destination inventory folder name); mtake off");
                 }
                 return false;
-            }
-            else if (command == "invrepair")
-            {
-                invrepair();
             }
             else if (command == sFSCmdLineCopyCam())
             {
@@ -2256,6 +2263,12 @@ bool cmdline_packager(std::string_view message, const LLUUID& fromID, const LLUU
         return true;
     }
     else if (cmd == "kpackagerend") {
+
+        if (gZTake)
+        {
+            FSCommon::report_cmdline_result("Another take or package command is still running.");
+            return true;
+        }
 
         FSCommon::report_cmdline_result("Packager: finalizing.");
         gZTake = new JCZtake(cmd_line_mPackagerTargetFolder, true, cmd_line_mPackagerDest, cmd_line_mPackagerTargetFolderName, DRD_ACQUIRE_TO_AGENT_INVENTORY, false, cmd_line_mPackagerToTake);

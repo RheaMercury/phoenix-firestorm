@@ -205,7 +205,7 @@ private:
     F32 _fabs(const F32& a) const { return fabs(a); }
     F32 _floor(const F32& a) const { return (F32)llfloor(a); }
     F32 _ceil(const F32& a) const { return (F32)llceil(a); }
-    F32 _atan2(const F32& a,const F32& b) const { return atan2(a,b); }
+    F32 _atan2(const F32& a,const F32& b) const { return atan2(a,b) * RAD_TO_DEG; }
     F32 _pow(const F32& a, const F32& b) const { return powf(a, b); }
     F32 _fmod(const F32&a, const F32& b) const { return fmodf(a, b); }
 
