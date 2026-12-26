@@ -1030,10 +1030,16 @@ void LLPanelProfileClassified::onSaveClick()
         {
             mPublishFloater = LLFloaterReg::getTypedInstance<LLPublishClassifiedFloater>(
                 "publish_classified", LLSD());
-
-            mPublishFloater->setPublishClickedCallback(boost::bind
-                (&LLPanelProfileClassified::onPublishFloaterPublishClicked, this));
         }
+
+        LLHandle<LLPanelProfileClassified> handle = getDerivedHandle<LLPanelProfileClassified>();
+        mPublishFloater->setPublishClickedCallback([handle](LLUICtrl*, const LLSD&)
+        {
+            if (LLPanelProfileClassified* panel = handle.get())
+            {
+                panel->onPublishFloaterPublishClicked();
+            }
+        });
 
         // set spinner value before it has focus or value wont be set
         mPublishFloater->setPrice(getPriceForListing());
@@ -1529,7 +1535,7 @@ bool LLPanelProfileClassified::isValidName()
     {
         return false;
     }
-    if (!isalnum(name[0]))
+    if (!isalnum((unsigned char)name[0]))
     {
         return false;
     }
@@ -1544,7 +1550,7 @@ void LLPanelProfileClassified::notifyInvalidName()
     {
         LLNotificationsUtil::add("BlankClassifiedName");
     }
-    else if (!isalnum(name[0]))
+    else if (!isalnum((unsigned char)name[0]))
     {
         LLNotificationsUtil::add("ClassifiedMustBeAlphanumeric");
     }
@@ -1612,7 +1618,8 @@ S32 LLPublishClassifiedFloater::getPrice()
 
 void LLPublishClassifiedFloater::setPublishClickedCallback(const commit_signal_t::slot_type& cb)
 {
-    getChild<LLButton>("publish_btn")->setClickedCallback(cb);
+    mPublishConnection.disconnect();
+    mPublishConnection = getChild<LLButton>("publish_btn")->setClickedCallback(cb);
 }
 
 void LLPublishClassifiedFloater::setCancelClickedCallback(const commit_signal_t::slot_type& cb)

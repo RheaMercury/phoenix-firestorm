@@ -63,6 +63,9 @@ public:
 
     void setPublishClickedCallback(const commit_signal_t::slot_type& cb);
     void setCancelClickedCallback(const commit_signal_t::slot_type& cb);
+
+private:
+    boost::signals2::connection mPublishConnection;
 };
 
 

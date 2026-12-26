@@ -452,7 +452,7 @@ void LLInspectAvatar::processAvatarData(LLAvatarData* data)
         LLStringUtilBase<char>::null :
         LLDateUtil::ageFromDate(data->born_on, LLDate::now());
     args["[SL_PROFILE]"] = data->about_text;
-    args["[RW_PROFILE"] = data->fl_about_text;
+    args["[RW_PROFILE]"] = data->fl_about_text;
     args["[ACCTTYPE]"] = LLAvatarPropertiesProcessor::accountType(data);
     std::string payment_info = LLAvatarPropertiesProcessor::paymentInfo(data);
     args["[PAYMENTINFO]"] = payment_info;

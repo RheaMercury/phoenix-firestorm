@@ -221,13 +221,14 @@ void LLAvatarIconCtrl::setValue(const LLSD& value)
     {
         LLAvatarPropertiesProcessor* app =
             LLAvatarPropertiesProcessor::getInstance();
-        if (mAvatarId.notNull())
-        {
-            app->removeObserver(mAvatarId, this);
-        }
 
         if (mAvatarId != value.asUUID())
         {
+            if (mAvatarId.notNull())
+            {
+                app->removeObserver(mAvatarId, this);
+            }
+
             mAvatarId = value.asUUID();
 
             // *BUG: This will return stale icons if a user changes their

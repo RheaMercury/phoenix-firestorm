@@ -144,7 +144,8 @@ public:
     // [FS:CR] Signals for updating the various UI
     typedef enum e_contact_set_update {
         UPDATED_MEMBERS = 0,
-        UPDATED_LISTS
+        UPDATED_LISTS,
+        UPDATED_COLORS
     } EContactSetUpdate;
     typedef boost::signals2::signal<void(EContactSetUpdate type)> contact_set_changed_signal_t;
     contact_set_changed_signal_t mChangedSignal;

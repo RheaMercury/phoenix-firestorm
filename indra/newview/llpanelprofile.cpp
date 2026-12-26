@@ -1771,7 +1771,7 @@ void LLPanelProfileSecondLife::fillAgeData(const LLAvatarData* avatar_data)
                 mHideAge = avatar_data->hide_age;
                 // <FS:Ansariel> Fix LL UI/UX design accident
                 //mHideAgeCombo->setValue(mHideAge);
-                mHideAgeCheckbox->setValue(mHideAge);
+                mHideAgeCheckbox->setValue(!mHideAge); // The box shows the birthdate, so it is the opposite of hide
                 showHideAgeCombo = true;
             }
         }

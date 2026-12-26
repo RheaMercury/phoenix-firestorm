@@ -3444,7 +3444,7 @@ void derenderObject(bool permanent)
                     continue;
                 }
 
-                LLSelectNode* nodep = select_mgr->getSelection()->getFirstRootNode();
+                LLSelectNode* nodep = select_mgr->getSelection()->getFirstRootNode(NULL, true);
                 if (nodep)
                 {
                     if (!nodep->mName.empty())

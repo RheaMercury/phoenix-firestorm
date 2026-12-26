@@ -43,7 +43,7 @@ FSRadarEntry::FSRadarEntry(const LLUUID& avid)
     mUserName(LLStringUtil::null),
     mDisplayName(LLStringUtil::null),
     mNameIsTemporary(false),
-    mRange(0.f),
+    mRange(AVATAR_UNKNOWN_RANGE),
     mFirstSeen(time(nullptr)),
     mGlobalPos(LLVector3d(0.0, 0.0, 0.0)),
     mRegion(LLUUID::null),

@@ -443,8 +443,11 @@ void LLAvatarNameCache::legacyNameCallback(const LLUUID& agent_id,
     // protocol, we do not get an expiration date for each name and there's no reason to ask the
     // data again and again so we set the expiration time to the largest value admissible.
     cache_t::iterator av_record = LLAvatarNameCache::getInstance()->mCache.find(agent_id);
-    LLAvatarName& av_name = av_record->second;
-    av_name.setExpires(MAX_UNREFRESHED_TIME);
+    if (av_record != LLAvatarNameCache::getInstance()->mCache.end())
+    {
+        LLAvatarName& av_name = av_record->second;
+        av_name.setExpires(MAX_UNREFRESHED_TIME);
+    }
 }
 
 void LLAvatarNameCache::legacyNameFetch(const LLUUID& agent_id,

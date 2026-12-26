@@ -1196,6 +1196,7 @@ void LGGContactSets::setSetColor(std::string_view set_name, const LLColor4& colo
     {
         set->mColor = color;
         saveToDisk();
+        mChangedSignal(UPDATED_COLORS);
     }
 }
 

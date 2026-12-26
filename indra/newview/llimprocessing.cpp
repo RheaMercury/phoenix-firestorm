@@ -1573,9 +1573,10 @@ void LLIMProcessing::processNewMessage(LLUUID from_id,
         case IM_GROUP_INVITATION:
         {
             // <FS:Ansariel> FIRE-20385: Don't show group invitation for groups agent is already a member of
-            if (gAgent.isInGroup(from_id) && !gSavedSettings.getBOOL("FSShowJoinedGroupInvitations"))
+            const LLUUID invited_group_id = from_group ? from_id : aux_id; // same as the payload below
+            if (gAgent.isInGroup(invited_group_id) && !gSavedSettings.getBOOL("FSShowJoinedGroupInvitations"))
             {
-                LL_INFOS("Messaging") << "Received group invitation for group " << from_id << " but we are already a member" << LL_ENDL;
+                LL_INFOS("Messaging") << "Received group invitation for group " << invited_group_id << " but we are already a member" << LL_ENDL;
                 return;
             }
             // </FS:Ansariel>

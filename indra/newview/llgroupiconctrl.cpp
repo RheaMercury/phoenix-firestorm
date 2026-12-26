@@ -91,13 +91,13 @@ void LLGroupIconCtrl::setValue(const LLSD& value)
     if (value.isUUID())
     {
         LLGroupMgr* gm = LLGroupMgr::getInstance();
-        if (mGroupId.notNull())
-        {
-            gm->removeObserver(this);
-        }
-
         if (mGroupId != value.asUUID())
         {
+            if (mGroupId.notNull())
+            {
+                gm->removeObserver(this);
+            }
+
             mGroupId = value.asUUID();
             mID = mGroupId; // set LLGroupMgrObserver::mID to make callbacks work
 

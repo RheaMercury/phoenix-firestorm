@@ -788,7 +788,14 @@ void LLAvatarActions::ejectAvatar(const LLUUID& id, bool ban_enabled)
 
     if (ban_enabled)
     {
+        if (has_name)
+        {
             LLNotificationsUtil::add("EjectAvatarFullname", args, payload, handleEjectAvatar);
+        }
+        else
+        {
+            LLNotificationsUtil::add("EjectAvatar", LLSD(), payload, handleEjectAvatar);
+        }
     }
     else
     {
@@ -1316,7 +1323,7 @@ void LLAvatarActions::shareWithAvatars(LLView * panel)
     LLFloaterAvatarPicker* picker =
         // <FS:Ansariel> FIRE-32377: Don't include own avatar when sharing items
         //LLFloaterAvatarPicker::show(boost::bind(give_inventory, _1, _2, inv_panel), true, false, false, root_floater->getName());
-        LLFloaterAvatarPicker::show(boost::bind(give_inventory, _1, _2, inv_panel), true, false, true, root_floater->getName());
+        LLFloaterAvatarPicker::show(boost::bind(give_inventory, _1, _2, inv_panel), true, false, true, root_floater ? root_floater->getName() : LLStringUtil::null);
     if (!picker)
     {
         return;
@@ -1338,7 +1345,7 @@ void LLAvatarActions::shareWithAvatars(const uuid_set_t inventory_selected_uuids
     using namespace action_give_inventory;
 
     LLFloaterAvatarPicker* picker =
-        LLFloaterAvatarPicker::show(boost::bind(give_inventory_ids, _1, _2, inventory_selected_uuids), true, false, false, root_floater->getName());
+        LLFloaterAvatarPicker::show(boost::bind(give_inventory_ids, _1, _2, inventory_selected_uuids), true, false, false, root_floater ? root_floater->getName() : LLStringUtil::null);
     if (!picker)
     {
         return;

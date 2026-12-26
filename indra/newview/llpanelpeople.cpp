@@ -1906,12 +1906,19 @@ void LLPanelPeople::updateContactSets(LGGContactSets::EContactSetUpdate type)
         case LGGContactSets::UPDATED_MEMBERS:
             generateCurrentContactList();
             break;
+        case LGGContactSets::UPDATED_COLORS:
+            mContactSetList->refreshNames();
+            break;
     }
 }
 
 void LLPanelPeople::refreshContactSets()
 {
     if (!mContactSetCombo) return;
+
+    // An internal entry in first place is only the default shown while there are no sets, e.g. before login loads them
+    const std::string selected_set = mContactSetCombo->getValue().asString();
+    const bool keep_selection = mContactSetCombo->getCurrentIndex() > 0 || !LGGContactSets::getInstance()->isInternalSetName(selected_set);
 
     mContactSetCombo->clearRows();
     std::vector<std::string> contact_sets = LGGContactSets::getInstance()->getAllContactSets();
@@ -1926,6 +1933,14 @@ void LLPanelPeople::refreshContactSets()
     mContactSetCombo->add(getString("all_sets"), LLSD(CS_SET_ALL_SETS), ADD_BOTTOM);
     mContactSetCombo->add(getString("no_sets"), LLSD(CS_SET_NO_SETS), ADD_BOTTOM);
     mContactSetCombo->add(getString("pseudonyms"), LLSD(CS_SET_PSEUDONYM), ADD_BOTTOM);
+    if (keep_selection)
+    {
+        mContactSetCombo->setValue(selected_set);
+        if (mContactSetCombo->getCurrentIndex() < 0)
+        {
+            mContactSetCombo->selectFirstItem();
+        }
+    }
 }
 
 void LLPanelPeople::generateContactList(const std::string& contact_set)

@@ -91,7 +91,10 @@ public:
 
     void* mCloseCallbackUserData;
 
-    boost::signals2::connection mAvatarNameCacheConnection;
+    // <FS:Trish> Fix a case of group multi-invite failures.
+    //boost::signals2::connection mAvatarNameCacheConnection;
+    std::map<LLUUID, boost::signals2::connection> mAvatarNameCacheConnections;
+    // </FS:Trish>
 };
 
 
@@ -105,16 +108,25 @@ LLPanelGroupInvite::impl::impl(const LLUUID& group_id):
     mGroupName( NULL ),
     mConfirmedOwnerInvite( false ),
     mCloseCallback( NULL ),
-    mCloseCallbackUserData( NULL ),
-    mAvatarNameCacheConnection()
+    // <FS:Trish> Fix a case of group multi-invite failures.
+    //mCloseCallbackUserData( NULL ),
+    //mAvatarNameCacheConnection()
+    mCloseCallbackUserData( NULL )
+    // </FS:Trish>
 {
 }
 
 LLPanelGroupInvite::impl::~impl()
 {
-    if (mAvatarNameCacheConnection.connected())
+    // <FS:Trish> Fix a case of group multi-invite failures.
+    //if (mAvatarNameCacheConnection.connected())
+    for (auto& entry : mAvatarNameCacheConnections)
+    // </FS:Trish>
     {
-        mAvatarNameCacheConnection.disconnect();
+        // <FS:Trish> Fix a case of group multi-invite failures.
+        //mAvatarNameCacheConnection.disconnect();
+        entry.second.disconnect();
+        // </FS:Trish>
     }
 }
 
@@ -406,12 +418,17 @@ void LLPanelGroupInvite::impl::callbackAddUsers(const uuid_vec_t& agent_ids, voi
             impl* selfp = (impl*) user_data;
             if (selfp)
             {
-                if (selfp->mAvatarNameCacheConnection.connected())
-                {
-                    selfp->mAvatarNameCacheConnection.disconnect();
-                }
-                // *TODO : Add a callback per avatar name being fetched.
-                selfp->mAvatarNameCacheConnection = LLAvatarNameCache::get(agent_ids[i],boost::bind(&LLPanelGroupInvite::impl::onAvatarNameCache, _1, _2, user_data));
+                // <FS:Trish> Fix a case of group multi-invite failures.
+                //if (selfp->mAvatarNameCacheConnection.connected())
+                //{
+                    //selfp->mAvatarNameCacheConnection.disconnect();
+                //}
+                //// *TODO : Add a callback per avatar name being fetched.
+                //selfp->mAvatarNameCacheConnection = LLAvatarNameCache::get(agent_ids[i],boost::bind(&LLPanelGroupInvite::impl::onAvatarNameCache, _1, _2, user_data));
+                boost::signals2::connection& connection = selfp->mAvatarNameCacheConnections[agent_ids[i]];
+                connection.disconnect();
+                connection = LLAvatarNameCache::get(agent_ids[i],boost::bind(&LLPanelGroupInvite::impl::onAvatarNameCache, _1, _2, user_data));
+                // </FS:Trish>
             }
         }
     }
@@ -426,9 +443,17 @@ void LLPanelGroupInvite::impl::onAvatarNameCache(const LLUUID& agent_id,
 
     if (selfp)
     {
-        if (selfp->mAvatarNameCacheConnection.connected())
+        // <FS:Trish> Fix a case of group multi-invite failures.
+        //if (selfp->mAvatarNameCacheConnection.connected())
+        auto found = selfp->mAvatarNameCacheConnections.find(agent_id);
+        if (found != selfp->mAvatarNameCacheConnections.end())
+        // </FS:Trish>
         {
-            selfp->mAvatarNameCacheConnection.disconnect();
+            // <FS:Trish> Fix a case of group multi-invite failures.
+            //selfp->mAvatarNameCacheConnection.disconnect();
+            found->second.disconnect();
+            selfp->mAvatarNameCacheConnections.erase(found);
+            // </FS:Trish>
         }
         std::vector<std::string> names;
         uuid_vec_t agent_ids;
@@ -513,6 +538,9 @@ void LLPanelGroupInvite::addUsers(uuid_vec_t& agent_ids)
                 //when there is no cached name we should remove resident from agent_ids list to avoid breaking of sequence
                 // removed id will be added in callback
                 agent_ids.erase(agent_ids.begin() + i);
+                // <FS:Trish> Fix LLPanelGroupInvite::addUsers confusing names and ids
+                --i; // the next id now sits at index i
+                // </FS:Trish>
             }
             else
             {

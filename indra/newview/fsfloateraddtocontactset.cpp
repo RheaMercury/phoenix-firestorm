@@ -176,7 +176,7 @@ void FSFloaterAddToContactSet::onClickAddSet()
 
 void FSFloaterAddToContactSet::updateSets(LGGContactSets::EContactSetUpdate type)
 {
-    if (type)
+    if (type == LGGContactSets::UPDATED_LISTS)
     {
         populateContactSets();
     }

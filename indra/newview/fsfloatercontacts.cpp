@@ -1164,8 +1164,6 @@ void FSFloaterContacts::applyRightsToFriends()
         return;
     }
 
-    bool rights_changed = false;
-
     // store modify rights separately for confirmation
     rights_map_t rights_updates;
 
@@ -1186,6 +1184,7 @@ void FSFloaterContacts::applyRightsToFriends()
         bool show_map_location = item->getColumn(LIST_VISIBLE_MAP)->getValue().asBoolean();
         bool allow_modify_objects = item->getColumn(LIST_EDIT_MINE)->getValue().asBoolean();
 
+        bool rights_changed = false;
         S32 rights = buddy_relationship->getRightsGrantedTo();
         if (buddy_relationship->isRightGrantedTo(LLRelationship::GRANT_ONLINE_STATUS) != show_online_staus)
         {
@@ -1602,7 +1601,7 @@ void FSFloaterContacts::onContactSetsChanged(LGGContactSets::EContactSetUpdate t
     {
         return;
     }
-    if (type == LGGContactSets::UPDATED_LISTS || type == LGGContactSets::UPDATED_MEMBERS)
+    if (type == LGGContactSets::UPDATED_LISTS || type == LGGContactSets::UPDATED_MEMBERS || type == LGGContactSets::UPDATED_COLORS)
     {
         onDisplayNameChanged();
     }

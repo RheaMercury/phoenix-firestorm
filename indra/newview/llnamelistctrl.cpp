@@ -550,7 +550,7 @@ void LLNameListCtrl::onAvatarNameCache(const LLUUID& agent_id,
 
     std::string name;
     if (mShortNames)
-        name = av_name.getDisplayName();
+        name = av_name.getDisplayName(true);
     else
         name = av_name.getCompleteName();
 
