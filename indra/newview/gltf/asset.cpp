@@ -1011,14 +1011,15 @@ bool Image::prepImpl(Asset& asset, const LLUUID& id)
         {
             U8* data = buffer.mData.data() + bufferView.mByteOffset;
             mTexture = LLViewerTextureManager::getFetchedTextureFromMemory(data, bufferView.mByteLength, mMimeType);
-        }
-        else if (mTexture.isNull() && mLoadIntoTexturePipe)
-        {
-            LL_WARNS("GLTF") << "Failed to load image from buffer:" << LL_ENDL;
-            LL_WARNS("GLTF") << "  image: " << mName << LL_ENDL;
-            LL_WARNS("GLTF") << "  mimeType: " << mMimeType << LL_ENDL;
 
-            return false;
+            if (mTexture.isNull())
+            {
+                LL_WARNS("GLTF") << "Failed to load image from buffer:" << LL_ENDL;
+                LL_WARNS("GLTF") << "  image: " << mName << LL_ENDL;
+                LL_WARNS("GLTF") << "  mimeType: " << mMimeType << LL_ENDL;
+
+                return false;
+            }
         }
     }
     else if (!asset.mFilename.empty() && !mUri.empty())

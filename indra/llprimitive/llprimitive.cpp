@@ -2459,8 +2459,14 @@ bool LLRenderMaterialParams::pack(LLDataPacker& dp) const
     U8 count = (U8)llmin((S32)mEntries.size(), 14); //limited to 255 bytes, no more than 14 material ids
 
     dp.packU8(count, "count");
-    for (auto& entry : mEntries)
+    // <FS:Trish> Pack only the counted entries in LLRenderMaterialParams::pack
+    //for (auto& entry : mEntries)
+    for (U8 i = 0; i < count; ++i)
+    // </FS:Trish>
     {
+        // <FS:Trish> Pack only the counted entries in LLRenderMaterialParams::pack
+        const auto& entry = mEntries[i];
+        // </FS:Trish>
         dp.packU8(entry.te_idx, "te_idx");
         dp.packUUID(entry.id, "id");
     }

@@ -2948,7 +2948,7 @@ bool LLMaterialEditor::setFromGltfModel(const tinygltf::Model& model, S32 index,
 
             // get base color texture
             index = material_in.pbrMetallicRoughness.baseColorTexture.index;
-            if (index >= 0)
+            if (index >= 0 && index < (S32)model.images.size())
             {
                 id.set(model.images[index].uri);
                 setBaseColorId(id);
@@ -2960,7 +2960,7 @@ bool LLMaterialEditor::setFromGltfModel(const tinygltf::Model& model, S32 index,
 
             // get normal map
             index = material_in.normalTexture.index;
-            if (index >= 0)
+            if (index >= 0 && index < (S32)model.images.size())
             {
                 id.set(model.images[index].uri);
                 setNormalId(id);
@@ -2972,7 +2972,7 @@ bool LLMaterialEditor::setFromGltfModel(const tinygltf::Model& model, S32 index,
 
             // get metallic-roughness texture
             index = material_in.pbrMetallicRoughness.metallicRoughnessTexture.index;
-            if (index >= 0)
+            if (index >= 0 && index < (S32)model.images.size())
             {
                 id.set(model.images[index].uri);
                 setMetallicRoughnessId(id);
@@ -2984,7 +2984,7 @@ bool LLMaterialEditor::setFromGltfModel(const tinygltf::Model& model, S32 index,
 
             // get emissive texture
             index = material_in.emissiveTexture.index;
-            if (index >= 0)
+            if (index >= 0 && index < (S32)model.images.size())
             {
                 id.set(model.images[index].uri);
                 setEmissiveId(id);
@@ -3042,10 +3042,10 @@ const std::string LLMaterialEditor::getImageNameFromUri(std::string image_uri, c
     bool name_includes_type = false;
     std::string stripped_uri_lower = stripped_uri;
     LLStringUtil::toLower(stripped_uri_lower);
-    stripped_uri_lower.erase(std::remove_if(stripped_uri_lower.begin(), stripped_uri_lower.end(), isspace), stripped_uri_lower.end());
+    stripped_uri_lower.erase(std::remove_if(stripped_uri_lower.begin(), stripped_uri_lower.end(), [](char c) { return LLStringOps::isSpace(c); }), stripped_uri_lower.end());
     std::string texture_type_lower = texture_type;
     LLStringUtil::toLower(texture_type_lower);
-    texture_type_lower.erase(std::remove_if(texture_type_lower.begin(), texture_type_lower.end(), isspace), texture_type_lower.end());
+    texture_type_lower.erase(std::remove_if(texture_type_lower.begin(), texture_type_lower.end(), [](char c) { return LLStringOps::isSpace(c); }), texture_type_lower.end());
     if (stripped_uri_lower.find(texture_type_lower) != std::string::npos)
     {
         name_includes_type = true;

@@ -718,7 +718,7 @@ void LLMaterialMgr::processGetQueue()
         if (handle == LLCORE_HTTP_HANDLE_INVALID)
         {
             LLCore::HttpStatus status = mHttpRequest->getStatus();
-            LL_ERRS("Meterials") << "Failed to execute material POST. Status = " <<
+            LL_WARNS("Materials") << "Failed to execute material POST. Status = " <<
                 status.toULong() << "\"" << status.toString() << "\"" << LL_ENDL;
         }
 
@@ -814,7 +814,7 @@ void LLMaterialMgr::processGetQueueCoro()
     {
         delete handler;
         LLCore::HttpStatus status = mHttpRequest->getStatus();
-        LL_ERRS("Meterials") << "Failed to execute material POST. Status = " <<
+        LL_WARNS("Materials") << "Failed to execute material POST. Status = " <<
             status.toULong() << "\"" << status.toString() << "\"" << LL_ENDL;
     }
 
@@ -1008,7 +1008,7 @@ void LLMaterialMgr::processPutQueue()
             if (handle == LLCORE_HTTP_HANDLE_INVALID)
             {
                 LLCore::HttpStatus status = mHttpRequest->getStatus();
-                LL_ERRS("Meterials") << "Failed to execute material PUT. Status = " <<
+                LL_WARNS("Materials") << "Failed to execute material PUT. Status = " <<
                     status.toULong() << "\"" << status.toString() << "\"" << LL_ENDL;
             }
 
@@ -1016,7 +1016,7 @@ void LLMaterialMgr::processPutQueue()
         }
         else
         {
-            LL_ERRS("debugMaterials") << "cannot zip LLSD binary content" << LL_ENDL;
+            LL_ERRS("Materials") << "cannot zip LLSD binary content" << LL_ENDL;
         }
     }
 }
