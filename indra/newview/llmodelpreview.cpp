@@ -4437,11 +4437,11 @@ bool LLModelPreview::render()
                     fmp->setViewOptionEnabled("show_skin_weight", upload_skin);
                     fmp->setViewOptionEnabled("show_joint_overrides", upload_skin);
                     fmp->setViewOptionEnabled("show_joint_positions", upload_skin);
-                    // </FS:Beq>
                     mFirstSkinUpdate = false;
-                    upload_skin = true;
-                    show_skin_weight = true;
-                    mViewOption["show_skin_weight"] = true;
+                    // upload_skin = true;
+                    // show_skin_weight = true;
+                    // mViewOption["show_skin_weight"] = true;
+                    // </FS:Beq>
                 }
                 // <FS:Beq> BUG-229632 auto enable weights slows manual workflow
                 // fmp->enableViewOption("show_skin_weight");

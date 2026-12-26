@@ -368,7 +368,7 @@ bool LLModelLoader::loadFromSLM(const std::string& filename)
         }
 
         if (!instance_list[i].mModel)
-            instance_list[i].mModel = model[LLModel::LOD_HIGH][idx];
+            instance_list[i].mModel = instance_list[i].mLOD[LLModel::LOD_HIGH];
     }
 
     // Set name for UI to use
@@ -404,7 +404,7 @@ bool LLModelLoader::isAlive(LLModelLoader* loader)
     std::list<LLModelLoader*>::iterator iter = sActiveLoaderList.begin() ;
     for(; iter != sActiveLoaderList.end() && (*iter) != loader; ++iter) ;
 
-    return *iter == loader ;
+    return iter != sActiveLoaderList.end();
 }
 
 void LLModelLoader::loadModelCallback()

@@ -353,7 +353,7 @@ void LLFloaterTopObjects::handleReply(LLMessageSystem *msg, void** data)
 
         LLUIString format = getString("top_scripts_text");
         total_memory /= 1024;
-        format.setArg("[MEMORY]", llformat("%ld", total_memory));
+        format.setArg("[MEMORY]", llformat("%llu", total_memory));
         format.setArg("[COUNT]", llformat("%d", total_count));
         format.setArg("[TIME]", llformat("%0.3f", mtotalScore));
         getChild<LLUICtrl>("title_text")->setValue(LLSD(format));

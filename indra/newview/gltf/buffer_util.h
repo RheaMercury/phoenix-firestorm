@@ -231,7 +231,7 @@ namespace LL
         template<>
         inline void copyVec4<U8, U64>(U8* src, U64& dst)
         {
-            U8* data = (U8*)&dst;
+            U16* data = (U16*)&dst;
             data[0] = src[0];
             data[1] = src[1];
             data[2] = src[2];

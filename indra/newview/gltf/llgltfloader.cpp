@@ -870,13 +870,9 @@ bool LLGLTFLoader::populateModelFromMesh(LLModel* pModel, const std::string& bas
                 }
 
                 // The GLTF spec allows for either an unsigned byte for joint indices, or an unsigned short.
-                // Detect and unpack accordingly.
-                if (componentType == LL::GLTF::Accessor::ComponentType::UNSIGNED_BYTE)
-                {
-                    auto ujoint = glm::unpackUint4x8((U32)(prim.mJoints[i] & 0xFFFFFFFF));
-                    vert.joints = glm::u16vec4(ujoint.x, ujoint.y, ujoint.z, ujoint.w);
-                }
-                else if (componentType == LL::GLTF::Accessor::ComponentType::UNSIGNED_SHORT)
+                // Both are widened to four unsigned shorts when the primitive is loaded.
+                if (componentType == LL::GLTF::Accessor::ComponentType::UNSIGNED_BYTE
+                    || componentType == LL::GLTF::Accessor::ComponentType::UNSIGNED_SHORT)
                 {
                     vert.joints = glm::unpackUint4x16(prim.mJoints[i]);
                 }
@@ -1299,7 +1295,7 @@ void LLGLTFLoader::populateJointsFromSkin(S32 skin_idx)
 
     LL_INFOS("GLTF_DEBUG") << "populateJointFromSkin: Processing skin " << skin_idx << " with " << skin.mJoints.size() << " joints" << LL_ENDL;
 
-    if (skin.mInverseBindMatrices > 0 && skin.mJoints.size() != skin.mInverseBindMatricesData.size())
+    if (skin.mInverseBindMatrices != LL::GLTF::INVALID_INDEX && skin.mJoints.size() != skin.mInverseBindMatricesData.size())
     {
         LL_INFOS("GLTF_IMPORT") << "Bind matrices count mismatch joints count" << LL_ENDL;
         LLSD args;
@@ -1746,6 +1742,11 @@ glm::mat4 LLGLTFLoader::computeGltfToViewerSkeletonTransform(const joints_data_m
 
 bool LLGLTFLoader::checkForXYrotation(const LL::GLTF::Skin& gltf_skin, S32 joint_idx, S32 bind_indx)
 {
+    if (bind_indx >= (S32)gltf_skin.mInverseBindMatricesData.size())
+    {
+        // inverse bind matrices are optional in gltf
+        return false;
+    }
     glm::mat4 gltf_joint_rest = buildGltfRestMatrix(joint_idx, gltf_skin);
     glm::mat4 test_mat = glm::inverse(gltf_joint_rest) * gltf_skin.mInverseBindMatricesData[bind_indx];
     // Normally for shoulders it should be something close to

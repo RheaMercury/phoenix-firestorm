@@ -551,6 +551,19 @@ void DAESaver::updateTextureInfo()
             {
                 std::string safe_name = gDirUtilp->getScrubbedFileName(name);
                 std::replace(safe_name.begin(), safe_name.end(), ' ', '_');
+                if (safe_name.empty())
+                {
+                    // Your own upload, but no longer in inventory. An empty name would mean "not exportable".
+                    safe_name = "texture_" + id.asString();
+                }
+
+                // Each texture needs its own file name. Ignore case, as Windows and macOS file names do.
+                const std::string base_name = safe_name;
+                auto same_name = [&safe_name](const std::string& other) { return LLStringUtil::compareInsensitive(other, safe_name) == 0; };
+                for (S32 suffix = 2; std::any_of(mTextureNames.begin(), mTextureNames.end(), same_name); ++suffix)
+                {
+                    safe_name = base_name + "_" + std::to_string(suffix);
+                }
                 mTextureNames.push_back(safe_name);
             }
             else

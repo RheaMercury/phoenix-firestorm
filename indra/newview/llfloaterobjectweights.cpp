@@ -388,7 +388,7 @@ void LLFloaterObjectWeights::refreshDataFromSelection()
             toggleLODLoadingIndicators(false);
         }
         mTrianglesShown->setText(llformat("%d", total_tris));
-        mPixelArea->setText(llformat("%ld", (S64)pixel_area)); // value capped at 10M
+        mPixelArea->setText(llformat("%lld", (S64)pixel_area)); // value capped at 10M
         mHighLodTris->setText(llformat("%d", high_tris));
         mMediumLodTris->setText(llformat("%d", medium_tris));
         mLowLodTris->setText(llformat("%d", low_tris));

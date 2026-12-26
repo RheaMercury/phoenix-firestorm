@@ -171,9 +171,9 @@ LLBVHLoader::LLBVHLoader(const char* buffer, ELoadStatus &loadStatus, S32 &error
 
     if (mStatus != E_ST_OK)
     {
-        LL_WARNS("BVH") << "ERROR: [line: " << getLineNumber() << "] " << mStatus << LL_ENDL;
+        LL_WARNS("BVH") << "ERROR: [line: " << error_line << "] " << mStatus << LL_ENDL;
         loadStatus = mStatus;
-        errorLine = getLineNumber();
+        errorLine = error_line;
         return;
     }
 
@@ -648,9 +648,16 @@ ELoadStatus LLBVHLoader::loadBVHFile(const char *buffer, char* error_text, S32 &
         }
         else if ( strstr(line.c_str(), "End Site") )
         {
-            iter++; // {
-            iter++; //     OFFSET
-            iter++; // }
+            // skip "{", "OFFSET" and "}"
+            for (S32 i = 0; i < 3; i++)
+            {
+                if (iter == tokens.end())
+                {
+                    return E_ST_EOF;
+                }
+                iter++;
+                err_line++;
+            }
             S32 depth = 0;
             for (S32 j = (S32)parent_joints.size() - 1; j >= 0; j--)
             {

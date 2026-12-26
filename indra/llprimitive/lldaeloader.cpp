@@ -1691,7 +1691,8 @@ void LLDAELoader::processDomModel(LLModel* model, DAE* dae, daeElement* root, do
                             {
                                 if (pos.getCount() <= j+2)
                                 {
-                                    LL_ERRS() << "Invalid position array size." << LL_ENDL;
+                                    LL_WARNS() << "Invalid position array size." << LL_ENDL;
+                                    break;
                                 }
 
                                 LLVector3 v((F32)pos[j], (F32)pos[j+1], (F32)pos[j+2]);
@@ -1732,7 +1733,7 @@ void LLDAELoader::processDomModel(LLModel* model, DAE* dae, daeElement* root, do
                 domListOfInts& v = weights->getV()->getValue();
 
                 U32 c_idx = 0;
-                for (size_t vc_idx = 0; vc_idx < vcount.getCount(); ++vc_idx)
+                for (size_t vc_idx = 0; vc_idx < vcount.getCount() && vc_idx < model->mPosition.size(); ++vc_idx)
                 { //for each vertex
                     daeUInt count = (daeUInt)vcount[vc_idx];
 

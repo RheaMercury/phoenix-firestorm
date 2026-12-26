@@ -522,7 +522,7 @@ LLSD LLNewFileResourceUploadInfo::exportTempFile()
             S64 size_read = infile.read(buffer, size, ec);
             if (ec || size_read != size)
             {
-                errorMessage = llformat("Failed to read animation file %s: wanted %d bytes, got %d\n", getFileName().c_str(), size, size_read);
+                errorMessage = llformat("Failed to read animation file %s: wanted %lld bytes, got %lld\n", getFileName().c_str(), size, size_read);
             }
             else
             {
