@@ -298,6 +298,9 @@ static bool controllerActionFromString(const std::string& string,  U8& actionTyp
 }
 
 LLKeyData::LLKeyData(const LLSD &key_data)
+    // <FS:Trish> Initialize all members in the LLSD constructor of LLKeyData
+    : LLKeyData()
+    // </FS:Trish>
 {
     if (key_data.has("mouse"))
     {

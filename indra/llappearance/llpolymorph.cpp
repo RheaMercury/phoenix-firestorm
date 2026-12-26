@@ -68,10 +68,12 @@ LLPolyMorphData::LLPolyMorphData(const LLPolyMorphData &rhs) :
     mAvgDistortion(rhs.mAvgDistortion),
     mMaxDistortion(rhs.mMaxDistortion),
     mVertexIndices(NULL),
+    mCurrentIndex(0),
     mCoords(NULL),
     mNormals(NULL),
     mBinormals(NULL),
-    mTexCoords(NULL)
+    mTexCoords(NULL),
+    mMesh(rhs.mMesh)
 {
     const S32 numVertices = mNumIndices;
 

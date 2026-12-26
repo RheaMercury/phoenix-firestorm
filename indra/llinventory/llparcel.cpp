@@ -222,6 +222,7 @@ void LLParcel::init(const LLUUID &owner_id,
     setRegionPushOverride(false);
     setRegionDenyAnonymousOverride(false);
     setRegionDenyAgeUnverifiedOverride(false);
+    setRegionAllowAccessOverride(false);
     setParcelPrimBonus(parcel_object_bonus);
 
     setPreviousOwnerID(LLUUID::null);

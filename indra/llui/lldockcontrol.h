@@ -79,9 +79,9 @@ private:
     virtual void moveDockable();
 private:
     get_allowed_rect_callback_t mGetAllowedRectCallback;
-    bool mEnabled;
-    bool mRecalculateDockablePosition;
-    bool mDockWidgetVisible;
+    bool mEnabled = false;
+    bool mRecalculateDockablePosition = false;
+    bool mDockWidgetVisible = false;
     DocAt mDockAt;
     LLHandle<LLView> mDockWidgetHandle;
     LLHandle<LLView> mNonToolbarPanelHandle;

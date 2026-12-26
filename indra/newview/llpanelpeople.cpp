@@ -454,7 +454,7 @@ public:
     }
 
 private:
-    U32 mMask;
+    U32 mMask = 0;
     // <FS:Ansariel> Disconnect LLFriendCardsManager
     LLInventoryFriendCardObserver* mInvObserver{ nullptr };
     bool mIsActive;

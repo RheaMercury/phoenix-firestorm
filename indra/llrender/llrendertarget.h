@@ -188,8 +188,8 @@ protected:
 
     U32 mDepth;
     bool mUseDepth;
-    LLTexUnit::eTextureMipGeneration mGenerateMipMaps;
-    U32 mMipLevels;
+    LLTexUnit::eTextureMipGeneration mGenerateMipMaps = LLTexUnit::TMG_NONE;
+    U32 mMipLevels = 0;
 
     LLTexUnit::eTextureType mUsage;
     #include "fsrendertargetmembers.h" // <FS:Trish/> the fork's LLRenderTarget members, inside the class

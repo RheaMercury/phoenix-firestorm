@@ -793,6 +793,9 @@ LLVOAvatar::LLVOAvatar(const LLUUID& id,
     mDirtyMesh = 2; // Dirty geometry, need to regenerate.
     mMeshTexturesDirty = false;
     mHeadp = NULL;
+    // <FS:Trish> Initialize mLastRiggingInfoKey in LLVOAvatar
+    mLastRiggingInfoKey = 0;
+    // </FS:Trish>
 
 
     // set up animation variables

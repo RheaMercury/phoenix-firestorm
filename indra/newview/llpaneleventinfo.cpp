@@ -43,7 +43,8 @@
 static LLPanelInjector<LLPanelEventInfo> t_panel_event_info("panel_event_info");
 
 LLPanelEventInfo::LLPanelEventInfo()
-    : LLPanel()
+    : LLPanel(),
+    mEventID(0)
 {
 }
 

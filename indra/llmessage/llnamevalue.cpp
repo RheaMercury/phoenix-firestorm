@@ -160,7 +160,7 @@ void LLNameValue::init(const char *name, const char *data, const char *type, con
     else if (!strcmp(mStringType, "VEC3"))
     {
         mType = NVT_VEC3;
-        F32 t1, t2, t3;
+        F32 t1 = 0.f, t2 = 0.f, t3 = 0.f;
 
         // two options here. . .  data can either look like 0, 1, 2 or <0, 1, 2>
 

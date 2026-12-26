@@ -110,7 +110,7 @@ protected:
 private:
     LLPanelAppearanceTab*   mActivePanel;
     LLOutfitsList*          mMyOutfitsPanel;
-    LLOutfitGallery*        mOutfitGalleryPanel;
+    LLOutfitGallery*        mOutfitGalleryPanel = nullptr;
     LLPanelWearing*         mCurrentOutfitPanel;
 
     // tab panels                                                                   //
@@ -129,7 +129,7 @@ protected:
     void onWearablesLoaded();
     void onWearablesLoading();
 private:
-    LLPanel*                    mListCommands;
+    LLPanel*                    mListCommands = nullptr;
     LLButton*                   mWearBtn = nullptr;
     // List Commands                                                                //
     //////////////////////////////////////////////////////////////////////////////////

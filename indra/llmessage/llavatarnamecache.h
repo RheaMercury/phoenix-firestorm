@@ -209,7 +209,7 @@ private:
     cache_t mCache;
 
     // Time when unrefreshed cached names were checked last.
-    F64 mLastExpireCheck;
+    F64 mLastExpireCheck = 0.0;
 
     // <FS:Ansariel> Contact sets
     custom_name_check_callback_t mCustomNameCheckCallback;

@@ -496,7 +496,7 @@ void get_wstring(IDxDiagContainer* containerp, const WCHAR* wszPropName, WCHAR* 
 
 std::string get_string(IDxDiagContainer *containerp, const WCHAR *wszPropName)
 {
-    WCHAR wszPropValue[256];
+    WCHAR wszPropValue[256] = {};
     get_wstring(containerp, wszPropName, wszPropValue, 256);
 
     return ll_convert<std::string>(std::wstring(wszPropValue));

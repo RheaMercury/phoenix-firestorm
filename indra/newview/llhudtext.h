@@ -173,7 +173,7 @@ private:
     bool            mDoFade;
     F32             mFadeRange;
     F32             mFadeDistance;
-    F32             mLastDistance;
+    F32             mLastDistance = 0.f;
     bool            mZCompare;
 //  bool            mVisibleOffScreen;
     bool            mOffscreen;

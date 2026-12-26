@@ -317,9 +317,9 @@ private:
     std::vector<F64Seconds>      mFrameTimes;          // used for frame time stats
     std::vector<F64Seconds> mFrameTimesJitter;    // used for frame time jitter stats
 
-    F64 mLastNoramlizedSessionJitter; // used for frame time jitter stats
-    F64 mLastNormalizedFrametimeVariance; // Used when submitting jitter stats
-    F64 mLastNormalizedPeriodJitter;
+    F64 mLastNoramlizedSessionJitter = 0.0; // used for frame time jitter stats
+    F64 mLastNormalizedFrametimeVariance = 0.0; // Used when submitting jitter stats
+    F64 mLastNormalizedPeriodJitter = 0.0;
 
 };
 

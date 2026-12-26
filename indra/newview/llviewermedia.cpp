@@ -1712,6 +1712,9 @@ LLViewerMediaImpl::LLViewerMediaImpl(     const LLUUID& texture_id,
     mIsParcelMedia(false),
     mProximity(-1),
     mProximityDistance(0.0f),
+    // <FS:Trish> Initialize mProximityCamera in LLViewerMediaImpl
+    mProximityCamera(0.0f),
+    // </FS:Trish>
     mMediaAutoPlay(false),
     mInNearbyMediaList(false),
     mClearCache(false),

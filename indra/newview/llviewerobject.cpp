@@ -283,6 +283,9 @@ LLViewerObject::LLViewerObject(const LLUUID &id, const LLPCode pcode, LLViewerRe
     mLocalID(0),
     mTotalCRC(0),
     mListIndex(-1),
+    // <FS:Trish> Initialize mRegionIndex in LLViewerObject
+    mRegionIndex(0),
+    // </FS:Trish>
     mTEImages(NULL),
     mTENormalMaps(NULL),
     mTESpecularMaps(NULL),

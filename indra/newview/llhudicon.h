@@ -83,7 +83,7 @@ private:
     LLPointer<LLViewerTexture> mImagep;
     LLFrameTimer    mAnimTimer;
     LLFrameTimer    mLifeTimer;
-    F32             mDistance;
+    F32             mDistance = 0.f;
     F32             mScale;
     bool            mHidden;
 

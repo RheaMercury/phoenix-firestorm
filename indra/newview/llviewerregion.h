@@ -592,7 +592,7 @@ public:
     F32         mWidth;         // Width of region on a side (meters)
     U64         mHandle;
     F32         mTimeDilation;  // time dilation of physics simulation on simulator
-    S32         mLastUpdate; //last time called idleUpdate()
+    S32         mLastUpdate = 0; //last time called idleUpdate()
     F32         mWidthScaleFactor; // <FS:Ansariel> FIRE-19563: Scaling for OpenSim VarRegions
     S32         mMaxBakes; // <FS:Beq/> store max bakes on the region
     S32         mMaxTEs; // <FS:Beq/> store max texture entries on the region
@@ -620,7 +620,7 @@ public:
     U8      mSimAccess;
     F32     mBillableFactor;
     U32     mMaxTasks;              // max prim count
-    F32     mCameraDistanceSquared; // updated once per frame
+    F32     mCameraDistanceSquared = 0.f; // updated once per frame
     U8      mCentralBakeVersion;
 
     LLVOCacheEntry* mLastVisitedEntry;
