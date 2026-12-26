@@ -785,8 +785,11 @@ void LLSettingsDay::setWaterAtKeyframe(const LLSettingsWaterPtr_t &water, const 
 
 LLSettingsWater::ptr_t LLSettingsDay::getWaterAtKeyframe(const LLSettingsBase::TrackPosition& keyframe) const
 {
-    LLSettingsBase* p = getSettingsAtKeyframe(keyframe, TRACK_WATER).get();
-    return LLSettingsWater::ptr_t((LLSettingsWater*)p);
+    // <FS:Trish> Share ownership of the frame returned by LLSettingsDay::getWaterAtKeyframe
+    //LLSettingsBase* p = getSettingsAtKeyframe(keyframe, TRACK_WATER).get();
+    //return LLSettingsWater::ptr_t((LLSettingsWater*)p);
+    return PTR_NAMESPACE::dynamic_pointer_cast<LLSettingsWater>(getSettingsAtKeyframe(keyframe, TRACK_WATER));
+    // </FS:Trish>
 }
 
 void LLSettingsDay::setSkyAtKeyframe(const LLSettingsSky::ptr_t &sky, const LLSettingsBase::TrackPosition& keyframe, S32 track)

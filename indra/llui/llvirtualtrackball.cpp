@@ -421,7 +421,7 @@ bool LLVirtualTrackball::handleHover(S32 x, S32 y, MASK mask)
             F32 yy = (F32)(y - mTouchArea->getRect().getCenterY());
             F32 dist = (F32)(sqrt(pow(xx, 2) + pow(yy, 2)));
 
-            F32 azimuth = llclamp(acosf(xx / dist), 0.0f, F_PI);
+            F32 azimuth = dist > 0.f ? llclamp(acosf(xx / dist), 0.0f, F_PI) : 0.f;
             F32 altitude = llclamp(acosf(dist / radius), 0.0f, F_PI_BY_TWO);
 
             if (yy < 0)

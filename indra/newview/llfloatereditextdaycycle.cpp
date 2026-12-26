@@ -927,7 +927,7 @@ void LLFloaterEditExtDayCycle::onFrameSliderCallback(const LLSD &data)
                     // same value
                     mFramesSlider->setCurSliderValue((*it).second.mFrame);
                 }
-                else if (mEditDay->moveTrackKeyframe(mCurrentTrack, (*it).second.mFrame, sliderpos) && mCanMod)
+                else if (mCanMod && mEditDay->moveTrackKeyframe(mCurrentTrack, (*it).second.mFrame, sliderpos))
                 {
                     (*it).second.mFrame = sliderpos;
                     setDirtyFlag();

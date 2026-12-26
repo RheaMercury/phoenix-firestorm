@@ -1471,7 +1471,11 @@ void LLSettingsVODay::buildFromOtherSetting(LLSettingsBase::ptr_t settings, LLSe
 
 void LLSettingsVODay::combineIntoDayCycle(LLSettingsDay::ptr_t pday, LLSettingsBase::ptr_t settings, asset_built_fn cb)
 {
-    if (settings->getSettingsType() == "sky")
+    if (!pday)
+    {
+        LL_WARNS("SETTINGS") << "Unable to load the default day cycle to combine settings into." << LL_ENDL;
+    }
+    else if (settings->getSettingsType() == "sky")
     {
         pday->setName("sky: " + settings->getName());
         pday->clearCycleTrack(1);

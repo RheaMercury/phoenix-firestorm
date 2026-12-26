@@ -418,7 +418,7 @@ namespace
                 {
                     if (transition != LLEnvironment::TRANSITION_INSTANT)
                     {
-                        typename Injection::ptr_t injection = std::make_shared<Injection>(transition, keyname, (*it)->mLastValue, false, LLUUID::null);
+                        typename Injection::ptr_t injection = std::make_shared<Injection>(transition, (*it)->mKeyName, (*it)->mLastValue, false, LLUUID::null);
                         injections_buf.push_front(injection);
                     }
                 }
@@ -532,7 +532,7 @@ namespace
 
             if (it != mInjections.begin())
             {
-                mInjections.erase(mInjections.begin(), mInjections.end());
+                mInjections.erase(mInjections.begin(), it);
             }
             this->setSettings(settings);
         }
@@ -1039,7 +1039,7 @@ LLSettingsSky::ptr_t LLEnvironment::getCurrentSky() const
     {
         for (int idx = 0; idx < ENV_END; ++idx)
         {
-            if (mEnvironments[idx]->getSky())
+            if (mEnvironments[idx] && mEnvironments[idx]->getSky())
             {
                 psky = mEnvironments[idx]->getSky();
                 break;
@@ -1057,7 +1057,7 @@ LLSettingsWater::ptr_t LLEnvironment::getCurrentWater() const
     {
         for (int idx = 0; idx < ENV_END; ++idx)
         {
-            if (mEnvironments[idx]->getWater())
+            if (mEnvironments[idx] && mEnvironments[idx]->getWater())
             {
                 pwater = mEnvironments[idx]->getWater();
                 break;
@@ -1292,14 +1292,14 @@ void LLEnvironment::setEnvironment(LLEnvironment::EnvSelection_t env, LLEnvironm
         else
         {
             // Environment is not properly initialized yet, but we should have environment by this point
-            DayInstance::ptr_t substitute = getEnvironmentInstance(ENV_PARCEL, true);
+            DayInstance::ptr_t substitute = getEnvironmentInstance(ENV_PARCEL);
             if (!substitute || !substitute->getSky())
             {
-                substitute = getEnvironmentInstance(ENV_REGION, true);
+                substitute = getEnvironmentInstance(ENV_REGION);
             }
             if (!substitute || !substitute->getSky())
             {
-                substitute = getEnvironmentInstance(ENV_DEFAULT, true);
+                substitute = getEnvironmentInstance(ENV_DEFAULT);
             }
 
             if (substitute && substitute->getSky())
@@ -1334,14 +1334,14 @@ void LLEnvironment::setEnvironment(LLEnvironment::EnvSelection_t env, LLEnvironm
         else
         {
             // Environment is not properly initialized yet, but we should have environment by this point
-            DayInstance::ptr_t substitute = getEnvironmentInstance(ENV_PARCEL, true);
+            DayInstance::ptr_t substitute = getEnvironmentInstance(ENV_PARCEL);
             if (!substitute || !substitute->getWater())
             {
-                substitute = getEnvironmentInstance(ENV_REGION, true);
+                substitute = getEnvironmentInstance(ENV_REGION);
             }
             if (!substitute || !substitute->getWater())
             {
-                substitute = getEnvironmentInstance(ENV_DEFAULT, true);
+                substitute = getEnvironmentInstance(ENV_DEFAULT);
             }
 
             if (substitute && substitute->getWater())
@@ -2138,6 +2138,12 @@ void LLEnvironment::onUpdateParcelAssetLoaded(LLUUID asset_id, LLSettingsBase::p
 void LLEnvironment::updateParcel(S32 parcel_id, const LLSettingsSky::ptr_t &psky, S32 day_length, S32 day_offset, LLEnvironment::altitudes_vect_t altitudes, environment_apply_fn cb)
 {
     LLSettingsDay::ptr_t pday = createDayCycleFromEnvironment((parcel_id == INVALID_PARCEL_ID) ? ENV_REGION : ENV_PARCEL, psky);
+    if (!pday)
+    {
+        LL_WARNS("ENVIRONMENT") << "Unable to construct day around " << psky->getName() << "!" << LL_ENDL;
+        LLNotificationsUtil::add("FailedToBuildSettingsDay");
+        return;
+    }
     pday->setFlag(psky->getFlags());
     updateParcel(parcel_id, pday, day_length, day_offset, altitudes, cb);
 }
@@ -2145,6 +2151,12 @@ void LLEnvironment::updateParcel(S32 parcel_id, const LLSettingsSky::ptr_t &psky
 void LLEnvironment::updateParcel(S32 parcel_id, const LLSettingsWater::ptr_t &pwater, S32 day_length, S32 day_offset, LLEnvironment::altitudes_vect_t altitudes, environment_apply_fn cb)
 {
     LLSettingsDay::ptr_t pday = createDayCycleFromEnvironment((parcel_id == INVALID_PARCEL_ID) ? ENV_REGION : ENV_PARCEL, pwater);
+    if (!pday)
+    {
+        LL_WARNS("ENVIRONMENT") << "Unable to construct day around " << pwater->getName() << "!" << LL_ENDL;
+        LLNotificationsUtil::add("FailedToBuildSettingsDay");
+        return;
+    }
     pday->setFlag(pwater->getFlags());
     updateParcel(parcel_id, pday, day_length, day_offset, altitudes, cb);
 }
