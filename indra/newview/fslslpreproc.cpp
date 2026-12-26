@@ -1611,7 +1611,7 @@ void FSLSLPreprocessor::start_process()
         {
             if (preprocessor_enabled && use_compression)
             {
-                display_message(LLTrans::getString("fs_preprocessor_compress_exception"));
+                display_message(LLTrans::getString("fs_preprocessor_compress_start"));
                 try
                 {
                     output = lslcomp(output);
