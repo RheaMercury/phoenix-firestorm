@@ -5330,7 +5330,7 @@ void FSPanelFace::onCopyTexture()
                         LLUUID id = mat_data["NormMap"].asUUID();
                         if (id.notNull() && !get_can_copy_texture(id))
                         {
-                            mat_data["NormMap"] = LLUUID(gSavedSettings.getString("DefaultObjectTexture"));
+                            mat_data["NormMap"] = LLUUID(gSavedSettings.getString("FSDefaultObjectTexture"));
                             mat_data["NormMapNoCopy"] = true;
                         }
                     }
@@ -5339,7 +5339,7 @@ void FSPanelFace::onCopyTexture()
                         LLUUID id = mat_data["SpecMap"].asUUID();
                         if (id.notNull() && !get_can_copy_texture(id))
                         {
-                            mat_data["SpecMap"] = LLUUID(gSavedSettings.getString("DefaultObjectTexture"));
+                            mat_data["SpecMap"] = LLUUID(gSavedSettings.getString("FSDefaultObjectTexture"));
                             mat_data["SpecMapNoCopy"] = true;
                         }
                     }
