@@ -157,6 +157,10 @@ float sunVisibility(vec3 pos)
     return vis;
 }
 
+// As in fsSpotVolumetricF: the most the shadow bias may shift the edge of a shadow in the air, in metres. The bias is
+// in the map's depth, where the same step is metres far from a small light: its light went on behind walls.
+const float AIR_SHADOW_BIAS_METRES = 0.05;
+
 float spotShadow(int i, vec3 coord)
 {
     if (i == 0)
@@ -199,9 +203,14 @@ vec3 spotLight(int i, vec3 p, vec3 view_dir)
     float vis = 1.0;
     if (dust_spot_color[i].a >= 0.0)
     {
-        vec4 lpos = dust_spot_shadow_matrix[i] * vec4(p, 1.0);
+        mat4 m = dust_spot_shadow_matrix[i];
+        vec4 lpos = m * vec4(p, 1.0);
         lpos.xyz /= lpos.w;
-        vis = spotShadow(i, vec3(lpos.xy, lpos.z + spot_shadow_bias * 0.8));
+        // the map's depth is a - b / w: b / (w * w) is its change per metre along the projector's axis
+        vec3 r2 = vec3(m[0][2], m[1][2], m[2][2]);
+        vec3 r3 = vec3(m[0][3], m[1][3], m[2][3]);
+        float limit = AIR_SHADOW_BIAS_METRES * abs(dot(r2, r3) / max(dot(r3, r3), 1.0e-12) * m[3][3] - m[3][2]) / (lpos.w * lpos.w);
+        vis = spotShadow(i, vec3(lpos.xy, lpos.z + clamp(spot_shadow_bias * 0.8, -limit, limit)));
         vis = clamp(vis + dust_spot_color[i].a, 0.0, 1.0);
     }
 

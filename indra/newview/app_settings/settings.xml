@@ -29695,7 +29695,7 @@ Change of this parameter will affect the layout of buttons in notification toast
     <key>FSRenderProjectorShadowAvatarNearCamera</key>
     <map>
       <key>Comment</key>
-      <string>EXPERIMENTAL. With FSRenderProjectorShadowAvatarInterval above 1: a projector redraws its avatars every frame while an avatar within this many metres of the camera (your own included) is inside its cone, at least a sixteenth of its map tall, and casting a shadow into view. 0: never, every projector keeps to the interval.</string>
+      <string>EXPERIMENTAL. With FSRenderProjectorShadowAvatarInterval above 1, or while FSRenderFrameBudgetProjectorShadows makes projector shadows wait: a projector redraws its avatars every frame while an avatar within this many metres of the camera (your own included) is inside its cone, at least a sixteenth of its map tall, and casting a shadow into view. 0: never, every projector keeps to the interval.</string>
       <key>Persist</key>
       <integer>1</integer>
       <key>Type</key>
@@ -30839,7 +30839,7 @@ Change of this parameter will affect the layout of buttons in notification toast
     <key>FSRenderFrameBudgetProjectorShadows</key>
     <map>
       <key>Comment</key>
-      <string>EXPERIMENTAL. With FSRenderFrameBudget: the frame budget may lower this when the graphics card can't hold the frame rate target: unchanged projector shadows re-render less often (FSRenderSpotShadowUpdateInterval, up to 3 times longer). Off: it never touches it.</string>
+      <string>EXPERIMENTAL. With FSRenderFrameBudget: the frame budget may lower this when the graphics card can't hold the frame rate target: unchanged projector shadows re-render less often (FSRenderSpotShadowUpdateInterval, up to 3 times longer), except those with an avatar near the camera in their cone (FSRenderProjectorShadowAvatarNearCamera). Off: it never touches it.</string>
       <key>Persist</key>
       <integer>1</integer>
       <key>Type</key>

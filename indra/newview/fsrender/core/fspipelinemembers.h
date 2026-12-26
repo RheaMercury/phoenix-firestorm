@@ -557,6 +557,7 @@ public:
     // FSRenderProjectorShadowAvatarInterval: a projector whose static part is kept redraws its moving casters only
     // every N frames, staggered between projectors, unless an avatar near the camera is large in its map
     bool                    fsSpotDynamicHeld(U32 slot, LLCamera& shadow_cam, const glm::mat4& proj);
+    bool                    fsSpotNearAvatar(U32 slot, LLCamera& shadow_cam, const glm::mat4& proj); // such an avatar is in its cone
 
     // Projector shadow slots past the first two. Slots 0 and 1 keep the stock path
     // (shadow maps 4 and 5, sampled in the sun light pass); the others live here and are sampled

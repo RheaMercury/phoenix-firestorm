@@ -36,6 +36,10 @@ uniform float vol_frame_offset;  // added to the start offset each frame (tempor
 uniform vec4 fs_air_fog;
 uniform vec4 fs_air_plane;
 
+// The most the shadow bias may shift the edge of a shadow in the air, in metres. The bias is in the map's depth, where the
+// same step is millimetres near the light and metres far from a small one: its light went on behind walls.
+const float AIR_SHADOW_BIAS_METRES = 0.05;
+
 // Distance stored for the sky. Fits a half float.
 const float SKY_DIST = 65000.0;
 
@@ -134,6 +138,10 @@ void main()
             // for even air; with height fog the local density stands in for the march's.
             bool air_fog = fs_air_fog.w > 0.5;
             float od0 = air_fog ? fogDensity(view_dir * (0.5 * t0)) * t0 : vol_density * t0;
+            // the map's depth is a - b / w: b / (w * w) is its change per metre along the projector's axis
+            vec3 sr2 = vec3(vol_shadow_matrix[0][2], vol_shadow_matrix[1][2], vol_shadow_matrix[2][2]);
+            vec3 sr3 = vec3(vol_shadow_matrix[0][3], vol_shadow_matrix[1][3], vol_shadow_matrix[2][3]);
+            float bias_limit = AIR_SHADOW_BIAS_METRES * abs(dot(sr2, sr3) / max(dot(sr3, sr3), 1.0e-12) * vol_shadow_matrix[3][3] - vol_shadow_matrix[3][2]);
             for (int i = 0; i < steps; ++i)
             {
                 float t = t0 + (float(i) + jitter) * dt;
@@ -163,7 +171,8 @@ void main()
                 {
                     vec4 lpos = vol_shadow_matrix[3] + shadow_step * t;
                     lpos.xyz /= lpos.w;
-                    vis = texture(shadowMap0, vec3(lpos.xy, lpos.z + spot_shadow_bias * 0.8));
+                    float limit = bias_limit / (lpos.w * lpos.w);
+                    vis = texture(shadowMap0, vec3(lpos.xy, lpos.z + clamp(spot_shadow_bias * 0.8, -limit, limit)));
                     vis = clamp(vis + vol_shadow_fade, 0.0, 1.0);
                 }
 

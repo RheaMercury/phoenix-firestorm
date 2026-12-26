@@ -264,8 +264,10 @@ void LLPipeline::fsRenderExtraSpotShadows(LLCamera& camera, const glm::mat4& sav
         const FSSpotShadowKey spot_key = { drawable, mSpotShadow[i].getDepth(), center, quat, scale, params,
                                            volume->getLightRadius() };
         const bool spot_unchanged = fs_spot_unchanged(spot_state, spot_key);
-        const bool spot_skip = spot_interval > 1 && spot_unchanged && (mShadowFrame - spot_state.mFrame) < spot_interval;
-        if (gCubeSnapshot || spot_skip)
+        const U32 spot_age = mShadowFrame - spot_state.mFrame;
+        const bool spot_skip = spot_interval > 1 && spot_unchanged && spot_age < spot_interval;
+        // the frame budget's wait isn't for a projector with an avatar near the camera in its cone (below)
+        if (gCubeSnapshot || (spot_skip && spot_age < llmax((U32)spot_update_interval, 1U)))
         {
             continue;
         }
@@ -275,6 +277,11 @@ void LLPipeline::fsRenderExtraSpotShadows(LLCamera& camera, const glm::mat4& sav
         shadow_cam.setOrigin(origin);
 
         LLViewerCamera::updateFrustumPlanes(shadow_cam, false, false, true);
+
+        if (spot_skip && !fsSpotNearAvatar(i, shadow_cam, proj))
+        {
+            continue;
+        }
 
         // FSPerfSpotShadowCache: nothing it shows can have changed
         if (spot_unchanged && fsSpotShadowStill(i, shadow_cam))
@@ -837,6 +844,14 @@ void LLPipeline::fsShadowStateRecord(SpotShadowState& state, LLCullResult& resul
                 {
                     textures.push_back(params->mGLTFMaterial->mBaseColorTexture.get());
                 }
+                // several textures in one batch: mTexture is only one of them
+                for (const LLPointer<LLViewerTexture>& tex : params->mTextureList)
+                {
+                    if (tex.notNull())
+                    {
+                        textures.push_back(tex.get());
+                    }
+                }
             }
         }
     }
@@ -986,10 +1001,13 @@ bool LLPipeline::fsRenderSpotShadowSplit(U32 slot, LLDrawable* light, const glm:
     }
     LL_PROFILE_ZONE_SCOPED_CATEGORY_PIPELINE;
 
+    // isComplete: false once the render thread found the copy's allocation failed. Restored from such a copy, the map
+    // kept its old silhouettes and the moving casters were drawn over them. A depth blit needs matching formats too.
+    const bool cache_fits = cache.isComplete() && cache.getDepth() && cache.getWidth() == width && cache.getHeight() == height &&
+                            cache.getFSDepthFormat() == target.getFSDepthFormat();
     // mStaticDirty: a moving object in the cone is the dynamic pass's, it doesn't spoil the static part
     const bool kept = light_unchanged && state.mStaticCached && state.mStaticOnly && !state.mStaticDirty &&
-                      state.mStaticTex == target.getDepth() && cache.getDepth() &&
-                      cache.getWidth() == width && cache.getHeight() == height &&
+                      state.mStaticTex == target.getDepth() && cache_fits &&
                       gFrameTimeSeconds >= state.mRenderTime &&
                       gFrameTimeSeconds - state.mRenderTime <= FS_SPOT_CACHE_MAX_AGE &&
                       fsSpotMasksUnchanged(state);
@@ -1030,7 +1048,7 @@ bool LLPipeline::fsRenderSpotShadowSplit(U32 slot, LLDrawable* light, const glm:
         state.mStaticCached = false;
         if (state.mStaticOnly)
         {
-            if (!cache.getDepth() || cache.getWidth() != width || cache.getHeight() != height)
+            if (!cache_fits)
             {
                 cache.release();
                 if (!cache.allocate(width, height, 0, true))
@@ -1259,22 +1277,11 @@ bool LLPipeline::fsSpotPassSkipsAvatar(const LLVOAvatar* avatar)
     return skip;
 }
 
-bool LLPipeline::fsSpotDynamicHeld(U32 slot, LLCamera& shadow_cam, const glm::mat4& proj)
+// Whether an avatar near the camera, large in the slot's map and casting into the view, is in its cone: its shadow is
+// redrawn every frame. shadow_cam has its frustum planes set.
+bool LLPipeline::fsSpotNearAvatar(U32 slot, LLCamera& shadow_cam, const glm::mat4& proj)
 {
-    static LLCachedControl<U32> avatar_interval(gSavedSettings, "FSRenderProjectorShadowAvatarInterval", 2);
     static LLCachedControl<F32> near_camera(gSavedSettings, "FSRenderProjectorShadowAvatarNearCamera", 6.f);
-    const U32 interval = llclamp((U32)avatar_interval, 1U, 8U);
-    if (interval < 2 || gCubeSnapshot || slot >= FS_MAX_SPOT_SHADOWS)
-    {
-        return false;
-    }
-    const SpotShadowState& state = mSpotShadowState[slot];
-    // drawn at most interval frames ago, and not this projector's turn (the turns are staggered by slot)
-    if (mShadowFrame - state.mDynamicFrame >= interval || (mShadowFrame + slot) % interval == 0)
-    {
-        return false;
-    }
-    // an avatar near the camera, large in the map and casting into the view: redrawn every frame
     const F32 near_dist = near_camera;
     if (near_dist > 0.f)
     {
@@ -1321,10 +1328,27 @@ bool LLPipeline::fsSpotDynamicHeld(U32 slot, LLCamera& shadow_cam, const glm::ma
                 continue;
             }
             ++sFSSpotStats.mNearForced;
-            return false;
+            return true;
         }
     }
-    return true;
+    return false;
+}
+
+bool LLPipeline::fsSpotDynamicHeld(U32 slot, LLCamera& shadow_cam, const glm::mat4& proj)
+{
+    static LLCachedControl<U32> avatar_interval(gSavedSettings, "FSRenderProjectorShadowAvatarInterval", 2);
+    const U32 interval = llclamp((U32)avatar_interval, 1U, 8U);
+    if (interval < 2 || gCubeSnapshot || slot >= FS_MAX_SPOT_SHADOWS)
+    {
+        return false;
+    }
+    const SpotShadowState& state = mSpotShadowState[slot];
+    // drawn at most interval frames ago, and not this projector's turn (the turns are staggered by slot)
+    if (mShadowFrame - state.mDynamicFrame >= interval || (mShadowFrame + slot) % interval == 0)
+    {
+        return false;
+    }
+    return !fsSpotNearAvatar(slot, shadow_cam, proj);
 }
 
 // Whether a projector program can take fs_spot_shadow_map on a unit

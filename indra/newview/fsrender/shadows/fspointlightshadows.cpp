@@ -724,7 +724,20 @@ void FSPointLightShadows::update(LLCamera& camera)
     const U32 refreshes = llmax(budget / FS_LLS_REFRESH_SHARE, 1U);
     U32 old_faces = refreshes;
     mStaticRefreshes = refreshes;
-    for (U32 j = 0; j < face_count && drawn < budget; ++j)
+    // At least that share even when whole lights took the budget: a light moving every frame uses all of it, and the
+    // shadows of the other lights stood still for as long as it moved
+    const U32 face_limit = llmax(budget, drawn + refreshes);
+    // Every other frame the longest waiting old face goes first: behind faces with something moving in them, which come
+    // back every frame, it was never drawn while those took the budget
+    if (gPipeline.mShadowFrame & 1)
+    {
+        Job* old_face = std::find_if(faces, faces + face_count, [](const Job& job) { return job.mPriority >= 2; });
+        if (old_face != faces + face_count)
+        {
+            std::rotate(faces, old_face, old_face + 1);
+        }
+    }
+    for (U32 j = 0; j < face_count && drawn < face_limit; ++j)
     {
         if (faces[j].mPriority >= 2)
         {
@@ -733,7 +746,12 @@ void FSPointLightShadows::update(LLCamera& camera)
                 break;
             }
             --old_faces;
+            const U32 others = mStaticRefreshes;
             mStaticRefreshes = 1; // this face's own
+            renderFace(faces[j].mSlot, faces[j].mFace, camera, true);
+            mStaticRefreshes = others;
+            ++drawn;
+            continue;
         }
         renderFace(faces[j].mSlot, faces[j].mFace, camera, true);
         ++drawn;

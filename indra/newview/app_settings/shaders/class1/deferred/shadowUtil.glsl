@@ -373,6 +373,14 @@ float fsSpotNormalOffset(mat4 m, vec3 pos)
     return min(spot_shadow_offset, FS_SPOT_OFFSET_TEXELS * fsSpotTexelMetres(m, stc, proj_shadow_res));
 }
 
+// pos moved by that offset, for the lookup. Not where it would leave the map: a point just inside the cone's edge counted
+// as outside then, and stayed lit as a thin bright line along the edge, whatever blocked the light.
+vec3 fsSpotReceiver(mat4 m, vec3 pos, vec3 norm)
+{
+    vec3 moved = pos + norm * fsSpotNormalOffset(m, pos);
+    return fsOutsideSpotMap(m * vec4(moved, 1.0)) && !fsOutsideSpotMap(m * vec4(pos, 1.0)) ? pos : moved;
+}
+
 // The projector PCF with the bias above. m: the map's matrix, pm: its plane matrix
 // (fs_shadow_plane_matrix), pos and norm: the receiver, view space.
 float pcfSpotShadow(sampler2DShadow shadowMap, mat4 m, mat4 pm, vec4 stc, vec3 pos, vec3 norm)
@@ -675,7 +683,7 @@ float sampleSpotShadow(vec3 pos, vec3 norm, int index, vec2 pos_screen, float fa
     if (fade > 0.0) // past the fade the projector lights everything, no lookup needed
     {
         // the normal offset of this projector, which the callers no longer add (see fsSpotNormalOffset)
-        vec4 spos = vec4(pos + norm * fsSpotNormalOffset(shadow_matrix[index == 0 ? 4 : 5], pos), 1.0);
+        vec4 spos = vec4(fsSpotReceiver(shadow_matrix[index == 0 ? 4 : 5], pos, norm), 1.0);
         // The bias in metres and along the receiver's plane (pcfSpotShadow), which needs the matrices
         //shadow = pcfSpotShadow(shadowMap4, lpos, 0.8, spos.xy);
         //shadow = pcfSpotShadow(shadowMap5, lpos, 0.8, spos.xy);

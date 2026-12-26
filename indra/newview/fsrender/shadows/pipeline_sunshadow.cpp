@@ -1927,19 +1927,23 @@ void LLPipeline::fsShadowProjectors(FSSunShadowFrame& f)
             const FSSpotShadowKey spot_key = { drawable, mSpotShadow[i].getDepth(), center, quat, scale, params,
                                                volume->getLightRadius() };
             const bool spot_unchanged = fs_spot_unchanged(spot_state, spot_key);
-            const bool spot_skip = spot_interval > 1 && spot_unchanged && (mShadowFrame - spot_state.mFrame) < spot_interval;
+            const U32 spot_age = mShadowFrame - spot_state.mFrame;
+            bool spot_skip = spot_interval > 1 && spot_unchanged && spot_age < spot_interval;
             // FSPerfSpotShadowCache: also kept while nothing it shows can have changed. The frustum
             // built for the test is the one the render below uses.
             LLCamera shadow_cam = camera;
             bool shadow_cam_set = false;
             bool spot_still = false;
-            if (!gCubeSnapshot && !spot_skip && spot_unchanged && mFSSpotCacheInUse)
+            // the frame budget's wait isn't for a projector with an avatar near the camera in its cone
+            const bool spot_budget_skip = spot_skip && spot_age >= llmax((U32)spot_update_interval, 1U);
+            if (!gCubeSnapshot && (spot_budget_skip || (!spot_skip && spot_unchanged && mFSSpotCacheInUse)))
             {
                 shadow_cam.setFar(far_clip);
                 shadow_cam.setOrigin(origin);
                 LLViewerCamera::updateFrustumPlanes(shadow_cam, false, false, true);
                 shadow_cam_set = true;
-                spot_still = fsSpotShadowStill(i, shadow_cam);
+                spot_skip = spot_budget_skip && !fsSpotNearAvatar(i, shadow_cam, proj[i + 4]);
+                spot_still = !spot_skip && fsSpotShadowStill(i, shadow_cam);
             }
             // fs_log_spot_shadow_stats
             if (!gCubeSnapshot)

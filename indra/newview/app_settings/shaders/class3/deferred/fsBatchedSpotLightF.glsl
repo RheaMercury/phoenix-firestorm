@@ -166,7 +166,7 @@ vec4 fsSpotTexture2DLodDiffuse(vec2 tc, float lod, float light_proj_lod)
     float det = min(lod/max(light_proj_lod*0.5, 1e-4), 1.0); // a 1 pixel projector texture has proj_lod 0: 0/0 (NaN on AMD)
     float d = min(dist.x, dist.y);
     float edge = 0.25*det;
-    ret *= clamp(d/edge, 0.0, 1.0);
+    ret *= clamp(d/max(edge, 1e-6), 0.0, 1.0);
 
     return ret;
 }
@@ -213,9 +213,9 @@ vec4 fsSpotTexture2DLodSpecular(vec2 tc, float lod, float light_proj_lod)
     vec2 dist = vec2(0.5) - abs(tc-vec2(0.5));
     float det = min(lod/max(light_proj_lod*0.5, 1e-4), 1.0); // a 1 pixel projector texture has proj_lod 0: 0/0 (NaN on AMD)
     float d = min(dist.x, dist.y);
-    d *= min(1, d * (light_proj_lod - lod)); // BUG? extra factor compared to diffuse causes N repeats
+    d *= light_proj_lod <= 0.0 ? 1.0 : min(1, d * (light_proj_lod - lod)); // BUG? extra factor compared to diffuse causes N repeats
     float edge = 0.25*det;
-    ret *= clamp(d/edge, 0.0, 1.0);
+    ret *= clamp(d/max(edge, 1e-6), 0.0, 1.0);
 
     return ret;
 }

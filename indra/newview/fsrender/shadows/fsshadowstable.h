@@ -180,6 +180,31 @@ namespace FSShadowStable
             }
             return i;
         };
+        // Of the lights in view that lost their place, only the one faded furthest goes on fading. All of them faded
+        // together, so when the camera moved from one pair of projectors to another there was a moment with no
+        // projector shadow at all, and what they had darkened flashed. None fades while a light out of view is about to
+        // give up its map to a waiting one: that one goes unseen.
+        int leaving = -1;
+        const bool wait = waiting() < count;
+        for (int i = 0; i < count; ++i)
+        {
+            if (!lights[i] || among(lights[i], wanted))
+            {
+                continue;
+            }
+            if (!in_view(lights[i]))
+            {
+                if (wait && idle[i] < 1.f)
+                {
+                    leaving = -1;
+                    break;
+                }
+            }
+            else if (idle[i] >= 1.f && (leaving < 0 || fade[i] < fade[leaving]))
+            {
+                leaving = i;
+            }
+        }
         for (int i = 0; i < count; ++i)
         {
             held[i] = false;
@@ -205,6 +230,10 @@ namespace FSShadowStable
                 {
                     idle[i] += 0.3f; // it may have come into view just now, and is ranked with this frame's lights
                     continue;
+                }
+                else if (i != leaving)
+                {
+                    continue; // its turn comes, with its shadow as it is until then
                 }
                 else
                 {
