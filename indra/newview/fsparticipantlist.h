@@ -312,6 +312,7 @@ private:
     insert_mention_callback_t mInsertMentionCallback;
 
     EConversationType mConvType;
+    EParticipantSortOrder mSortedBy = E_SORT_BY_NAME;
 };
 
 #endif // FS_PARTICIPANTLIST_H

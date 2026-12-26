@@ -336,7 +336,11 @@ bool FSParticipantList::onAddItemEvent(LLPointer<LLOldEvents::LLEvent> event, co
     }
 
     addAvatarIDExceptAgent(uu_id);
-    sort();
+    // The list sorts itself when it adds the row. Only a sort order changed from another chat needs it here.
+    if (mSortedBy != getSortOrder())
+    {
+        sort();
+    }
     return true;
 }
 
@@ -406,7 +410,8 @@ void FSParticipantList::sort()
     if ( !mAvatarList )
         return;
 
-    switch ( getSortOrder() )
+    mSortedBy = getSortOrder();
+    switch ( mSortedBy )
     {
         case E_SORT_BY_NAME :
             // if mExcludeAgent == true , then no need to keep agent on top of the list
