@@ -4899,39 +4899,48 @@ S32 LLMeshRepository::loadMesh(LLVOVolume* vobj, const LLVolumeParams& mesh_para
             //first, see if last_lod is available (don't transition down to avoid funny popping a la SH-641)
             if (last_lod >= 0)
             {
-                LLVolume* lod = group->refLOD(last_lod);
+                // <FS:Trish> Only look: refLOD builds a placeholder shape for every level that isn't there
+                //LLVolume* lod = group->refLOD(last_lod);
+                LLVolume* lod = group->fsGetLOD(last_lod);
                 if (lod && lod->isMeshAssetLoaded() && lod->getNumVolumeFaces() > 0)
                 {
-                    group->derefLOD(lod);
+                    //group->derefLOD(lod);
                     return last_lod;
                 }
-                group->derefLOD(lod);
+                //group->derefLOD(lod);
+                // </FS:Trish>
             }
 
             //next, see what the next lowest LOD available might be
             for (S32 i = new_lod -1; i >= 0; --i)
             {
-                LLVolume* lod = group->refLOD(i);
+                // <FS:Trish> As above
+                //LLVolume* lod = group->refLOD(i);
+                LLVolume* lod = group->fsGetLOD(i);
                 if (lod && lod->isMeshAssetLoaded() && lod->getNumVolumeFaces() > 0)
                 {
-                    group->derefLOD(lod);
+                    //group->derefLOD(lod);
                     return i;
                 }
 
-                group->derefLOD(lod);
+                //group->derefLOD(lod);
+                // </FS:Trish>
             }
 
             //no lower LOD is a available, is a higher lod available?
             for (S32 i = new_lod+1; i < LLVolumeLODGroup::NUM_LODS; ++i)
             {
-                LLVolume* lod = group->refLOD(i);
+                // <FS:Trish> As above
+                //LLVolume* lod = group->refLOD(i);
+                LLVolume* lod = group->fsGetLOD(i);
                 if (lod && lod->isMeshAssetLoaded() && lod->getNumVolumeFaces() > 0)
                 {
-                    group->derefLOD(lod);
+                    //group->derefLOD(lod);
                     return i;
                 }
 
-                group->derefLOD(lod);
+                //group->derefLOD(lod);
+                // </FS:Trish>
             }
         }
     }
