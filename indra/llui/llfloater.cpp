@@ -55,6 +55,7 @@
 #include "lltabcontainer.h"
 #include "v2math.h"
 #include "lltrans.h"
+#include "lltooltip.h" // <FS:Trish/> showPinnedHint()
 #include "llhelp.h"
 #include "llmultifloater.h"
 #include "llsdutil.h"
@@ -2508,11 +2509,13 @@ void LLFloater::updateTitleButtons()
         {
             mButtons[BUTTON_PIN]->setImageUnselected(mUnpinImage);
             mButtons[BUTTON_PIN]->setImagePressed(mUnpinPressedImage);
+            mButtons[BUTTON_PIN]->setToolTip(LLTrans::getString("BUTTON_UNPIN"));
         }
         else
         {
             mButtons[BUTTON_PIN]->setImageUnselected(mPinImage);
             mButtons[BUTTON_PIN]->setImagePressed(mPinPressedImage);
+            mButtons[BUTTON_PIN]->setToolTip(sButtonToolTips[BUTTON_PIN]);
         }
 
         if (!getHost() && !isMinimized() && !isDocked() && mCanPin)
@@ -2520,7 +2523,7 @@ void LLFloater::updateTitleButtons()
             if (mButtons[BUTTON_MINIMIZE])
             {
                 show_pin = mCanMinimize;
-                mButtons[BUTTON_MINIMIZE]->setEnabled(mCanMinimize && !mPinned);
+                mButtons[BUTTON_MINIMIZE]->setEnabled(mCanMinimize);
             }
 
             if (mButtons[BUTTON_DOCK])
@@ -4270,11 +4273,26 @@ void LLFloater::onClickPin(LLFloater* self)
         self->mPinned = !self->mPinned;
         self->updateTitleButtons();
         self->storePinStateContol();
+        // The drag handle stays enabled, so it can say why a pinned floater doesn't move
+    }
+}
 
-        if (!self->getHost())
-        {
-            self->setCanDrag(!self->mPinned);
-        }
+void LLFloater::showPinnedHint(bool show)
+{
+    // Called every frame while the drag goes on: swapping the pin's two images four times a second makes it blink
+    if (mButtons[BUTTON_PIN])
+    {
+        mButtons[BUTTON_PIN]->setForcePressedState(show && ((S32)(LLFrameTimer::getElapsedSeconds() * 4.0) & 1));
+    }
+
+    if (show)
+    {
+        // The mouse press blocked tool tips, and the mouse is still moving: show this one anyway
+        LLToolTipMgr::instance().unblockToolTips();
+        LLToolTipMgr::instance().show(LLToolTip::Params()
+                                      .message(LLTrans::getString("FloaterPinnedHint"))
+                                      .delay_time(-1.f)
+                                      .visible_time_far(4.f));
     }
 }
 // </FS:Zi>
