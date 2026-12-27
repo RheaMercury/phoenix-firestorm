@@ -2,7 +2,7 @@
 // once per bake: at most FSPerfDeepSnowNodeRate times a second while nothing moves). One pixel per grid node of an
 // (N+1)^2 target with two RGBA32F attachments. Every node is a corner of up to six triangles, and the grid's vertex
 // shader (fsDeepSnowV.glsl) would otherwise work all of this out for each of them, every frame: the 5 x 5 block of nodes
-// around it, the open edge test, the smoothed heights, the normal and the ring morph. Here it is worked out once per
+// around it, the open edge test, the smoothed heights and the normal. Here it is worked out once per
 // node, two ways, and the vertex shader reads the one its triangle needs:
 //   frag_data[0]: x the top as a corner of its own triangles, yz the slope its normal comes from, w the top as the low
 //     corner a lowered corner goes down to (always a foot: the lift, sunk into the support)
@@ -28,66 +28,7 @@ bool fs_deep_lifts_neighbour(float r);
 bool fs_deep_rough_node(float r);
 bool fs_deep_rough_drops(float r, bool lowered);
 
-// fsDeepSnowUtilF.glsl: the lattice (x N/2, yz the phases) and the extension nodes (x), declared there too
-uniform vec4 fs_deep_lattice;
-uniform vec2 fs_deep_extent;
-float fs_deep_ring_nodes(int k, float half_n);
-float fs_deep_axis(float m, float ph); // a node offset's position in fine cells from the centre
-
-// Geomorphing at the rings' outer ends. The rings slide with the grid's centre one fine cell at a time, so the last
-// nodes of a ring come and go as the camera moves; a node that is not on the next ring's lattice (odd at twice its
-// ring's step, in global cells) then vanished and its height snapped to the line between its neighbours, which showed
-// as the piles swimming. Over the last FS_DEEP_MORPH_NODES of each ring such a node eases toward that line, reaching it
-// at the ring's last node, so it is already where the coarser ring would put it when it goes. Along one axis, for node
-// offset m >= 0 from the centre at phase ph: 0 for no morph, 1 for all the way to the line.
-const float FS_DEEP_MORPH_NODES = 4.0;
-float fs_deep_axis_morph_pos(float m, float ph, float half_n)
-{
-    float m0 = floor(half_n * 11.0 / 32.0);
-    float stride = 1.0; // the ring's spacing in fine cells (not "step", which would hide the built-in)
-    float pos = m;
-    float left = m0 - m; // nodes after this one in its ring
-    float count = m0;
-    if (m > m0)
-    {
-        float e = m0;
-        float idx = m0;
-        for (int k = 1; k <= 8; ++k)
-        {
-            stride = float(1 << k);
-            float mk = fs_deep_ring_nodes(k, half_n);
-            float start = e + stride - mod(ph + e, stride);
-            if (k == 8)
-            {
-                return 0.0; // the outermost ring has no coarser one to morph to
-            }
-            if (m <= idx + mk)
-            {
-                pos = start + (m - idx - 1.0) * stride;
-                left = idx + mk - m;
-                count = mk;
-                break;
-            }
-            e = start + (mk - 1.0) * stride;
-            idx += mk;
-        }
-    }
-    float on_coarse = mod(ph + pos, 2.0 * stride);
-    if (on_coarse < 0.5 || on_coarse > 2.0 * stride - 0.5)
-    {
-        return 0.0; // on the coarser lattice: it stays when the ring moves past it
-    }
-    float span = clamp(floor(0.5 * count), 1.0, FS_DEEP_MORPH_NODES);
-    return clamp(1.0 - left / span, 0.0, 1.0);
-}
-
-// The morph along one axis for a node index (0..N + 2 x the extension); the negative side as fs_deep_axis mirrors it
-float fs_deep_axis_morph(float node, float ph)
-{
-    float m = node - (fs_deep_lattice.x + fs_deep_extent.x);
-    return m >= 0.0 ? fs_deep_axis_morph_pos(m, ph, fs_deep_lattice.x)
-                    : fs_deep_axis_morph_pos(-m, mod(256.0 - ph, 256.0), fs_deep_lattice.x);
-}
+uniform vec4 fs_deep_lattice;     // w: the cell (m), fsDeepSnowUtilF.glsl
 
 // A node's agent xy
 vec2 fs_deep_xy(ivec2 node)
@@ -120,12 +61,10 @@ bool fs_deep_touches_invalid(ivec2 o)
 vec4 fs_deep_block[25];
 bool fs_deep_on_grid[25];
 
-// The two sides of a ring boundary can have different strides. Both axes of
-// the lattice are separable, so five diagonal positions describe all 25 nodes.
-vec2 fs_deep_offsets[5];
+// The offset (m) of a node o nodes away
 vec2 fs_deep_offset(ivec2 o)
 {
-    return vec2(fs_deep_offsets[o.x + 2].x, fs_deep_offsets[o.y + 2].y);
+    return vec2(o) * fs_deep_lattice.w;
 }
 
 // At a drop the triangles on the low side move their high corner down. The last triangle on
@@ -162,6 +101,9 @@ bool fs_deep_open_edge(vec4 d)
     }
     return false;
 }
+
+// How much a node's height is rounded off by its neighbours', as snow rounds off what it lies on
+const float FS_DEEP_SMOOTH = 0.5;
 
 // Average the snow tops relative to the local support plane. This smooths
 // small bumps in the support as well as the thickness without bending a
@@ -226,18 +168,8 @@ void main()
         fs_deep_on_grid[k] = all(greaterThanEqual(b, ivec2(0))) && all(lessThanEqual(b, ivec2(n)));
         fs_deep_invalid[k] = fs_deep_on_grid[k] && fs_deep_lifts_neighbour(e.r);
     }
-    vec2 origin = xy;
-    fs_deep_offsets[1] = fs_deep_xy(at - ivec2(1)) - origin;
-    fs_deep_offsets[2] = vec2(0.0);
-    fs_deep_offsets[3] = fs_deep_xy(at + ivec2(1)) - origin;
-    vec2 span = fs_deep_offsets[3] - fs_deep_offsets[1];
-    vec2 cell_v = 0.5 * span; // the cell's size here per axis
-    float smooth_w = smoothstep(0.1, 0.4, max(cell_v.x, cell_v.y)); // the heights smoothed on coarse cells only
-    if (smooth_w > 0.0)
-    {
-        fs_deep_offsets[0] = fs_deep_xy(at - ivec2(2)) - origin;
-        fs_deep_offsets[4] = fs_deep_xy(at + ivec2(2)) - origin;
-    }
+    float cell = fs_deep_lattice.w;
+    float smooth_w = FS_DEEP_SMOOTH;
     bool foot = d.r < 0.0 || fs_deep_open_edge(d); // as a corner of its own triangles; a lowered corner is always one
     float top = d.g + fs_deep_smooth_height(ivec2(0), smooth_w);
     float own_top = top;
@@ -247,49 +179,16 @@ void main()
     float xm = fs_deep_neighbour_top(ivec2(-1, 0), top, d.g, d.ba, smooth_w);
     float yp = fs_deep_neighbour_top(ivec2(0, 1), top, d.g, d.ba, smooth_w);
     float ym = fs_deep_neighbour_top(ivec2(0, -1), top, d.g, d.ba, smooth_w);
-    // In long, narrow cells a centimetre of noise across the short axis can
-    // dominate the light for metres. Ease that axis toward the slope fitted
-    // over the whole footprint in fs_deep_cell_ground. Keep bank normals.
-    vec2 slope_raw = vec2(xp - xm, yp - ym) / span;
+    vec2 slope_raw = vec2(xp - xm, yp - ym) / (2.0 * cell);
     // a rim corner sunk into the ground: the drop to it tilted its normal steeply and the edge came out darker
     // than the snow beside it; mostly the slope of the surface under it, with a hint of the bank left
     vec2 slope_foot = mix(slope_raw, d.ba, 0.7);
-    vec2 slope = slope_foot;
-    if (!foot)
-    {
-        vec2 narrow = smoothstep(vec2(2.0), vec2(8.0), cell_v.yx / cell_v);
-        slope = mix(slope_raw, d.ba, 0.75 * smooth_w * narrow);
-    }
-
-    // Geomorphing (fs_deep_axis_morph): toward the coarser ring's surface, the line between the neighbours along each
-    // axis it is odd on, by distance, bilinear where it is odd on both. Keep the bank's foot anchored.
-    if (!foot)
-    {
-        float tx = fs_deep_axis_morph(float(at.x), fs_deep_lattice.y);
-        float ty = fs_deep_axis_morph(float(at.y), fs_deep_lattice.z);
-        if (tx > 0.0 || ty > 0.0)
-        {
-            vec2 fraction = clamp(-fs_deep_offsets[1] / max(span, vec2(1.0e-4)), 0.0, 1.0);
-            float fx = fraction.x;
-            float fy = fraction.y;
-            vec3 wx = vec3(tx * (1.0 - fx), 1.0 - tx, tx * fx); // the weights of x - 1, x, x + 1
-            vec3 wy = vec3(ty * (1.0 - fy), 1.0 - ty, ty * fy);
-            float morphed = wy.y * (wx.x * xm + wx.y * top + wx.z * xp) + wx.y * (wy.x * ym + wy.z * yp);
-            if (tx > 0.0 && ty > 0.0)
-            {
-                morphed += wy.x * (wx.x * fs_deep_neighbour_top(ivec2(-1, -1), top, d.g, d.ba, smooth_w)
-                                 + wx.z * fs_deep_neighbour_top(ivec2(1, -1), top, d.g, d.ba, smooth_w))
-                         + wy.z * (wx.x * fs_deep_neighbour_top(ivec2(-1, 1), top, d.g, d.ba, smooth_w)
-                                 + wx.z * fs_deep_neighbour_top(ivec2(1, 1), top, d.g, d.ba, smooth_w));
-            }
-            own_top = max(morphed, min(top, d.g + 0.008)); // never under the lift, but for a low node's own depth under it
-        }
-    }
+    vec2 slope = foot ? slope_foot : slope_raw;
 
     // Sink from the support itself. Subtracting a fraction of a fine cell from the 8 mm
     // lift left the rim above ground. Cover the support error allowed by fs_deep_floats
     // plus a small overlap, retaining the coarse-cell limit and any deeper node cut.
-    float sink = min(0.07 + 0.10 * max(cell_v.x, cell_v.y), 0.15);
+    float sink = min(0.07 + 0.10 * cell, 0.15);
     if (foot)
     {
         own_top = min(own_top, d.g - sink);
@@ -297,7 +196,7 @@ void main()
     else if (own_top <= d.g + 0.0085)
     {
         // Keep the existing fade at the grid and map limits.
-        own_top = min(own_top, d.g + 0.008 - min(0.06 * max(cell_v.x, cell_v.y), 0.15));
+        own_top = min(own_top, d.g + 0.008 - min(0.06 * cell, 0.15));
     }
     // as the low corner a lowered corner goes down to: a lowered corner stands under what it was lowered from (a block,
     // a kerb's top, a seat): the lift, not the low node's height, so the layer meets the jump's face at its bank's foot

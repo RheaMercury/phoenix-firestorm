@@ -1,5 +1,5 @@
 // Weather: deep snow, the grid's G-buffer write (fsdeepsnow.cpp, fsDeepSnowV.glsl): an opaque surface of plain snow,
-// its mesh normal as the normal, flagged with the deep snow mark. Each pixel is written as the surface it covers writes
+// lit by the slope baked on the ground (fs_deep_shade_normal), flagged with the deep snow mark. Each pixel is written as the surface it covers writes
 // itself, PBR or legacy: that surface's G-buffer flag, from a copy taken before the draw, read where the surface point
 // under the pixel shows on screen (not at the pixel itself, which shows whatever lies behind the layer: an avatar's
 // legs, a wall). Avatar skin, foliage and anything that is no plain surface count as neither; then the pixel's own
@@ -18,9 +18,8 @@
 // depth below the mesh, the rim above it), even steps about a trail texel apart then a few bisection steps (no jitter), and
 // the hit's depth written to gl_FragDepth (a rim's hit, over the mesh, nearer than it: this program has no conservative
 // depth layout, so the passes that rebuild the position from depth find the rim where it stands). The carved walls, floor and rims take their normal from the trail map's B-spline. Both trail levels are read
-// (near and far, blended as the lighting does), so a print looks the same from 2 m and from 50 m: the nodes, whose
-// rings coarsen with distance, never draw a print (they did past a few metres, and a print sharpened in steps as it came
-// near). Past the trails' range (fs_deep_carve_weight) there is nothing to carve. Ideas from i-doll's weather work
+// (near and far, blended as the lighting does), so a print looks the same from 2 m and from 25 m; the nodes, too far
+// apart for a print, leave them out. Past the trails' range (fs_deep_carve_weight) there is nothing to carve. Ideas from i-doll's weather work
 // (https://github.com/i-doll/phoenix-firestorm, feat/weather), done our own way.
 
 /*[EXTRA_CODE_HERE]*/
@@ -36,6 +35,7 @@ in float vary_surface;            // the surface under the layer (agent z)
 
 uniform vec3 fs_deep_cam;         // the camera (agent space), fsDeepSnowV.glsl
 uniform vec4 fs_deep_grid;        // xy: the centre (agent space), z: the reach (m), w: N, the cells per side
+uniform vec4 fs_deep_lattice;     // w: the grid's cell (m), fsDeepSnowUtilF.glsl
 uniform vec4 fs_deep_maps;        // the square inside the roof map and the snow memory: xy min, xy max (agent space)
 // fsShelterF.glsl (FSShelterMap::bindUniforms)
 uniform sampler2D fs_shelter_map;
@@ -49,6 +49,8 @@ uniform float fs_deep_pbr;        // 1: the region's terrain is PBR (pbrterrainF
 uniform sampler2D fs_deep_below;  // the G-buffer's normal target as it was before the draw: a, the flag below
 uniform float fs_deep_below_on;   // 1 when fs_deep_below holds this frame's copy
 uniform sampler2D fs_deep_edge;   // the edge field (fsDeepSnowNodeF.glsl pass 1): r the distance (m) to the layer's end
+
+uniform sampler2D fs_deep_shade;  // the slope of the snow's top on the ground (fsDeepSnowNodeF.glsl pass 4), mipmapped
 
 // globalF.glsl
 vec4 encodeNormal(vec3 n, float env, float gbuffer_flag);
@@ -78,15 +80,46 @@ layout(depth_greater) out float gl_FragDepth;
 #endif
 uniform mat4 fs_deep_view_rot;    // agent axes to eye space, rotation only (fsDeepSnowV.glsl)
 uniform mat4 fs_deep_proj;        // eye space to clip space, as rasterised
+uniform vec4 fs_trail_rect;       // the near level's square (fsDeepSnowUtilF.glsl): w 0 without a map
+vec4 fs_trail_sample(vec2 xy);
+float fs_deep_carve_weight(vec2 xy);
+
+// The normal the snow is lit with (eye space): the slope of its top as baked on the ground, not the mesh's (n). The mesh's where nothing was baked: past the
+// near roof map (over its last 2 m) or beside a drop. ddx, ddy: xy's change per pixel, for the mip.
+vec3 fs_deep_shade_normal(vec2 xy, vec2 ddx, vec2 ddy, vec3 n)
+{
+    vec2 edge = min(xy - fs_deep_maps.xy, fs_deep_maps.zw - xy);
+    float w = smoothstep(1.0, 3.0, min(edge.x, edge.y));
+    if (w <= 0.0 || fs_shelter_range.y <= 0.0)
+    {
+        return n;
+    }
+    // where the grid's nodes press the prints (no carving program), the mesh carries their light
+    float by_nodes = 1.0 - fs_deep_carve_weight(xy);
+    if (by_nodes > 0.0 && fs_trail_rect.w > 0.0)
+    {
+        float cell = fs_deep_lattice.w;
+        float print = 0.0;
+        for (int k = 0; k < 5; ++k)
+        {
+            vec2 o = k == 0 ? vec2(0.0) : (k < 3 ? vec2(float(2 * k - 3), 0.0) : vec2(0.0, float(2 * k - 7)));
+            vec2 t = fs_trail_sample(xy + o * cell).rg;
+            print = max(print, max(t.x, t.y));
+        }
+        w *= 1.0 - by_nodes * smoothstep(0.0, 0.1, print);
+    }
+    vec2 scale = 0.5 * vec2(fs_shelter_mat[0][0], fs_shelter_mat[1][1]); // the map's matrix only scales and moves xy
+    vec3 s = textureGrad(fs_deep_shade, fs_shelter_uv(xy), ddx * scale, ddy * scale).xyz;
+    vec3 baked = mat3(fs_deep_view_rot) * normalize(vec3(-s.xy, 1.0));
+    // n faces away from a camera under the snow (main)
+    return normalize(mix(n, dot(baked, n) < 0.0 ? -baked : baked, w * clamp(s.z, 0.0, 1.0)));
+}
 #ifdef FS_DEEP_CARVE
 // FSSnowTrails::bindUniforms
-uniform vec4 fs_trail_rect;       // the near level's square (fsDeepSnowUtilF.glsl): w 0 without a map
 uniform float fs_trail_ref;
 // fsDeepSnowUtilF.glsl. Carving reaches as far as the trails do: it reads both levels, blended as the lighting does.
 float fs_trail_level(float surface_z, float sole_z, float extra_below);
-float fs_deep_carve_weight(vec2 xy);
 vec2 fs_trail_weights(vec2 xy);
-vec4 fs_trail_sample(vec2 xy);
 vec2 fs_trail_smooth_rg(vec2 xy);
 float fs_trail_texel_at(vec2 xy);
 void fs_trail_smooth(vec2 xy, out vec2 rg, out vec4 grad, out vec2 mean_rg);
@@ -139,9 +172,10 @@ float fs_carve_window_depth(vec3 p)
 #endif
 }
 
-// Carves the prints at this pixel: n (eye space, the mesh's) becomes the carved surface's, and the depth to write is
-// returned (gl_FragCoord.z where nothing is carved)
-float fs_deep_carve_depth(inout vec3 n)
+// Carves the prints at this pixel: n (eye space, the normal it is lit with, fs_deep_shade_normal) becomes the carved
+// surface's, and the depth to write is returned (gl_FragCoord.z where nothing is carved). mesh_n: the mesh's own normal,
+// which the ray is marched against.
+float fs_deep_carve_depth(vec3 mesh_n, inout vec3 n)
 {
     float depth = gl_FragCoord.z;
     if (fs_trail_rect.w <= 0.0 || !gl_FrontFacing || fs_deep_cam.z <= vary_top)
@@ -155,7 +189,8 @@ float fs_deep_carve_depth(inout vec3 n)
     {
         return depth;
     }
-    vec3 m = n * mat3(fs_deep_view_rot); // the mesh's normal in agent space (the rotation's transpose)
+    vec3 m = mesh_n * mat3(fs_deep_view_rot); // the mesh's normal in agent space (the rotation's transpose)
+    vec3 lit = n * mat3(fs_deep_view_rot);
     // The ray from above the mesh's surface p0, away from the camera; the mesh near p0 as its tangent plane. Along the
     // ray, f(t) = its height over the carved surface = t x rate + carved depth there (negative on a rim); the first t
     // where f falls to 0 is the hit. The ray starts where it is as high over the plane as the highest rim can stand
@@ -292,7 +327,7 @@ float fs_deep_carve_depth(inout vec3 n)
     fs_trail_smooth(q.xy, rg, tgrad, tmean); // both levels; tgrad per metre
     float pq = clamp(rg.x, 0.0, 1.0);
     vec2 grad_d = (scale * tgrad.xy - rim_scale * (tgrad.zw * (1.0 - pq) - rg.y * tgrad.xy)) * fs_deep_carve_weight(q.xy);
-    vec3 carved = normalize(vec3(m.xy / max(m.z, 0.2) + grad_d, 1.0));
+    vec3 carved = normalize(vec3(lit.xy / max(lit.z, 0.2) + grad_d, 1.0));
     n = normalize(mat3(fs_deep_view_rot) * carved);
     // The hit's own depth, on a rim nearer than the mesh's. Kept at the mesh's depth there (to keep a conservative depth
     // layout), the passes that rebuild the position from depth (the snow cover's texture, the grooves' occlusion and
@@ -354,7 +389,6 @@ bool fs_deep_under(vec2 xy, float top, float slope)
 // more than 6 cm plus a tenth of the cell: the layer reaching past the edge of what it lies on (a platform, a deck, a
 // rock's top beside dropped triangles), hanging over a lower surface. Up to 0.35 m of that the first test kept, an edge
 // in the air with an open gap under it; cut here, the layer's side (fs_deep_side) closes it at the real edge.
-vec2 fs_deep_metric_cell(vec2 offset_m); // fsDeepSnowUtilF.glsl
 bool fs_deep_floats(vec2 xy, float top, float surface)
 {
     if (fs_shelter_range.y <= 0.0)
@@ -374,9 +408,8 @@ bool fs_deep_floats(vec2 xy, float top, float surface)
     {
         return false; // no surface under it: the edge field ends the layer there
     }
-    vec2 cell = fs_deep_metric_cell(xy - fs_deep_grid.xy);
-    float c = max(cell.x, cell.y);
-    if (top - hi > 0.35 + 0.15 * c)
+    float cell = fs_deep_lattice.w;
+    if (top - hi > 0.35 + 0.15 * cell)
     {
         return true;
     }
@@ -385,7 +418,7 @@ bool fs_deep_floats(vec2 xy, float top, float surface)
         return false; // a missing texel: the edge field ends the layer there
     }
     float h = mix(mix(h00, h10, f.x), mix(h01, h11, f.x), f.y); // bilinear: a smooth line along an edge, not texel steps
-    return surface - h > 0.06 + 0.1 * c;
+    return surface - h > 0.06 + 0.1 * cell;
 }
 
 // Past the near map, on the far roof map (FSShelterMap::bindFarUniforms; fs_shelter_far_range.y 0 without one): there
@@ -414,8 +447,8 @@ bool fs_deep_far_ends(vec2 xy, float top)
     {
         return false;
     }
-    vec2 cell = fs_deep_metric_cell(xy - fs_deep_grid.xy);
-    if (top - hi > 0.35 + 0.15 * max(cell.x, cell.y))
+    float cell = fs_deep_lattice.w;
+    if (top - hi > 0.35 + 0.15 * cell)
     {
         return true; // floats over everything under it
     }
@@ -529,8 +562,8 @@ bool fs_deep_side(vec3 plane, out vec3 q, out vec3 n)
     {
         return false;
     }
-    vec2 cell = fs_deep_metric_cell(p0.xy - fs_deep_grid.xy);
-    float drop_max = 0.35 + 0.15 * max(cell.x, cell.y); // as fs_deep_floats
+    float cell = fs_deep_lattice.w;
+    float drop_max = 0.35 + 0.15 * cell; // as fs_deep_floats
     float t_max = min((thickness + 0.08 + drop_max) / descent, FS_DEEP_SIDE_REACH / horizontal);
     // Short rays take few samples. Keep the first 60 cm fine even when looking nearly level.
     float reach = horizontal * t_max;
@@ -600,6 +633,8 @@ void main()
     // Take derivatives before the per-pixel coverage branch. Even a thin lip can expose daylight.
     vec3 support = vec3(vary_xy, vary_surface);
     vec3 plane = cross(dFdx(support), dFdy(support));
+    vec2 xy_dx = dFdx(vary_xy);
+    vec2 xy_dy = dFdy(vary_xy);
     if (!fs_deep_keep(vary_xy, vary_top, vary_surface))
     {
         vec3 q;
@@ -623,10 +658,11 @@ void main()
     }
     // seen from below (a glass floor), it faces down; a back face seen from above is a steep wall turned away, which
     // keeps its normal: flipped it points down and goes black
-    vec3 n = side ? side_n : normalize(vary_normal) * (gl_FrontFacing || fs_deep_cam.z > vary_top ? 1.0 : -1.0);
+    vec3 mesh_n = normalize(vary_normal) * (gl_FrontFacing || fs_deep_cam.z > vary_top ? 1.0 : -1.0);
+    vec3 n = side ? side_n : fs_deep_shade_normal(vary_xy, xy_dx, xy_dy, mesh_n);
     // written on every path that is not discarded: a side's depth, a carved print's, or the mesh's own
 #ifdef FS_DEEP_CARVE
-    gl_FragDepth = side ? side_depth : fs_deep_carve_depth(n);
+    gl_FragDepth = side ? side_depth : fs_deep_carve_depth(mesh_n, n);
 #else
     gl_FragDepth = side_depth;
 #endif

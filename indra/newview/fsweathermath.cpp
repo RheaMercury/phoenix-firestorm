@@ -660,94 +660,27 @@ namespace fsweather
 
     constexpr F32 DEEP_SNOW_NONE = -1.0e9f; // FS_SHELTER_NONE
 
-    DeepSnowGrid deepSnowGrid(U32 quality, F32 range)
+    DeepSnowGrid deepSnowGrid(F32 range, F32 cell)
     {
-        const F32 reach = std::min(std::max(range, 5.f), DEEP_SNOW_REACH_MAX); // clamped to the deep snow range's span (5 m to DEEP_SNOW_REACH_MAX)
-        if (quality == 0) return { 128, reach };
-        if (quality == 1) return { 192, reach };
-        return { 256, reach };
+        if (!(cell > 0.f)) return { 0, 1.f }; // NaN too
+        const F32 reach = std::min(std::max(range, 5.f), DEEP_SNOW_REACH_MAX); // NaN takes the low end
+        const F32 tile_m = (F32)DEEP_SNOW_TILE * cell;
+        return { 2 * DEEP_SNOW_TILE * std::max((S32)std::ceil(reach / tile_m - 0.01f), 1), cell };
     }
 
-    F32 deepSnowFineCell(const DeepSnowGrid& g)
+    F32 deepSnowHalfSide(const DeepSnowGrid& g)
     {
-        // the finest detail spreads over the range up to DEEP_SNOW_DETAIL_MAX; past it the extension rings carry it out
-        return std::min(g.reach, DEEP_SNOW_DETAIL_MAX) * 0.25f * 2.f / (F32)g.n;
+        return 0.5f * (F32)g.n * g.cell;
     }
 
-    LLVector3d deepSnowCentre(const LLVector3d& avatar_global, const DeepSnowGrid& g)
+    F32 deepSnowNode(F32 p, F32 map_centre, F32 cell)
     {
-        const F64 cell = (F64)deepSnowFineCell(g);
-        return LLVector3d(std::floor(avatar_global.mdV[VX] / cell) * cell,
-                          std::floor(avatar_global.mdV[VY] / cell) * cell,
-                          avatar_global.mdV[VZ]);
+        return map_centre + (std::floor((p - map_centre) / cell) + 0.5f) * cell;
     }
 
-    namespace
+    S32 deepSnowPhase(F32 node, F32 cell)
     {
-        // node counts of rings 1..4 in 32nds of N/2 (ring 0: 11); rings 5..8, the extension, N/32 each
-        constexpr S32 DS_RING_32NDS[4] = { 8, 6, 4, 3 };
-        constexpr S32 DS_RINGS = 8;
-
-        S32 dsRingNodes(S32 k, S32 half)
-        {
-            return k <= 4 ? half * DS_RING_32NDS[k - 1] / 32 : std::max(half / 16, 1);
-        }
-
-        // lowest: each ring starting at the first cell past the ring inside, the least any phase gives
-        F32 dsAxisPos(S32 m, S32 ph, S32 half, bool lowest = false)
-        {
-            const S32 m0 = half * 11 / 32;
-            if (m <= m0) return (F32)m;
-            S32 e = m0;   // offset of the last node of the ring inside
-            S32 idx = m0; // and its node
-            for (S32 k = 1; k <= DS_RINGS; ++k)
-            {
-                const S32 step = 1 << k;
-                const S32 mk = dsRingNodes(k, half);
-                const S32 start = lowest ? e + 1 : e + step - (((ph + e) % step) + step) % step;
-                if (m <= idx + mk || k == DS_RINGS) return (F32)(start + (m - idx - 1) * step);
-                e = start + (mk - 1) * step;
-                idx += mk;
-            }
-            return (F32)m; // not reached
-        }
-    }
-
-    F32 deepSnowAxis(S32 m, S32 phase, S32 half)
-    {
-        return m >= 0 ? dsAxisPos(m, phase, half) : -dsAxisPos(-m, (256 - phase) % 256, half);
-    }
-
-    S32 deepSnowExtension(const DeepSnowGrid& g, F32 outer)
-    {
-        const S32 half = std::max(g.n, 2) / 2;
-        const F32 fine = deepSnowFineCell(g);
-        if (!(outer > 0.f) || !(fine > 0.f)) return 0; // NaN too
-        const F32 cells = outer / fine;
-        S32 x = 0;
-        while (x < DEEP_SNOW_MAX_EXTENSION && dsAxisPos(half + x, 0, half, true) < cells) ++x;
-        return x;
-    }
-
-    F32 deepSnowSpacing(F32 p, S32 half)
-    {
-        F32 b = (F32)(half * 11 / 32);
-        if (p <= b) return 1.f + p / b;
-        for (S32 k = 1; k <= DS_RINGS; ++k)
-        {
-            const F32 step = (F32)(1 << k);
-            const F32 nb = b + step * (F32)dsRingNodes(k, half);
-            if (p <= nb || k == DS_RINGS) return step * std::min(1.f + (p - b) / (nb - b), 2.f);
-            b = nb;
-        }
-        return 512.f; // not reached
-    }
-
-    S32 deepSnowPhase(F64 centre_global, const DeepSnowGrid& g)
-    {
-        const F64 idx = std::floor(centre_global / (F64)deepSnowFineCell(g) + 0.5);
-        const F64 ph = std::fmod(idx, 256.0);
-        return (S32)(ph < 0.0 ? ph + 256.0 : ph);
+        return (S32)std::floor(node / cell) & 255; // a node lies half a cell past a whole one
     }
 
     F32 deepSnowThickness(F32 level)

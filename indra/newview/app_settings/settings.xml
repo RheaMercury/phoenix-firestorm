@@ -26518,7 +26518,7 @@ Change of this parameter will affect the layout of buttons in notification toast
     <key>FSWeatherQuality</key>
       <map>
       <key>Comment</key>
-      <string>EXPERIMENTAL. Weather quality: 0 = low, 1 = medium, 2 = high. Sets how many drops or flakes are drawn (the drops pass costs about in proportion) and the ground details. Low: no deep snow, snow trails, rain rings or puddle trails, and the wet ground and snow reach about 40 m. Medium: deep snow and snow trails out to 15 m, rain rings, puddle trails, ground effects out to 100 m. High: deep snow out to 35 m with footprints carved into it, snow trails out to 25 m, ground effects out to 200 m. Changing it rebuilds the weather shaders.</string>
+      <string>EXPERIMENTAL. Weather quality: 0 = low, 1 = medium, 2 = high. Sets how many drops or flakes are drawn (the drops pass costs about in proportion) and the ground details. Low: no deep snow, snow trails, rain rings or puddle trails, and the wet ground and snow reach about 40 m. Medium: deep snow with footprints carved into it and snow trails out to 15 m, rain rings, puddle trails, ground effects out to 100 m. High: deep snow out to 35 m with footprints carved into it, snow trails out to 25 m, ground effects out to 200 m. Changing it rebuilds the weather shaders.</string>
       <key>Persist</key>
       <integer>1</integer>
       <key>Type</key>

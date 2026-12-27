@@ -58,11 +58,10 @@ extern bool gCubeSnapshot; // llviewerdisplay.cpp
 
 namespace
 {
-    // Deep snow carving (high weather quality): full out to the trails' range (FSSnowTrails::range, where the trail map's
-    // prints have faded out), so the nodes draw no print anywhere they show; a print looked blurred on the coarser rings
-    // and sharpened in steps as it came near. CARVE_FADE_M past the range the nodes would take over, with nothing left.
+    // Deep snow carving: full out to the trails' range (FSSnowTrails::range, where the trail map's prints have faded out),
+    // so the nodes, too far apart for a print, draw none anywhere they show. CARVE_FADE_M past the range the nodes would
+    // take over, with nothing left.
     constexpr F32 CARVE_FADE_M = 1.f;
-    constexpr U32 CARVE_MIN_QUALITY = 2; // FSWeatherQuality: high only
 }
 
 void FSDeepSnow::update()
@@ -100,26 +99,26 @@ void FSDeepSnow::update()
         return;
     }
 
-    const fsweather::DeepSnowGrid grid = fsweather::deepSnowGrid(weather.quality(), weather.deepSnowRange());
+    const U32 roof_res = shelter.target()->getWidth();
+    const F32 cell = shelter.size() / (F32)roof_res; // the roof map's texel: a node on each
+    const fsweather::DeepSnowGrid grid = fsweather::deepSnowGrid(weather.deepSnowRange(), cell);
     // Inside both the roof map and the snow memory: the memory's square is the roof map's with its corner floored to
-    // whole cells, so the roof map's square less one cell each side lies inside both. The grid reaches that far from
-    // its centre (near the camera, on which the map is centred; see below), on the extension rings past the detail range.
+    // whole cells, so the roof map's square less one cell each side lies inside both. Past it the far roof map, when
+    // drawn, carries the layer on; without it the layer fades out there.
     const F32 half = 0.5f * shelter.size() - shelter.size() / (F32)FSSnowMemory::RES;
-    // Past it, the far roof map, when drawn, carries the layer on out to the range (it reaches that far from the camera
-    // wherever the camera moved since its draw); without it the near maps' edge is as far as anything may lie
-    const bool far_map = shelter.farValid() && grid.reach > half;
-    const F32 outer = far_map ? llmax(half, llmin(grid.reach, FSShelterMap::farReach())) : half;
-    const S32 extension = fsweather::deepSnowExtension(grid, outer);
-    const S32 cells = grid.n + 2 * extension; // per side
+    const F32 outer = fsweather::deepSnowHalfSide(grid);
+    const bool far_map = shelter.farValid();
+    const S32 cells = grid.n; // per side
     const U32 res = (U32)cells + 1;
-    const U32 map_res = shelter.target()->getWidth();
+    const U32 map_res = roof_res;
     if (!mNodes.isComplete() || mNodes.getWidth() != res || !mVerts.isComplete() || !mVAO || mEdge.getWidth() != map_res)
     {
         release();
         glGenVertexArrays(1, &mVAO);
         if (!mVAO || !mNodes.allocate(res, res, GL_RGBA32F) || !mVerts.allocate(res, res, GL_RGBA32F)
             || !mVerts.addColorAttachment(GL_RGBA32F) || !mEnd.allocate(map_res, map_res, GL_R16F)
-            || !mEdge.allocate(map_res, map_res, GL_R16F))
+            || !mEdge.allocate(map_res, map_res, GL_R16F) || !mTop.allocate(map_res, map_res, GL_RG32F)
+            || !mShade.allocate(map_res, map_res, GL_RGBA16F, false, LLTexUnit::TT_TEXTURE, LLTexUnit::TMG_AUTO))
         {
             LL_WARNS("FSWeather") << "Could not allocate the " << res << "x" << res << " deep snow nodes or the "
                                   << map_res << "x" << map_res << " edge field" << LL_ENDL;
@@ -127,42 +126,45 @@ void FSDeepSnow::update()
             mFailed = true;
             return;
         }
+        // only the texels around the grid are drawn, but the mips take the whole map
+        LLGLDisable no_scissor(GL_SCISSOR_TEST);
+        gGL.setColorMask(true, true);
+        mShade.bindTarget();
+        glClearColor(0.f, 0.f, 0.f, 0.f);
+        mShade.clear(GL_COLOR_BUFFER_BIT);
+        mShade.flush();
+        mFieldsBaked = -1.0;
     }
 
-    // 2026-12-21: Keep the detail rings on the same patch of snow while the focus
-    // moves inside the middle half of the finest ring. Beyond it slide only by
-    // the excess, independently per axis, so crossing the limit never recentres
-    // the entire grid. A distant focus follows the camera continuously instead
-    // of jumping each time the shelter map scrolls.
-    const bool keep_anchor = mNodesFrame != 0 && mGrid.n == grid.n && mGrid.reach == grid.reach;
+    // The nodes lie on the roof map's texel centres, so each patch of ground keeps its nodes, and its snow, wherever the
+    // grid is: moving it only adds cells on one side and drops them on the other, 35 m out. It stays where it is while
+    // the focus moves inside HOLD_M of its centre, then slides by the excess, a whole cell at a time, so its fade at the
+    // rim holds still too.
+    const bool keep_anchor = mNodesFrame != 0 && mGrid.n == grid.n && mGrid.cell == grid.cell;
     mGrid = grid;
-    mExtension = extension;
     mOuter = outer;
     const LLVector3d camera_global = gAgent.getPosGlobalFromAgent(LLViewerCamera::getInstance()->getOrigin());
     LLVector3d target = gAgentCamera.cameraMouselook() ? camera_global : gAgentCamera.getFocusGlobal();
     constexpr F64 DEEP_FOCUS_MAX = 10.0;
-    const F64 box = llmin(DEEP_FOCUS_MAX, llmin(0.5 * (F64)grid.reach, 0.5 * (F64)half));
-    const F64 cell = fsweather::deepSnowFineCell(grid);
-    const F64 hold = (grid.n * 11 / 128) * cell; // half of ring zero's radius, in whole cells
+    constexpr F64 HOLD_M = 1.5;
+    const F64 box = llmin(DEEP_FOCUS_MAX, llmin(0.5 * (F64)outer, 0.5 * (F64)half));
     for (S32 axis = VX; axis <= VY; ++axis)
     {
         const F64 eye = camera_global.mdV[axis];
         target.mdV[axis] = llclamp(target.mdV[axis], eye - box, eye + box);
-    }
-    target.mdV[VZ] = camera_global.mdV[VZ];
-    LLVector3d centre_global = fsweather::deepSnowCentre(target, grid);
-    if (keep_anchor)
-    {
-        for (S32 axis = VX; axis <= VY; ++axis)
+        if (keep_anchor)
         {
-            const F64 focus = centre_global.mdV[axis];
-            centre_global.mdV[axis] = llclamp(mAnchorGlobal.mdV[axis], focus - hold, focus + hold);
+            target.mdV[axis] = llclamp(mAnchorGlobal.mdV[axis], target.mdV[axis] - HOLD_M, target.mdV[axis] + HOLD_M);
         }
     }
-    mAnchorGlobal = centre_global;
-    mCentre = gAgent.getPosAgentFromGlobal(centre_global);
-    mPhase[0] = fsweather::deepSnowPhase(centre_global.mdV[VX], grid);
-    mPhase[1] = fsweather::deepSnowPhase(centre_global.mdV[VY], grid);
+    target.mdV[VZ] = camera_global.mdV[VZ];
+    mCentre = gAgent.getPosAgentFromGlobal(target);
+    for (S32 axis = VX; axis <= VY; ++axis)
+    {
+        mCentre.mV[axis] = fsweather::deepSnowNode(mCentre.mV[axis], shelter.centre().mV[axis], cell);
+        mPhase[axis] = fsweather::deepSnowPhase(mCentre.mV[axis], cell);
+    }
+    mAnchorGlobal = gAgent.getPosGlobalFromAgent(mCentre);
     const LLVector2& map_centre = shelter.centre();
     mMaps.set(map_centre.mV[VX] - half, map_centre.mV[VY] - half, map_centre.mV[VX] + half, map_centre.mV[VY] + half);
     if (far_map)
@@ -196,10 +198,11 @@ void FSDeepSnow::update()
     static LLStaticHashedString s_pass("fs_deep_pass");
     static LLStaticHashedString s_end("fs_deep_end");
     static LLStaticHashedString s_edge("fs_deep_edge");
+    static LLStaticHashedString s_top("fs_deep_top");
 
     // Carving: the grid's fragments carve the near prints, so the nodes leave them out there (fs_deep_carve). Decided
     // here once a frame; render() draws with the carving program exactly when the nodes were drawn for it.
-    const bool carve = weather.quality() >= CARVE_MIN_QUALITY && gFSDeepSnowCarveProgram.isComplete()
+    const bool carve = gFSDeepSnowCarveProgram.isComplete()
                     && FSSnowTrails::instance().target() != nullptr;
 
     // FSPerfDeepSnowNodeRate: the nodes are baked again at most this many times a second while nothing they are placed
@@ -212,7 +215,7 @@ void FSDeepSnow::update()
     NodeKey key;
     key.mGeom[0] = mCentre.mV[VX];
     key.mGeom[1] = mCentre.mV[VY];
-    key.mGeom[2] = (F32)cell; // the lattice depends on cell spacing, independent of camera height
+    key.mGeom[2] = cell; // the grid does not depend on the camera's height
     key.mGeom[3] = mOuter;
     for (S32 i = 0; i < 4; ++i)
     {
@@ -266,27 +269,38 @@ void FSDeepSnow::update()
     program.uniform1f(s_water, gAgent.getRegion()->getWaterHeight()); // outside every listed region
     fs_bind_region_waters(program, s_region_count, s_region_rect, s_region_water);
     screen_tri->setBuffer();
+    // The edge field and the snow's slope lie on the ground, not on the grid: while only the grid moves they stand. Drawn
+    // FIELD_MARGIN_M past the grid, and again when it moved that far, when what they are made from changed, or at the
+    // nodes' rate for the snow memory.
+    constexpr F32 FIELD_MARGIN_M = 2.f;
+    NodeKey field_key;
+    for (S32 i = 0; i < 4; ++i)
     {
+        field_key.mGeom[i] = mMaps.mV[i];
+    }
+    field_key.mGeom[4] = mOuter;
+    field_key.mGeom[5] = key.mGeom[12]; // the water
+    field_key.mSerial[0] = key.mSerial[0];
+    field_key.mSerial[1] = key.mSerial[2];
+    const bool fields_stand = node_rate > 0.f && mFieldsBaked >= 0.0 && now - mFieldsBaked < 1.0 / (F64)node_rate
+        && std::fabs(mCentre.mV[VX] - mFieldsCentre.mV[VX]) < FIELD_MARGIN_M
+        && std::fabs(mCentre.mV[VY] - mFieldsCentre.mV[VY]) < FIELD_MARGIN_M
+        && std::memcmp(&field_key, &mFieldsKey, sizeof(NodeKey)) == 0;
+    if (!fields_stand)
+    {
+        mFieldsKey = field_key;
+        mFieldsBaked = now;
+        mFieldsCentre = mCentre;
         // the edge field at the roof map's texels: the end mask, then the distance from it
         LL_PROFILE_GPU_ZONE("deep snow edge field");
         // only the texels the nodes and the grid's fragments read (the grid's square, a texel more for the bilinear
         // reads), and the end mask 4 more for the blur: the map's corners through its own matrix, so its axes' signs
         // need not be known
         const glm::mat4& to_map = shelter.worldToMap();
-        // the lattice's outermost nodes, which may lie a little past the far reach (as bindLattice gives them)
-        const S32 half_n = std::max(grid.n, 2) / 2;
-        F32 extent = mOuter;
-        for (S32 a = 0; a < 2; ++a)
-        {
-            for (S32 m : { -half_n - extension, half_n + extension })
-            {
-                extent = std::max(extent, std::fabs(fsweather::deepSnowAxis(m, mPhase[a], half_n))
-                                              * fsweather::deepSnowFineCell(grid));
-            }
-        }
+        const F32 extent = mOuter;
         auto texel_rect = [&](F32 margin_texels)
         {
-            const F32 out = extent + (margin_texels + 1.f) * shelter.size() / (F32)map_res;
+            const F32 out = extent + FIELD_MARGIN_M + (margin_texels + 1.f) * shelter.size() / (F32)map_res;
             glm::vec4 a = to_map * glm::vec4(mCentre.mV[VX] - out, mCentre.mV[VY] - out, 0.f, 1.f);
             glm::vec4 b = to_map * glm::vec4(mCentre.mV[VX] + out, mCentre.mV[VY] + out, 0.f, 1.f);
             const F32 x0 = (std::min(a.x, b.x) * 0.5f + 0.5f) * map_res, x1 = (std::max(a.x, b.x) * 0.5f + 0.5f) * map_res;
@@ -298,7 +312,7 @@ void FSDeepSnow::update()
         LLGLEnable scissor(GL_SCISSOR_TEST);
         program.uniform1i(s_pass, 0);
         mEnd.bindTarget();
-        texel_rect(5.f); // the blur's 4, and one for the field's own reach
+        texel_rect(9.f); // the blur's 4, and the field's own reach
         screen_tri->drawArrays(LLRender::TRIANGLES, 0, 3);
         mEnd.flush();
         LLTexUnit* end_unit = gGL.getTexUnit(3);
@@ -308,10 +322,35 @@ void FSDeepSnow::update()
         program.uniform1i(s_end, 3);
         program.uniform1i(s_pass, 1);
         mEdge.bindTarget();
-        texel_rect(1.f);
+        texel_rect(5.f); // the slope reads the tops 3 texels around
         screen_tri->drawArrays(LLRender::TRIANGLES, 0, 3);
         mEdge.flush();
         end_unit->unbind(LLTexUnit::TT_TEXTURE);
+
+        // the snow's top per texel, then its slope: what the snow is lit by, so its light stays on the ground
+        LL_PROFILE_GPU_ZONE("deep snow slope");
+        end_unit->bind(&mEdge);
+        end_unit->setTextureFilteringOption(LLTexUnit::TFO_POINT);
+        end_unit->setTextureAddressMode(LLTexUnit::TAM_CLAMP);
+        program.uniform1i(s_edge, 3);
+        program.uniform1i(s_pass, 3);
+        mTop.bindTarget();
+        texel_rect(5.f);
+        screen_tri->drawArrays(LLRender::TRIANGLES, 0, 3);
+        mTop.flush();
+        end_unit->unbind(LLTexUnit::TT_TEXTURE);
+        LLTexUnit* top_unit = gGL.getTexUnit(6);
+        top_unit->bind(&mTop);
+        top_unit->setTextureFilteringOption(LLTexUnit::TFO_POINT); // texelFetch only
+        top_unit->setTextureAddressMode(LLTexUnit::TAM_CLAMP);
+        program.uniform1i(s_top, 6);
+        program.uniform1i(s_pass, 4);
+        mShade.bindTarget();
+        texel_rect(1.f);
+        screen_tri->drawArrays(LLRender::TRIANGLES, 0, 3);
+        mShade.flush(); // makes the mips, on unit 0
+        top_unit->unbind(LLTexUnit::TT_TEXTURE);
+        shelter.bindUniforms(program, 0); // back on its unit
     }
     LLTexUnit* edge_unit = gGL.getTexUnit(4);
     edge_unit->bind(&mEdge);
@@ -329,8 +368,7 @@ void FSDeepSnow::update()
     gGL.getTexUnit(0)->unbind(LLTexUnit::TT_TEXTURE);
     program.unbind();
     {
-        // each node's vertex, once per bake: its 5 x 5 block, the open edge test, the smoothed heights, the normal
-        // and the ring morph. The grid's vertex shader did all this for each of the up to six triangles at a node,
+        // each node's vertex, once per bake: its 5 x 5 block, the open edge test, the smoothed heights, and the normal. The grid's vertex shader did all this for each of the up to six triangles at a node,
         // every frame; now it reads the result (render()).
         LL_PROFILE_GPU_ZONE("deep snow vertices");
         static LLStaticHashedString s_nodes("fs_deep_nodes");
@@ -390,7 +428,7 @@ void FSDeepSnow::render(LLCamera& camera)
     LLVertexBuffer::unbind();
     const bool below = copyBelow();
     LLGLDepthTest depth(GL_TRUE, GL_TRUE, GL_LEQUAL);
-    LLGLDisable cull(GL_CULL_FACE); // seen from below through glass floors; the rings decide the triangles' order
+    LLGLDisable cull(GL_CULL_FACE); // seen from below through glass floors; every triangle turns the same way
     LLGLDisable blend(GL_BLEND);
     gGL.setColorMask(true, true); // the G-buffer's alpha channels carry data (the normal's flag)
 
@@ -398,7 +436,39 @@ void FSDeepSnow::render(LLCamera& camera)
     LLTexUnit* verts_units[2] = { gGL.getTexUnit(7), gGL.getTexUnit(8) };
     LLTexUnit* below_unit = gGL.getTexUnit(1);
     LLTexUnit* edge_unit = gGL.getTexUnit(4);
-    const S32 cells = mGrid.n + 2 * mExtension; // per side
+    const S32 cells = mGrid.n; // per side
+    // the grid's tiles in view (fsweather::DEEP_SNOW_TILE cells a side, numbered row by row as fsDeepSnowV.glsl takes
+    // them), each with how near and how far it lies from the carving's centre
+    struct Tile
+    {
+        S32 mIndex;
+        F32 mNear;
+        F32 mFar;
+    };
+    static std::vector<Tile> tiles;
+    tiles.clear();
+    {
+        const S32 side = cells / fsweather::DEEP_SNOW_TILE;
+        const F32 tile_half = 0.5f * (F32)fsweather::DEEP_SNOW_TILE * mGrid.cell;
+        for (S32 i = 0; i < side * side; ++i)
+        {
+            const F32 x = mCentre.mV[VX] - mOuter + (F32)(2 * (i % side) + 1) * tile_half;
+            const F32 y = mCentre.mV[VY] - mOuter + (F32)(2 * (i / side) + 1) * tile_half;
+            // any height: the ground's is known to the GPU only
+            constexpr F32 ANY_HEIGHT_M = 100.f;
+            LLVector4a at, radius;
+            at.set(x, y, cam.mV[VZ]);
+            radius.set(tile_half, tile_half, ANY_HEIGHT_M);
+            if (!camera.AABBInFrustumNoFarClip(at, radius))
+            {
+                continue;
+            }
+            const F32 dx = std::fabs(x - cam.mV[VX]);
+            const F32 dy = std::fabs(y - cam.mV[VY]);
+            tiles.push_back({ i, std::hypot(llmax(dx - tile_half, 0.f), llmax(dy - tile_half, 0.f)),
+                              std::hypot(dx + tile_half, dy + tile_half) });
+        }
+    }
     bool far_bound = false;
     // one draw of the grid with one program; split: 0 every cell, 1 the carved cells, 2 the others (fsDeepSnowV.glsl)
     auto draw_cells = [&](LLGLSLShader& program, S32 split_mode)
@@ -444,13 +514,15 @@ void FSDeepSnow::render(LLCamera& camera)
         const LLVector2 rain_offset = FSWeather::instance().rainOffset();
         program.uniform2f(s_rain_offset, rain_offset.mV[VX], rain_offset.mV[VY]);
         program.uniform4f(s_maps, mMaps.mV[VX], mMaps.mV[VY], mMaps.mV[VZ], mMaps.mV[VW]);
-        // carving: the trail map (its own unit) and the fade; the plain program declares neither
-        const bool carve = &program == &gFSDeepSnowCarveProgram;
-        if (carve)
-        {
-            FSSnowTrails::instance().bindUniforms(program, 5);
-            bindCarve(program);
-        }
+        // the trail map (its own unit) and the carving's fade: the carving, and in both programs where the nodes press
+        // the prints, whose light is then the grid's (fs_deep_shade_normal)
+        FSSnowTrails::instance().bindUniforms(program, 5);
+        bindCarve(program);
+        // the slope the snow is lit by (update())
+        static LLStaticHashedString s_shade("fs_deep_shade");
+        mShade.bindTexture(0, 9, LLTexUnit::TFO_ANISOTROPIC);
+        gGL.getTexUnit(9)->setTextureAddressMode(LLTexUnit::TAM_CLAMP);
+        program.uniform1i(s_shade, 9);
         static LLStaticHashedString s_split("fs_deep_split");
         program.uniform4f(s_split, cam.mV[VX], cam.mV[VY], FSSnowTrails::range() + CARVE_FADE_M, (F32)split_mode);
         // past the near map, the far map's square for the fade, and the far map itself: the fragments end the layer per
@@ -481,7 +553,33 @@ void FSDeepSnow::render(LLCamera& camera)
         // The global object goes back afterwards, known by name: asking GL for the binding stalls on the GL stream.
         LLVertexBuffer::fsUseDefaultVAO(); // the trackers then agree with what is bound after the draw
         glBindVertexArray(mVAO);
-        glDrawArrays(GL_TRIANGLES, 0, (GLsizei)(cells * cells * 6));
+        // tiles wholly on the other program's side of the carving's edge are left to it; neighbours go in one draw
+        const F32 edge = FSSnowTrails::range() + CARVE_FADE_M;
+        constexpr S32 TILE_VERTS = fsweather::DEEP_SNOW_TILE * fsweather::DEEP_SNOW_TILE * 6;
+        S32 first = -1;
+        S32 count = 0;
+        for (const Tile& tile : tiles)
+        {
+            if ((split_mode == 1 && tile.mNear > edge + 0.1f) || (split_mode == 2 && tile.mFar < edge - 0.1f))
+            {
+                continue;
+            }
+            if (count > 0 && tile.mIndex == first + count)
+            {
+                ++count;
+                continue;
+            }
+            if (count > 0)
+            {
+                glDrawArrays(GL_TRIANGLES, first * TILE_VERTS, count * TILE_VERTS);
+            }
+            first = tile.mIndex;
+            count = 1;
+        }
+        if (count > 0)
+        {
+            glDrawArrays(GL_TRIANGLES, first * TILE_VERTS, count * TILE_VERTS);
+        }
         glBindVertexArray(LLVertexBuffer::fsDefaultVAO());
     };
     if (split)
@@ -499,10 +597,8 @@ void FSDeepSnow::render(LLCamera& camera)
     {
         gGL.getTexUnit(6)->unbind(LLTexUnit::TT_TEXTURE);
     }
-    if (split)
-    {
-        gGL.getTexUnit(5)->unbind(LLTexUnit::TT_TEXTURE);
-    }
+    gGL.getTexUnit(9)->unbind(LLTexUnit::TT_TEXTURE);
+    gGL.getTexUnit(5)->unbind(LLTexUnit::TT_TEXTURE);
     gGL.getTexUnit(3)->unbind(LLTexUnit::TT_TEXTURE);
     gGL.getTexUnit(2)->unbind(LLTexUnit::TT_TEXTURE);
     if (below)
@@ -578,10 +674,7 @@ void FSDeepSnow::bindCarve(LLGLSLShader& shader) const
 void FSDeepSnow::bindLattice(LLGLSLShader& shader) const
 {
     static LLStaticHashedString s_lattice("fs_deep_lattice");
-    shader.uniform4f(s_lattice, 0.5f * (F32)std::max(mGrid.n, 2), (F32)mPhase[0], (F32)mPhase[1],
-                     mGrid.n > 0 ? fsweather::deepSnowFineCell(mGrid) : 1.f);
-    static LLStaticHashedString s_extent("fs_deep_extent");
-    shader.uniform2f(s_extent, (F32)mExtension, mOuter);
+    shader.uniform4f(s_lattice, 0.5f * (F32)mGrid.n, (F32)mPhase[0], (F32)mPhase[1], mGrid.n > 0 ? mGrid.cell : 1.f);
 }
 
 void FSDeepSnow::release()
@@ -590,6 +683,9 @@ void FSDeepSnow::release()
     mVerts.release();
     mEnd.release();
     mEdge.release();
+    mTop.release();
+    mShade.release();
+    mFieldsBaked = -1.0;
     mBelow.release();
     if (mVAO)
     {

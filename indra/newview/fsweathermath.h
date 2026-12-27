@@ -297,38 +297,21 @@ namespace fsweather
     constexpr F32 SEATED_FOOT_REACH = 0.35f;
     bool seatedFootPresses(F32 foot_low, F32 land_z);
 
-    // Deep snow (mirrored by GLSL twins): a grid of real depth around the avatar, fine at the centre
-    struct DeepSnowGrid { S32 n; F32 reach; };
-    // The deep snow range (by FSWeatherQuality): up to DEEP_SNOW_DETAIL_MAX it spreads the finest detail; past it the
-    // finest detail stays as at DEEP_SNOW_DETAIL_MAX and the coarser extension rings carry the layer on out to the range
-    constexpr F32 DEEP_SNOW_DETAIL_MAX = 35.f;
-    constexpr F32 DEEP_SNOW_REACH_MAX = 200.f;
-    DeepSnowGrid deepSnowGrid(U32 quality, F32 range); // N from quality, reach the range clamped to 5-200 m
-    // The finest cell: a quarter of the mean cell over min(reach, DEEP_SNOW_DETAIL_MAX)
-    F32 deepSnowFineCell(const DeepSnowGrid& g);
-    LLVector3d deepSnowCentre(const LLVector3d& avatar_global, const DeepSnowGrid& g);
-    // The grid's nodes along one axis on world-fixed lattices, so walking does not resample the ground under them: node m
-    // (-N/2..N/2, from the centre) at this many fine cells from the centre. Rings of spacing 1, 2, 4, 8 and 16 fine cells,
-    // 11, 8, 6, 4 and 3 32nds of N/2 nodes each, about the reach (the detail range) in all; past N/2 the extension rings
-    // of 32, 64, 128 and 256 fine cells, N/32 nodes each (the last on past its end), out to the far reach
-    // (deepSnowExtension). Ring k's nodes lie on the global multiples of its spacing (phase: the centre's global fine cell
-    // index mod 256), each ring starting at the first after the ring inside it ends. Moving the centre one fine cell moves
-    // the nodes of ring k over the same world points, by one node every 2^k cells, instead of sliding every node over the
-    // ground. Mirrored by fs_deep_axis (fsDeepSnowUtilF.glsl).
-    F32 deepSnowAxis(S32 m, S32 phase, S32 half);
-    // The extension nodes each side past N/2 that reach outer (m, the far reach) from the centre on every phase: 0 when
-    // the detail range reaches it already; at most DEEP_SNOW_MAX_EXTENSION
-    constexpr S32 DEEP_SNOW_MAX_EXTENSION = 64;
-    S32 deepSnowExtension(const DeepSnowGrid& g, F32 outer);
-    // The cells' size about an offset p (fine cells) along an axis: continuous, at least the spacing of the node there
-    // and at most twice it (mirrored by fs_deep_spacing, fsDeepSnowUtilF.glsl)
-    F32 deepSnowSpacing(F32 p, S32 half);
-    // The centre's phase along one axis: its global fine cell index (centre / fine cell, whole) mod 256
-    S32 deepSnowPhase(F64 centre_global, const DeepSnowGrid& g);
+    // Deep snow (mirrored by GLSL twins): a grid of real depth around the camera, n even cells a side with a node on each
+    // roof map texel's centre, so a patch of ground has the same nodes wherever the grid is
+    struct DeepSnowGrid { S32 n; F32 cell; };
+    constexpr S32 DEEP_SNOW_TILE = 32; // cells a side of the tiles the grid is drawn in (FS_DEEP_TILE, fsDeepSnowV.glsl)
+    constexpr F32 DEEP_SNOW_REACH_MAX = 40.f; // m, the near roof map's edge
+    // Whole tiles each side out to the range (clamped to 5 to DEEP_SNOW_REACH_MAX m) at the roof map's texel
+    DeepSnowGrid deepSnowGrid(F32 range, F32 cell);
+    F32 deepSnowHalfSide(const DeepSnowGrid& g); // m
+    // The texel centre whose texel holds p, along one axis (agent space); the map's centre lies between two texels
+    F32 deepSnowNode(F32 p, F32 map_centre, F32 cell);
+    // A node's cell index along one axis, mod 256
+    S32 deepSnowPhase(F32 node, F32 cell);
     F32 deepSnowThickness(F32 level);
     F32 deepSnowHeight(F32 level, F32 pressed, F32 edge, F32 rim, F32 facing);
-    // 1 inside, 0 before the grid's edge; u, v: the offset from the grid centre in reaches (metric, so the fade stays
-    // put on the ground while the rings' spacing changes under it)
+    // 1 inside, 0 before the grid's edge; u, v: the offset from the grid centre in half sides
     F32 deepSnowRim(F32 u, F32 v);
     F32 deepSnowMapFade(F32 dist_to_map_edge);
     F32 deepSnowFade(F32 u, F32 v, F32 dist_to_map_edge);
@@ -355,7 +338,7 @@ namespace fsweather
     // The width (m) of the bank where the layer ends, the edge field's distance over which it rises to its full height
     constexpr F32 DEEP_SNOW_BANK = 0.45f;
     // The height's scale at an edge field distance: smoothstep(0, DEEP_SNOW_BANK, dist). Depends on the world point
-    // only, not on the grid's lattice, so a ring's spacing changing under the bank does not move it.
+    // only, not on the grid.
     F32 deepSnowBank(F32 dist);
     // The height's scale before a lee: the distance (m) to where the effective level falls to 0.65, level over its
     // gradient (per m), 0 there and 1 from width m (deepSnowLeeWidth).
@@ -405,8 +388,7 @@ namespace fsweather
     // of a metre or two keeps its layer far from the avatar, where the cells are coarse
     F32 deepSnowRoughProbe(S32 probe);
     // The width (m) of the bank before a lee (deepSnowLeeEdge): at least the edge field's bank and two snow memory cells,
-    // so the bank does not show the memory's cells. Not the grid's cells: the bank stays where it is on the ground while
-    // the rings' spacing changes under it.
+    // so the bank does not show the memory's cells. Not the grid's cells.
     F32 deepSnowLeeWidth(F32 mem_cell);
     // Whether a node (r) brings its eight neighbours down to the lift: hard invalid (a hole) or rough, ends the edge field
     // does not see (outside the maps, a canopy). A slope's or a lee's end is the edge field's: its bank is already 0 there.

@@ -7,85 +7,21 @@
 
 /*[EXTRA_CODE_HERE]*/
 
-// The grid's nodes on world-fixed lattices (FSDeepSnow::bindLattice), so walking does not resample the ground under them
-uniform vec4 fs_deep_lattice;     // x: N/2, y, z: the centre's phase (its global fine cell index mod 256, per axis), w: fine cell (m)
-uniform vec2 fs_deep_extent;      // x: the extension nodes each side past N/2 (fsweather::deepSnowExtension), y: the far reach (m)
+// The grid's nodes (FSDeepSnow::bindLattice): one even grid whose nodes lie on the roof map's texel centres, so each patch
+// of ground always gets the same nodes and the same snow, wherever the camera is. Rings of coarser cells around the
+// camera, as it was before, took each patch from other points as the user moved, and the snow shifted with them.
+uniform vec4 fs_deep_lattice;     // x: N/2, y, z: the centre's cell index on the ground mod 256 (per axis), w: the cell (m)
 
-const float FS_DEEP_RING_32NDS[4] = float[4](8.0, 6.0, 4.0, 3.0); // rings 1..4, in 32nds of N/2 (ring 0: 11)
-
-// Twin of fsweather's dsRingNodes: ring k's node count; rings 5..8, the extension past the detail range, N/32 each
-float fs_deep_ring_nodes(int k, float half_n)
-{
-    if (k > 4)
-    {
-        return max(floor(half_n / 16.0), 1.0);
-    }
-    return floor(half_n * FS_DEEP_RING_32NDS[clamp(k, 1, 4) - 1] / 32.0);
-}
-
-// Twin of fsweather's dsAxisPos: node m >= 0's offset in fine cells along an axis, phase ph
-float fs_deep_axis_pos(float m, float ph, float half_n)
-{
-    float m0 = floor(half_n * 11.0 / 32.0); // whole nodes, as the C++ integer division
-    if (m <= m0) return m;
-    float e = m0;
-    float idx = m0;
-    for (int k = 1; k <= 8; ++k)
-    {
-        float stride = float(1 << k); // not "step", which would hide the built-in
-        float mk = fs_deep_ring_nodes(k, half_n);
-        float start = e + stride - mod(ph + e, stride);
-        if (m <= idx + mk || k == 8) return start + (m - idx - 1.0) * stride;
-        e = start + (mk - 1.0) * stride;
-        idx += mk;
-    }
-    return m;
-}
-
-// Twin of fsweather::deepSnowAxis: node m's offset (fine cells) from the centre along an axis of phase ph
-float fs_deep_axis(float m, float ph)
-{
-    return m >= 0.0 ? fs_deep_axis_pos(m, ph, fs_deep_lattice.x) : -fs_deep_axis_pos(-m, mod(256.0 - ph, 256.0), fs_deep_lattice.x);
-}
-
-// A node's agent xy (node: 0..N + 2 x the extension, the centre at N/2 + the extension), the grid centred at centre
+// A node's agent xy (node: 0..N, the centre at N/2), the grid centred at centre
 vec2 fs_deep_node_xy(vec2 centre, vec2 node)
 {
-    vec2 m = node - (fs_deep_lattice.x + fs_deep_extent.x);
-    return centre + vec2(fs_deep_axis(m.x, fs_deep_lattice.y), fs_deep_axis(m.y, fs_deep_lattice.z)) * fs_deep_lattice.w;
+    return centre + (node - fs_deep_lattice.x) * fs_deep_lattice.w;
 }
 
-// Twin of fsweather::deepSnowSpacing: the size of the grid's cells about an offset from its centre (fine cells, per
-// axis), smooth and world-fixed in that it depends on where the point is, not on which ring its node falls in: from
-// each ring's spacing (1, 2, 4, 8, 16 fine cells) at its start, rising linearly to twice that at the next ring's
-// start, so continuous and never under the spacing the node has (the phase only moves a ring's start outwards). The
-// probes, the trail box and the lee's width take it, so a node does not change them where a ring boundary passes it.
-float fs_deep_spacing(float p_cells, float half_n)
-{
-    float b = floor(half_n * 11.0 / 32.0); // ring 0 ends
-    if (p_cells <= b) return 1.0 + p_cells / max(b, 1.0); // b is 0 on a grid under 3 nodes across
-    for (int k = 1; k <= 8; ++k)
-    {
-        float stride = float(1 << k);
-        float nb = b + stride * fs_deep_ring_nodes(k, half_n); // ring k ends
-        if (p_cells <= nb || k == 8) return stride * min(1.0 + (p_cells - b) / (nb - b), 2.0);
-        b = nb;
-    }
-    return 512.0;
-}
-
-vec2 fs_deep_metric_cell(vec2 offset_m)
-{
-    vec2 p = abs(offset_m) / fs_deep_lattice.w;
-    return vec2(fs_deep_spacing(p.x, fs_deep_lattice.x), fs_deep_spacing(p.y, fs_deep_lattice.x)) * fs_deep_lattice.w;
-}
-
-// The rim fade's coordinate of agent xy: its offset from the grid centre in far reaches (fs_deep_extent.y, the detail
-// range's 2N fine cells when there is no extension), metric so the fade stays put on the ground while the rings' spacing
-// changes under it
+// The rim fade's coordinate of agent xy: its offset from the grid centre in half sides
 vec2 fs_deep_rim_uv(vec2 centre, vec2 xy)
 {
-    return (xy - centre) / max(fs_deep_extent.y, 4.0 * fs_deep_lattice.x * fs_deep_lattice.w);
+    return (xy - centre) / max(fs_deep_lattice.x * fs_deep_lattice.w, 1.0e-3);
 }
 
 // The water height of the region holding agent space xy (pipeline.cpp fs_bind_region_waters); in_region false
@@ -435,19 +371,19 @@ float fs_deep_rough_probe(int probe)
 }
 
 // Twin of fsweather::DEEP_SNOW_BANK: the width (m) of the bank where the layer ends, over the edge field's distance.
-// Within the field's exact reach (about 3.3 roof map texels, 0.52 m), at least three cells out to the ring at 6 m at
-// range 15, and the bank's steepest at about 40 degrees for the full 0.25 m.
+// Within the field's exact reach (about 3.3 roof map texels, 0.52 m), about three of the grid's cells,
+// and the bank's steepest at about 40 degrees for the full 0.25 m.
 const float FS_DEEP_BANK = 0.45;
 
 // Twin of fsweather::deepSnowBank: the height's scale at an edge field distance, the same at a world point whatever
-// the grid's lattice there
+// the grid
 float fs_deep_bank(float dist)
 {
     return smoothstep(0.0, FS_DEEP_BANK, dist);
 }
 
 // Twin of fsweather::deepSnowLeeWidth: the width (m) of the bank before a lee, at least the edge field's bank and two
-// snow memory cells (so the bank does not show them); not the grid's cells, so it stays put as the rings move
+// snow memory cells (so the bank does not show them)
 float fs_deep_lee_width(float mem_cell)
 {
     return max(FS_DEEP_BANK, 2.0 * mem_cell);

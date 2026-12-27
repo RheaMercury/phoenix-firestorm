@@ -630,58 +630,38 @@ namespace tut
 
     template<> template<> void fsweathermath_object::test<45>()
     {
-        set_test_name("deep snow grid per quality");
-        ensure_equals("q0 n", fsweather::deepSnowGrid(0, 15.f).n, 128);
-        ensure_equals("q1 n", fsweather::deepSnowGrid(1, 15.f).n, 192);
-        ensure_equals("q2 n", fsweather::deepSnowGrid(2, 15.f).n, 256);
-        ensure_equals("clamp n", fsweather::deepSnowGrid(7, 15.f).n, 256);
-        ensure_near("reach follows range", fsweather::deepSnowGrid(0, 22.f).reach, 22.f, 1e-6f);
-        ensure_near("reach low clamp", fsweather::deepSnowGrid(1, 1.f).reach, 5.f, 1e-6f);
-        ensure_near("reach past the detail", fsweather::deepSnowGrid(2, 90.f).reach, 90.f, 1e-6f);
-        ensure_near("reach high clamp", fsweather::deepSnowGrid(2, 500.f).reach, 200.f, 1e-6f);
-        // past 35 m the finest cells stay as at 35 m: the range reaches farther, the detail near the camera keeps
-        ensure_near("detail capped", fsweather::deepSnowFineCell(fsweather::deepSnowGrid(2, 120.f)),
-                    fsweather::deepSnowFineCell(fsweather::deepSnowGrid(2, 35.f)), 1e-6f);
-        // and the extension rings reach 200 m within their cap at every quality
-        for (U32 q = 0; q <= 2; ++q)
+        set_test_name("deep snow grid: whole tiles out to the range at the roof map's texel");
+        const F32 cell = 80.f / 512.f;
+        ensure_equals("high", fsweather::deepSnowGrid(35.f, cell).n, 448);
+        ensure_equals("medium", fsweather::deepSnowGrid(15.f, cell).n, 192);
+        ensure_near("half side", fsweather::deepSnowHalfSide(fsweather::deepSnowGrid(35.f, cell)), 35.f, 1e-4f);
+        ensure_equals("low clamp", fsweather::deepSnowGrid(1.f, cell).n, 64);
+        ensure_equals("high clamp", fsweather::deepSnowGrid(500.f, cell).n, 512);
+        ensure_equals("no map", fsweather::deepSnowGrid(35.f, 0.f).n, 0);
+        for (F32 range = 5.f; range <= 40.f; range += 0.7f)
         {
-            const fsweather::DeepSnowGrid g = fsweather::deepSnowGrid(q, 200.f);
-            const S32 x = fsweather::deepSnowExtension(g, 200.f);
-            ensure("200 m within the cap", x > 0 && x < fsweather::DEEP_SNOW_MAX_EXTENSION);
-            ensure("200 m reached", fsweather::deepSnowAxis(g.n / 2 + x, 0, g.n / 2) * fsweather::deepSnowFineCell(g) >= 200.f);
+            const fsweather::DeepSnowGrid g = fsweather::deepSnowGrid(range, cell);
+            ensure("whole tiles", g.n % (2 * fsweather::DEEP_SNOW_TILE) == 0);
+            ensure("reaches the range", fsweather::deepSnowHalfSide(g) >= range - 0.06f);
         }
     }
 
     template<> template<> void fsweathermath_object::test<46>()
     {
-        set_test_name("deep snow lattice ends");
-        ensure_near("0", fsweather::deepSnowAxis(0, 5, 128), 0.f, 1e-6f);
-        ensure_near("fine ring", fsweather::deepSnowAxis(44, 5, 128), 44.f, 1e-6f);
-        ensure("symmetric span", std::fabs(fsweather::deepSnowAxis(128, 0, 128) + fsweather::deepSnowAxis(-128, 0, 128)) <= 32.f);
-    }
-
-    template<> template<> void fsweathermath_object::test<47>()
-    {
-        set_test_name("deep snow fine cell a quarter of the mean");
-        fsweather::DeepSnowGrid g = fsweather::deepSnowGrid(2, 15.f);
-        F32 mean_cell = g.reach * 2.f / g.n;
-        ensure_near("fine cell", fsweather::deepSnowFineCell(g), mean_cell * 0.25f, 1e-6f);
-    }
-
-    template<> template<> void fsweathermath_object::test<48>()
-    {
-        set_test_name("deep snow centre snaps to whole fine cells");
-        fsweather::DeepSnowGrid g = fsweather::deepSnowGrid(2, 15.f);
-        const F64 c = fsweather::deepSnowFineCell(g);
-        const F64 base = 1000.5 * c; // mid-cell, away from any floor boundary
-        LLVector3d a = fsweather::deepSnowCentre(LLVector3d(base + 0.1 * c, base + 0.3 * c, 21.5), g);
-        LLVector3d b = fsweather::deepSnowCentre(LLVector3d(base + 0.1 * c + 0.01, base + 0.3 * c, 21.5), g);
-        ensure("same cell x", a.mdV[VX] == b.mdV[VX]);
-        ensure("same cell y", a.mdV[VY] == b.mdV[VY]);
-        ensure_equals("z kept", a.mdV[VZ], 21.5);
-        LLVector3d d = fsweather::deepSnowCentre(LLVector3d(base + 1.1 * c, base + 0.3 * c, 21.5), g);
-        ensure("one cell", std::fabs((d.mdV[VX] - a.mdV[VX]) - (F64)(F32)c) < 1e-6);
-        ensure("y unmoved", d.mdV[VY] == a.mdV[VY]);
+        set_test_name("deep snow nodes lie on the roof map's texel centres wherever the map and the focus are");
+        const F32 cell = 80.f / 512.f;
+        for (S32 m = -40; m <= 1700; m += 37)
+        {
+            const F32 map_centre = (F32)m * cell; // the map moves by whole texels
+            for (F32 p = map_centre - 9.f; p < map_centre + 9.f; p += 0.313f)
+            {
+                const F32 node = fsweather::deepSnowNode(p, map_centre, cell);
+                const F32 texels = node / cell - 0.5f;
+                ensure("a texel centre", std::fabs(texels - std::round(texels)) < 1e-3f);
+                ensure("the texel that holds it", std::fabs(node - p) <= 0.5f * cell + 1e-4f);
+                ensure_equals("its index", fsweather::deepSnowPhase(node, cell), (S32)std::lround(texels) & 255);
+            }
+        }
     }
 
     template<> template<> void fsweathermath_object::test<49>()
@@ -802,21 +782,10 @@ namespace tut
 
     template<> template<> void fsweathermath_object::test<56>()
     {
-        set_test_name("deep snow rim: metric, it ends inside the grid on every phase");
-        // the fade ends at 0.95 reach; the grid's nearest side reaches past it on every phase
-        for (S32 half : { 64, 96, 128 })
-        {
-            const fsweather::DeepSnowGrid g{ half * 2, 15.f };
-            const F32 reach_cells = g.reach / fsweather::deepSnowFineCell(g);
-            for (S32 ph = 0; ph < 16; ++ph)
-            {
-                const F32 lo = -fsweather::deepSnowAxis(-half, ph, half) / reach_cells;
-                const F32 hi = fsweather::deepSnowAxis(half, ph, half) / reach_cells;
-                ensure("past the fade", lo >= 0.95f && hi >= 0.95f);
-            }
-        }
+        set_test_name("deep snow rim: it ends inside the grid");
         ensure_near("whole to 0.67", fsweather::deepSnowRim(0.6f, -0.6f), 1.f, 1e-6f);
         ensure("halfway", fsweather::deepSnowRim(0.81f, 0.f) > 0.3f && fsweather::deepSnowRim(0.81f, 0.f) < 0.7f);
+        ensure_near("gone before the edge", fsweather::deepSnowRim(0.96f, 0.f), 0.f, 1e-6f);
     }
 
     template<> template<> void fsweathermath_object::test<57>()
@@ -1258,54 +1227,6 @@ namespace tut
         }
     }
 
-    template<> template<> void fsweathermath_object::test<66>()
-    {
-        set_test_name("deep snow: the grid's nodes lie on world-fixed lattices");
-        for (S32 half : { 64, 96, 128 })
-        {
-            const fsweather::DeepSnowGrid g{ half * 2, 15.f };
-            for (S32 ph = 0; ph < 16; ++ph)
-            {
-                ensure_near("centre", fsweather::deepSnowAxis(0, ph, half), 0.f, 1e-6f);
-                F32 prev = fsweather::deepSnowAxis(-half - 4, ph, half);
-                for (S32 m = -half - 3; m <= half + 4; ++m)
-                {
-                    const F32 x = fsweather::deepSnowAxis(m, ph, half);
-                    const F32 gap = x - prev;
-                    // past N/2 the first extension ring, 32 cells
-                    const F32 most = (m > half || m - 1 < -half) ? 32.f : 16.f;
-                    ensure("rising, at most 16 cells apart (32 past N/2)", gap >= 1.f - 1e-6f && gap <= most + 1e-6f);
-                    ensure("on a whole cell", std::fabs(x - std::round(x)) < 1e-6f);
-                    prev = x;
-                }
-            }
-            // about the reach on each side
-            const F32 ext = fsweather::deepSnowAxis(half, 0, half) * fsweather::deepSnowFineCell(g);
-            ensure("reach", ext > 14.5f && ext < 16.5f);
-            // walking one fine cell: every node's world point was a node's before, but for at most one new node per ring
-            // (a ring's first, where the ring inside it grew past the old first)
-            for (S32 ph = 0; ph < 16; ++ph)
-            {
-                const S32 ph1 = (ph + 1) % 256;
-                S32 fresh = 0;
-                for (S32 m = 1; m <= half - 2; ++m)
-                {
-                    const F32 world = 1.f + fsweather::deepSnowAxis(m, ph1, half); // the centre moved +1 cell
-                    bool found = false;
-                    for (S32 k = m - 2; k <= m + 2 && !found; ++k)
-                    {
-                        found = std::fabs(fsweather::deepSnowAxis(k, ph, half) - world) < 1e-4f;
-                    }
-                    fresh += found ? 0 : 1;
-                }
-                ensure("stable", fresh <= 5);
-            }
-            ensure("phase", fsweather::deepSnowPhase(17.0 * fsweather::deepSnowFineCell(g), g) == 17
-                            && fsweather::deepSnowPhase(-1.0 * fsweather::deepSnowFineCell(g), g) == 255
-                            && fsweather::deepSnowPhase(257.0 * fsweather::deepSnowFineCell(g), g) == 1);
-        }
-    }
-
     template<> template<> void fsweathermath_object::test<67>()
     {
         set_test_name("foliage is porous: the tent, the share let through, and what is on top");
@@ -1323,34 +1244,6 @@ namespace tut
         ensure_near("ground under a canopy", fsweather::foliageOnTop(1.f, 1.f, 0.f), 0.2f, 1e-6f);
         ensure_near("the canopy's top", fsweather::foliageOnTop(0.f, 1.f, 1.f), 1.f, 1e-6f);
         ensure_near("under a roof", fsweather::foliageOnTop(0.f, 0.f, 0.f), 0.f, 1e-6f);
-    }
-
-    template<> template<> void fsweathermath_object::test<68>()
-    {
-        set_test_name("deep snow: the cells' size by distance is continuous and at least the node's spacing");
-        for (S32 half : { 64, 96, 128 })
-        {
-            F32 prev = fsweather::deepSnowSpacing(0.f, half);
-            for (S32 i = 1; i <= 20 * half; ++i)
-            {
-                const F32 v = fsweather::deepSnowSpacing(0.05f * (F32)i, half);
-                ensure("continuous", std::fabs(v - prev) < 0.05f);
-                prev = v;
-            }
-            for (S32 ph = 0; ph < 16; ++ph)
-            {
-                for (S32 m = 1; m <= half + 2; ++m)
-                {
-                    const F32 x = fsweather::deepSnowAxis(m, ph, half);
-                    // the node's spacing: its gap inward (at a ring's first node the gap outward is the ring's own)
-                    const F32 in = x - fsweather::deepSnowAxis(m - 1, ph, half);
-                    const F32 out = fsweather::deepSnowAxis(m + 1, ph, half) - x;
-                    const F32 sp = fsweather::deepSnowSpacing(x, half);
-                    ensure("at least the spacing", sp >= std::min(in, out) - 1e-4f);
-                    ensure("at most twice", sp <= 2.f * std::max(in, out) + 1e-4f);
-                }
-            }
-        }
     }
 
     template<> template<> void fsweathermath_object::test<69>()
@@ -2608,57 +2501,6 @@ namespace tut
         // an action is no weather command, so it never replaces the weather @getweather reports
         ScriptWeather w;
         ensure("not a weather", parseWeatherCommand("weather: clearsnow", w) != CommandParse::Valid);
-    }
-
-    template<> template<> void fsweathermath_object::test<140>()
-    {
-        set_test_name("deep snow: the extension rings reach the far reach on every phase, within the vertex budget");
-        using namespace fsweather;
-        for (U32 q = 0; q <= 2; ++q)
-        {
-            for (F32 range : { 5.f, 15.f, 35.f })
-            {
-                const DeepSnowGrid g = deepSnowGrid(q, range);
-                const S32 half = g.n / 2;
-                const F32 fine = deepSnowFineCell(g);
-                const S32 x = deepSnowExtension(g, 40.f);
-                ensure("within the cap", x >= 0 && x <= DEEP_SNOW_MAX_EXTENSION);
-                ensure("vertex budget", g.n + 2 * x <= 330);
-                for (S32 ph = 0; ph < 256; ++ph)
-                {
-                    ensure("far side reached", deepSnowAxis(half + x, ph, half) * fine >= 40.f - 1e-3f);
-                    ensure("near side reached", -deepSnowAxis(-half - x, ph, half) * fine >= 40.f - 1e-3f);
-                }
-                // the extension's nodes rise on whole cells, at most 256 apart
-                F32 prev = deepSnowAxis(half, 3, half);
-                for (S32 m = half + 1; m <= half + x; ++m)
-                {
-                    const F32 v = deepSnowAxis(m, 3, half);
-                    ensure("rising", v > prev && v - prev <= 256.f + 1e-6f);
-                    ensure("whole cell", std::fabs(v - std::round(v)) < 1e-6f);
-                    prev = v;
-                }
-            }
-        }
-        // the detail range reaching the far reach needs none; NaN none
-        ensure_equals("none needed", deepSnowExtension(deepSnowGrid(2, 35.f), 30.f), 0);
-        ensure_equals("NaN", deepSnowExtension(deepSnowGrid(2, 15.f), std::numeric_limits<F32>::quiet_NaN()), 0);
-        // an extension node's world point is a node's again one fine cell later (world-fixed rings)
-        const DeepSnowGrid g = deepSnowGrid(2, 15.f);
-        const S32 half = g.n / 2;
-        const S32 x = deepSnowExtension(g, 40.f);
-        for (S32 ph = 0; ph < 256; ph += 7)
-        {
-            S32 fresh = 0;
-            for (S32 m = half + 1; m <= half + x - 1; ++m)
-            {
-                const F32 world = 1.f + deepSnowAxis(m, (ph + 1) % 256, half);
-                bool found = false;
-                for (S32 k = m - 2; k <= m + 2 && !found; ++k) found = std::fabs(deepSnowAxis(k, ph, half) - world) < 1e-4f;
-                fresh += found ? 0 : 1;
-            }
-            ensure("extension stable", fresh <= 4);
-        }
     }
 
     template<> template<> void fsweathermath_object::test<141>()

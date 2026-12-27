@@ -3,6 +3,10 @@
 //    (fs_deep_edge_end: no surface, water, cover not whole, the upper side of a jump), pass 1 the field from it: the
 //    signed distance (m) to where the layer must end, + where it may lie, its 0 contour a smooth curve
 //    (fs_deep_edge_field). The node pass and the grid's fragments read it bilinearly (fs_deep_edge_at).
+// 3, 4: the layer's light, one pixel per roof map texel, so it stays where it is on the ground while the grid moves. Pass 3
+//    writes the texel's surface and the snow's thickness on it, pass 4 the slope of the snow's top there
+//    (fs_deep_top_slope), which the grid's fragments take their normal from (fsDeepSnowF.glsl fs_deep_shade_normal).
+//    The nodes lie on the same texels, but their slope takes only the next ones.
 // 2: the nodes, one pixel per grid node of an (N+1)^2 RGBA32F target:
 //   r: the height of the layer above the surface (m); -1 (hard invalid: its triangles are dropped) where nothing may lie;
 //      -2 (low) where only the level is too low (drawn at the lift, the grid's fragments cut the layer's end per pixel);
@@ -10,7 +14,7 @@
 //      except across a jump down to a valid node, where the grid lowers it and ends the layer per pixel under it)
 //   g: the surface (agent z), the roof map's top surface, bilinear unless its texels jump
 //   b, a: the surface's slope, dz/dx and dz/dy, each axis from its side that does not jump
-// Each node: its grid coordinate to agent xy on the rings' world-fixed lattices (fs_deep_node_xy); the surface; the level the snow memory holds (the general level
+// Each node: its grid coordinate to agent xy on the roof map's texel centres (fs_deep_node_xy); the surface; the level the snow memory holds (the general level
 // beyond it, as soften blends it); pressed, the trail map's mean over five taps a cell apart, only the prints made on this
 // node's surface level (fs_trail_level), less near the camera where the grid's fragments carve them per pixel
 // (fs_deep_carve_weight), raised by the trail map's rim channel; facing from the slope;
@@ -23,10 +27,12 @@
 out vec4 frag_color;
 
 uniform vec4 fs_deep_grid;        // xy: the centre (agent space), z: the reach (m), w: N, the cells per side
+uniform vec4 fs_deep_lattice;     // w: the grid's cell (m), fsDeepSnowUtilF.glsl
 uniform vec4 fs_deep_maps;        // the square inside the roof map and the snow memory: xy min, xy max (agent space)
-uniform int fs_deep_pass;         // 0: the end mask, 1: the edge field, 2: the nodes
+uniform int fs_deep_pass;         // 0: the end mask, 1: the edge field, 2: the nodes, 3: the top per texel, 4: its slope
 uniform sampler2D fs_deep_end;    // pass 1: the end mask (pass 0), r 1 where the layer ends, one texel per roof map texel
-uniform sampler2D fs_deep_edge;   // pass 2: the edge field (pass 1), r the distance (m), bilinear
+uniform sampler2D fs_deep_edge;   // passes 2 and 3: the edge field (pass 1), r the distance (m), bilinear
+uniform sampler2D fs_deep_top;    // pass 4: pass 3's result, r the surface (agent z, FS_DEEP_NONE for none), g the thickness (m)
 
 // fsShelterF.glsl (FSShelterMap::bindUniforms)
 uniform sampler2D fs_shelter_map;
@@ -53,7 +59,6 @@ float fs_trail_texel_m(int lvl);
 // fsDeepSnowUtilF.glsl
 vec2 fs_deep_node_xy(vec2 centre, vec2 node);
 vec2 fs_deep_rim_uv(vec2 centre, vec2 xy);
-vec2 fs_deep_metric_cell(vec2 offset_m);
 float fs_deep_height(float level, float pressed, float edge, float rim, float facing);
 float fs_deep_fade(vec2 uv, float dist_to_map_edge);
 bool fs_deep_jump(float dz, float slope_dz);
@@ -314,8 +319,7 @@ vec2 fs_deep_trail_at(vec2 xy, float surface)
 }
 
 // How pressed the cell around xy is on average: a box over the cell, its taps at most two texels apart (a bilinear tap
-// spans two). Walking moves the grid's centre a fine cell at a time, and where a ring starts its nodes move a whole
-// coarse cell at once (fs_deep_node_xy); a print's 3 cm wall sampled at points alone would crawl as they move.
+// spans two). A print's 3 cm wall sampled at points alone would come and go from node to node.
 vec2 fs_deep_trail(vec2 xy, vec2 cell, float surface)
 {
     if (fs_trail_rect.w <= 0.0)
@@ -340,58 +344,6 @@ vec2 fs_deep_trail(vec2 xy, vec2 cell, float surface)
         }
     }
     return sum / float(k.x * k.y);
-}
-
-// The ground over a coarse cell (out: its height at xy and its slope): the plane fitted to a 3 x 3 block of samples
-// spread over the cell (0.4 of a cell from xy each way), instead of the one point under the node. Past a few roof map
-// texels a cell spans metres while the point reads one 15 cm spot: on bumpy ground each node landed on a random high
-// or low spot and the layer looked choppy far out, changing as the rings moved. The block is square, as wide as the
-// cell's longer side, so long narrow cells read the same ground as their neighbours. Where any sample is missing or stands
-// off the plane by more than 0.10 m plus a tenth of the cell (a wall's foot, a big step within the cell) the point's own
-// height and slope stay, so such edges stay sharp. Eased in from 2 to 4 texels of cell, so nothing steps where a ring starts.
-void fs_deep_cell_ground(vec2 xy, vec2 cell, float texel, float s0, vec2 grad, out float s_out, out vec2 g_out)
-{
-    s_out = s0;
-    g_out = grad;
-    float w = smoothstep(2.0 * texel, 4.0 * texel, max(cell.x, cell.y));
-    if (w <= 0.0)
-    {
-        return;
-    }
-    // the same footprint both ways, by the cell's longer side: where the rings make a cell long one way and narrow the
-    // other (far out along one axis, near the centre along the other), a footprint as narrow as the cell let each
-    // strip of cells read its own spots of the ground, so neighbouring strips differed and the layer showed long
-    // streaks with a comb of ends along its edge. With the longer side both ways neighbouring strips share most taps.
-    vec2 h = vec2(0.4 * max(max(cell.x, cell.y), texel));
-    float s[9];
-    float sum = 0.0;
-    vec2 sxy = vec2(0.0);
-    for (int k = 0; k < 9; ++k)
-    {
-        vec2 o = vec2(float(k % 3 - 1), float(k / 3 - 1));
-        s[k] = k == 4 ? s0 : fs_deep_surface(xy + o * h);
-        if (s[k] < FS_DEEP_MISSING)
-        {
-            return;
-        }
-        sum += s[k];
-        sxy += o * s[k];
-    }
-    float mean = sum / 9.0;
-    // more than a kerb's 0.10 m off the plane, growing with the cell: a coarse cell cannot draw a step anyway, and bumpy
-    // ground under one always had a sample past 0.10, which left the point's own height on just the cells that needed this
-    float tolerance = 0.10 + 0.10 * max(cell.x, cell.y);
-    vec2 g = sxy / (6.0 * h); // least squares over the block: the sum of the offsets' squares is 6 per axis
-    for (int k = 0; k < 9; ++k)
-    {
-        vec2 o = vec2(float(k % 3 - 1), float(k / 3 - 1)) * h;
-        if (abs(s[k] - (mean + dot(g, o))) > tolerance)
-        {
-            return;
-        }
-    }
-    s_out = mix(s0, mean, w);
-    g_out = mix(grad, g, w);
 }
 
 // How far below the lift (m, <= 0) a low node is drawn, so the straight line from a raised neighbour comes down to the
@@ -436,8 +388,91 @@ float fs_deep_low_under(vec2 xy, vec2 cell, float field, float eff_level, float 
     return any_in ? max(under, -FS_DEEP_UNDER_MAX) : -FS_DEEP_UNDER_MAX;
 }
 
+// Pass 3: roof map texel t's surface (x) and the snow's thickness on it (y), its bank before the layer's end included
+vec2 fs_deep_top_texel(ivec2 t)
+{
+    float h = fs_shelter_texel_height(t);
+    if (h < FS_DEEP_MISSING)
+    {
+        return vec2(FS_DEEP_NONE, 0.0);
+    }
+    vec2 xy = fs_deep_texel_xy(t);
+    float bank = fs_deep_bank(texelFetch(fs_deep_edge, t, 0).r);
+    return vec2(h, bank > 0.0 ? bank * fs_deep_thickness(fs_deep_level(xy) * fs_foliage_through(xy)) : 0.0);
+}
+
+// Pass 4: the slope (xy: dz/dx, dz/dy) of the snow's top at roof map texel t, and how far it can be trusted (z, 0..1): the
+// plane through the tops of the 7 x 7 texels around it, least squares with a Gaussian of 1.6 texels (25 cm), as snow
+// rounds off what it lies on. A texel whose top stands off t's own by more than a kerb counts less and less, against the
+// slope t's neighbours give, so a wall or a platform beside the snow does not tilt it. World-fixed, as the texels are.
+vec3 fs_deep_top_slope(ivec2 t)
+{
+    ivec2 last = textureSize(fs_deep_top, 0) - 1;
+    vec2 own = texelFetch(fs_deep_top, t, 0).rg;
+    if (own.x < FS_DEEP_MISSING)
+    {
+        return vec3(0.0);
+    }
+    float texel = fs_deep_map_texel();
+    float top = own.x + own.y;
+    float around[4];
+    for (int k = 0; k < 4; ++k)
+    {
+        ivec2 o = k == 0 ? ivec2(-1, 0) : (k == 1 ? ivec2(1, 0) : (k == 2 ? ivec2(0, -1) : ivec2(0, 1)));
+        vec2 v = texelFetch(fs_deep_top, clamp(t + o, ivec2(0), last), 0).rg;
+        around[k] = v.x < FS_DEEP_MISSING ? FS_DEEP_NONE : v.x + v.y;
+    }
+    vec2 guess = vec2(fs_deep_slope(around[0], top, around[1], 1.0), fs_deep_slope(around[2], top, around[3], 1.0)); // per texel
+    float w0 = 0.0;
+    vec2 w1 = vec2(0.0);
+    vec3 w2 = vec3(0.0); // xx, yy, xy
+    float z0 = 0.0;
+    vec2 z1 = vec2(0.0);
+    for (int j = -3; j <= 3; ++j)
+    {
+        for (int i = -3; i <= 3; ++i)
+        {
+            ivec2 at = t + ivec2(i, j);
+            vec2 v = texelFetch(fs_deep_top, clamp(at, ivec2(0), last), 0).rg;
+            if (v.x < FS_DEEP_MISSING || any(lessThan(at, ivec2(0))) || any(greaterThan(at, last)))
+            {
+                continue;
+            }
+            vec2 o = vec2(i, j);
+            float dz = v.x + v.y - top;
+            float r = length(o);
+            float off = min(abs(dz), abs(dz - dot(guess, o)));
+            float w = exp(-r * r / 5.12) * (1.0 - smoothstep(0.08 + 0.04 * r, 0.16 + 0.08 * r, off));
+            w0 += w;
+            w1 += w * o;
+            w2 += w * vec3(o * o, o.x * o.y);
+            z0 += w * dz;
+            z1 += w * dz * o;
+        }
+    }
+    // the weighted least squares plane; a little is added to the diagonal so too few texels give a flat one
+    w0 = max(w0, 1.0e-3);
+    float xx = w2.x - w1.x * w1.x / w0 + 0.05;
+    float yy = w2.y - w1.y * w1.y / w0 + 0.05;
+    float xy = w2.z - w1.x * w1.y / w0;
+    vec2 b = z1 - w1 * (z0 / w0);
+    float det = max(xx * yy - xy * xy, 1.0e-4);
+    vec2 slope = vec2(b.x * yy - b.y * xy, b.y * xx - b.x * xy) / det;
+    return vec3(slope / texel, smoothstep(2.0, 5.0, w0));
+}
+
 void main()
 {
+    if (fs_deep_pass == 3)
+    {
+        frag_color = vec4(fs_deep_top_texel(ivec2(gl_FragCoord.xy)), 0.0, 1.0);
+        return;
+    }
+    if (fs_deep_pass == 4)
+    {
+        frag_color = vec4(fs_deep_top_slope(ivec2(gl_FragCoord.xy)), 1.0);
+        return;
+    }
     if (fs_deep_pass == 0)
     {
         frag_color = vec4(fs_deep_end_texel(ivec2(gl_FragCoord.xy)) ? 1.0 : 0.0, 0.0, 0.0, 1.0);
@@ -451,9 +486,7 @@ void main()
 
     vec2 node = floor(gl_FragCoord.xy);    // 0..N
     vec2 xy = fs_deep_node_xy(fs_deep_grid.xy, node);
-    // a cell's size here per axis, metres: by where the node lies (fs_deep_metric_cell), at least its own spacing, so
-    // the trail box does not step as a ring boundary passes it
-    vec2 cell = fs_deep_metric_cell(xy - fs_deep_grid.xy);
+    vec2 cell = vec2(fs_deep_lattice.w);
 
     float s0 = fs_deep_surface(xy);
 
@@ -480,10 +513,6 @@ void main()
     float texel = in_far ? fs_far_texel() : fs_deep_map_texel();
     vec2 grad = vec2(fs_deep_slope(fs_deep_surface(xy - vec2(texel, 0.0)), s0, fs_deep_surface(xy + vec2(texel, 0.0)), texel),
                      fs_deep_slope(fs_deep_surface(xy - vec2(0.0, texel)), s0, fs_deep_surface(xy + vec2(0.0, texel)), texel));
-    // the ground over the cell, for the node's height, slope and facing (the rough test below keeps the point's own)
-    float s_cell;
-    vec2 grad_cell;
-    fs_deep_cell_ground(xy, cell, texel, s0, grad, s_cell, grad_cell);
 
     // pressed (x) and the rim (y): the mean of five taps, a cell apart, so coarse outer cells do not spike on a print;
     // each tap a box over its cell, only the prints made on this node's surface level (fs_trail_level)
@@ -507,14 +536,14 @@ void main()
 
     // facing, the same band as the flat cover. The layer goes by the flat cover's own depth, level x facing: valid and
     // whole only where the flat cover is full, so no white sheet on slopes the flat cover leaves patchy or bare
-    float facing = fs_deep_facing(grad_cell);
+    float facing = fs_deep_facing(grad);
     float eff_level = fs_deep_effective_level(level, facing);
     // the edge field: where the layer must end (a jump's upper side, water, no surface, a slope or lee the cover is not
     // whole on), world-fixed and smooth
     float field = in_far ? 10.0 : fs_deep_edge_at(xy); // the field is the near map's: past it, nothing ends the layer
     if (!fs_deep_covers(eff_level) || field <= 0.0) // low: the grid's fragments cut the layer's end per pixel
     {
-        frag_color = vec4(FS_DEEP_LOW + fs_deep_low_under(xy, cell, field, eff_level, facing, map_dist), s_cell, grad_cell);
+        frag_color = vec4(FS_DEEP_LOW + fs_deep_low_under(xy, cell, field, eff_level, facing, map_dist), s0, grad);
         return;
     }
 
@@ -565,5 +594,5 @@ void main()
     float fade = fs_deep_fade(fs_deep_rim_uv(fs_deep_grid.xy, xy), map_dist); // the rim, and the last 3 m before the maps end
     // facing is inside eff_level already: 1 here, or the slope would thin the layer twice
     float height = fs_deep_height(eff_level, pressed, edge, fade, 1.0);
-    frag_color = vec4(height, s_cell, grad_cell);
+    frag_color = vec4(height, s0, grad);
 }

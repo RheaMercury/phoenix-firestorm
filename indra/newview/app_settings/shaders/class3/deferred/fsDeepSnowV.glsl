@@ -12,7 +12,7 @@
 // comes from central differences of surface + height one node away, those heights taken the same way, a neighbour that
 // is off the grid, hard invalid, rough or across a jump taking the node's own height instead.
 
-// The per-node work (the 5 x 5 block, the open edge test, the smoothed heights, the normal, the ring morph) is done once
+// The per-node work (the 5 x 5 block, the open edge test, the smoothed heights, the normal) is done once
 // per node in the node bake (fsDeepSnowVertF.glsl, fs_deep_verts0 and 1); each vertex works out only its triangle's
 // verdict and reads its node's results.
 
@@ -49,11 +49,7 @@ bool fs_deep_lifts_neighbour(float r);
 bool fs_deep_rough_node(float r);
 bool fs_deep_rough_drops(float r, bool lowered);
 
-// fsDeepSnowUtilF.glsl: the lattice (x N/2, yz the phases) and the extension nodes (x), declared there too
-uniform vec4 fs_deep_lattice;
-uniform vec2 fs_deep_extent;
-float fs_deep_ring_nodes(int k, float half_n);
-float fs_deep_axis(float m, float ph); // a node offset's position in fine cells from the centre
+uniform vec4 fs_deep_lattice; // yz: the centre's cell index on the ground (fsDeepSnowUtilF.glsl)
 
 // The six corners of a cell, two triangles turning the same way seen from above, split along one diagonal or the
 // other (fs_deep_cell_flipped)
@@ -62,29 +58,26 @@ const ivec2 FS_DEEP_CORNER[12] = ivec2[12](ivec2(0, 0), ivec2(1, 0), ivec2(1, 1)
                                            ivec2(0, 0), ivec2(1, 0), ivec2(0, 1),
                                            ivec2(1, 0), ivec2(1, 1), ivec2(0, 1));
 
-// A cell's place along one axis on the ground: its index in cells of its own size, from its first node's global fine
-// cell index (the centre's phase plus the node's offset, mod 256 as the phase is)
-int fs_deep_cell_index(int node, float ph)
-{
-    float m = float(node) - (fs_deep_lattice.x + fs_deep_extent.x);
-    float a0 = fs_deep_axis(m, ph);
-    float size = max(fs_deep_axis(m + 1.0, ph) - a0, 1.0);
-    return int(floor((mod(ph + a0, 256.0) + 0.5 * size) / size));
-}
-
 // Whether a cell is split along its other diagonal: every other cell, a checkerboard fixed on the ground. All split one
-// way, the coarse cells far out showed the creases between their triangles as long parallel streaks in the light.
+// way, the creases between the triangles showed as long parallel streaks.
 bool fs_deep_cell_flipped(ivec2 c)
 {
-    return ((fs_deep_cell_index(c.x, fs_deep_lattice.y) + fs_deep_cell_index(c.y, fs_deep_lattice.z)) & 1) != 0;
+    ivec2 g = c + ivec2(fs_deep_lattice.yz + 0.5);
+    return ((g.x + g.y) & 1) != 0;
 }
+
+// The cells are numbered tile by tile (fsweather::DEEP_SNOW_TILE cells a side), so the tiles out of view are not drawn
+const int FS_DEEP_TILE = 32;
 
 void main()
 {
     int n = int(fs_deep_grid.w + 0.5);
     int cell = gl_VertexID / 6;
     int corner = gl_VertexID - cell * 6;
-    ivec2 c = ivec2(cell - (cell / n) * n, cell / n);
+    int tiles = n / FS_DEEP_TILE; // per side
+    int tile = cell / (FS_DEEP_TILE * FS_DEEP_TILE);
+    int in_tile = cell - tile * FS_DEEP_TILE * FS_DEEP_TILE;
+    ivec2 c = ivec2(tile % tiles, tile / tiles) * FS_DEEP_TILE + ivec2(in_tile % FS_DEEP_TILE, in_tile / FS_DEEP_TILE);
     if (fs_deep_split.w > 0.5)
     {
         // the cell's square on the ground and its nearest point to the carving's centre: every vertex of the cell
