@@ -734,6 +734,126 @@ bool LLScriptEditor::handleKeyHere(KEY key, MASK mask)
         }
     }
 
+    // <FS:Trish> Ctrl+/ comments lines out and back in
+    if (key == KEY_DIVIDE && mask == MASK_CONTROL && !getReadOnly())
+    {
+        toggleComment();
+        return true;
+    }
+    // </FS:Trish>
+
     return LLTextEditor::handleKeyHere(key, mask);
 }
 // </FS:Ansariel>
+
+// <FS:Trish> Editing whole lines
+// The lines the cursor or selection is in, without the line break after the last one
+void LLScriptEditor::getSelectedLines(S32& start, S32& end) const
+{
+    const LLWString text = getWText();
+    const S32 left = hasSelection() ? llmin(mSelectionStart, mSelectionEnd) : mCursorPos;
+    S32 right = hasSelection() ? llmax(mSelectionStart, mSelectionEnd) : mCursorPos;
+    if (right > left && text[right - 1] == '\n')
+    {
+        --right; // the selection ends before the first character of a line, which doesn't count
+    }
+    const size_t before = left > 0 ? text.rfind('\n', left - 1) : LLWString::npos;
+    const size_t after = text.find('\n', right);
+    start = before == LLWString::npos ? 0 : (S32)before + 1;
+    end = after == LLWString::npos ? (S32)text.size() : (S32)after;
+}
+
+// In one step for undo. Set the cursor or selection afterwards.
+void LLScriptEditor::replaceLines(S32 start, S32 end, const LLWString& text)
+{
+    deselect();
+    if (end > start)
+    {
+        remove(start, end - start, !text.empty());
+    }
+    if (!text.empty())
+    {
+        insert(start, text, false, LLTextSegmentPtr());
+    }
+}
+
+void LLScriptEditor::toggleComment()
+{
+    S32 start, end;
+    getSelectedLines(start, end);
+    const bool selected = hasSelection();
+    const S32 to_end = end - mCursorPos;
+
+    const LLWString token = utf8str_to_wstring(mLuauLanguage ? "--" : "//");
+    const LLWString old_text = getWText().substr(start, end - start);
+
+    std::vector<LLWString> lines(1);
+    for (llwchar c : old_text)
+    {
+        if (c == '\n')
+        {
+            lines.emplace_back();
+        }
+        else
+        {
+            lines.back() += c;
+        }
+    }
+
+    // Comments go at the indentation of the line that has the least. Blank lines don't count.
+    const LLWString blanks = utf8str_to_wstring(" \t");
+    size_t indent = LLWString::npos;
+    bool all_commented = true;
+    for (const LLWString& line : lines)
+    {
+        const size_t first = line.find_first_not_of(blanks);
+        if (first != LLWString::npos)
+        {
+            indent = llmin(indent, first);
+            all_commented &= line.compare(first, token.size(), token) == 0;
+        }
+    }
+    if (indent == LLWString::npos)
+    {
+        return;
+    }
+
+    LLWString new_text;
+    for (size_t i = 0; i < lines.size(); ++i)
+    {
+        LLWString& line = lines[i];
+        const size_t first = line.find_first_not_of(blanks);
+        if (first != LLWString::npos)
+        {
+            if (all_commented)
+            {
+                const size_t space = first + token.size();
+                line.erase(first, token.size() + (space < line.size() && line[space] == ' ' ? 1 : 0));
+            }
+            else
+            {
+                line.insert(indent, token + utf8str_to_wstring(" "));
+            }
+        }
+        if (i > 0)
+        {
+            new_text += '\n';
+        }
+        new_text += line;
+    }
+
+    replaceLines(start, end, new_text);
+    const S32 new_end = start + (S32)new_text.size();
+    if (selected)
+    {
+        mSelectionStart = start;
+        mSelectionEnd = new_end;
+        setCursorPos(new_end);
+    }
+    else
+    {
+        setCursorPos(llmax(start, new_end - to_end));
+    }
+    needsScroll();
+}
+// </FS:Trish>
