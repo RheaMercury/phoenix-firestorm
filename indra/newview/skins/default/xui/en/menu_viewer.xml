@@ -3951,6 +3951,15 @@
                  function="File.EnableCloseWindow" />
             </menu_item_call>
             <menu_item_call
+             label="Reopen Closed Window"
+             name="Reopen Closed Window"
+             shortcut="control|alt|shift|W">
+                <menu_item_call.on_click
+                 function="File.ReopenWindow" />
+                <menu_item_call.on_enable
+                 function="File.EnableReopenWindow" />
+            </menu_item_call>
+            <menu_item_call
              label="Close Window Group"
              name="Close Window Group"
              shortcut="control|alt|W">

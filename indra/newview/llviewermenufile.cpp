@@ -1363,6 +1363,45 @@ class LLFileCloseWindow : public view_listener_t
     }
 };
 
+// <FS:Trish> Reopen closed window
+class FSFileEnableReopenWindow : public view_listener_t
+{
+    bool handleEvent(const LLSD& userdata)
+    {
+        return !LLFloater::sFSClosedWindows.empty();
+    }
+};
+
+class FSFileReopenWindow : public view_listener_t
+{
+    bool handleEvent(const LLSD& userdata)
+    {
+        // Windows that only work when what opened them passes something along
+        static const std::set<std::string> cannot_reopen = {
+            "avatar_picker", "buy_object", "buy_object_contents", "change_item_thumbnail", "compile_queue",
+            "conversation", "delete_queue", "export_collada", "fs_export", "fs_impanel", "fs_import", "impanel",
+            "openobject", "reset_queue", "start_queue", "stop_queue", "upload_script" };
+
+        auto& closed = LLFloater::sFSClosedWindows;
+        while (!closed.empty())
+        {
+            const LLFloater::closed_window_t window = closed.back();
+            closed.pop_back();
+
+            // Previews of items inside objects have a map as key, and get the object from the build tools
+            const bool in_object = window.second.isMap() && window.first.compare(0, 8, "preview_") == 0;
+            if (!in_object && !cannot_reopen.count(window.first)
+                && !LLFloaterReg::instanceVisible(window.first, window.second)
+                && LLFloaterReg::showInstance(window.first, window.second, true))
+            {
+                break;
+            }
+        }
+        return true;
+    }
+};
+// </FS:Trish>
+
 // <FS:Ansariel> FIRE-24125: Add option to close all floaters of a group
 class FSFileEnableCloseWindowGroup : public view_listener_t
 {
@@ -1963,6 +2002,10 @@ void init_menu_file()
     view_listener_t::addCommit(new LLFileUploadMaterial(), "File.UploadMaterial");
     view_listener_t::addCommit(new LLFileUploadBulk(), "File.UploadBulk");
     view_listener_t::addCommit(new LLFileCloseWindow(), "File.CloseWindow");
+    // <FS:Trish> Reopen closed window
+    view_listener_t::addCommit(new FSFileReopenWindow(), "File.ReopenWindow");
+    view_listener_t::addEnable(new FSFileEnableReopenWindow(), "File.EnableReopenWindow");
+    // </FS:Trish>
     view_listener_t::addCommit(new LLFileCloseAllWindows(), "File.CloseAllWindows");
     view_listener_t::addEnable(new LLFileEnableCloseWindow(), "File.EnableCloseWindow");
     view_listener_t::addEnable(new LLFileEnableCloseAllWindows(), "File.EnableCloseAllWindows");

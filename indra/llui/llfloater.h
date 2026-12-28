@@ -383,6 +383,10 @@ public:
     // Close the floater returned by getFrontmostClosableFloater() and
     // handle refocusing.
     static void     closeFrontmostFloater();
+    // <FS:Trish> Reopen closed window: name and key of the last windows that were closed, newest last
+    typedef std::pair<std::string, LLSD> closed_window_t;
+    static std::vector<closed_window_t> sFSClosedWindows;
+    // </FS:Trish>
 
     static bool     isQuitRequested() { return sQuitting; }
 

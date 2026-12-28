@@ -130,6 +130,7 @@ LLFloater::click_callback LLFloater::sButtonCallbacks[BUTTON_COUNT] =
 
 LLMultiFloater* LLFloater::sHostp = NULL;
 bool            LLFloater::sQuitting = false; // Flag to prevent storing visibility controls while quitting
+std::vector<LLFloater::closed_window_t> LLFloater::sFSClosedWindows; // <FS:Trish/> Reopen closed window
 
 LLFloaterView* gFloaterView = NULL;
 
@@ -861,6 +862,11 @@ void LLFloater::closeFloater(bool app_quitting)
             }
 
 
+        // <FS:Trish> Reopen closed window: dialogs and windows that belong to another one are not worth going back to
+        const bool can_reopen = !sQuitting && getVisible() && !mInstanceName.empty() && mSaveRect && mCanMinimize && !isDependent();
+        std::vector<closed_window_t> closed_windows = sFSClosedWindows; // without the dependents that are closed below
+        // </FS:Trish>
+
         //If floater is a dependent, remove it from parent (dependee)
         LLFloater* dependee = mDependeeHandle.get();
         if (dependee)
@@ -882,6 +888,19 @@ void LLFloater::closeFloater(bool app_quitting)
                 floaterp->closeFloater(app_quitting);
             }
         }
+
+        // <FS:Trish> Reopen closed window
+        sFSClosedWindows.swap(closed_windows);
+        if (can_reopen)
+        {
+            const size_t MAX_CLOSED_WINDOWS = 20;
+            sFSClosedWindows.emplace_back(mInstanceName, mKey);
+            if (sFSClosedWindows.size() > MAX_CLOSED_WINDOWS)
+            {
+                sFSClosedWindows.erase(sFSClosedWindows.begin());
+            }
+        }
+        // </FS:Trish>
 
         cleanupHandles();
 
