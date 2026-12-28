@@ -331,6 +331,10 @@ public:
     virtual bool    handleRightMouseDown(S32 x, S32 y, MASK mask);
     virtual bool    handleDoubleClick(S32 x, S32 y, MASK mask);
     virtual bool    handleMiddleMouseDown(S32 x, S32 y, MASK mask);
+    // <FS:Trish> Holding a dragged item over a minimized window restores it
+    virtual bool    handleDragAndDrop(S32 x, S32 y, MASK mask, bool drop, EDragAndDropType cargo_type, void* cargo_data,
+                                      EAcceptance* accept, std::string& tooltip_msg);
+    // </FS:Trish>
 
     virtual bool    handleScrollWheel(S32 x, S32 y, S32 mask);
 

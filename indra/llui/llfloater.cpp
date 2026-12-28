@@ -1909,6 +1909,38 @@ bool LLFloater::handleRightMouseDown(S32 x, S32 y, MASK mask)
     return was_minimized || LLPanel::handleRightMouseDown( x, y, mask );
 }
 
+// <FS:Trish> Holding a dragged item over a minimized window restores it, like a tab opens. One behind others comes to the front
+bool LLFloater::handleDragAndDrop(S32 x, S32 y, MASK mask, bool drop, EDragAndDropType cargo_type, void* cargo_data,
+                                  EAcceptance* accept, std::string& tooltip_msg)
+{
+    const bool behind = getParent() == gFloaterView && !isFrontmost();
+    if ((isMinimized() || behind) && !drop)
+    {
+        static LLHandle<LLFloater> held_over;
+        static F64 since = 0.0;
+        static F64 last = 0.0;
+        const F64 now = LLFrameTimer::getTotalSeconds();
+        if (held_over.get() != this || now - last > 0.5) // it left and came back
+        {
+            held_over = getHandle();
+            since = now;
+        }
+        last = now;
+        if (now - since > 0.7)
+        {
+            since = F64_MAX; // once, until it leaves
+            setMinimized(false);
+            if (behind)
+            {
+                gFloaterView->bringToFront(this, false);
+                return true; // the caller must not go on through the list of windows, its order just changed
+            }
+        }
+    }
+    return LLPanel::handleDragAndDrop(x, y, mask, drop, cargo_type, cargo_data, accept, tooltip_msg);
+}
+// </FS:Trish>
+
 bool LLFloater::handleMiddleMouseDown(S32 x, S32 y, MASK mask)
 {
     // <FS:Trish> FSMiddleClickClosesTab: a minimized window is closed like a tab
