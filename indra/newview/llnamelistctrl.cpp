@@ -30,11 +30,13 @@
 
 #include <boost/tokenizer.hpp>
 
+#include "llavataractions.h" // <FS:Trish/>
 #include "llavatarnamecache.h"
 #include "llcachename.h"
 #include "llfloater.h"
 #include "llfloaterreg.h"
 #include "llfloatersnapshot.h" // gSnapshotFloaterView
+#include "llgroupactions.h" // <FS:Trish/>
 #include "llinventory.h"
 #include "llscrolllistitem.h"
 #include "llscrolllistcell.h"
@@ -76,7 +78,35 @@ LLNameListCtrl::LLNameListCtrl(const LLNameListCtrl::Params& p)
     //mPendingLookupsRemaining(0),
     mHoverIconName("Info_Small"),
     mNameListType(INDIVIDUAL)
-{}
+// <FS:Trish> A double click opens the profile. Lists with a double click of their own replace this.
+//{}
+{
+    setDoubleClickCallback([this]() { showSelectedProfile(); });
+}
+
+// Opens the profile of the resident, group or experience
+void LLNameListCtrl::showSelectedProfile()
+{
+    const LLNameListItem* item = dynamic_cast<LLNameListItem*>(getFirstSelected());
+    if (!item || isSpecialType() || item->getUUID().isNull())
+    {
+        return;
+    }
+
+    if (item->isExperience())
+    {
+        LLFloaterReg::showInstance("experience_profile", item->getUUID(), true);
+    }
+    else if (item->isGroup())
+    {
+        LLGroupActions::show(item->getUUID());
+    }
+    else
+    {
+        LLAvatarActions::showProfile(item->getUUID());
+    }
+}
+// </FS:Trish>
 
 // public
 LLScrollListItem* LLNameListCtrl::addNameItem(const LLUUID& agent_id, EAddPosition pos,

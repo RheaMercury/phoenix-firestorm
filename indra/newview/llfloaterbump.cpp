@@ -111,6 +111,8 @@ bool LLFloaterBump::postBuild()
     //return true;
     mList = getChild<FSScrollListCtrl>("bump_list");
     mList->setContextMenu(&gFSBumpListMenu);
+    // The "none detected" line has no ID and showProfile ignores it
+    mList->setDoubleClickCallback([this]() { LLAvatarActions::showProfile(mList->getCurrentID()); });
 
     return LLFloater::postBuild();
     // </FS:Ansariel>

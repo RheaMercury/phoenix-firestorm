@@ -97,6 +97,7 @@ LLFloaterInspect::LLFloaterInspect(const LLSD& key)
 bool LLFloaterInspect::postBuild()
 {
     mObjectList = getChild<LLScrollListCtrl>("object_list");
+    mObjectList->setDoubleClickCallback([this]() { handle_zoom_to_object(getSelectedUUID()); }); // <FS:Trish/> look at the part
 //  childSetAction("button owner",onClickOwnerProfile, this);
 //  childSetAction("button creator",onClickCreatorProfile, this);
 //  childSetCommitCallback("object_list", onSelectObject, NULL);

@@ -34,6 +34,7 @@
 #include "llcallbacklist.h"
 #include "llvoavatarself.h"
 #include "llagentcamera.h"
+#include "llviewermenu.h"
 
 constexpr F32 PROPERTIES_REQUEST_TIMEOUT   = 10.0f;
 constexpr F32 PROPERY_REQUEST_INTERVAL     = 2.0f;
@@ -92,6 +93,14 @@ bool FSFloaterVRAMUsage::postBuild()
     pRefresh->setClickedCallback(boost::bind(&FSFloaterVRAMUsage::doRefresh, this));
 
     mData->mList = getChild<LLScrollListCtrl>("result_list");
+    mData->mList->setDoubleClickCallback([this]()
+    {
+        // Look at the object, as the zoom entry of its menu does
+        if (LLScrollListItem* item = mData->mList->getFirstSelected())
+        {
+            handle_zoom_to_object(item->getColumn(mData->mList->getColumn("uuid")->mIndex)->getValue().asUUID());
+        }
+    });
 
     LLSelectMgr::instance().registerPropertyListener(this);
     LLSelectMgr::instance().enableSilhouette(false);

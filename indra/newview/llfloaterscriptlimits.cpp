@@ -655,6 +655,7 @@ bool LLPanelScriptLimitsRegionMemory::postBuild()
         return false;
     }
     list->setCommitCallback(boost::bind(&LLPanelScriptLimitsRegionMemory::checkButtonsEnabled, this));
+    list->setDoubleClickCallback(boost::bind(&LLPanelScriptLimitsRegionMemory::showBeacon, this)); // <FS:Trish/> same as "Highlight"
     checkButtonsEnabled();
 
     //set all columns to resizable mode even if some columns will be empty

@@ -78,6 +78,10 @@ bool LLFloaterSpellCheckerSettings::postBuild(void)
     });
     getChild<LLUICtrl>("spellcheck_moveleft_btn")->setCommitCallback(boost::bind(&LLFloaterSpellCheckerSettings::onBtnMove, this, "spellcheck_active_list", "spellcheck_available_list"));
     getChild<LLUICtrl>("spellcheck_moveright_btn")->setCommitCallback(boost::bind(&LLFloaterSpellCheckerSettings::onBtnMove, this, "spellcheck_available_list", "spellcheck_active_list"));
+    // <FS:Trish> A double click moves a dictionary to the other list
+    getChild<LLScrollListCtrl>("spellcheck_active_list")->setDoubleClickCallback(boost::bind(&LLFloaterSpellCheckerSettings::onBtnMove, this, "spellcheck_active_list", "spellcheck_available_list"));
+    getChild<LLScrollListCtrl>("spellcheck_available_list")->setDoubleClickCallback(boost::bind(&LLFloaterSpellCheckerSettings::onBtnMove, this, "spellcheck_available_list", "spellcheck_active_list"));
+    // </FS:Trish>
     center();
     return true;
 }
