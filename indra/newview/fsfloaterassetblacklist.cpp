@@ -368,6 +368,12 @@ bool FSFloaterAssetBlacklist::handleKeyHere(KEY key, MASK mask)
         return true;
     }
 
+    if (key == KEY_DELETE && mask == MASK_NONE && mResultList->hasFocus())
+    {
+        removeElements();
+        return true;
+    }
+
     return LLFloater::handleKeyHere(key, mask);
 }
 
