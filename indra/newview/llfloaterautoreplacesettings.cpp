@@ -118,6 +118,7 @@ bool LLFloaterAutoReplaceSettings::postBuild(void)
     mKeyword     = getChild<LLLineEditor>("autoreplace_keyword");
     mReplacement = getChild<LLLineEditor>("autoreplace_replacement");
     getChild<LLUICtrl>("autoreplace_save_entry")->setCommitCallback(boost::bind(&LLFloaterAutoReplaceSettings::onSaveEntry, this));
+    setDefaultBtn("autoreplace_save_entry"); // <FS:Trish/> Enter saves the entry; the button is off while there is none
 
     // dialog termination ( Save Changes / Cancel )
     getChild<LLUICtrl>("autoreplace_save_changes")->setCommitCallback(boost::bind(&LLFloaterAutoReplaceSettings::onSaveChanges, this));
