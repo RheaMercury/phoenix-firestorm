@@ -91,6 +91,7 @@ namespace
         { "FSDebugDcThreshold", CL, VN },
         { "FSScriptDialogFollowObject", CL, VN },
         { "FSMiddleClickClosesTab", CL, VN },
+        { "FSDoubleClickMinimizes", CL, VN },
         { "FSMatrixWorld", CL, VL },
         { "FSMatrixWorldTheme", CL, VL },
         { "FSExperimentalPopoutChat", CL, VN },

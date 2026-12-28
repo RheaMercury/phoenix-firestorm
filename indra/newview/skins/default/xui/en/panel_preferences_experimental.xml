@@ -155,7 +155,7 @@
              bottom="-1">
                 <panel
                  follows="left|top"
-                 height="2334"
+                 height="2360"
                  layout="topleft"
                  left="0"
                  name="experimental_general_settings"
@@ -1612,7 +1612,7 @@
                      width="120">
                         <button.commit_callback
                          function="FSExperimental.ResetSection"
-                         parameter="FSScriptDialogFollowObject,FSMiddleClickClosesTab" />
+                         parameter="FSScriptDialogFollowObject,FSMiddleClickClosesTab,FSDoubleClickMinimizes" />
                     </button>
                     <check_box
                      control_name="FSScriptDialogFollowObject"
@@ -1635,6 +1635,17 @@
                      name="fs_fsmiddleclickclosestab"
                      tool_tip="Clicking the tab of a conversation, script or other window with the middle mouse button closes it, like in a web browser. So does clicking a minimized window. Those that cannot be closed are left alone. The middle button also talks in voice if it is set to."
                      top="2302"
+                     width="475" />
+                    <check_box
+                     control_name="FSDoubleClickMinimizes"
+                     follows="left|top"
+                     height="20"
+                     label="Minimize windows by double-clicking their title bar"
+                     layout="topleft"
+                     left="15"
+                     name="fs_fsdoubleclickminimizes"
+                     tool_tip="Double-clicking the title bar of a window minimizes it. Double-clicking a minimized window already restores it, also with this off."
+                     top="2328"
                      width="475" />
                 </panel>
             </scroll_container>

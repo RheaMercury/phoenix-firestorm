@@ -1928,6 +1928,17 @@ bool LLFloater::handleMiddleMouseDown(S32 x, S32 y, MASK mask)
 bool LLFloater::handleDoubleClick(S32 x, S32 y, MASK mask)
 {
     bool was_minimized = mMinimized;
+    // <FS:Trish> FSDoubleClickMinimizes: on the title bar, but not on its buttons
+    static LLUICachedControl<bool> double_click_minimizes ("FSDoubleClickMinimizes", false);
+    if (double_click_minimizes && !was_minimized && mCanMinimize && !getHost() && mDragHandle->getVisible()
+        && (mDragOnLeft ? x < mHeaderHeight : y >= getRect().getHeight() - mHeaderHeight)
+        && std::none_of(std::begin(mButtons), std::end(mButtons), [x, y](const LLButton* button)
+            { return button && button->getVisible() && button->getRect().pointInRect(x, y); }))
+    {
+        setMinimized(true);
+        return true;
+    }
+    // </FS:Trish>
     setMinimized(false);
     return was_minimized || LLPanel::handleDoubleClick(x, y, mask);
 }
