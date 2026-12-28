@@ -35,6 +35,7 @@
 #include "llviewerprecompiledheaders.h"
 
 #include "fsrender/geometry/fsvoavatar.h"
+#include "fsstatslog.h"
 
 #include "llvoavatar.h"
 
@@ -486,7 +487,7 @@ void LLVOAvatar::repairAnimations()
 
         if (broken && count < MAX_REPAIR_ATTEMPTS)
         {
-            LL_INFOS("FSAnimRepair") << "Restarting " << why << " animation " << anim_id
+            FS_STATS("FSAnimRepair") << "Restarting " << why << " animation " << anim_id
                                      << " on avatar " << getID() << ", attempt " << (count + 1) << LL_ENDL;
             stopMotion(anim_id, true);
             startMotion(anim_id);
@@ -597,7 +598,7 @@ bool LLVOAvatar::fsDropStaleAppearance(S32 appearance_version, S32 thisAppearanc
         && thisAppearanceVersion < mLastUpdateReceivedCOFVersion
         && seconds_since_last_appearance < STALE_APPEARANCE_WINDOW_SECONDS)
     {
-        LL_INFOS("Avatar") << "Dropping out of order appearance for " << getID() << ", version " << thisAppearanceVersion
+        FS_STATS("Avatar") << "Dropping out of order appearance for " << getID() << ", version " << thisAppearanceVersion
             << " is older than " << mLastUpdateReceivedCOFVersion << LL_ENDL;
         return true;
     }

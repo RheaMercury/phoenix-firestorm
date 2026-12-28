@@ -28,6 +28,7 @@
 #include "llviewerprecompiledheaders.h"
 
 #include "fsrender/environment/fsopenseafront.h"
+#include "fsstatslog.h"
 
 #include "fsprecipitation.h" // hazeView, the G-buffer's camera
 #include "fsreversez.h"
@@ -146,7 +147,7 @@ void FSOpenSeaFront::lookUpSims(const LLVector3d& camera, bool arrived)
     mDirty = true;
 
     const auto open = std::count_if(mTarget.begin(), mTarget.end(), [](F32 d) { return d > fsweather::SEA_CLEAR_M; });
-    LL_INFOS("FSOpenSeaFront") << mSims.size() << " sims, " << 100 * open / (S64)mTarget.size() << " % open sea, the grid has "
+    FS_STATS("FSOpenSeaFront") << mSims.size() << " sims, " << 100 * open / (S64)mTarget.size() << " % open sea, the grid has "
                                << (mAnswered ? "answered" : "not answered") << LL_ENDL;
 }
 

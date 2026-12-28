@@ -29,6 +29,7 @@
 #include "llviewerprecompiledheaders.h"
 
 #include "fsblockpool.h"
+#include "fsstatslog.h"
 
 #include "fsrender/core/fsframehooks.h"
 
@@ -36,7 +37,7 @@
 
 // FSBlockPool (llcommon/fsblockpool.h) serves the vertex buffers' CPU copies. Each frame, at AfterPresent: the
 // setting and the cache limit; once a second the caches of classes unused for a while go back to the C runtime;
-// every 30 s a log line (FSBlockPool) says how many allocations the caches served.
+// every 30 s with FSLogStats a log line (FSBlockPool) says how many allocations the caches served.
 namespace
 {
     void update(FSFrameHookContext&)
@@ -58,7 +59,7 @@ namespace
         {
             last_log = now;
             const FSBlockPool::Stats st = FSBlockPool::takeStats();
-            LL_INFOS("FSBlockPool") << "Block pool " << (FSBlockPool::enabled() ? "on" : "off") << ", last 30 s: "
+            FS_STATS("FSBlockPool") << "Block pool " << (FSBlockPool::enabled() ? "on" : "off") << ", last 30 s: "
                                     << st.mAllocations << " pooled allocations ("
                                     << (st.mAllocations ? st.mFromCache * 100 / st.mAllocations : 0)
                                     << "% from the caches, off the heap's lock), " << st.mDirect

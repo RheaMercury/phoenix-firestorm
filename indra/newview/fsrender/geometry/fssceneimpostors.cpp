@@ -29,6 +29,7 @@
 #include "llviewerprecompiledheaders.h"
 
 #include "fsrender/geometry/fssceneimpostors.h"
+#include "fsstatslog.h"
 
 #include "fsrender/core/pipeline_internal.h" // set_current_projection, addDeferredAttachments, the pipeline's includes
 #include "fsrender/core/fsframedata.h"
@@ -129,7 +130,7 @@ namespace
             return;
         }
         const F64 f = (F64)sStats.mFrames;
-        LL_INFOS("FSSceneImpostors") << "Per frame over " << sStats.mFrames << " frames: groups drawn by a card "
+        FS_STATS("FSSceneImpostors") << "Per frame over " << sStats.mFrames << " frames: groups drawn by a card "
                                      << sStats.mDrawn / f << " (" << sStats.mMixed / f << " with some geometry kept), "
                                      << "cards made " << sStats.mMade / f << ", cards kept " << sEntries.size()
                                      << "; drawn as geometry: nearer than the distance " << sStats.mNear / f

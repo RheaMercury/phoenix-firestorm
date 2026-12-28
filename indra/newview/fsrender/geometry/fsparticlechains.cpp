@@ -29,6 +29,7 @@
 #include "llviewerprecompiledheaders.h"
 
 #include "fsrender/geometry/fsparticlechains.h"
+#include "fsstatslog.h"
 
 #include "fsrender/core/fsframedata.h"
 #include "fsrender/core/fsrenderlifecycle.h"
@@ -788,7 +789,7 @@ void FSParticleChains::release()
     mChains.clear();
     if (mReplaced)
     {
-        LL_INFOS("FSParticleChains") << mReplaced << " particle streams drawn as chains or ropes, the busiest switched "
+        FS_STATS("FSParticleChains") << mReplaced << " particle streams drawn as chains or ropes, the busiest switched "
                                      << mMostSwitches << " times" << LL_ENDL;
     }
 }

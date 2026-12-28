@@ -29,6 +29,7 @@
 #include "llviewerprecompiledheaders.h"
 
 #include "fsrender/post/fsfsr.h"
+#include "fsstatslog.h"
 
 #include "fsrender/budget/fsdynamicresolution.h"
 #include "fsrender/core/fsgpu.h"
@@ -185,7 +186,7 @@ namespace
                 skipped += llformat("%s%s %u", skipped.empty() ? "" : ", ", FG_OUTCOME_NAMES[i], sFGOutcomes[i]);
             }
         }
-        LL_INFOS("FSR") << llformat("Frame generation, last %.0f s: %.1f rendered frames a second, %.1f shown; "
+        FS_STATS("FSR") << llformat("Frame generation, last %.0f s: %.1f rendered frames a second, %.1f shown; "
                                     "frame cost %.1f ms against a refresh of %.1f ms",
                                     seconds, (F32)real / seconds, (F32)(real + sFGOutcomes[FG_SHOWN]) / seconds,
                                     sFGLastCost, sFGLastPeriod)

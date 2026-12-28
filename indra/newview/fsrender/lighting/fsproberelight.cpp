@@ -29,6 +29,7 @@
 #include "llviewerprecompiledheaders.h"
 
 #include "fsrender/lighting/fsproberelight.h"
+#include "fsstatslog.h"
 #include "fsrender/core/fsdrawutil.h" // render-architecture: fsDrawScreenTriangle
 #include "fsreversez.h"
 
@@ -457,12 +458,12 @@ namespace
         {
             if (sLayout.mValid)
             {
-                LL_INFOS("FSProbes") << "Probe relight: G-buffer layout changed, stored faces dropped" << LL_ENDL;
+                FS_STATS("FSProbes") << "Probe relight: G-buffer layout changed, stored faces dropped" << LL_ENDL;
             }
             release_all();
             sLayout = layout;
             sMaxSlots = budget_slots();
-            LL_INFOS("FSProbes") << "Probe relight: " << layout.mWidth << "x" << layout.mHeight << " G-buffer with "
+            FS_STATS("FSProbes") << "Probe relight: " << layout.mWidth << "x" << layout.mHeight << " G-buffer with "
                                  << count << " colour attachments, " << (layout.mBytesPerProbe / (1024 * 1024))
                                  << " MB per probe, storage for " << sMaxSlots << " probes" << LL_ENDL;
         }
@@ -1353,7 +1354,7 @@ void FSProbeRelight::frameUpdate()
             {
                 const U32 mb = (U32)(((sSlots.size() - 1) * sLayout.mBytesPerProbe) / (1024 * 1024));
                 sPausedUntil = gFrameTimeSeconds + sPauseLength;
-                LL_INFOS("FSProbes") << "Probe relight: " << sWindowRelit << " of " << sWindowFaces << " faces of kept probes relit in the last "
+                FS_STATS("FSProbes") << "Probe relight: " << sWindowRelit << " of " << sWindowFaces << " faces of kept probes relit in the last "
                                      << (S32)(gFrameTimeSeconds - sWindowStart) << " s (" << (S32)(rate * 100.f) << "%, below "
                                      << (S32)(min_hit_rate * 100.f) << "%), storage cut to one probe (" << mb << " MB freed) for "
                                      << (S32)sPauseLength << " s" << LL_ENDL;
@@ -1399,7 +1400,7 @@ void FSProbeRelight::frameUpdate()
     {
         used += slot.mProbe ? 1 : 0;
     }
-    LL_INFOS("FSProbes") << "Probe relight, last " << (S32)LOG_INTERVAL << " s: " << sRelit << " faces relit from stored G-buffers ("
+    FS_STATS("FSProbes") << "Probe relight, last " << (S32)LOG_INTERVAL << " s: " << sRelit << " faces relit from stored G-buffers ("
                          << sRelitSameRefresh << " by the same refresh), " << sFull << " rendered in full (" << sMissNone
                          << " not stored, " << sMissCamera << " probe moved, " << sMissScene << " scene changed near the probe, "
                          << sMissUnstable << " scene rebuilding, " << sMissAge << " too old, " << sMissPaused

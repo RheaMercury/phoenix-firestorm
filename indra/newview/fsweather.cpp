@@ -29,6 +29,7 @@
 #include "llviewerprecompiledheaders.h"
 
 #include "fsweather.h"
+#include "fsstatslog.h"
 
 #include "fsshelter.h"
 #include "fsavatarweather.h" // Weather: "Fill snow now"
@@ -1013,6 +1014,6 @@ void frame()
         line << " (first: " << sStackPass << ", its proj[1][1] " << sStackProj[0] << ", proj[2][2] " << sStackProj[1]
              << ", proj[3][2] " << sStackProj[2] << "; the passes used the G-buffer's camera)";
     }
-    LL_INFOS("FSWeatherSnapshot") << line.str() << LL_ENDL;
+    FS_STATS("FSWeatherSnapshot") << line.str() << LL_ENDL;
 }
 } // namespace fsweathersnap

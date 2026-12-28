@@ -29,6 +29,7 @@
 #include "llviewerprecompiledheaders.h"
 
 #include "fsdecodedtexturecache.h"
+#include "fsstatslog.h"
 
 #include "fsyspath.h"
 #include "llagent.h"
@@ -540,7 +541,7 @@ void FSDecodedTextureCache::scan()
         mEntries.swap(entries);
         mTotalBytes = total;
     }
-    LL_INFOS("DecodedTextureCache") << "Indexed " << found.size() << " decoded textures, " << (total >> 20) << " MB" << LL_ENDL;
+    FS_STATS("DecodedTextureCache") << "Indexed " << found.size() << " decoded textures, " << (total >> 20) << " MB" << LL_ENDL;
     mReady = true;
     if (mReadOnly)
     {
@@ -977,7 +978,7 @@ void FSDecodedTextureCache::dropOtherRegions(U32 region)
     }
     if (!victims.empty())
     {
-        LL_INFOS("DecodedTextureCache") << "Dropping " << victims.size() << " decoded textures from other regions" << LL_ENDL;
+        FS_STATS("DecodedTextureCache") << "Dropping " << victims.size() << " decoded textures from other regions" << LL_ENDL;
         mRemoved += (U32)victims.size();
     }
     for (const std::string& path : victims)

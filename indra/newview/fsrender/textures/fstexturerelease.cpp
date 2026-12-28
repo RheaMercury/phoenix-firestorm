@@ -28,6 +28,7 @@
 #include "llviewerprecompiledheaders.h"
 
 #include "fsrender/textures/fstexturerelease.h"
+#include "fsstatslog.h"
 
 #include "fsrender/budget/fslighterwhilemoving.h"
 #include "llframetimer.h"
@@ -128,7 +129,7 @@ void FSTextureRelease::updateClass()
         s_log_timer.reset();
         if (s_released_count > 0)
         {
-            LL_INFOS("FSTextureBias") << llformat("Released %.0f MB of video memory from %u textures on no face for %.0f s over the last %.0f s",
+            FS_STATS("FSTextureBias") << llformat("Released %.0f MB of video memory from %u textures on no face for %.0f s over the last %.0f s",
                                                   (F64)s_released_bytes / (1024.0 * 1024.0), s_released_count, delay(), LOG_INTERVAL)
                                       << LL_ENDL;
         }

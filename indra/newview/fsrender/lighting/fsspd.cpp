@@ -193,8 +193,6 @@ namespace
             return false;
         }
 
-        LL_INFOS("ShaderLoading") << "FSPerfSinglePassDownsample: compute programs ready; up to " << sImages
-                                  << " levels per dispatch" << LL_ENDL;
         sProgramsReady = true;
         return true;
     }

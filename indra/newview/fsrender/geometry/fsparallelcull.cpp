@@ -139,7 +139,6 @@ namespace
                     break;
                 }
             }
-            LL_INFOS("FSParallelCull") << "Cull workers: " << mThreads.size() << LL_ENDL;
         }
 
         ~FSCullPool()

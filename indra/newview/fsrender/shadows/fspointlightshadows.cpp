@@ -28,6 +28,7 @@
 #include "llviewerprecompiledheaders.h"
 
 #include "fsrender/shadows/fspointlightshadows.h"
+#include "fsstatslog.h"
 #include "fsrender/budget/fsframebudget.h"
 #include "fsrender/core/fsdrawutil.h" // render-architecture: fsDrawScreenTriangle
 #include "fsblocktimer.h"
@@ -288,7 +289,7 @@ bool FSPointLightShadows::ensureAtlas(U32 rows)
 
     mRes = res;
     mRows = rows;
-    LL_INFOS("FSLocalLightShadows") << "Local light shadow atlas " << res * FACES << "x" << res * rows << " ("
+    FS_STATS("FSLocalLightShadows") << "Local light shadow atlas " << res * FACES << "x" << res * rows << " ("
                                     << rows << " lights, " << res << " texels per face, "
                                     << (res * FACES * res * rows * 4) / (1024 * 1024) << " MB)" << LL_ENDL;
     return true;

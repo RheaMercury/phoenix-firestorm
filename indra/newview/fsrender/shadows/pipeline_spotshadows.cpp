@@ -28,6 +28,7 @@
 #include "llviewerprecompiledheaders.h"
 
 #include "fsrender/core/pipeline_internal.h"
+#include "fsstatslog.h" // <FS:Trish/> FSLogStats
 #include "fsrender/shadows/pipeline_shadows_internal.h"
 #include "fsrender/shadows/fsshadowstable.h"
 
@@ -923,7 +924,7 @@ void fs_log_spot_shadow_stats()
     if (s.mStill + s.mKept + s.mStaticDrawn + s.mWhole + s.mSkipped + s.mHeld) // FSRenderProjectorShadowAvatarInterval
     {
         const F64 frames = (F64)llmax(s.mFrames, 1U);
-        LL_INFOS("FSShadows") << llformat("Projector shadows over %u frames, per frame: kept whole %.2f, static part kept %.2f, "
+        FS_STATS("FSShadows") << llformat("Projector shadows over %u frames, per frame: kept whole %.2f, static part kept %.2f, "
                                           "static part drawn %.2f, drawn whole %.2f (with a coloured map %.2f), skipped %.2f; "
                                           "dynamic passes that drew something %.2f; ms per frame: dynamic passes %.2f, "
                                           "static parts and whole renders %.2f; drawn whole as the light moved %.2f",
@@ -932,7 +933,7 @@ void fs_log_spot_shadow_stats()
                                           s.mDynamicMs / frames, s.mStaticMs / frames, s.mLightMoved / frames)
                               << LL_ENDL;
         // FSRenderProjectorShadowAvatarInterval and FSPerfProjectorShadowAvatarCull
-        LL_INFOS("FSShadows") << llformat("Projector moving casters over the same frames, per frame: dynamic passes held %.2f, "
+        FS_STATS("FSShadows") << llformat("Projector moving casters over the same frames, per frame: dynamic passes held %.2f, "
                                           "drawn when due to be held for an avatar near the camera %.2f; avatars tested %.2f, "
                                           "left out as too small in the map %.2f, left out as their shadow can't reach the "
                                           "view %.2f",
@@ -940,7 +941,7 @@ void fs_log_spot_shadow_stats()
                                           s.mAvatarsSmall / frames, s.mAvatarsUnseen / frames)
                               << LL_ENDL;
         // FSPerfSpotShadowSplit: what kept a projector's static part from being kept
-        LL_INFOS("FSShadows") << llformat("Projector static parts checked over the same frames: keepable %u; not keepable because of: "
+        FS_STATS("FSShadows") << llformat("Projector static parts checked over the same frames: keepable %u; not keepable because of: "
                                           "a bridge %u, a partition %u (last type %u), a batch without a model matrix %u, an avatar batch %u, "
                                           "another model matrix %u, a degenerate projection %u; kept with animated textures in them "
                                           "(their shadow refreshed about once a second): alpha masked %u, alpha blended %u",

@@ -315,7 +315,6 @@ bool FSClusteredLights::begin(const glm::mat4& modelview, const glm::mat4& proje
         GLint texels = 0;
         glGetIntegerv(GL_MAX_TEXTURE_BUFFER_SIZE, &texels);
         mMaxTexels = llmax(texels, 0);
-        LL_INFOS("FSClusteredLights") << "Buffer textures hold up to " << mMaxTexels << " texels" << LL_ENDL;
     }
     mWidth = llmax(width, 1u);
     mHeight = llmax(height, 1u);

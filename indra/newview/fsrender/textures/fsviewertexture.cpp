@@ -36,6 +36,7 @@
 #include "llviewerprecompiledheaders.h"
 
 #include "fsrender/textures/fsviewertexture.h"
+#include "fsstatslog.h"
 
 #include "llviewertexture.h"
 
@@ -555,7 +556,7 @@ void LLViewerTexture::fsSettleFloor(F32 fs_bias_in, bool recent_teleport, bool i
         const LLVector3d agent_pos = gAgent.getPositionGlobal();
         if (s_floor > 1.f && (recent_teleport || dist_vec(agent_pos, s_floor_pos) > FLOOR_FORGET_DISTANCE))
         {
-            LL_INFOS("FSTextureBias") << llformat("Texture bias settle floor %.2f forgotten (%s)", s_floor,
+            FS_STATS("FSTextureBias") << llformat("Texture bias settle floor %.2f forgotten (%s)", s_floor,
                                                   recent_teleport ? "teleport" : "moved away") << LL_ENDL;
             s_floor = 1.f;
         }
@@ -582,7 +583,7 @@ void LLViewerTexture::fsSettleFloor(F32 fs_bias_in, bool recent_teleport, bool i
                 const F32 floor = llclamp(s_lowest_since_rise + FLOOR_STEP, 1.f, 4.f);
                 if (floor > s_floor + 0.01f)
                 {
-                    LL_INFOS("FSTextureBias") << llformat("Texture bias settle floor %.2f: it had to rise again %.0f s after coming down to %.2f",
+                    FS_STATS("FSTextureBias") << llformat("Texture bias settle floor %.2f: it had to rise again %.0f s after coming down to %.2f",
                                                           floor, now - s_last_lower_time, s_lowest_since_rise) << LL_ENDL;
                     s_floor = floor;
                     s_floor_pos = agent_pos;
@@ -603,7 +604,7 @@ void LLViewerTexture::fsSettleFloor(F32 fs_bias_in, bool recent_teleport, bool i
             {
                 s_floor = llmax(s_floor - FLOOR_STEP, 1.f);
                 s_floor_room_timer.reset();
-                LL_INFOS("FSTextureBias") << llformat("Texture bias settle floor lowered to %.2f: plenty of room for a minute", s_floor) << LL_ENDL;
+                FS_STATS("FSTextureBias") << llformat("Texture bias settle floor lowered to %.2f: plenty of room for a minute", s_floor) << LL_ENDL;
             }
         }
         else
@@ -641,13 +642,13 @@ void LLViewerTexture::fsClampDiscardBias(F32& max_bias)
         if (sDesiredDiscardBias > 1.f && s_bias_log_timer.getElapsedTimeF32() > 30.f)
         {
             s_bias_log_timer.reset();
-            LL_INFOS("FSTextureBias") << llformat("Texture discard bias %.2f (cap %.1f), video memory %.0f of %.0f MB used",
+            FS_STATS("FSTextureBias") << llformat("Texture discard bias %.2f (cap %.1f), video memory %.0f of %.0f MB used",
                                                   sDesiredDiscardBias, max_bias, sVRAMUsedMegabytes, sVRAMTargetMegabytes) << LL_ENDL;
             // At the cap: what is holding the memory. Not only when over the target: held at the cap, usage
             // sits just under it, and that is when it matters what the bias can't shrink.
             if (sDesiredDiscardBias >= max_bias - 0.01f)
             {
-                LL_INFOS("FSTextureBias") << (sVRAMUsedMegabytes > sVRAMTargetMegabytes ? "At the cap and over target: " : "At the cap: ")
+                FS_STATS("FSTextureBias") << (sVRAMUsedMegabytes > sVRAMTargetMegabytes ? "At the cap and over target: " : "At the cap: ")
                                           << fs_texture_memory_breakdown() << LL_ENDL;
             }
         }
@@ -717,7 +718,7 @@ void LLViewerTexture::fsLogViewSwitches()
         {
             const F32 tracked_mb = (F32)((LLImageGL::getTextureBytesAllocated() + LLVertexBuffer::getBytesAllocated()) / 1024.0 / 1024.0);
             static LLCachedControl<bool> limit_fps(gSavedSettings, "FSLimitFramerate", false);
-            LL_INFOS("FSTextureBias") << what << llformat(": %d MB free (reserve %.0f), textures and buffers %.0f MB, target %.0f MB, bias %.2f, %s, inflow %.2f; app focus %d, frame limit %d; %.1f ms a frame over %u frames",
+            FS_STATS("FSTextureBias") << what << llformat(": %d MB free (reserve %.0f), textures and buffers %.0f MB, target %.0f MB, bias %.2f, %s, inflow %.2f; app focus %d, frame limit %d; %.1f ms a frame over %u frames",
                                                           live_vram_free, fs_live_reserve, tracked_mb, sVRAMTargetMegabytes, sDesiredDiscardBias,
                                                           fs_paging ? "paging" : "not paging", FSTextureInflow::sScale.load(std::memory_order_relaxed),
                                                           (S32)gFocusMgr.getAppHasFocus(), (S32)limit_fps(),

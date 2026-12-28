@@ -793,7 +793,6 @@ namespace
         }
         else
         {
-            LL_INFOS("Rendering") << "Bindless texture self test passed" << LL_ENDL;
             FSGLRetire::setNonResidentFunc(&fsMakeNonResidentNow); // retired handles go non resident through it
         }
         if (sampler)

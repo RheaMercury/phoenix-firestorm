@@ -29,6 +29,7 @@
 #include "llviewerprecompiledheaders.h"
 
 #include "fsrender/core/fsrenderthread.h"
+#include "fsstatslog.h"
 #include "fsrender/post/fsfsr.h" // render-architecture: FSRenderFSRFrameGen
 
 #include "fsglstream.h"
@@ -175,7 +176,15 @@ namespace
 
     void logStats(const char* what)
     {
-        const FSGLStream::Stats s = FSGLStream::takeStats();
+        const FSGLStream::Stats s = FSGLStream::takeStats(); // also starts the counts again
+        static LLCachedControl<bool> check(gSavedSettings, "FSRenderThreadCheck", false);
+        static LLCachedControl<bool> call_stats(gSavedSettings, "FSRenderThreadCallStats", false);
+        if (!gFSLogStats && !check && !call_stats)
+        {
+            sFrames = 0;
+            sFrameSeconds = 0.0;
+            return;
+        }
         const F64 frames = sFrames ? (F64)sFrames : 1.0;
         const F64 frame_ms = sFrameSeconds * 1000.0 / frames;
         const F64 sync_ms = s.mSyncWaitMs / frames;

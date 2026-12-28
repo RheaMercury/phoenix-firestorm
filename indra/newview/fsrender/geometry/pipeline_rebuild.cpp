@@ -28,6 +28,7 @@
 #include "llviewerprecompiledheaders.h"
 
 #include "fsrender/core/pipeline_internal.h"
+#include "fsstatslog.h" // <FS:Trish/> FSLogStats
 #include "fsrender/geometry/fsvovolume.h" // FSRenderEffectiveDrawDistance
 #include <algorithm> // <FS:Trish/> FSPerfInViewRebuildBudgetMs
 #include <sstream> // <FS:Trish/> the rebuild spike log
@@ -300,7 +301,7 @@ namespace
             const std::string causes = fs_rebuild_causes();
             if (sFSBudgetWaited || sFSBudgetForced)
             {
-                LL_INFOS("FSRebuildBudget") << "Rebuilds of changed objects in view, last " << (S32)(now - sFSBudgetLastLog)
+                FS_STATS("FSRebuildBudget") << "Rebuilds of changed objects in view, last " << (S32)(now - sFSBudgetLastLog)
                                             << " s: groups waited " << sFSBudgetWaited << " frames in all, "
                                             << sFSBudgetForced << " rebuilt over the budget after waiting "
                                             << (S32)(FS_REBUILD_MAX_WAIT_SECONDS * 1000.f) << " ms, " << sFSBudgetHeld
@@ -1092,7 +1093,7 @@ void LLPipeline::updateGeom(F32 max_dtime)
         {
             if (s_throttled > 0)
             {
-                LL_INFOS("FSRebuild") << "Group rebuilds over " << (F32)group_budget_ms << " ms while the camera moved fast in "
+                FS_STATS("FSRebuild") << "Group rebuilds over " << (F32)group_budget_ms << " ms while the camera moved fast in "
                                       << s_throttled << " of " << s_frames << " frames (peak " << llformat("%.1f", s_peak_ms)
                                       << " ms): detail changes spread over more frames" << LL_ENDL;
             }

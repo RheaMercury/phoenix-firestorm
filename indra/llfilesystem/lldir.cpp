@@ -33,6 +33,7 @@
 #endif
 
 #include "lldir.h"
+#include "fsstatslog.h" // <FS:Trish/> FSLogStats
 
 #include "llapp.h" // <FS:Trish/> skin file index
 #include "llerror.h"
@@ -1282,7 +1283,7 @@ void LLDir::fsSetSkinFileIndex(std::shared_ptr<const fs_skin_index_t> index, con
     }
     mFSSkinIndex = std::move(index);
     mFSSkinIndexRoots = roots;
-    LL_INFOS("LLDir") << "Skin file index: " << (mFSSkinIndex ? mFSSkinIndex->size() : 0) << " files in "
+    FS_STATS("LLDir") << "Skin file index: " << (mFSSkinIndex ? mFSSkinIndex->size() : 0) << " files in "
                       << roots.size() << " skin directories" << LL_ENDL;
 }
 // </FS:Trish>

@@ -29,6 +29,7 @@
 #include "llviewerprecompiledheaders.h"
 
 #include "fsrender/gpudriven/fsgddarena.h"
+#include "fsstatslog.h"
 
 #include "llagent.h" // FSAutoSizeResources: no shrink to fit during a teleport
 #include "llframetimer.h" // shrink interval
@@ -680,7 +681,7 @@ bool FSGDDArena::allocate(U32 verts, U32 indices, U32 frame, U32& vertex_offset,
             {
                 const FSGDDRangeAllocator& range = grew_verts ? mVerts : mIndices;
                 const U32 request = grew_verts ? verts : indices;
-                LL_INFOS("FSGPUDriven") << mName << ": its " << (grew_verts ? "vertices" : "indices") << " grow from "
+                FS_STATS("FSGPUDriven") << mName << ": its " << (grew_verts ? "vertices" : "indices") << " grow from "
                                         << capacity_before << " to " << want << " (" << (U32)(bytes_before >> 20) << " MB allocated, "
                                         << (U32)(usedBytes() >> 20) << " MB in use, " << (U32)(usedBytes() * 100 / llmax(bytes_before, (U64)1))
                                         << "%): a copy of " << request << " found no free range (largest " << largest_before
@@ -798,7 +799,7 @@ void FSGDDArena::beginFrame(U32 frame)
                 mFitRefillUntil = now + FS_GDD_FIT_REFILL_WAIT;
             }
             mLastShrink = now;
-            LL_INFOS("FSGPUDriven") << mName << ": " << allocatedMB() << " MB allocated, " << (U32)(usedBytes() >> 20)
+            FS_STATS("FSGPUDriven") << mName << ": " << allocatedMB() << " MB allocated, " << (U32)(usedBytes() >> 20)
                                     << " MB in use; dropped, it refills at the size it needs" << LL_ENDL;
             const U32 used_verts = mVerts.used();
             const U32 used_indices = mIndices.used();
@@ -948,7 +949,7 @@ void fsVertexMemoryTick()
     U64 store_allocated = 0;
     U64 store_used = 0;
     const std::string store = FSGeometryStore::summary(store_allocated, store_used);
-    LL_INFOS("FSVertexMemory") << llformat("Vertex memory %u MB: stock vertex buffers %u MB in use (%u asked for, %u of rounding "
+    FS_STATS("FSVertexMemory") << llformat("Vertex memory %u MB: stock vertex buffers %u MB in use (%u asked for, %u of rounding "
                                            "to the pool's sizes) and %u MB freed and kept for reuse; GPU-driven arenas %u MB "
                                            "allocated, %u MB of it in use (allocated/in use: %s), growths waiting %u MB; "
                                            "last 30 s: %u arena copies of freed buffers let go "
@@ -967,7 +968,7 @@ void fsVertexMemoryTick()
     const std::string arena_store = FSGDDArena::storeSummary(); // read every time, so the counts are the last 30 s
     if (store_on || store_allocated)
     {
-        LL_INFOS("FSVertexMemory") << "FSGeometryStore " << store << "; arena lookups from the store/copies: "
+        FS_STATS("FSVertexMemory") << "FSGeometryStore " << store << "; arena lookups from the store/copies: "
                                    << arena_store << LL_ENDL;
     }
 }
@@ -1048,7 +1049,7 @@ void FSGDDArena::growEarly(U32 frame)
     startGrowth(verts, want);
     if (!mGrowBuffers.empty() || range.capacity() > capacity_before)
     {
-        LL_INFOS("FSGPUDriven") << mName << ": its " << (verts ? "vertices" : "indices") << " grow early from " << capacity_before
+        FS_STATS("FSGPUDriven") << mName << ": its " << (verts ? "vertices" : "indices") << " grow early from " << capacity_before
                                 << " to " << want << " (" << (U32)(bytes_before >> 20) << " MB allocated, "
                                 << (U32)((U64)used_before * 100 / llmax(capacity_before, 1u)) << "% of them in use after dropping "
                                 << (U32)(stale_bytes >> 20) << " MB of copies not drawn for " << staleEvictFrames()
@@ -1102,13 +1103,13 @@ void FSGDDArena::loadHistory()
     const U64 first_mb = ((U64)verts * mStride + (U64)indices * sizeof(U16)) >> 20;
     if (mHistoryVerts || mHistoryIndices)
     {
-        LL_INFOS("FSGPUDriven") << mName << ": first size " << verts << " vertices, " << indices << " indices (" << first_mb
+        FS_STATS("FSGPUDriven") << mName << ": first size " << verts << " vertices, " << indices << " indices (" << first_mb
                                 << " MB), a quarter over the last session's peak use of " << mHistoryVerts << " and "
                                 << mHistoryIndices << " (FSAutoSizeResources)" << LL_ENDL;
     }
     else if (mFirstShare > 1)
     {
-        LL_INFOS("FSGPUDriven") << mName << ": first size " << verts << " vertices, " << indices << " indices (" << first_mb
+        FS_STATS("FSGPUDriven") << mName << ": first size " << verts << " vertices, " << indices << " indices (" << first_mb
                                 << " MB), no peak remembered and this arena usually holds little (FSAutoSizeResources)" << LL_ENDL;
     }
 }
@@ -1185,7 +1186,7 @@ void FSGDDArena::fitWhenTight(F64 now)
     {
         return;
     }
-    LL_INFOS("FSGPUDriven") << mName << ": " << allocatedMB() << " MB allocated, " << (U32)(used >> 20) << " MB in use, steady for "
+    FS_STATS("FSGPUDriven") << mName << ": " << allocatedMB() << " MB allocated, " << (U32)(used >> 20) << " MB in use, steady for "
                             << (S32)(now - mStableSince) << " s while video memory is tight (texture bias "
                             << llformat("%.2f", LLViewerTexture::sDesiredDiscardBias) << ", " << (S32)LLViewerTexture::sFreeVRAMMegabytes
                             << " MB free); dropped, it refills at " << (U32)(refill_bytes >> 20) << " MB (FSAutoSizeResources)" << LL_ENDL;

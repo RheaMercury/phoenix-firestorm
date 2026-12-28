@@ -428,8 +428,6 @@ void chooseClips(LLVOAvatar& av)
     if (sWalkClip.layers.empty()) sWalkClip = standardClip(av, ANIM_AGENT_WALK);
     sRunClip = overriderClip(AOSet::Running);
     if (sRunClip.layers.empty()) sRunClip = standardClip(av, ANIM_AGENT_RUN);
-    LL_INFOS("MatrixWorld") << "Animations in the tunnel (0 is the built-in one): stand " << sStandClip.layers.size()
-                            << ", walk " << sWalkClip.layers.size() << ", run " << sRunClip.layers.size() << LL_ENDL;
 }
 
 F32 sYaw = 0.f, sPace = 0.f, sRun = 0.f, sSpeed = 0.f, sWalkTime = 0.f, sLand = 0.f;

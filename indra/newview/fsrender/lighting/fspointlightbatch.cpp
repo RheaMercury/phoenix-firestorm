@@ -104,8 +104,10 @@ bool FSPointLightBatch::begin()
         // Every chunk starts at a multiple of 16 KB; an alignment that does not divide that
         // (none known) falls back to the stock path for good.
         mUBOAlignment = (align > 0 && (FS_CHUNK_BYTES % (U32)align) == 0) ? align : 0;
-        LL_INFOS("FSBatchedLights") << "Uniform buffer offset alignment " << align
-                                    << (mUBOAlignment ? "" : ", batched local lights unavailable") << LL_ENDL;
+        if (!mUBOAlignment)
+        {
+            LL_INFOS("FSBatchedLights") << "Uniform buffer offset alignment " << align << ", batched local lights unavailable" << LL_ENDL;
+        }
     }
 
     return mUBOAlignment > 0;

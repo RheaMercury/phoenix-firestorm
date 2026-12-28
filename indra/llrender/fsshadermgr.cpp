@@ -29,6 +29,7 @@
 #include "linden_common.h"
 
 #include "fsshadermgr.h"
+#include "fsstatslog.h"
 
 #include "llshadermgr.h"
 #include "llrender.h"
@@ -353,7 +354,7 @@ void LLShaderMgr::fsPersistCacheIndexIfDirty()
     {
         write();
     }
-    LL_INFOS("FSShaderLoad") << "Shader binary cache index written again for programs built after the load ("
+    FS_STATS("FSShaderLoad") << "Shader binary cache index written again for programs built after the load ("
                              << shaders.size() << " entries)" << LL_ENDL;
 }
 
@@ -668,7 +669,7 @@ void LLShaderMgr::fsEndLoadStats()
     // saw it finished (or, "waited", sat blocked on it); resolve: reading its link status and uniforms after.
     for (const std::string& phase : mFSPhaseTimings)
     {
-        LL_INFOS("FSShaderLoad") << "Shader load phase " << phase << LL_ENDL;
+        FS_STATS("FSShaderLoad") << "Shader load phase " << phase << LL_ENDL;
     }
     if (!mFSTimings.empty())
     {
@@ -691,7 +692,7 @@ void LLShaderMgr::fsEndLoadStats()
             list += llformat("%s%s (submit %.0f, driver %.0f%s, resolve %.0f)", i ? "; " : " ", timing.mName.c_str(),
                 timing.mSubmitMs, timing.mWaitMs, timing.mWaited ? " waited" : "", timing.mResolveMs);
         }
-        LL_INFOS("FSShaderLoad") << "Shader load, " << mFSTimings.size() << " batched programs: main thread submit "
+        FS_STATS("FSShaderLoad") << "Shader load, " << mFSTimings.size() << " batched programs: main thread submit "
             << llformat("%.0f", submit_total) << " ms and resolve " << llformat("%.0f", resolve_total)
             << " ms in all; slowest, ms:" << list << LL_ENDL;
     }

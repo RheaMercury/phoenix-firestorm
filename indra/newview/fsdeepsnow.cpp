@@ -542,13 +542,6 @@ void FSDeepSnow::render(LLCamera& camera)
         const bool pbr_terrain = gLocalTerrainMaterials.makeMaterialsReady(false, false)
             || (comp && comp->getMaterialType() != LLTerrainMaterials::Type::TEXTURE);
         program.uniform1f(s_pbr, pbr_terrain ? 1.f : 0.f);
-        static S32 s_logged_pbr = -1;
-        if (s_logged_pbr != (S32)pbr_terrain)
-        {
-            s_logged_pbr = (S32)pbr_terrain;
-            LL_INFOS("FSWeather") << "Deep snow over no surface written as " << (pbr_terrain ? "PBR" : "legacy") << " terrain"
-                                  << LL_ENDL;
-        }
 
         // An empty vertex array object of its own: the global one may hold enabled arrays of some other buffer.
         // The global object goes back afterwards, known by name: asking GL for the binding stalls on the GL stream.

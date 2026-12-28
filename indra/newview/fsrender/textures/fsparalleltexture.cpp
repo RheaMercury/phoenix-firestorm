@@ -192,7 +192,6 @@ namespace
                     break;
                 }
             }
-            LL_INFOS("Texture") << "Texture priority workers: " << mWorkerCount << LL_ENDL;
         }
 
         void work()

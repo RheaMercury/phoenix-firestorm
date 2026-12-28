@@ -30,6 +30,7 @@
 #include "llviewerprecompiledheaders.h"
 
 #include "fsrender/gpudriven/fsgddcommon.h"
+#include "fsstatslog.h"
 
 #include "fsglstream.h"
 #include "fsgeometrystore.h"
@@ -829,7 +830,7 @@ namespace
             ring_bytes += slot.mCapacity;
         }
         const char* mode = sRingMode == RING_PERSISTENT ? "persistent mapped" : sRingMode == RING_SUB_DATA ? "sub data" : "unused";
-        LL_INFOS("FSGPUDrivenUpload") << "GPU-driven uploads, last 10 s: ring (" << mode << ", " << (ring_bytes >> 10) << " KB in "
+        FS_STATS("FSGPUDrivenUpload") << "GPU-driven uploads, last 10 s: ring (" << mode << ", " << (ring_bytes >> 10) << " KB in "
                                       << ring_slots() << " slots) " << sStatRingSlices << " slices, " << (sStatRingBytes >> 10)
                                       << " KB, " << sStatGrowths << " growths, " << sStatFenceWaits << " fence waits, "
                                       << sStatSlotsBusy << " slots still in use renewed"

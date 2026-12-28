@@ -27,6 +27,7 @@
 
 #include "llviewerprecompiledheaders.h"
 #include "llaisapi.h"
+#include "fsstatslog.h" // <FS:Trish/> FSLogStats
 
 #include "llagent.h"
 #include "llappviewer.h"
@@ -727,7 +728,7 @@ void AISAPI::FetchCOF(completion_t callback)
     const F64 sent_at = LLTimer::getTotalSeconds();
     completion_t timed_callback = [callback, sent_at](const LLUUID& id)
         {
-            LL_INFOS("Avatar") << "Current outfit folder fetched in " << llformat("%.2f", LLTimer::getTotalSeconds() - sent_at) << " s" << LL_ENDL;
+            FS_STATS("Avatar") << "Current outfit folder fetched in " << llformat("%.2f", LLTimer::getTotalSeconds() - sent_at) << " s" << LL_ENDL;
             if (callback)
             {
                 callback(id);

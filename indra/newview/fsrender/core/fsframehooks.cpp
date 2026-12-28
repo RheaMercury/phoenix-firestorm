@@ -29,6 +29,7 @@
 #include "llviewerprecompiledheaders.h"
 
 #include "fsrender/core/fsframehooks.h"
+#include "fsstatslog.h"
 
 #include "llprofiler.h"
 #include "pipeline.h"
@@ -93,7 +94,7 @@ namespace FSFrameHooks
         if (!logged)
         {
             logged = true;
-            LL_INFOS("FSRender") << "Frame points and the passes registered at them: " << describe() << LL_ENDL;
+            FS_STATS("FSRender") << "Frame points and the passes registered at them: " << describe() << LL_ENDL;
             checkOrder();
         }
         std::vector<Hook>& list = hooks()[(size_t)point];

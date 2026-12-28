@@ -37,6 +37,7 @@
 #include "llviewerprecompiledheaders.h"
 
 #include "fsrender/lighting/fsreflectionmapmanager.h"
+#include "fsstatslog.h"
 
 #include <map>
 #include <sstream>
@@ -849,7 +850,7 @@ void LLReflectionMapManager::logIrradianceReuse()
         return;
     }
     timer.reset();
-    LL_INFOS("FSProbes") << "Reflection probes, last 30 s: " << mFSIrradianceMade << " irradiance passes rendered, "
+    FS_STATS("FSProbes") << "Reflection probes, last 30 s: " << mFSIrradianceMade << " irradiance passes rendered, "
                          << mFSIrradianceReused << " refreshes kept their irradiance (6 faces each saved)" << LL_ENDL;
     mFSIrradianceMade = 0;
     mFSIrradianceReused = 0;
@@ -1142,7 +1143,7 @@ void LLReflectionMapManager::fsBeginProbeCapture(LLReflectionMap* probe, bool fs
                 }
                 sFSCaptureReasons[i] = 0;
             }
-            LL_INFOS("FSProbes") << "Reflection probe captures, last " << llformat("%.0f", sFSCaptureLogTimer.getElapsedTimeF32())
+            FS_STATS("FSProbes") << "Reflection probe captures, last " << llformat("%.0f", sFSCaptureLogTimer.getElapsedTimeF32())
                                  << " s: " << sFSCaptures << ", why: " << line << LL_ENDL;
             sFSCaptures = 0;
             sFSCaptureLogTimer.reset();

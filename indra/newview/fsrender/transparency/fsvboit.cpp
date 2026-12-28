@@ -53,6 +53,7 @@
 #include "llviewerprecompiledheaders.h"
 
 #include "fsrender/transparency/fsvboit.h"
+#include "fsstatslog.h"
 #include "fsrender/transparency/fsalphacopies.h"
 #include "fsrender/core/fsgpu.h"
 #include "fsrender/core/fsshaderutil.h" // render-architecture: shared compute program build
@@ -333,7 +334,7 @@ namespace
 
         // the first dispatch clears the images
         dispatch_integration(true);
-        LL_INFOS("Rendering") << "FSRenderAlphaVBOIT: " << width << "x" << height << " grid, " << slices << " slices" << LL_ENDL;
+        FS_STATS("Rendering") << "FSRenderAlphaVBOIT: " << width << "x" << height << " grid, " << slices << " slices" << LL_ENDL;
         return true;
     }
 

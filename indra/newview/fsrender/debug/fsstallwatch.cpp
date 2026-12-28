@@ -287,7 +287,6 @@ public:
 private:
     void run()
     {
-        LL_INFOS("FSHitch") << "Stall watch started" << LL_ENDL;
         U64 frame = 0;
         int samples = 0;
         std::unique_lock<std::mutex> lock(mMutex);

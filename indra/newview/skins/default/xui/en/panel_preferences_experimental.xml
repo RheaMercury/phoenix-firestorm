@@ -28,7 +28,7 @@
     <!-- Settings on the preset tabs that presets leave alone: driver workarounds and skinning tests that need a restart, video memory and cache settings that depend on the graphics card, and what a snapshot or paper cutout contains -->
     <string name="preset_excluded_settings">FSDecodedTextureCacheMode,FSDecodedTextureCacheRegions,FSDecodedTextureCacheSizeMB,FSDecodedTextureCacheMinSize,FSDecodedTextureCacheUncompressed,FSLowPriorityTextureThreads,FSPerfWorkersNormalPriority,FSTextureUseLiveVRAM,FSTextureBiasSoftZone,FSTextureVRAMTargetFraction,RenderTextureMemoryUsageBias,TextureFetchPipelineDiagnostics,FSTextureFetchSelfHeal,FSExperimentalRepairAnimations,FSExperimentalSyncAnimationClock,FSAvatarDropStaleAppearance,FSSnapshotAvatarsOnlyAnimesh,FSSnapshotAvatarsOnlySitObjects,FSSnapshotAvatarsOnlyParticles,FSSnapshotAvatarsOnlySelectedObjects,FSCutoutThickness,FSCutoutMarginPercent,FSCutoutSimplifyPx,FSCutoutCutHoles,FSCutoutMinHolePercent,FSCutoutPaperColor,FSCutoutEdgeTileM,FSCutoutEdgeMaterial,FSCutoutPaperNormal,FSCutoutPaperORM,FSDecodedTextureCacheSkipAvatars,FSTextureUseDXGIVRAM,FSTextureVRAMReserveMB,FSTextureVRAMPagingFloorMB,FSWeatherEnabled,FSWeatherPrecipitation,FSWeatherAmount,FSWeatherFog,FSWeatherThunder,FSWeatherThunderStrikes,FSWeatherThunderShake,FSWeatherWindMin,FSWeatherWindMax,FSWeatherWindFollowRegion,FSWeatherWindFrom,FSWeatherSound,FSWeatherQuality,FSWeatherFlakeSize,FSWeatherKeepReady,FSWeatherWetGround,FSWeatherPuddles,FSWeatherPuddleIce,FSWeatherSplashes,FSWeatherLyingSnow,FSWeatherSnowLightMelt,FSWeatherOnAvatars,FSWeatherBreath,FSWeatherRainbow,FSWeatherMistAfterRain,FSWeatherStormWind,FSWeatherLensDrops,FSWeatherOpenSeaFront,FSWeatherTint,FSWeatherTintStrength,FSWeatherFallSpeed,FSWeatherFlutter,FSWeatherNorthernLights,FSWeatherNorthernLightsStrength,FSWeatherMeteors,FSWeatherMeteorRate,FSWeatherMeteorStrength,FSWeatherDebris,FSWeatherDebrisAmount,FSWeatherBlackHole,FSWeatherBlackHoleSound</string>
     <!-- Settings that only show with the Debug view checkbox on: diagnostics, logging, driver workarounds, buffer sizes and fine tuning. Rows holding only these are hidden in the normal view and the rows below move up (fsexperimentaldebugview.cpp) -->
-    <string name="debug_view_settings">FSAvatarPositionRefreshIntervalSeconds,FSBuildUndoDepth,FSCutoutEdgeMaterial,FSCutoutEdgeTileM,FSCutoutMinHolePercent,FSCutoutPaperNormal,FSCutoutPaperORM,FSCutoutSimplifyPx,FSDebugDcThreshold,FSDebugDuplicateSeedCaps,FSDebugReflectionProbeCulls,FSDecodedTextureCache,FSDecodedTextureCacheMinSize,FSDecodedTextureCacheMode,FSDecodedTextureCacheRegions,FSDecodedTextureCacheSizeMB,FSDecodedTextureCacheSkipAvatars,FSDecodedTextureCacheUncompressed,FSDiagnosticsGPUWork,FSExperimentalReleaseNonAdjacentRegions,FSGameControlSlowUsesStop,FSGroupChatCloseGracePeriod,FSHitchLogThresholdMs,FSHitchStackMs,FSImpostorMinInterval,FSImpostorUpdateBudget,FSLogNewObjectJumps,FSMassObjectEditInventoryWorkers,FSMediaBrowserExtraSwitches,FSMediaHalfSizeLowPriority,FSMediaLowPriorityFrameRate,FSMediaLowPriorityUpdateRate,FSMediaLowPriorityUpdatesPerFrame,FSMediaUnloadHiddenDelay,FSMenuFPSLimit,FSMeshLODRebuildCacheMB,FSMeshLODRebuildDebug,FSMeshLODRebuildMinRatio,FSNameTagDistanceMinScale,FSNameTagPictureOnlyDistance,FSOfflineIMFetchIntervalSeconds,FSPasteNoCopyAsLink,FSPerfAnimationLODMaxPeriod,FSPerfAnimationLODMinPoseRate,FSPerfAnimationLODScreenSize,FSPerfDiskThread,FSPerfGPUDrivenAlphaStats,FSPerfGPUDrivenDrawsVerify,FSPerfGPUDrivenLegacyStats,FSPerfGPUDrivenLegacyVerify,FSPerfGPUDrivenMaterialsStats,FSPerfGPUDrivenMaterialsVerify,FSPerfGPUDrivenPBRStats,FSPerfGPUDrivenPBRVerify,FSPerfGeometryStoreVerify,FSPerfGroupRebuildBudgetMs,FSPerfImageBufferPoolMB,FSPerfOpenJPEGBufferCacheMB,FSPerfParallelAvatarUpdateVerify,FSPerfParallelGeometryMinVerts,FSPerfParallelGeometryVerify,FSPerfParallelMainCullVerify,FSPerfParallelPostSortMinGroups,FSPerfParallelPostSortVerify,FSPerfParallelShadowCullVerify,FSPerfParallelTexturePriorityVerify,FSPerfPooledAllocatorMB,FSPerfProbeIrradianceMaxAge,FSPerfProbeMaxStaleSeconds,FSPerfProbeRelightMinHitRate,FSPerfProbeRelightReach,FSPerfProbeSkyUnchangedPeriod,FSPerfProbeSunAngleThreshold,FSPerfProfileLogInterval,FSPerfRegionTeardownBudgetMs,FSPerfShadowBatchStats,FSPerfShadowStaticCacheSunAngle,FSPerfTextureSweepSeconds,FSPerfTextureThreadUploadRate,FSPerfTextureUpdateSlicePasses,FSPerfTextureUploadFullRoomMB,FSPerfTextureUploadRingMB,FSRegionUpdateBudgetMs,FSRenderAlphaCorePrepass,FSRenderAlphaGlassDiffusion,FSRenderAlphaGlassRefraction,FSRenderAlphaHybridOITDistance,FSRenderAutoMaskRiggedAlpha,FSRenderAvatarShadowCascades,FSRenderAvatarShadowDistance,FSRenderBloomLensDirtStrength,FSRenderBloomLevels,FSRenderBloomThreshold,FSRenderCloudShadowSoftness,FSRenderCloudShadowStrength,FSRenderCloudSilverLining,FSRenderClusteredLightsDebug,FSRenderColoredShadowAbsorption,FSRenderColoredShadowsProjectors,FSRenderCreaseAORadius,FSRenderCreaseAOStrength,FSRenderDustMotesBrightness,FSRenderDustMotesDensity,FSRenderDustMotesRange,FSRenderDustMotesSize,FSRenderDustMotesTurbulence,FSRenderDynamicResolutionMinScale,FSRenderEffectiveDrawDistanceScale,FSRenderExposureCenterWeight,FSRenderExposureLogMetering,FSRenderExposureRangeLimit,FSRenderExposureSpeedToBright,FSRenderExposureSpeedToDark,FSRenderFSRAccumulationPerFrame,FSRenderFSRDebug,FSRenderFSRFrameGenNativeFraction,FSRenderFSRReactiveScale,FSRenderFSRShadingChangeScale,FSRenderFSRVelocityFactor,FSRenderFilmGrain,FSRenderFilmGrainSize,FSRenderFoliageStrength,FSRenderGPUTimings,FSRenderGPUTimingsInterval,FSRenderHeightFogAnisotropy,FSRenderHeightFogBaseAbsolute,FSRenderHeightFogBaseHeight,FSRenderHeightFogDensity,FSRenderHeightFogFalloff,FSRenderHeightFogMaxOpacity,FSRenderHeightFogTint,FSRenderHorizonConeStrength,FSRenderJitterDebug,FSRenderLensFlareBlades,FSRenderLensFlareLights,FSRenderLensFlareMoon,FSRenderLensFlareStarburst,FSRenderLightCausticsDistance,FSRenderLightCausticsRoughness,FSRenderLightCausticsSteps,FSRenderLightCausticsStrength,FSRenderLocalLightShadowAvatarDistance,FSRenderLocalLightShadowDebug,FSRenderLocalLightShadowDistance,FSRenderLocalLightShadowFacesPerFrame,FSRenderLocalLightShadowNearClip,FSRenderLocalLightShadowResolution,FSRenderLocalLightShadowRiggedLOD,FSRenderLocalLightShadowStrength,FSRenderLowResParticlesDivisor,FSRenderMaxFramesQueued,FSRenderMicroShadowsStrength,FSRenderMirrorDrawDistance,FSRenderMirrorPlanarMaxResolution,FSRenderMirrorPlanarScale,FSRenderMoonCorona,FSRenderMoonGlade,FSRenderMotionStats,FSRenderMotionVectorsDebug,FSRenderMotionVectorsDebugScale,FSRenderMotionVectorsMinPixels,FSRenderMultiscatterDiffuseStrength,FSRenderNeighborAdjacentOnly,FSRenderNormalMapAOStrength,FSRenderPhotoShadowsFrames,FSRenderPhotoShadowsSnapshotFrames,FSRenderPhotoShadowsSoftness,FSRenderPointLightScatterAnisotropy,FSRenderPointLightScatterCoreSoftness,FSRenderPointLightScatterDensity,FSRenderPointLightScatterMaxLights,FSRenderPointLightScatterStrength,FSRenderPointLightScatterVariation,FSRenderProbeFilterQuality,FSRenderProbeInteriorMaskStrength,FSRenderProbeNewFacesPerFrame,FSRenderProbeOcclusionKeepDistance,FSRenderProbeRefreshBlendTime,FSRenderProbeSHBoostStrength,FSRenderProjectorShadowAvatarDistance,FSRenderProjectorShadowAvatarInterval,FSRenderProjectorShadowAvatarNearCamera,FSRenderSSGIDisocclusionSlices,FSRenderSSGIRadius,FSRenderSSGIStrength,FSRenderSSRThicknessFraction,FSRenderSceneImpostorAngle,FSRenderSceneImpostorDistance,FSRenderSceneImpostorUpdates,FSRenderScreenSpaceShadowsBias,FSRenderScreenSpaceShadowsLength,FSRenderScreenSpaceShadowsStrength,FSRenderScreenSpaceShadowsThickness,FSRenderShadowAlphaCascades,FSRenderShadowBiasMetres,FSRenderShadowBiasTexels,FSRenderShadowCascadeBand,FSRenderShadowFadeLength,FSRenderShadowFarCascadeMinCasterScale,FSRenderShadowFarCascadeResolution,FSRenderShadowSlopeBiasConstant,FSRenderShadowSplitsFullRange,FSRenderShoreSwellsReach,FSRenderShoreSwellsSpeed,FSRenderShoreSwellsStrength,FSRenderShoreSwellsTranslucency,FSRenderShoreSwellsWavelength,FSRenderSkinAlbedoSplitAmount,FSRenderSkinDebug,FSRenderSkinHairFilter,FSRenderSkinSSSRadius,FSRenderSkinSSSStrength,FSRenderSkinSSSTint,FSRenderSkinSSSToneMatch,FSRenderSkinSSSTranslucency,FSRenderSkinSheenStrength,FSRenderSkinSpecularMix,FSRenderSkinToneRange,FSRenderSkinWarmShadowStrength,FSRenderSmoothTerminatorLength,FSRenderSmoothTerminatorStrength,FSRenderSnellsWindow,FSRenderSoftParticlesDistance,FSRenderSpecularAAStrength,FSRenderSpecularAAThreshold,FSRenderSpecularOcclusionStrength,FSRenderSpotShadowUpdateInterval,FSRenderSpotVolumetricAnisotropy,FSRenderSpotVolumetricDensity,FSRenderSpotVolumetricNearRange,FSRenderSpotVolumetricStrength,FSRenderSunGlintsDensity,FSRenderSunGlintsIntensity,FSRenderSunRaysAnisotropy,FSRenderSunRaysDensity,FSRenderSunRaysDistance,FSRenderSunRaysHeightFalloff,FSRenderSunRaysStrength,FSRenderSunRaysTint,FSRenderTemporalFilter,FSRenderTemporalFilterCaustics,FSRenderTemporalFilterContactShadows,FSRenderTemporalFilterSSR,FSRenderTextureCompressMinSize,FSRenderTextureCompressPerFrame,FSRenderThread,FSRenderThreadCallStats,FSRenderThreadCheck,FSRenderTwilightBands,FSRenderUICapStats,FSRenderUIIdleRate,FSRenderUnderwaterRaysClarity,FSRenderUnderwaterRaysDensity,FSRenderUnderwaterRaysDistance,FSRenderUnderwaterRaysShafts,FSRenderUnderwaterRaysSteps,FSRenderUnderwaterRaysStrength,FSRenderVisibilityBitmaskThickness,FSRenderVolumetricFogLocalLightStrength,FSRenderVolumetricFogRange,FSRenderVolumetricFogResolution,FSRenderVolumetricFogSkyAmbient,FSRenderVolumetricFogSlices,FSRenderWaterCausticsScale,FSRenderWaterCausticsSpeed,FSRenderWaterCausticsStrength,FSRenderWaterFoamStrength,FSRenderWaterFoamWidth,FSRenderWaterFogPatchSize,FSRenderWaterFogVariation,FSRenderWaterRippleStats,FSRenderWaterRippleWaterlineStrength,FSRenderWaterRipplesDamping,FSRenderWaterRipplesGridSize,FSRenderWaterRipplesMaxSources,FSRenderWaterRipplesResolution,FSRenderWaterRipplesSpeed,FSRenderWaterRipplesSplash,FSRenderWaterRipplesStrength,FSRenderWaterWindStrength,FSRenderWetShoreHeight,FSRenderWetShoreStrength,FSRenderWetShoreSwell,FSRenderWindEffectsStats,FSRenderWindEffectsStrength,FSReportCameraAtAvatar,FSSnapshotTextureWaitTimeout,FSTextureAvatarSmallPartsSize,FSTextureBiasDistanceScale,FSTextureBiasHoldSeconds,FSTextureCameraBoostMaxLevels,FSTextureDownscalesPerFrame,FSTextureMaterialMapDistance,FSTextureMaxDiscardBias,FSTexturePriorityHiddenGrace,FSTextureReleaseFacelessDelay,FSTextureVRAMPagingFloorMB,FSTextureVRAMReserveMB,FSTextureVRAMTargetFraction,FSTextureVisibleFirstMax,FSVBOPoolTightKeepSeconds,RenderAvatarShadowDetail,RenderHiddenAvatarUpdatePeriod,RenderReflectionProbeMinRefresh,RenderScreenSpaceReflectionMaxDepth,RenderScreenSpaceReflectionMaxStretch,RenderScreenSpaceReflectionMaxThickness,RenderScreenSpaceReflectionsFilterScale,RenderSpotShadowMaxResolution,RenderTextureMemoryUsageBias,TextureFetchPipelineDiagnostics</string>
+    <string name="debug_view_settings">FSAvatarPositionRefreshIntervalSeconds,FSBuildUndoDepth,FSCutoutEdgeMaterial,FSCutoutEdgeTileM,FSCutoutMinHolePercent,FSCutoutPaperNormal,FSCutoutPaperORM,FSCutoutSimplifyPx,FSDebugDcThreshold,FSDebugDuplicateSeedCaps,FSDebugReflectionProbeCulls,FSDecodedTextureCache,FSDecodedTextureCacheMinSize,FSDecodedTextureCacheMode,FSDecodedTextureCacheRegions,FSDecodedTextureCacheSizeMB,FSDecodedTextureCacheSkipAvatars,FSDecodedTextureCacheUncompressed,FSDiagnosticsGPUWork,FSExperimentalReleaseNonAdjacentRegions,FSGameControlSlowUsesStop,FSGroupChatCloseGracePeriod,FSHitchLogThresholdMs,FSHitchStackMs,FSImpostorMinInterval,FSImpostorUpdateBudget,FSLogNewObjectJumps,FSLogStats,FSMassObjectEditInventoryWorkers,FSMediaBrowserExtraSwitches,FSMediaHalfSizeLowPriority,FSMediaLowPriorityFrameRate,FSMediaLowPriorityUpdateRate,FSMediaLowPriorityUpdatesPerFrame,FSMediaUnloadHiddenDelay,FSMenuFPSLimit,FSMeshLODRebuildCacheMB,FSMeshLODRebuildDebug,FSMeshLODRebuildMinRatio,FSNameTagDistanceMinScale,FSNameTagPictureOnlyDistance,FSOfflineIMFetchIntervalSeconds,FSPasteNoCopyAsLink,FSPerfAnimationLODMaxPeriod,FSPerfAnimationLODMinPoseRate,FSPerfAnimationLODScreenSize,FSPerfDiskThread,FSPerfGPUDrivenAlphaStats,FSPerfGPUDrivenDrawsVerify,FSPerfGPUDrivenLegacyStats,FSPerfGPUDrivenLegacyVerify,FSPerfGPUDrivenMaterialsStats,FSPerfGPUDrivenMaterialsVerify,FSPerfGPUDrivenPBRStats,FSPerfGPUDrivenPBRVerify,FSPerfGeometryStoreVerify,FSPerfGroupRebuildBudgetMs,FSPerfImageBufferPoolMB,FSPerfOpenJPEGBufferCacheMB,FSPerfParallelAvatarUpdateVerify,FSPerfParallelGeometryMinVerts,FSPerfParallelGeometryVerify,FSPerfParallelMainCullVerify,FSPerfParallelPostSortMinGroups,FSPerfParallelPostSortVerify,FSPerfParallelShadowCullVerify,FSPerfParallelTexturePriorityVerify,FSPerfPooledAllocatorMB,FSPerfProbeIrradianceMaxAge,FSPerfProbeMaxStaleSeconds,FSPerfProbeRelightMinHitRate,FSPerfProbeRelightReach,FSPerfProbeSkyUnchangedPeriod,FSPerfProbeSunAngleThreshold,FSPerfProfileLogInterval,FSPerfRegionTeardownBudgetMs,FSPerfShadowBatchStats,FSPerfShadowStaticCacheSunAngle,FSPerfTextureSweepSeconds,FSPerfTextureThreadUploadRate,FSPerfTextureUpdateSlicePasses,FSPerfTextureUploadFullRoomMB,FSPerfTextureUploadRingMB,FSRegionUpdateBudgetMs,FSRenderAlphaCorePrepass,FSRenderAlphaGlassDiffusion,FSRenderAlphaGlassRefraction,FSRenderAlphaHybridOITDistance,FSRenderAutoMaskRiggedAlpha,FSRenderAvatarShadowCascades,FSRenderAvatarShadowDistance,FSRenderBloomLensDirtStrength,FSRenderBloomLevels,FSRenderBloomThreshold,FSRenderCloudShadowSoftness,FSRenderCloudShadowStrength,FSRenderCloudSilverLining,FSRenderClusteredLightsDebug,FSRenderColoredShadowAbsorption,FSRenderColoredShadowsProjectors,FSRenderCreaseAORadius,FSRenderCreaseAOStrength,FSRenderDustMotesBrightness,FSRenderDustMotesDensity,FSRenderDustMotesRange,FSRenderDustMotesSize,FSRenderDustMotesTurbulence,FSRenderDynamicResolutionMinScale,FSRenderEffectiveDrawDistanceScale,FSRenderExposureCenterWeight,FSRenderExposureLogMetering,FSRenderExposureRangeLimit,FSRenderExposureSpeedToBright,FSRenderExposureSpeedToDark,FSRenderFSRAccumulationPerFrame,FSRenderFSRDebug,FSRenderFSRFrameGenNativeFraction,FSRenderFSRReactiveScale,FSRenderFSRShadingChangeScale,FSRenderFSRVelocityFactor,FSRenderFilmGrain,FSRenderFilmGrainSize,FSRenderFoliageStrength,FSRenderGPUTimings,FSRenderGPUTimingsInterval,FSRenderHeightFogAnisotropy,FSRenderHeightFogBaseAbsolute,FSRenderHeightFogBaseHeight,FSRenderHeightFogDensity,FSRenderHeightFogFalloff,FSRenderHeightFogMaxOpacity,FSRenderHeightFogTint,FSRenderHorizonConeStrength,FSRenderJitterDebug,FSRenderLensFlareBlades,FSRenderLensFlareLights,FSRenderLensFlareMoon,FSRenderLensFlareStarburst,FSRenderLightCausticsDistance,FSRenderLightCausticsRoughness,FSRenderLightCausticsSteps,FSRenderLightCausticsStrength,FSRenderLocalLightShadowAvatarDistance,FSRenderLocalLightShadowDebug,FSRenderLocalLightShadowDistance,FSRenderLocalLightShadowFacesPerFrame,FSRenderLocalLightShadowNearClip,FSRenderLocalLightShadowResolution,FSRenderLocalLightShadowRiggedLOD,FSRenderLocalLightShadowStrength,FSRenderLowResParticlesDivisor,FSRenderMaxFramesQueued,FSRenderMicroShadowsStrength,FSRenderMirrorDrawDistance,FSRenderMirrorPlanarMaxResolution,FSRenderMirrorPlanarScale,FSRenderMoonCorona,FSRenderMoonGlade,FSRenderMotionStats,FSRenderMotionVectorsDebug,FSRenderMotionVectorsDebugScale,FSRenderMotionVectorsMinPixels,FSRenderMultiscatterDiffuseStrength,FSRenderNeighborAdjacentOnly,FSRenderNormalMapAOStrength,FSRenderPhotoShadowsFrames,FSRenderPhotoShadowsSnapshotFrames,FSRenderPhotoShadowsSoftness,FSRenderPointLightScatterAnisotropy,FSRenderPointLightScatterCoreSoftness,FSRenderPointLightScatterDensity,FSRenderPointLightScatterMaxLights,FSRenderPointLightScatterStrength,FSRenderPointLightScatterVariation,FSRenderProbeFilterQuality,FSRenderProbeInteriorMaskStrength,FSRenderProbeNewFacesPerFrame,FSRenderProbeOcclusionKeepDistance,FSRenderProbeRefreshBlendTime,FSRenderProbeSHBoostStrength,FSRenderProjectorShadowAvatarDistance,FSRenderProjectorShadowAvatarInterval,FSRenderProjectorShadowAvatarNearCamera,FSRenderSSGIDisocclusionSlices,FSRenderSSGIRadius,FSRenderSSGIStrength,FSRenderSSRThicknessFraction,FSRenderSceneImpostorAngle,FSRenderSceneImpostorDistance,FSRenderSceneImpostorUpdates,FSRenderScreenSpaceShadowsBias,FSRenderScreenSpaceShadowsLength,FSRenderScreenSpaceShadowsStrength,FSRenderScreenSpaceShadowsThickness,FSRenderShadowAlphaCascades,FSRenderShadowBiasMetres,FSRenderShadowBiasTexels,FSRenderShadowCascadeBand,FSRenderShadowFadeLength,FSRenderShadowFarCascadeMinCasterScale,FSRenderShadowFarCascadeResolution,FSRenderShadowSlopeBiasConstant,FSRenderShadowSplitsFullRange,FSRenderShoreSwellsReach,FSRenderShoreSwellsSpeed,FSRenderShoreSwellsStrength,FSRenderShoreSwellsTranslucency,FSRenderShoreSwellsWavelength,FSRenderSkinAlbedoSplitAmount,FSRenderSkinDebug,FSRenderSkinHairFilter,FSRenderSkinSSSRadius,FSRenderSkinSSSStrength,FSRenderSkinSSSTint,FSRenderSkinSSSToneMatch,FSRenderSkinSSSTranslucency,FSRenderSkinSheenStrength,FSRenderSkinSpecularMix,FSRenderSkinToneRange,FSRenderSkinWarmShadowStrength,FSRenderSmoothTerminatorLength,FSRenderSmoothTerminatorStrength,FSRenderSnellsWindow,FSRenderSoftParticlesDistance,FSRenderSpecularAAStrength,FSRenderSpecularAAThreshold,FSRenderSpecularOcclusionStrength,FSRenderSpotShadowUpdateInterval,FSRenderSpotVolumetricAnisotropy,FSRenderSpotVolumetricDensity,FSRenderSpotVolumetricNearRange,FSRenderSpotVolumetricStrength,FSRenderSunGlintsDensity,FSRenderSunGlintsIntensity,FSRenderSunRaysAnisotropy,FSRenderSunRaysDensity,FSRenderSunRaysDistance,FSRenderSunRaysHeightFalloff,FSRenderSunRaysStrength,FSRenderSunRaysTint,FSRenderTemporalFilter,FSRenderTemporalFilterCaustics,FSRenderTemporalFilterContactShadows,FSRenderTemporalFilterSSR,FSRenderTextureCompressMinSize,FSRenderTextureCompressPerFrame,FSRenderThread,FSRenderThreadCallStats,FSRenderThreadCheck,FSRenderTwilightBands,FSRenderUICapStats,FSRenderUIIdleRate,FSRenderUnderwaterRaysClarity,FSRenderUnderwaterRaysDensity,FSRenderUnderwaterRaysDistance,FSRenderUnderwaterRaysShafts,FSRenderUnderwaterRaysSteps,FSRenderUnderwaterRaysStrength,FSRenderVisibilityBitmaskThickness,FSRenderVolumetricFogLocalLightStrength,FSRenderVolumetricFogRange,FSRenderVolumetricFogResolution,FSRenderVolumetricFogSkyAmbient,FSRenderVolumetricFogSlices,FSRenderWaterCausticsScale,FSRenderWaterCausticsSpeed,FSRenderWaterCausticsStrength,FSRenderWaterFoamStrength,FSRenderWaterFoamWidth,FSRenderWaterFogPatchSize,FSRenderWaterFogVariation,FSRenderWaterRippleStats,FSRenderWaterRippleWaterlineStrength,FSRenderWaterRipplesDamping,FSRenderWaterRipplesGridSize,FSRenderWaterRipplesMaxSources,FSRenderWaterRipplesResolution,FSRenderWaterRipplesSpeed,FSRenderWaterRipplesSplash,FSRenderWaterRipplesStrength,FSRenderWaterWindStrength,FSRenderWetShoreHeight,FSRenderWetShoreStrength,FSRenderWetShoreSwell,FSRenderWindEffectsStats,FSRenderWindEffectsStrength,FSReportCameraAtAvatar,FSSnapshotTextureWaitTimeout,FSTextureAvatarSmallPartsSize,FSTextureBiasDistanceScale,FSTextureBiasHoldSeconds,FSTextureCameraBoostMaxLevels,FSTextureDownscalesPerFrame,FSTextureMaterialMapDistance,FSTextureMaxDiscardBias,FSTexturePriorityHiddenGrace,FSTextureReleaseFacelessDelay,FSTextureVRAMPagingFloorMB,FSTextureVRAMReserveMB,FSTextureVRAMTargetFraction,FSTextureVisibleFirstMax,FSVBOPoolTightKeepSeconds,RenderAvatarShadowDetail,RenderHiddenAvatarUpdatePeriod,RenderReflectionProbeMinRefresh,RenderScreenSpaceReflectionMaxDepth,RenderScreenSpaceReflectionMaxStretch,RenderScreenSpaceReflectionMaxThickness,RenderScreenSpaceReflectionsFilterScale,RenderSpotShadowMaxResolution,RenderTextureMemoryUsageBias,TextureFetchPipelineDiagnostics</string>
     <!-- Settings with their controls elsewhere (Phototools, Graphics) that a preset changes only when it lists them. The value from before comes back when a preset without them is loaded, unless it was changed by hand since -->
     <string name="preset_optional_settings">RenderShadowResolutionScale,RenderShadowBlurSize</string>
     <string name="preset_extra_settings">FSBuildClientUndo,FSChatHistoryLinesShown,RenderShadowDetail,RenderDeferredSSAO</string>
@@ -5833,7 +5833,7 @@
                              layout="topleft"
                              left="15"
                              name="fs_fsrenderframebudget"
-                             tool_tip="EXPERIMENTAL. When the frame rate drops below the target (the dynamic resolution target above, else the frame rate limit) because the graphics card is the bottleneck, lower what the costliest effects do, one small step at a time, least visible first, and raise them back when there is room. Each step is free: no hitch. With Dynamic resolution also on, the resolution only goes down once everything below is at its lowest. The changes are logged (FSFrameBudget)."
+                             tool_tip="EXPERIMENTAL. When the frame rate drops below the target (the dynamic resolution target above, else the frame rate limit) because the graphics card is the bottleneck, lower what the costliest effects do, one small step at a time, least visible first, and raise them back when there is room. Each step is free: no hitch. With Dynamic resolution also on, the resolution only goes down once everything below is at its lowest. The changes are logged (FSFrameBudget) with &quot;Log regular statistics&quot; on."
                              top="421"
                              width="475" />
                             <text
@@ -16935,7 +16935,7 @@
                              layout="topleft"
                              left="15"
                              name="fs_fsperfgeometrystore"
-                             tool_tip="EXPERIMENTAL. Static meshes are kept in one shared geometry store, a few large buffers per vertex format, instead of each owning its own buffers. The GPU-driven draws then draw them from there instead of copying them into their own memory, so each mesh is held in video memory once instead of up to four times, and the copies and 'arena full' fallbacks go away for them. Meshes rebuilt on the fly, very large ones and ones with 32 bit indices stay as before. Changing it rebuilds the scene's geometry once. The FSGeometryStore log line (every 30 seconds) shows what it holds."
+                             tool_tip="EXPERIMENTAL. Static meshes are kept in one shared geometry store, a few large buffers per vertex format, instead of each owning its own buffers. The GPU-driven draws then draw them from there instead of copying them into their own memory, so each mesh is held in video memory once instead of up to four times, and the copies and 'arena full' fallbacks go away for them. Meshes rebuilt on the fly, very large ones and ones with 32 bit indices stay as before. Changing it rebuilds the scene's geometry once. With &quot;Log regular statistics&quot; on, the FSGeometryStore log line (every 30 seconds) shows what it holds."
                              top="115"
                              width="475" />
                             <check_box
@@ -16959,7 +16959,7 @@
                              layout="topleft"
                              left="35"
                              name="fs_fsperfgeometrystoredrain"
-                             tool_tip="Once a busy moment is over, geometry is moved out of store buffers left mostly empty so they can be freed, instead of holding their video memory until every last mesh in them goes. Moves a few MB a second at most; groups still growing are left alone. No visible change. The FSGeometryStore log line shows the drains."
+                             tool_tip="Once a busy moment is over, geometry is moved out of store buffers left mostly empty so they can be freed, instead of holding their video memory until every last mesh in them goes. Moves a few MB a second at most; groups still growing are left alone. No visible change. With &quot;Log regular statistics&quot; on, the FSGeometryStore log line shows the drains."
                              top="167"
                              width="455" />
                             <check_box
@@ -17122,7 +17122,7 @@
                              layout="topleft"
                              left="15"
                              name="fs_fsperfpooledallocator"
-                             tool_tip="The CPU copies of vertex and index buffers come from caches of reused blocks by size, instead of the process heap, whose single lock made frames of a second while an area loaded. The FSBlockPool log line says how many it served."
+                             tool_tip="The CPU copies of vertex and index buffers come from caches of reused blocks by size, instead of the process heap, whose single lock made frames of a second while an area loaded. With &quot;Log regular statistics&quot; on, the FSBlockPool log line says how many it served."
                              top="146"
                              width="475" />
                             <text
@@ -17382,7 +17382,7 @@
              bottom="-1">
                 <panel
                  follows="left|top"
-                 height="921"
+                 height="947"
                  layout="topleft"
                  left="0"
                  name="experimental_logging_settings"
@@ -17411,7 +17411,7 @@
                      width="120">
                         <button.commit_callback
                          function="FSExperimental.ResetSection"
-                         parameter="FSHitchLogThresholdMs,FSHitchStackMs,FSPerfProfileLogInterval,FSRenderGPUTimings,FSRenderGPUTimingsInterval,FSRenderThreadCheck,FSRenderThreadCallStats" />
+                         parameter="FSHitchLogThresholdMs,FSHitchStackMs,FSPerfProfileLogInterval,FSRenderGPUTimings,FSRenderGPUTimingsInterval,FSRenderThreadCheck,FSRenderThreadCallStats,FSLogStats" />
                     </button>
                     <text
                      follows="left|top"
@@ -17548,6 +17548,17 @@
                      tool_tip="Adds two lines to the render thread statistics in the log (every 60 seconds): the OpenGL calls made most per frame, and the calls per frame of each GPU pass. Costs a little main thread time on every call while on."
                      top="200"
                      width="475" />
+                    <check_box
+                     control_name="FSLogStats"
+                     follows="left|top"
+                     height="20"
+                     label="Log regular statistics"
+                     layout="topleft"
+                     left="15"
+                     name="fs_fslogstats"
+                     tool_tip="Writes the experimental features' statistics to the log every 10 to 60 seconds, and details such as shader load times, buffer sizes and region connections. Turn it on before a session whose log someone will look into. Off: only problems and rare events are logged."
+                     top="226"
+                     width="475" />
                     <text
                      follows="left|top"
                      font="SansSerifBold"
@@ -17555,7 +17566,7 @@
                      layout="topleft"
                      left="15"
                      name="fs_heading_gdd_logging"
-                     top="242"
+                     top="268"
                      width="340">
                         GPU-driven draws
                     </text>
@@ -17567,7 +17578,7 @@
                      left="370"
                      name="reset_fs_heading_gdd_logging"
                      tool_tip="Set every option in &quot;GPU-driven draws&quot; back to its default value."
-                     top="241"
+                     top="267"
                      width="120">
                         <button.commit_callback
                          function="FSExperimental.ResetSection"
@@ -17583,7 +17594,7 @@
                      left="15"
                      name="fs_fsperfgpudrivenpbrstats"
                      tool_tip="Every 10 seconds, logs (FSGPUDrivenPBR) how many PBR batches went out in how many multi-draw calls, why batches were drawn the old way, the arena sizes and the bindless texture handles (made, resident, dropped). No stalls."
-                     top="268"
+                     top="294"
                      width="475" />
                     <check_box
                      control_name="FSPerfGPUDrivenPBRVerify"
@@ -17595,7 +17606,7 @@
                      left="15"
                      name="fs_fsperfgpudrivenpbrverify"
                      tool_tip="Debug. Draws the PBR batches a second time the old way and logs any place where the result would differ, plus statistics every 10 seconds. Stalls the GPU; for testing only."
-                     top="294"
+                     top="320"
                      width="475" />
                     <check_box
                      control_name="FSPerfGPUDrivenLegacyStats"
@@ -17607,7 +17618,7 @@
                      left="15"
                      name="fs_fsperfgpudrivenlegacystats"
                      tool_tip="Every 10 seconds, logs (FSGPUDrivenLegacy) how many legacy batches went out in how many multi-draw calls, why batches were drawn the old way and the arena sizes. No stalls."
-                     top="320"
+                     top="346"
                      width="475" />
                     <check_box
                      control_name="FSPerfGPUDrivenLegacyVerify"
@@ -17619,7 +17630,7 @@
                      left="15"
                      name="fs_fsperfgpudrivenlegacyverify"
                      tool_tip="Debug. Draws the legacy batches a second time the old way and logs any place where the result would differ, plus statistics every 10 seconds. Stalls the GPU; for testing only."
-                     top="346"
+                     top="372"
                      width="475" />
                     <check_box
                      control_name="FSPerfGPUDrivenMaterialsStats"
@@ -17631,7 +17642,7 @@
                      left="15"
                      name="fs_fsperfgpudrivenmaterialsstats"
                      tool_tip="Every 10 seconds, logs (FSGPUDrivenMaterials) how many material batches went out in how many multi-draw calls, why batches were drawn the old way and the arena sizes, used and allocated. No stalls."
-                     top="372"
+                     top="398"
                      width="475" />
                     <check_box
                      control_name="FSPerfGPUDrivenMaterialsVerify"
@@ -17643,7 +17654,7 @@
                      left="15"
                      name="fs_fsperfgpudrivenmaterialsverify"
                      tool_tip="Debug. Draws the material batches a second time the old way and logs any place where the result would differ, plus statistics every 10 seconds. Stalls the GPU; for testing only."
-                     top="398"
+                     top="424"
                      width="475" />
                     <check_box
                      control_name="FSPerfGPUDrivenAlphaStats"
@@ -17655,7 +17666,7 @@
                      left="15"
                      name="fs_fsperfgpudrivenalphastats"
                      tool_tip="Every 10 seconds, logs (FSGPUDrivenAlpha) per transparency pass (core prepass, core, splat, accumulation, depth) how many draws went out in how many multi-draw calls, how many were drawn the old way and why, and the arena sizes. No stalls."
-                     top="424"
+                     top="450"
                      width="475" />
                     <check_box
                      control_name="FSPerfShadowBatchStats"
@@ -17666,7 +17677,7 @@
                      left="15"
                      name="fs_fsperfshadowbatchstats"
                      tool_tip="Every 10 seconds, logs how many opaque shadow batches were drawn in how many draw calls, and how often the far sun cascade cache was reused or drawn again. Works with the shadow options on or off, to compare."
-                     top="450"
+                     top="476"
                      width="475" />
                     <text
                      follows="left|top"
@@ -17675,7 +17686,7 @@
                      layout="topleft"
                      left="15"
                      name="fs_heading_render_logging"
-                     top="477"
+                     top="503"
                      width="340">
                         Rendering
                     </text>
@@ -17687,7 +17698,7 @@
                      left="370"
                      name="reset_fs_heading_render_logging"
                      tool_tip="Set every option in &quot;Rendering&quot; back to its default value."
-                     top="476"
+                     top="502"
                      width="120">
                         <button.commit_callback
                          function="FSExperimental.ResetSection"
@@ -17702,7 +17713,7 @@
                      left="15"
                      name="fs_fsdebugreflectionprobeculls"
                      tool_tip="Logs every time a reflection probe stops being rendered."
-                     top="503"
+                     top="529"
                      width="475" />
                     <check_box
                      control_name="FSDiagnosticsGPUWork"
@@ -17713,7 +17724,7 @@
                      left="15"
                      name="fs_fsdiagnosticsgpuwork"
                      tool_tip="Diagnostics. Every 10 seconds, logs (FSGPUWork) how many objects share one mesh or prim shape and the geometry their copies take, how much of what is in view the occlusion queries hide and how much of what is drawn is behind the finished depth anyway (one box test per object on one frame), and texture memory by whether its faces are visible, hidden or off screen. Each log costs a few milliseconds once."
-                     top="529"
+                     top="555"
                      width="475" />
                     <check_box
                      control_name="FSRenderUICapStats"
@@ -17725,7 +17736,7 @@
                      left="15"
                      name="fs_fsrenderuicapstats"
                      tool_tip="Every 10 seconds, logs (FSUICap) how often the cached UI was composited and redrawn and why, how many redraws had views change while drawn, how many frames drew the UI directly and why, and how many times its buffer was allocated. A few counters per frame."
-                     top="555"
+                     top="581"
                      width="475" />
                     <check_box
                      control_name="FSRenderMotionStats"
@@ -17736,7 +17747,7 @@
                      left="15"
                      name="fs_fsrendermotionstats"
                      tool_tip="Every 10 seconds, logs (FSMotion) the time spent still, walking and moving fast, the rebuild budget while moving, level of detail changes held and caught up, texture bias holds, far shadow maps held or rendered and why, static shadow cache filtering, reflection probe refreshes put off, and occlusion results read without and with waiting. A few counters per frame."
-                     top="581"
+                     top="607"
                      width="475" />
                     <check_box
                      control_name="FSRenderWaterRippleStats"
@@ -17747,7 +17758,7 @@
                      left="15"
                      name="fs_fsrenderwaterripplestats"
                      tool_tip="Diagnostics. Logs (FSWaterRipples) each time the ripple obstacle mask is drawn: why, the faces gathered and left out, the cells marked solid and the time, and every 10 seconds whether the obstacles are active. Counting the cells reads the mask back from the GPU, which stalls the frame, and the mask is redrawn as the camera moves: leave it off unless you are looking into water ripples."
-                     top="607"
+                     top="633"
                      width="475" />
                     <check_box
                      control_name="FSLogNewObjectJumps"
@@ -17758,7 +17769,7 @@
                      left="15"
                      name="fs_fslognewobjectjumps"
                      tool_tip="Diagnostics. Logs (FSObjectJump) each object, not an avatar, that an update moves more than 8 m within 5 seconds of it being made, and whether it was made from the object cache. When objects that pop into view show up in the wrong place for a moment, a line at that moment means the object was made at a stale position and the region corrected it; no line means it was drawn in the wrong place."
-                     top="633"
+                     top="659"
                      width="475" />
                     <check_box
                      control_name="FSRenderWindEffectsStats"
@@ -17769,7 +17780,7 @@
                      left="15"
                      name="fs_fsrenderwindeffectsstats"
                      tool_tip="Debug: while fog and dust follow the region wind, log the smoothed wind at the camera (speed and the bearing it blows toward), the raw wind, the gust value and the fog density factor every 10 seconds."
-                     top="659"
+                     top="685"
                      width="475" />
                     <text
                      follows="left|top"
@@ -17778,7 +17789,7 @@
                      layout="topleft"
                      left="15"
                      name="fs_heading_debug_views"
-                     top="701"
+                     top="727"
                      width="340">
                         Debug views
                     </text>
@@ -17790,7 +17801,7 @@
                      left="370"
                      name="reset_fs_heading_debug_views"
                      tool_tip="Set every option in &quot;Debug views&quot; back to its default value."
-                     top="700"
+                     top="726"
                      width="120">
                         <button.commit_callback
                          function="FSExperimental.ResetSection"
@@ -17805,7 +17816,7 @@
                      left="15"
                      name="fs_fsrenderjitterdebug"
                      tool_tip="Debug aid: FSR runs with no sub-pixel jitter at all (their output is then aliased), for telling what the jitter causes from what it doesn't. Takes effect at once."
-                     top="727"
+                     top="753"
                      width="475" />
                     <text
                      follows="left|top"
@@ -17814,7 +17825,7 @@
                      left="35"
                      name="fs_fsrenderlocallightshadowdebug_label"
                      tool_tip="Debug aid for local light shadows. Tint: each light with a shadow map is tinted by its map slot, and the log lists which lights got maps. Atlas: also draws the shadow map atlas in the lower left corner. Redraw: every face drawn every frame (costly). Frozen: maps once drawn are kept. Bands: half metre bands along the region axes, which must stay fixed as the camera moves. Origin: green where a light is lit from its map centre, red elsewhere."
-                     top="755"
+                     top="781"
                      width="285">
                         Local light shadow debug view
                     </text>
@@ -17826,7 +17837,7 @@
                      left="330"
                      name="fs_fsrenderlocallightshadowdebug"
                      tool_tip="Debug aid for local light shadows. Tint: each light with a shadow map is tinted by its map slot, and the log lists which lights got maps. Atlas: also draws the shadow map atlas in the lower left corner. Redraw: every face drawn every frame (costly). Frozen: maps once drawn are kept. Bands: half metre bands along the region axes, which must stay fixed as the camera moves. Origin: green where a light is lit from its map centre, red elsewhere."
-                     top="753"
+                     top="779"
                      width="160">
                         <combo_box.item
                          label="Off"
@@ -17864,7 +17875,7 @@
                      layout="topleft"
                      left="15"
                      name="fs_heading_texture_logging"
-                     top="795"
+                     top="821"
                      width="340">
                         Textures
                     </text>
@@ -17876,7 +17887,7 @@
                      left="370"
                      name="reset_fs_heading_texture_logging"
                      tool_tip="Set every option in &quot;Textures&quot; back to its default value."
-                     top="794"
+                     top="820"
                      width="120">
                         <button.commit_callback
                          function="FSExperimental.ResetSection"
@@ -17891,7 +17902,7 @@
                      left="15"
                      name="texture_fetch_pipeline_diagnostics"
                      tool_tip="Periodically log a texture HTTP pipeline snapshot for diagnosing stalled texture fetches"
-                     top="821"
+                     top="847"
                      width="475" />
                     <text
                      follows="left|top"
@@ -17900,7 +17911,7 @@
                      layout="topleft"
                      left="15"
                      name="fs_heading_network_logging"
-                     top="863"
+                     top="889"
                      width="340">
                         Network
                     </text>
@@ -17912,7 +17923,7 @@
                      left="370"
                      name="reset_fs_heading_network_logging"
                      tool_tip="Set every option in &quot;Network&quot; back to its default value."
-                     top="862"
+                     top="888"
                      width="120">
                         <button.commit_callback
                          function="FSExperimental.ResetSection"
@@ -17927,7 +17938,7 @@
                      left="15"
                      name="fs_fsdebugduplicateseedcaps"
                      tool_tip="Debugging only. When a region sends the seed capability already known (a teleport or crossing into a known region), ask the seed a second time and log differences between the two capability grants. Costs an extra request."
-                     top="889"
+                     top="915"
                      width="475" />
                 </panel>
             </scroll_container>

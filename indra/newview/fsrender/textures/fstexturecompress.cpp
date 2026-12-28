@@ -28,6 +28,7 @@
 #include "llviewerprecompiledheaders.h"
 
 #include "fsrender/textures/fstexturecompress.h"
+#include "fsstatslog.h"
 #include "fsrender/core/fsgpu.h"
 
 #include "fsrender/core/fsframehooks.h"
@@ -465,7 +466,7 @@ namespace
         {
             sLastLog = now;
             const FSTextureCompress::Stats st = FSTextureCompress::stats();
-            LL_INFOS("FSTextureCompress") << "FSRenderTextureCompress: " << st.mHeld << " textures held compressed in "
+            FS_STATS("FSTextureCompress") << "FSRenderTextureCompress: " << st.mHeld << " textures held compressed in "
                                           << (st.mHeldBytes >> 20) << " MB, " << (st.mSavedBytes >> 20)
                                           << " MB less than uncompressed (colour " << st.mColor << ", normal " << st.mNormal
                                           << ", metallic-roughness " << st.mOrm << "); all textures "

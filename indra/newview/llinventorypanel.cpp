@@ -26,6 +26,7 @@
 
 #include "llviewerprecompiledheaders.h"
 #include "llinventorypanel.h"
+#include "fsstatslog.h" // <FS:Trish/> FSLogStats
 
 #include <utility> // for std::pair<>
 
@@ -1107,7 +1108,7 @@ void LLInventoryPanel::idle(void* user_data)
         {
             panel->mViewsInitialized = VIEWS_INITIALIZED;
             // <FS:Trish> When a panel built in slices is complete
-            LL_INFOS("Inventory") << "Finished building inventory panel " << panel->getName()
+            FS_STATS("Inventory") << "Finished building inventory panel " << panel->getName()
                                   << " with " << (S32)panel->mItemMap.size() << " views" << LL_ENDL;
             // </FS:Trish>
         }

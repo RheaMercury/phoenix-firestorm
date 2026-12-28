@@ -46,6 +46,7 @@
 #include "llviewerprecompiledheaders.h"
 
 #include "fsrender/shadows/fsshadowcasterculling.h"
+#include "fsstatslog.h"
 
 #include "fsrender/geometry/fsparticlechains.h" // FSRenderParticleChains
 #include "gltfscenemanager.h"
@@ -500,7 +501,7 @@ void FSShadowCasterCulling::endUpdate()
             cascades += llformat("%scascade %d: %llu of %llu groups culled over %u masks", c ? "; " : "", c,
                                  (unsigned long long)sStatCulled[c], (unsigned long long)sStatTested[c], sStatMasks[c]);
         }
-        LL_INFOS("FSShadowCasterCulling") << "Shadow caster culling: " << sStatUpdates << " sun shadow updates, "
+        FS_STATS("FSShadowCasterCulling") << "Shadow caster culling: " << sStatUpdates << " sun shadow updates, "
             << (sStatUpdates ? sStatReceivers / sStatUpdates : 0) << " receivers each; " << cascades
             << "; not used in " << sStatSkipped[FS_SCC_SKIP_VOLUMETRIC] << " updates for sun rays, underwater rays or volumetric fog, "
             << sStatSkipped[FS_SCC_SKIP_GLTF] << " for GLTF scenes" << LL_ENDL;

@@ -57,6 +57,7 @@
 #include "llviewerprecompiledheaders.h"
 
 #include "fsrender/budget/fsvrampaging.h"
+#include "fsstatslog.h"
 #include "fsrender/budget/fsdynamicresolution.h"
 #include "fsrender/gpudriven/fsgddarena.h"
 
@@ -678,7 +679,8 @@ void FSVRAMPaging::tick()
     static LLCachedControl<S32> recover_mb_setting(gSavedSettings, "FSVRAMPagingRecoverMB", 256);
     const F32 recover_mb = (F32)llmax(32, (S32)recover_mb_setting);
 
-    if (now >= sNextLog || (excess_mb >= recover_mb && now >= sNextPagedLog))
+    // FSLogStats: the regular line. While memory is paged out it is logged either way
+    if ((gFSLogStats && now >= sNextLog) || (excess_mb >= recover_mb && now >= sNextPagedLog))
     {
         sNextLog = now + LOG_INTERVAL;
         sNextPagedLog = now + PAGED_LOG_INTERVAL;

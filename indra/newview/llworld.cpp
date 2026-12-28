@@ -27,6 +27,7 @@
 #include "llviewerprecompiledheaders.h"
 
 #include "llworld.h"
+#include "fsstatslog.h" // <FS:Trish/> FSLogStats
 #include "llrender.h"
 
 #include "indra_constants.h"
@@ -158,7 +159,7 @@ namespace
         LLTimer timer;
         gObjectList.clearAllMapObjectsInRegion(dying.mRegion); // removeRegion's check, now that its objects are gone
         delete dying.mRegion; // its destructor kills and cleans what is left, as before
-        LL_INFOS("FSRegionTeardown") << "Region " << name << " torn down over " << dying.mFrames << " frames ("
+        FS_STATS("FSRegionTeardown") << "Region " << name << " torn down over " << dying.mFrames << " frames ("
                                      << dying.mAge.getElapsedTimeF32().value() << " s, " << dying.mTotal
                                      << " objects, slowest frame " << dying.mSlowestMs << " ms, deletion "
                                      << timer.getElapsedTimeF32().value() * 1000.f << " ms)" << why << LL_ENDL;
@@ -1993,7 +1994,7 @@ void LLWorld::fsUpdateHeldBackRegions()
         if (held_back != state.mHeldBack)
         {
             state.mHeldBack = held_back;
-            LL_INFOS("FSRegionRelease") << "Region " << regionp->getName() << " " << regionp->getHost()
+            FS_STATS("FSRegionRelease") << "Region " << regionp->getName() << " " << regionp->getHost()
                                         << (held_back ? " isn't adjacent: connected, but not loaded or drawn"
                                                       : " is adjacent now: loading it") << LL_ENDL;
         }

@@ -30,6 +30,7 @@
 #include "llviewerprecompiledheaders.h"
 
 #include "fsrender/geometry/fsvovolume.h"
+#include "fsstatslog.h"
 
 #include "llvovolume.h"
 #include "fsrender/gpudriven/fsgpudrivenpbr.h" // fsGDDPBRMaterialChanged
@@ -765,7 +766,7 @@ namespace
         }
         if (sFSLODSwitched || sFSLODDeadBand || moves)
         {
-            LL_INFOS("FSLODDeadBand") << "Detail level changes asked for, last 10 s (an object counts again each frame it "
+            FS_STATS("FSLODDeadBand") << "Detail level changes asked for, last 10 s (an object counts again each frame it "
                                       << "waits): " << sFSLODSwitched << " went ahead, " << sFSLODDeadBand
                                       << " waited in the 5% dead band; octree moves for a size or detail change: " << moves
                                       << ", " << sFSLODMoves[FS_LOD_MOVE_KEPT] << " kept their group, "

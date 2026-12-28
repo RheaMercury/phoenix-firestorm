@@ -28,6 +28,7 @@
 
 #include "llviewerprecompiledheaders.h"
 #include "fsrender/core/pipeline_internal.h"
+#include "fsstatslog.h"
 
 #include "fsrender/geometry/fsobjectmotion.h"
 
@@ -72,7 +73,7 @@ void fs_correction_log(F64 now)
     }
     if (sStats.mBlended || sStats.mSnapped)
     {
-        LL_INFOS("FSObjectMotion") << "Moving object corrections, last 10 s (FSRenderObjectCorrectionBlend): "
+        FS_STATS("FSObjectMotion") << "Moving object corrections, last 10 s (FSRenderObjectCorrectionBlend): "
                                    << sStats.mBlended << " blended (position error under 5 cm " << sStats.mBuckets[0]
                                    << ", 5-25 cm " << sStats.mBuckets[1] << ", 25 cm-1 m " << sStats.mBuckets[2]
                                    << ", 1-2 m " << sStats.mBuckets[3] << ", largest "

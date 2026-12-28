@@ -43,6 +43,7 @@
 #include "llviewerprecompiledheaders.h"
 
 #include "fsrender/lighting/fstiledsoften.h"
+#include "fsstatslog.h"
 #include "fsrender/core/fsgpu.h"
 #include "fsrender/core/fsshaderutil.h" // render-architecture: shared compute program build
 
@@ -464,8 +465,6 @@ namespace
         sClusteredReady = ready;
         if (ready)
         {
-            LL_INFOS("ShaderLoading") << "FSPerfTiledClusteredLights: the tile class programs with the clustered lights are ready"
-                                      << LL_ENDL;
             for (LLGLSLShader& built : sClusteredPrograms)
             {
                 built.mUniformsDirty = true;    // the environment's uniforms on their first bind
@@ -508,7 +507,6 @@ namespace
         {
             mark_clustered_built(clustered_ok);
         }
-        LL_INFOS("ShaderLoading") << "FSPerfTiledSoftenLight: the tile class programs are ready" << LL_ENDL;
         sProgramsReady = true;
         FSTiledSoften::markUniformsDirty();    // the environment's uniforms on their first bind
         return true;
@@ -786,7 +784,7 @@ namespace
             const U32 shiny = sSampleValues[FS_LIST_SHINY].mInstanceCount;
             out << "; shiny legacy " << shiny << " (" << (total ? (U32)((U64)shiny * 100 / total) : 0) << "%)";
         }
-        LL_INFOS("FSTiledSoften") << out.str() << LL_ENDL;
+        FS_STATS("FSTiledSoften") << out.str() << LL_ENDL;
         sStatTimer.reset();
         sStatFrames = 0;
         sSamplePending = false;
@@ -888,8 +886,8 @@ namespace FSTiledSoften
                  FSGPU::INDIRECT_READ | FSGPU::SAMPLED_READ | FSGPU::STORAGE_READ | FSGPU::BUFFER_TRANSFER);
         glBindSampler(FS_TILE_UNIT, 0);
 
-        // a sample of the counts for the statistics line: copied now, read back a few frames later
-        if (!sSamplePending && sStatTimer.getElapsedTimeF32() >= 10.f && gGLManager.mHasDSA && glMapNamedBufferRange &&
+        // a sample of the counts for the statistics line (FSLogStats): copied now, read back a few frames later
+        if (gFSLogStats && !sSamplePending && sStatTimer.getElapsedTimeF32() >= 10.f && gGLManager.mHasDSA && glMapNamedBufferRange &&
             glCopyBufferSubData)
         {
             sReadback.copyFrom(sCommands, 0, 0, sizeof(DrawCommand) * FS_LIST_COUNT);
@@ -974,8 +972,6 @@ namespace FSTiledSoften
             {
                 sSkinBuiltFrom = sss.mProgramObject;
                 sSkinProgram.mUniformsDirty = true;    // the environment's uniforms on its first bind
-                LL_INFOS("ShaderLoading") << "FSPerfTiledSoftenLight: the skin scattering program over the avatar tiles is ready"
-                                          << LL_ENDL;
             }
         }
         return sSkinReady ? &sSkinProgram : nullptr;

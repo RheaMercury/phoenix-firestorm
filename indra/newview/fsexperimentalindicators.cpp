@@ -834,6 +834,7 @@ namespace
         { "FSRenderGPUTimingsInterval", CL, VN },
         { "FSRenderThreadCheck", CM, VN },
         { "FSRenderThreadCallStats", CL, VN },
+        { "FSLogStats", CL, VN },
         { "FSPerfGPUDrivenPBRStats", CL, VN },
         { "FSPerfGPUDrivenLegacyStats", CL, VN },
         { "FSPerfGPUDrivenMaterialsStats", CL, VN },

@@ -26,6 +26,7 @@
 
 #include "llviewerprecompiledheaders.h"
 #include "llattachmentsmgr.h"
+#include "fsstatslog.h" // <FS:Trish/> FSLogStats
 
 #include "llvoavatarself.h"
 #include "llagent.h"
@@ -67,7 +68,7 @@ LLAttachmentsMgr::~LLAttachmentsMgr()
 {
 }
 
-// <FS:Trish> FSFastSelfRez: when each attachment worn at login was requested, sent and arrived,
+// <FS:Trish> FSFastSelfRez with FSLogStats: when each attachment worn at login was requested, sent and arrived,
 // in seconds from the first idle with a region, logged once all requested ones are in or after
 // two minutes. Shows how much of the half loaded time is the viewer and how much the region.
 namespace
@@ -135,7 +136,7 @@ void fs_login_idle()
     static LLCachedControl<bool> fast_self_rez(gSavedSettings, "FSFastSelfRez", false);
     if (!sFSLoginTracking)
     {
-        if (!fast_self_rez)
+        if (!fast_self_rez || !gFSLogStats)
         {
             sFSLoginReported = true; // only ever for the login
             return;

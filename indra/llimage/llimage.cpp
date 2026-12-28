@@ -27,6 +27,7 @@
 #include "linden_common.h"
 
 #include "llimageworker.h"
+#include "fsstatslog.h" // <FS:Trish/> FSLogStats
 #include "llimage.h"
 
 #include "llmath.h"
@@ -843,7 +844,7 @@ namespace
         }
         if (pool.mReused || pool.mNew)
         {
-            LL_INFOS("FSImagePool") << "Pixel buffers over " << (S32)(now - pool.mLastLog) << " s: "
+            FS_STATS("FSImagePool") << "Pixel buffers over " << (S32)(now - pool.mLastLog) << " s: "
                                     << pool.mReused << " reused (" << (pool.mReusedBytes >> 20) << " MB not faulted in again), "
                                     << pool.mNew << " new (" << (pool.mNewBytes >> 20) << " MB), "
                                     << pool.mReleased << " released; keeping " << (pool.mKeptBytes >> 20) << " MB" << LL_ENDL;

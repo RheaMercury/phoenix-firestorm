@@ -116,7 +116,6 @@ namespace
     F64 sAccum = 0.0;
     U32 sLastFrame = U32_MAX;
     F32 sLastSource = -1e9f; // when a source last touched a puddle
-    bool sLoggedProgram = false;
 
     // The log line every LOG_SECONDS: the step with the most sources, and the steps run
     F64 sLogAt = -1.0;
@@ -652,7 +651,6 @@ bool FSPuddleRipples::wanted()
 void FSPuddleRipples::loadShaders(S32 shader_level)
 {
     sSimProgram.unload();
-    sLoggedProgram = false; // logged again for the new build
     // fsShelterF.glsl exists only in class3
     if (!wanted() || shader_level < 3)
     {
@@ -691,11 +689,6 @@ void FSPuddleRipples::update(LLVertexBuffer* screen_triangle)
     sLastFrame = frame;
 
     const bool on = running();
-    if (on && !sLoggedProgram)
-    {
-        sLoggedProgram = true;
-        LL_INFOS("Render") << "puddle ripples: simulation program " << (sSimProgram.isComplete() ? "complete" : "NOT complete") << LL_ENDL;
-    }
     if (!on || !sSimProgram.isComplete() || !gAgent.getRegion())
     {
         if (held())

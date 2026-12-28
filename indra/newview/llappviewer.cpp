@@ -27,6 +27,7 @@
 #include "llviewerprecompiledheaders.h"
 
 #include "llappviewer.h"
+#include "fsstatslog.h" // <FS:Trish/> FSLogStats
 #include "fsrender/core/fsrenderthread.h" // <FS:Trish/> FSRenderThread
 #include "fsrender/core/fsworkerpriority.h" // <FS:Trish/> FSPerfWorkersNormalPriority
 #include "fsrender/post/fsfsr.h" // <FS:Trish/> FSRenderFSRFrameGenHalveLimit
@@ -3210,6 +3211,10 @@ bool LLAppViewer::initThreads()
     static const bool enable_threads = true;
 
     LLImage::initClass(gSavedSettings.getBOOL("TextureNewByteRange"),gSavedSettings.getS32("TextureReverseByteRange"));
+    // <FS:Trish> FSLogStats: FS_STATS log lines
+    gFSLogStats = gSavedSettings.getBOOL("FSLogStats");
+    gSavedSettings.getControl("FSLogStats")->getSignal()->connect([](LLControlVariable*, const LLSD& value, const LLSD&) { gFSLogStats = value.asBoolean(); });
+    // </FS:Trish>
     LLImageJ2C::sFSOpenJPEGBufferCacheMB = gSavedSettings.getU32("FSPerfOpenJPEGBufferCacheMB"); // <FS:Trish/> before the first decode
     // <FS:Trish> FSPerfImageBufferPoolMB: pixel buffers kept for reuse
     LLImageBase::sFSBufferPoolMB = gSavedSettings.getU32("FSPerfImageBufferPoolMB");

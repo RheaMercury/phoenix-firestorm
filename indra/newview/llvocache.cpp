@@ -26,6 +26,7 @@
 
 #include "llviewerprecompiledheaders.h"
 #include "llvocache.h"
+#include "fsstatslog.h" // <FS:Trish/> FSLogStats
 #include "llregionhandle.h"
 #include "llviewercontrol.h"
 #include "llviewertexture.h" // <FS:Trish/> FSObjectRetentionFollowsTextureBudget
@@ -2624,7 +2625,7 @@ void LLVOCache::writeToCache(U64 handle, const LLUUID& id, const LLVOCacheEntry:
             removeEntry(entry);
             return;
         }
-        LL_INFOS("VOCache") << "Object cache for region " << handle << ": " << num_entries << " objects, "
+        FS_STATS("VOCache") << "Object cache for region " << handle << ": " << num_entries << " objects, "
                             << (S32)(contents->size() / 1024) << " KB, put together in "
                             << llformat("%.1f", collect_timer.getElapsedTimeF32().value() * 1000.f) << " ms, written in the background" << LL_ENDL;
 

@@ -55,6 +55,7 @@
 #include "llviewerprecompiledheaders.h"
 
 #include "fsrender/environment/fsaerialperspective.h"
+#include "fsstatslog.h"
 #include "fsrender/core/fsgpu.h"
 #include "fsrender/core/fsdrawutil.h" // render-architecture: fsDrawScreenTriangle
 #include "fsrender/core/fsframedata.h" // render-architecture: FSFrameData::isScenePass
@@ -155,7 +156,7 @@ namespace
         sColumns = columns;
         sRows = rows;
         sSlices = slices;
-        LL_INFOS("Rendering") << "FSRenderAerialPerspectiveLUT: " << columns << "x" << rows << " columns, " << slices
+        FS_STATS("Rendering") << "FSRenderAerialPerspectiveLUT: " << columns << "x" << rows << " columns, " << slices
                               << " slices" << LL_ENDL;
         return true;
     }

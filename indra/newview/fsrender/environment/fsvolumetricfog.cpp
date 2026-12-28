@@ -76,6 +76,7 @@
 #include "llviewerprecompiledheaders.h"
 
 #include "fsrender/environment/fsvolumetricfog.h"
+#include "fsstatslog.h"
 #include "fsrender/core/fsgpu.h"
 #include "fsrender/core/fsdrawutil.h" // render-architecture: fsDrawScreenTriangle
 #include "fsrender/core/fsframedata.h" // render-architecture: FSFrameData::isScenePass
@@ -464,7 +465,7 @@ namespace
         sBlockAcross = across;
         sBlockDown = down;
         sSplitAllocFailed = false;
-        LL_INFOS("Rendering") << "FSRenderVolumetricFog: per froxel inject atlas " << sWidth * across << "x" << sHeight * down
+        FS_STATS("Rendering") << "FSRenderVolumetricFog: per froxel inject atlas " << sWidth * across << "x" << sHeight * down
                               << LL_ENDL;
         return true;
     }
@@ -534,7 +535,7 @@ namespace
         sWidth = width;
         sHeight = height;
         sSlices = slices;
-        LL_INFOS("Rendering") << "FSRenderVolumetricFog: " << width << "x" << height << " columns, " << slices << " slices"
+        FS_STATS("Rendering") << "FSRenderVolumetricFog: " << width << "x" << height << " columns, " << slices << " slices"
                               << LL_ENDL;
         return true;
     }

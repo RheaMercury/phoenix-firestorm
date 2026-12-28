@@ -67,6 +67,7 @@
 #include "llviewerprecompiledheaders.h"
 
 #include "fsrender/budget/fsdynamicresolution.h"
+#include "fsstatslog.h"
 #include "fsrender/post/fsfsr.h" // render-architecture: FSRenderFSR
 #include "fsrender/budget/fsframebudget.h" // render-architecture: FSRenderFrameBudget
 
@@ -283,7 +284,7 @@ namespace
         LLTimer timer;
         gPipeline.releaseScreenBuffers();
         gPipeline.allocateScreenBuffer(width, height);
-        LL_INFOS("DynamicResolution") << "Scene scale " << old_applied << " -> " << sAppliedScale << " (" << reason << "), "
+        FS_STATS("DynamicResolution") << "Scene scale " << old_applied << " -> " << sAppliedScale << " (" << reason << "), "
                                       << gPipeline.mRT->screen.getWidth() << "x" << gPipeline.mRT->screen.getHeight()
                                       << ", reallocated in " << timer.getElapsedTimeF32() * 1000.f << " ms" << LL_ENDL;
     }

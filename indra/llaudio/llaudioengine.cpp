@@ -28,6 +28,7 @@
 #include "linden_common.h"
 
 #include "llaudioengine.h"
+#include "fsstatslog.h" // <FS:Trish/> FSLogStats
 #include "llstreamingaudio.h"
 
 #include "llerror.h"
@@ -1200,7 +1201,6 @@ void fs_index_decoded_sounds()
         return;
     }
     const std::string dir = gDirUtilp->getExpandedFilename(LL_PATH_FS_SOUND_CACHE, "");
-    LL_INFOS("AudioEngine") << "Indexing decoded sounds in " << dir << " on the disk thread" << LL_ENDL;
     const bool posted = FSDiskThread::postUrgent([dir]()
         {
             try
@@ -1224,7 +1224,7 @@ void fs_index_decoded_sounds()
                     std::lock_guard<std::mutex> lock(sFSDecodedMutex);
                     sFSDecoded.insert(found.begin(), found.end());
                     sFSDecodedReady.store(true);
-                    LL_INFOS("AudioEngine") << "Indexed " << found.size() << " decoded sounds in the sound cache" << LL_ENDL;
+                    FS_STATS("AudioEngine") << "Indexed " << found.size() << " decoded sounds in the sound cache" << LL_ENDL;
                 }
                 else
                 {

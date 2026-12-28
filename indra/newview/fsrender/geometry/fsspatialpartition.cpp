@@ -29,6 +29,7 @@
 #include "llviewerprecompiledheaders.h"
 
 #include "fsrender/geometry/fsspatialpartition.h"
+#include "fsstatslog.h"
 
 #include "llappviewer.h" // gFrameTimeSeconds
 #include "lldrawable.h"
@@ -223,7 +224,7 @@ namespace
         return !sFSTerrainStride.empty() && sFSTerrainStride.erase(drawablep) > 0;
     }
 
-    // FSPerfShadowBatchStats: what the group rebuilds that moved vertices while the camera moved were, logged as
+    // FSLogStats: what the group rebuilds that moved vertices while the camera moved were, logged as
     // FSShadowLODOnly every 10 s
     U32 sFSRebuildWaited = 0;     // detail changes only, so they wait
     U32 sFSRebuildOther = 0;      // a drawable of the group changed otherwise
@@ -240,7 +241,7 @@ namespace
         s_timer.reset();
         if (sFSRebuildWaited || sFSRebuildOther || sFSRebuildBounds)
         {
-            LL_INFOS("FSShadowLODOnly") << "Group rebuilds that moved vertices while the camera moved, last 10 s: "
+            FS_STATS("FSShadowLODOnly") << "Group rebuilds that moved vertices while the camera moved, last 10 s: "
                                         << sFSRebuildWaited << " detail changes only, held for the far shadow cache ("
                                         << sFSRebuildTerrain << " of them terrain); redrawn at once: " << sFSRebuildOther
                                         << " with another change in the group, " << sFSRebuildBounds

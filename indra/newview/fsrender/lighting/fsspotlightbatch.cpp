@@ -120,8 +120,10 @@ bool FSSpotLightBatch::begin()
         // true for any power of two, and leaves room for ~100 lights at any alignment seen (<= 256).
         const bool usable = align > 0 && (align & (align - 1)) == 0 && align <= 1024;
         mUBOAlignment = usable ? align : 0;
-        LL_INFOS("FSBatchedLights") << "Uniform buffer offset alignment " << align
-                                    << (usable ? "" : ", batched spotlights unavailable") << LL_ENDL;
+        if (!usable)
+        {
+            LL_INFOS("FSBatchedLights") << "Uniform buffer offset alignment " << align << ", batched spotlights unavailable" << LL_ENDL;
+        }
     }
 
     // Once a pass: every light's screen to light matrix needs the view's inverse

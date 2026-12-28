@@ -32,6 +32,7 @@
 #include <atomic>
 
 #include "lltexturefetch.h"
+#include "fsstatslog.h" // <FS:Trish/> FSLogStats
 
 #include "fsdecodedtexturecache.h" // <FS:Trish/>
 #include "lldir.h"
@@ -2871,7 +2872,7 @@ void LLTextureFetchWorker::onCompleted(LLCore::HttpHandle handle, LLCore::HttpRe
             mUrl.clear();
         }
         setState(LOAD_FROM_NETWORK);
-        LL_INFOS(LOG_TXT) << mID
+        FS_STATS(LOG_TXT) << mID
                           << (forbidden_capability ? " stale texture capability " : " transient HTTP failure ")
                           << status.toTerseString()
                           << "; retry " << mHttpRetryAttempt << "/" << MAX_TRANSIENT_HTTP_RETRIES

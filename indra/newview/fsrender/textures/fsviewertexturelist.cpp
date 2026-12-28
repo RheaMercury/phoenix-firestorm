@@ -36,6 +36,7 @@
 #include "llviewerprecompiledheaders.h"
 
 #include "fsrender/textures/fsviewertexturelist.h"
+#include "fsstatslog.h"
 
 #include <algorithm>
 #include <unordered_map>
@@ -351,7 +352,7 @@ namespace
         if (upload_frames > 0 || thread_uploads > 0 || thread_skipped > 0)
         {
             constexpr F64 MB = 1024.0 * 1024.0;
-            LL_INFOS("Texture") << "Texture uploads (60s): frames=" << frames
+            FS_STATS("Texture") << "Texture uploads (60s): frames=" << frames
                                 << " upload_frames=" << upload_frames
                                 << " total_mb=" << (F64)total_bytes / MB
                                 << " avg_mb_per_upload_frame=" << (F64)total_bytes / MB / llmax(upload_frames, 1U)

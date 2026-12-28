@@ -29,6 +29,7 @@
 #include "llviewerprecompiledheaders.h"
 
 #include "fsrender/budget/fsframebudget.h"
+#include "fsstatslog.h"
 
 #include "fsrender/core/fsshaderprograms.h"
 #include "llviewercontrol.h"
@@ -145,7 +146,7 @@ namespace
         if (changed && sSteps != 0)
         {
             sSteps = 0;
-            LL_INFOS("FSFrameBudget") << "The knobs it may lower changed: back to full quality" << LL_ENDL;
+            FS_STATS("FSFrameBudget") << "The knobs it may lower changed: back to full quality" << LL_ENDL;
         }
     }
 
@@ -171,7 +172,7 @@ namespace
         sSteps = (U32)llclamp((S32)sSteps + delta, 0, (S32)max_steps());
         sLastChange = now;
         sLowerSince = sRaiseSince = -1.0;
-        LL_INFOS("FSFrameBudget") << "Step " << sSteps << " of " << max_steps() << " (" << why << ", GPU "
+        FS_STATS("FSFrameBudget") << "Step " << sSteps << " of " << max_steps() << " (" << why << ", GPU "
                                   << gpu_ms << " ms of " << budget_ms << " ms): " << FSFrameBudget::describe() << LL_ENDL;
     }
 }
@@ -217,7 +218,7 @@ namespace FSFrameBudget
         if (sSteps != 0)
         {
             sSteps = 0;
-            LL_INFOS("FSFrameBudget") << "Back to full quality" << LL_ENDL;
+            FS_STATS("FSFrameBudget") << "Back to full quality" << LL_ENDL;
         }
         sLowerSince = sRaiseSince = sCPUBoundSince = -1.0;
         sRaiseHoldoff = MIN_RAISE_HOLDOFF;

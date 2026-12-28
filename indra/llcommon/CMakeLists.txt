@@ -163,6 +163,7 @@ set(llcommon_HEADER_FILES
     fscpumicrocode.h # <FS:Beq/> microcode support for bugsplats
     fsfiletime.h # <FS:Beq/> Portable filesystem clock conversion.
     fsblocktimer.h # <FS:Trish/> Block timers that stay apart from Tracy zones
+    fsstatslog.h # <FS:Trish/> Log lines written only while FSLogStats is on
     llfindlocale.h
     llfixedbuffer.h
     llformat.h

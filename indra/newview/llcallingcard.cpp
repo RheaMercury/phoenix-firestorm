@@ -27,6 +27,7 @@
 #include "llviewerprecompiledheaders.h"
 
 #include "llcallingcard.h"
+#include "fsstatslog.h" // <FS:Trish/> FSLogStats
 
 #include <algorithm>
 
@@ -172,14 +173,14 @@ public:
         // boolean. In that case keep the authoritative offline status we have.
         if (flags & AVATAR_ONLINE_UNDEFINED)
         {
-            LL_INFOS("AvatarTracker") << "Presence re-check for " << id
+            FS_STATS("AvatarTracker") << "Presence re-check for " << id
                 << ": profile status undefined, keeping current." << LL_ENDL;
             finish(id);
             return;
         }
 
         bool online = (flags & AVATAR_ONLINE) != 0;
-        LL_INFOS("AvatarTracker") << "Presence re-check for " << id << ": profile reports "
+        FS_STATS("AvatarTracker") << "Presence re-check for " << id << ": profile reports "
             << (online ? "ONLINE" : "OFFLINE") << LL_ENDL;
         LLAvatarTracker::instance().setBuddyOnline(id, online);
         LLAvatarTracker::instance().notifyObservers();
@@ -921,7 +922,7 @@ void LLAvatarTracker::processNotify(LLMessageSystem* msg, bool online)
                     F64 since_offline = LLTimer::getTotalSeconds() - off_it->second;
                     if (since_offline >= 0.0 && since_offline < ONLINE_AFTER_OFFLINE_GUARD_SECONDS)
                     {
-                        LL_INFOS("AvatarTracker") << "Deferring online notification for " << agent_id
+                        FS_STATS("AvatarTracker") << "Deferring online notification for " << agent_id
                             << " received " << since_offline
                             << "s after offline; re-checking presence (stale echo?)." << LL_ENDL;
                         LLBuddyPresenceRecheck::instance().schedule(agent_id);

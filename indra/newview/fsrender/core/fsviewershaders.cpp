@@ -695,7 +695,6 @@ void fsAddSkinningDefines(std::map<std::string, std::string>& attribs)
     {
         attribs["RIGGED_PRECISE_MATH"] = "1";
     }
-    LL_INFOS("ShaderLoading") << "Rigged skinning: precise math=" << precise_skinning << LL_ENDL;
 }
 
 void fsAddGlobalDefines(std::map<std::string, std::string>& attribs)

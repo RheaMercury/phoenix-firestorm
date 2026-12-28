@@ -28,6 +28,7 @@
 #include "llviewerprecompiledheaders.h"
 
 #include "llagent.h"
+#include "fsstatslog.h" // <FS:Trish/> FSLogStats
 
 #include "pipeline.h"
 
@@ -3357,7 +3358,7 @@ void LLAgent::fsUnstickTransitions()
         }
         if (orphaned && now - s_since[i] < WATCHES[i].mLimit)
         {
-            LL_INFOS("Agent") << "Finishing " << gAnimLibrary.animationName(id) << ": the region still held it "
+            FS_STATS("Agent") << "Finishing " << gAnimLibrary.animationName(id) << ": the region still held it "
                               << llformat("%.1f", now - s_since[i]) << " s and its motion here had stopped" << LL_ENDL;
             setControlFlags(AGENT_CONTROL_FINISH_ANIM);
             s_since[i] = now;

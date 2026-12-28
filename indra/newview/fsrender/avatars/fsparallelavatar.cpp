@@ -208,7 +208,6 @@ namespace
                     break;
                 }
             }
-            LL_INFOS("FSParallelAvatar") << "Avatar pose threads: " << mThreads.size() << LL_ENDL;
         }
 
         void work()
