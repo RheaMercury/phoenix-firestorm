@@ -220,11 +220,11 @@ float fsVFogLightAtten(float dist, float falloff)
     // (deferredUtil.glsl, which this shader does not link; keep the two in step), so these
     // lights fall off as they do on the surfaces they light
 #ifdef FS_PHYSICAL_LIGHTS
-    float legacy_half = 0.5 / ((1.0 + falloff) * (1.0 + falloff));
+    float level = 0.1464 / ((1.0 + falloff) * (1.0 + falloff));
     float x2 = dist * dist;
     float window = clamp(1.0 - x2 * x2, 0.0, 1.0);
     window *= window;
-    return legacy_half * (window / 0.87890625) * 0.25 / max(x2, 0.01);
+    return level * window / (x2 + 0.04);
 #else
     float a = 1.0 - clamp((dist + falloff) / (1.0 + falloff), 0.0, 1.0);
     return 2.0 * a * a;
@@ -236,11 +236,11 @@ float fsVFogLightAtten(float dist, float falloff)
 vec4 fsVFogLightAtten4(vec4 dist, float falloff)
 {
 #ifdef FS_PHYSICAL_LIGHTS
-    float legacy_half = 0.5 / ((1.0 + falloff) * (1.0 + falloff));
+    float level = 0.1464 / ((1.0 + falloff) * (1.0 + falloff));
     vec4 x2 = dist * dist;
     vec4 window = clamp(1.0 - x2 * x2, 0.0, 1.0);
     window *= window;
-    return legacy_half * (window / 0.87890625) * 0.25 / max(x2, vec4(0.01));
+    return level * window / (x2 + 0.04);
 #else
     vec4 a = 1.0 - clamp((dist + falloff) / (1.0 + falloff), 0.0, 1.0);
     return 2.0 * a * a;

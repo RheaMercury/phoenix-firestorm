@@ -31444,7 +31444,7 @@ Change of this parameter will affect the layout of buttons in notification toast
     <key>FSRenderPhysicalLights</key>
     <map>
       <key>Comment</key>
-      <string>EXPERIMENTAL. Physically based local lights: point lights and spotlights fall off with the inverse square of the distance (bright and tight near the light, a natural fade) with a smooth cut-off at the light's radius, instead of Second Life's curve, scaled to match it at half the radius; and their highlights on shiny surfaces come from a small sphere instead of a point (Karis, Real Shading in Unreal Engine 4, SIGGRAPH 2013). Builds were lit with the stock curve, so rooms look brighter near lamps and darker at the edges. Changing it rebuilds the shaders.</string>
+      <string>EXPERIMENTAL. Physically based local lights: point lights and spotlights fall off with the inverse square of the distance (bright and tight near the light, a natural fade) with a smooth cut-off at the light's radius, instead of Second Life's curve, scaled so that each light gives out as much in all; and their highlights on shiny surfaces come from a small sphere instead of a point (Karis, Real Shading in Unreal Engine 4, SIGGRAPH 2013). Builds were lit with the stock curve, so surfaces near a lamp are up to about twice as bright and those further out slightly darker. Changing it rebuilds the shaders.</string>
       <key>Persist</key>
       <integer>1</integer>
       <key>Type</key>

@@ -76,11 +76,11 @@ float calcLegacyDistanceAttenuation(float distance, float falloff)
     // (deferredUtil.glsl, which this shader does not link; keep the two in step), so these
     // lights fall off as they do on the surfaces they light
 #ifdef FS_PHYSICAL_LIGHTS
-    float legacy_half = 0.5 / ((1.0 + falloff) * (1.0 + falloff));
+    float level = 0.1464 / ((1.0 + falloff) * (1.0 + falloff));
     float x2 = distance * distance;
     float window = clamp(1.0 - x2 * x2, 0.0, 1.0);
     window *= window;
-    return legacy_half * (window / 0.87890625) * 0.25 / max(x2, 0.01);
+    return level * window / (x2 + 0.04);
 #else
     float dist_atten = 1.0 - clamp((distance + falloff) / (1.0 + falloff), 0.0, 1.0);
     dist_atten *= dist_atten;

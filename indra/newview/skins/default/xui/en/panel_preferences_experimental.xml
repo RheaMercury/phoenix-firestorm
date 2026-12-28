@@ -2747,7 +2747,7 @@
                              layout="topleft"
                              left="15"
                              name="fs_fsrenderphysicallights"
-                             tool_tip="EXPERIMENTAL. Point lights and spotlights fall off with the inverse square of the distance (bright near the light, a natural fade) with a smooth cut-off at their radius, instead of Second Life's curve, scaled to match it at half the radius. Their highlights on shiny PBR surfaces come from a small sphere instead of a point. Builds were lit with the stock curve, so rooms look brighter near lamps and darker at the edges. Changing it rebuilds the shaders."
+                             tool_tip="EXPERIMENTAL. Point lights and spotlights fall off with the inverse square of the distance (bright near the light, a natural fade) with a smooth cut-off at their radius, instead of Second Life's curve, scaled so that each light gives out as much in all. Their highlights on shiny PBR surfaces come from a small sphere instead of a point. Builds were lit with the stock curve, so surfaces near a lamp are up to about twice as bright and those further out slightly darker. Changing it rebuilds the shaders."
                              top="316"
                              width="475" />
                             <check_box

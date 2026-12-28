@@ -143,23 +143,24 @@ vec3 fsScrubNaN(vec3 c)
 // and leaves a long dim tail. The radius stays the cut-off (the light volumes and culling depend on
 // it), so the inverse square is windowed to reach exactly zero there (Karis 2013, "Real Shading in
 // Unreal Engine 4": (1 - x^4)^2). x is distance over radius, as for the legacy curve, so a light's
-// shape does not depend on its size. The result is scaled to equal the legacy curve at half the
-// radius, so scenes built for the legacy look keep roughly their mid-range brightness and the
-// falloff slider still sets the overall level. Near the source x is floored at 0.1, so a surface
-// touching a lamp gets 25 times the half-radius value rather than an unbounded one.
+// shape does not depend on its size. The result is scaled so that a light gives out as much in all as
+// with the legacy curve (their integrals over the light's sphere are equal), and the falloff slider still
+// sets the overall level. The lamp counts as a ball of 0.2 of the radius (the 0.04 added to x^2), which
+// rounds off the peak: at most 1.9 times the legacy curve close to the lamp, and 0.87 times it further out.
+// It was matched to the legacy curve at half the radius alone, with the peak floored at x = 0.1: up to 8.8
+// times the legacy light near the lamp and hardly less anywhere, so every scene was lit too strongly.
 // The fog injection (fsVolumetricFogInjectF.glsl) and the dust motes (fsDustMotesV.glsl) do not
 // link this file and carry their own copy: keep them in step.
 #ifdef FS_PHYSICAL_LIGHTS
 float fsPhysicalDistanceAttenuation(float distance, float falloff)
 {
-    const float X_MIN = 0.1;
-    const float WINDOW_HALF = 0.87890625; // (1 - 0.5^4)^2
-    // The legacy curve at x = 0.5: 2 (1 - (0.5 + f) / (1 + f))^2 = 0.5 / (1 + f)^2
-    float legacy_half = 0.5 / ((1.0 + falloff) * (1.0 + falloff));
+    // The legacy curve is 2 (1 - x)^2 / (1 + f)^2
+    // 0.1464: the integral of 2 (1 - x)^2 x^2 over that of (1 - x^4)^2 / (x^2 + 0.04) x^2, x from 0 to 1
+    float level = 0.1464 / ((1.0 + falloff) * (1.0 + falloff));
     float x2 = distance * distance;
     float window = clamp(1.0 - x2 * x2, 0.0, 1.0);
     window *= window;
-    return legacy_half * (window / WINDOW_HALF) * 0.25 / max(x2, X_MIN * X_MIN);
+    return level * window / (x2 + 0.04);
 }
 #endif
 // </FS:Trish>
