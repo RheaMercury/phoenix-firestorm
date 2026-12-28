@@ -35,6 +35,7 @@
 #include <algorithm>
 #include <utility>
 #include "llpreviewscript.h"
+#include "llviewermenu.h" // <FS:Trish/> gMenuBarView
 
 static LLWorkerThread& getSyntaxWorkerThread()
 {
@@ -740,6 +741,17 @@ bool LLScriptEditor::handleKeyHere(KEY key, MASK mask)
         toggleComment();
         return true;
     }
+
+    // Alt+Up and Alt+Down move lines, with Shift they copy them
+    if ((key == KEY_UP || key == KEY_DOWN) && (mask & ~MASK_SHIFT) == MASK_ALT && !getReadOnly())
+    {
+        moveLines(key == KEY_UP, mask & MASK_SHIFT);
+        if (gMenuBarView)
+        {
+            gMenuBarView->resetMenuTrigger(); // this was not a tap on Alt to get to the menu
+        }
+        return true;
+    }
     // </FS:Trish>
 
     return LLTextEditor::handleKeyHere(key, mask);
@@ -775,6 +787,56 @@ void LLScriptEditor::replaceLines(S32 start, S32 end, const LLWString& text)
     {
         insert(start, text, false, LLTextSegmentPtr());
     }
+}
+
+void LLScriptEditor::moveLines(bool up, bool copy)
+{
+    S32 start, end;
+    getSelectedLines(start, end);
+    const LLWString text = getWText();
+    const LLWString lines = text.substr(start, end - start);
+    const LLWString line_break(1, '\n');
+    const bool selected = hasSelection();
+    const S32 selection_start = mSelectionStart;
+    const S32 selection_end = mSelectionEnd;
+    const S32 cursor = mCursorPos;
+    S32 delta = 0;
+
+    if (copy)
+    {
+        replaceLines(end, end, line_break + lines);
+        delta = up ? 0 : end - start + 1;
+    }
+    else if (up)
+    {
+        if (start == 0)
+        {
+            return;
+        }
+        const size_t before = start > 1 ? text.rfind('\n', start - 2) : LLWString::npos;
+        const S32 other = before == LLWString::npos ? 0 : (S32)before + 1;
+        replaceLines(other, end, lines + line_break + text.substr(other, start - 1 - other));
+        delta = other - start;
+    }
+    else
+    {
+        if (end >= (S32)text.size())
+        {
+            return;
+        }
+        const size_t after = text.find('\n', end + 1);
+        const S32 other = after == LLWString::npos ? (S32)text.size() : (S32)after;
+        replaceLines(start, other, text.substr(end + 1, other - end - 1) + line_break + lines);
+        delta = other - end;
+    }
+
+    if (selected)
+    {
+        mSelectionStart = llmin(selection_start + delta, (S32)getLength());
+        mSelectionEnd = llmin(selection_end + delta, (S32)getLength());
+    }
+    setCursorPos(llmin(cursor + delta, (S32)getLength()));
+    needsScroll();
 }
 
 void LLScriptEditor::toggleComment()
