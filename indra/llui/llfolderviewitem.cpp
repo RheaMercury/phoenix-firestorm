@@ -2534,7 +2534,17 @@ bool LLFolderViewFolder::handleMouseDown( S32 x, S32 y, MASK mask )
         if((mIndentation < x && x < mIndentation + (isCollapsed() ? 0 : mArrowSize) + mTextPad)
            && !mSingleFolderMode)
         {
-            toggleOpen();
+            // <FS:Trish> Ctrl+click opens or closes the folders inside as well
+            //toggleOpen();
+            if (mask == MASK_CONTROL)
+            {
+                setOpenArrangeRecursively(!isOpen(), RECURSE_DOWN);
+            }
+            else
+            {
+                toggleOpen();
+            }
+            // </FS:Trish>
             handled = true;
         }
         else
