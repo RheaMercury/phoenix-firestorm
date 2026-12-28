@@ -99,6 +99,7 @@ private:
     S32             mLastMouseScreenX;
     S32             mLastMouseScreenY;
     LLCoordGL       mLastMouseDir;
+    LLRect          mDragStartRect; // <FS:Trish/> where Escape puts the window back
     LLUIColor       mDragHighlightColor;
     LLUIColor       mDragShadowColor;
     S32             mMaxTitleWidth;

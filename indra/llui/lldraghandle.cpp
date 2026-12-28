@@ -36,6 +36,7 @@
 #include "llui.h"
 #include "llmenugl.h"
 #include "lltextbox.h"
+#include "llkeyboard.h" // <FS:Trish/>
 #include "lltooltip.h" // <FS:Trish/>
 #include "llcontrol.h"
 #include "llfontgl.h"
@@ -301,6 +302,7 @@ bool LLDragHandle::handleMouseDown(S32 x, S32 y, MASK mask)
     // No handler needed for focus lost since this clas has no state that depends on it.
     gFocusMgr.setMouseCapture(this);
 
+    mDragStartRect = getParent()->getRect(); // <FS:Trish/>
     localPointToScreen(x, y, &mDragLastScreenX, &mDragLastScreenY);
     mLastMouseScreenX = mDragLastScreenX;
     mLastMouseScreenY = mDragLastScreenY;
@@ -340,6 +342,17 @@ bool LLDragHandle::handleHover(S32 x, S32 y, MASK mask)
     // We only handle the click if the click both started and ended within us
     if( hasMouseCapture() )
     {
+        // <FS:Trish> Escape puts the window back where it was
+        if (gKeyboard->getKeyDown(KEY_ESCAPE))
+        {
+            gFocusMgr.setMouseCapture(nullptr);
+            LLRect back = getParent()->getRect();
+            back.setOriginAndSize(mDragStartRect.mLeft, mDragStartRect.mBottom, back.getWidth(), back.getHeight());
+            getParent()->setShape(back, true);
+            return true;
+        }
+        // </FS:Trish>
+
         S32 screen_x;
         S32 screen_y;
         localPointToScreen(x, y, &screen_x, &screen_y);

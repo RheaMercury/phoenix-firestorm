@@ -72,6 +72,7 @@ private:
     S32                             mLastMouseScreenX;
     S32                             mLastMouseScreenY;
     LLCoordGL                       mLastMouseDir;
+    LLCoordGL                       mDragStart; // <FS:Trish/> where the drag began, for Escape
     S32                             mMinSize;
     S32                             mMaxSize;
     const Side                      mSide;

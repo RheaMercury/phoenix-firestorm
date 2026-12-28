@@ -68,6 +68,7 @@ private:
     S32             mLastMouseScreenX;
     S32             mLastMouseScreenY;
     LLCoordGL       mLastMouseDir;
+    LLCoordGL       mDragStart; // <FS:Trish/> where the drag began, for Escape
     LLPointer<LLUIImage>    mImage;
     S32             mMinWidth;
     S32             mMinHeight;

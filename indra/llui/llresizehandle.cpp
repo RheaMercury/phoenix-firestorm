@@ -29,6 +29,7 @@
 #include "llresizehandle.h"
 
 #include "llfocusmgr.h"
+#include "llkeyboard.h" // <FS:Trish/>
 #include "llmath.h"
 #include "llui.h"
 #include "llmenugl.h"
@@ -90,6 +91,7 @@ bool LLResizeHandle::handleMouseDown(S32 x, S32 y, MASK mask)
         localPointToScreen(x, y, &mDragLastScreenX, &mDragLastScreenY);
         mLastMouseScreenX = mDragLastScreenX;
         mLastMouseScreenY = mDragLastScreenY;
+        mDragStart.set(mDragLastScreenX, mDragLastScreenY); // <FS:Trish/>
     }
 
     return handled;
@@ -128,6 +130,15 @@ bool LLResizeHandle::handleHover(S32 x, S32 y, MASK mask)
         S32 screen_x;
         S32 screen_y;
         localPointToScreen(x, y, &screen_x, &screen_y);
+        // <FS:Trish> Escape puts the size back, as if the mouse went back to where it started
+        if (gKeyboard->getKeyDown(KEY_ESCAPE))
+        {
+            gFocusMgr.setMouseCapture(nullptr);
+            screen_x = mDragStart.mX;
+            screen_y = mDragStart.mY;
+            mask |= MASK_SHIFT; // no snapping
+        }
+        // </FS:Trish>
         const LLRect valid_rect = getRootView()->getRect();
         screen_x = llclamp( screen_x, valid_rect.mLeft, valid_rect.mRight );
         screen_y = llclamp( screen_y, valid_rect.mBottom, valid_rect.mTop );
