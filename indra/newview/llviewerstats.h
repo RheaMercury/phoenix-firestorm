@@ -225,8 +225,13 @@ extern LLTrace::SampleStatHandle<F64Milliseconds >  FRAMETIME_JITTER,
                                                     FRAMETIME_STDDEV;
 
 extern LLTrace::SampleStatHandle<U32>               FRAMETIME_JITTER_EVENTS,
-                                                    FRAMETIME_JITTER_EVENTS_PER_MINUTE,
+// <FS:Trish> Keep the fraction
+//                                                    FRAMETIME_JITTER_EVENTS_PER_MINUTE,
+//                                                    FRAMETIME_JITTER_EVENTS_LAST_MINUTE;
                                                     FRAMETIME_JITTER_EVENTS_LAST_MINUTE;
+
+extern LLTrace::SampleStatHandle<F64>               FRAMETIME_JITTER_EVENTS_PER_MINUTE;
+// </FS:Trish>
 
 extern LLTrace::SampleStatHandle<U64>               DOFRAME_TIME_US;
 

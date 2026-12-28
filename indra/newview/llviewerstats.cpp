@@ -229,16 +229,26 @@ LLTrace::SampleStatHandle<F64Milliseconds > FRAMETIME_JITTER("frametimejitter", 
                                             FRAMETIME("frametime", "Measured frame time"),
                                             SIM_PING("simpingstat"),
                                             FRAMETIME_JITTER_99TH("frametimejitter99", "99th percentile of frametime jitter over the last 5 seconds."),
-                                            FRAMETIME_JITTER_95TH("frametimejitter95", "99th percentile of frametime jitter over the last 5 seconds."),
+                                            // <FS:Trish> 95th, not 99th
+                                            //FRAMETIME_JITTER_95TH("frametimejitter95", "99th percentile of frametime jitter over the last 5 seconds."),
+                                            //FRAMETIME_99TH("frametime99", "99th percentile of frametime over the last 5 seconds."),
+                                            //FRAMETIME_95TH("frametime95", "99th percentile of frametime over the last 5 seconds."),
+                                            FRAMETIME_JITTER_95TH("frametimejitter95", "95th percentile of frametime jitter over the last 5 seconds."),
                                             FRAMETIME_99TH("frametime99", "99th percentile of frametime over the last 5 seconds."),
-                                            FRAMETIME_95TH("frametime95", "99th percentile of frametime over the last 5 seconds."),
+                                            FRAMETIME_95TH("frametime95", "95th percentile of frametime over the last 5 seconds."),
+                                            // </FS:Trish>
                                             FRAMETIME_JITTER_CUMULATIVE("frametimejitcumulative", "Cumulative frametime jitter over the session."),
                                             FRAMETIME_JITTER_STDDEV("frametimejitterstddev", "Standard deviation of frametime jitter in a 5 second period."),
                                             FRAMETIME_STDDEV("frametimestddev", "Standard deviation of frametime in a 5 second period.");
 
 LLTrace::SampleStatHandle<U32> FRAMETIME_JITTER_EVENTS("frametimeevents", "Number of frametime events in the session.  Applies when jitter exceeds 10% of the previous frame."),
-                                FRAMETIME_JITTER_EVENTS_PER_MINUTE("frametimeeventspm", "Average number of frametime events per minute."),
+// <FS:Trish> Keep the fraction
+//                                FRAMETIME_JITTER_EVENTS_PER_MINUTE("frametimeeventspm", "Average number of frametime events per minute."),
+//                                FRAMETIME_JITTER_EVENTS_LAST_MINUTE("frametimeeventslastmin", "Number of frametime events in the last minute.");
                                 FRAMETIME_JITTER_EVENTS_LAST_MINUTE("frametimeeventslastmin", "Number of frametime events in the last minute.");
+
+LLTrace::SampleStatHandle<F64> FRAMETIME_JITTER_EVENTS_PER_MINUTE("frametimeeventspm", "Average number of frametime events per minute.");
+// </FS:Trish>
 
 LLTrace::SampleStatHandle<U64> DOFRAME_TIME_US("doframetimeus", "doFrame wall time in microseconds.");
 
@@ -353,7 +363,10 @@ void LLViewerStats::updateFrameStats(const F64Seconds time_diff)
 
         if (time_diff - mLastTimeDiff > mLastTimeDiff * frameTimeEventThreshold())
         {
-            sample(LLStatViewer::FRAMETIME_JITTER_EVENTS, mFrameJitterEvents++);
+            // <FS:Trish> The count was one too low
+            //sample(LLStatViewer::FRAMETIME_JITTER_EVENTS, mFrameJitterEvents++);
+            sample(LLStatViewer::FRAMETIME_JITTER_EVENTS, ++mFrameJitterEvents);
+            // </FS:Trish>
             mFrameJitterEventsLastMinute++;
         }
 
@@ -417,7 +430,10 @@ void LLViewerStats::updateFrameStats(const F64Seconds time_diff)
         {
             mEventMinutes++;
             // Calculate average events per minute
-            U64 frame_time_events_per_minute = (U64)mFrameJitterEvents / mEventMinutes;
+            // <FS:Trish> Keep the fraction
+            //U64 frame_time_events_per_minute = (U64)mFrameJitterEvents / mEventMinutes;
+            F64 frame_time_events_per_minute = (F64)mFrameJitterEvents / mEventMinutes;
+            // </FS:Trish>
             sample(LLStatViewer::FRAMETIME_JITTER_EVENTS_PER_MINUTE, frame_time_events_per_minute);
             sample(LLStatViewer::FRAMETIME_JITTER_EVENTS_LAST_MINUTE, mFrameJitterEventsLastMinute);
             mFrameJitterEventsLastMinute   = 0;

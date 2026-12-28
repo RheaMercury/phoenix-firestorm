@@ -12191,7 +12191,7 @@ Change of this parameter will affect the layout of buttons in notification toast
   <key>RenderTextureVRAMDivisor</key>
   <map>
       <key>Comment</key>
-      <string>Divisor for maximum amount of VRAM the viewer will use for textures. 1 = all the VRAM.  Used in conjunction with RenderMaxVRAMBudget.</string>
+      <string>Divisor for maximum amount of VRAM the viewer will use for textures. 1 = all the VRAM.  Ignored when FSLimitTextureVRAMUsage is on, RenderMaxVRAMBudget is used then.</string>
       <key>Persist</key>
       <integer>1</integer>
       <key>Type</key>
@@ -12213,7 +12213,7 @@ Change of this parameter will affect the layout of buttons in notification toast
   <key>RenderMinFreeMainMemoryThreshold</key>
   <map>
     <key>Comment</key>
-    <string>If available free physical memory is below this value textures get agresively scaled down</string>
+    <string>If available free physical memory is below this value textures get aggressively scaled down</string>
     <key>Persist</key>
     <integer>0</integer>
     <key>Type</key>
@@ -13473,7 +13473,7 @@ Change of this parameter will affect the layout of buttons in notification toast
   <key>RenderHeroProbeUpdateRate</key>
   <map>
     <key>Comment</key>
-    <string>How many frames to wait for until it's time to render the probe. E.g., every other frame (1), every two frames (2), every three frames (3) etc.</string>
+    <string>Number of frames a full mirror update is spread over: every frame (1), every two frames (2), every three frames (3) or every six frames (6).</string>
     <key>Persist</key>
     <integer>1</integer>
     <key>Type</key>
@@ -13676,7 +13676,7 @@ Change of this parameter will affect the layout of buttons in notification toast
     <key>RenderReflectionProbeCount</key>
     <map>
         <key>Comment</key>
-        <string>Number of probes to render.  Maximum of 256.  Clamps to the nearest power of 2.</string>
+        <string>Number of probes to render.  Maximum of 256.</string>
         <key>Persist</key>
         <integer>1</integer>
         <key>Type</key>
