@@ -769,6 +769,7 @@ bool idle_startup()
     static std::string auth_message;
 
 // <FS:CR> Aurora Sim
+    static LLFrameTimer agents_timer; // <FS:Trish/> Time since agents.xml was asked for
     static U32 first_sim_size_x = 256;
     static U32 first_sim_size_y = 256;
 // </FS:CR> Aurora Sim
@@ -1739,6 +1740,7 @@ bool idle_startup()
 
         // <FS:Techwolf Lupindo> load per grid data
         FSData::instance().downloadAgents();
+        agents_timer.reset();
         // </FS:Techwolf Lupindo>
         if (show_connect_box)
         {
@@ -1810,32 +1812,10 @@ bool idle_startup()
         //           and "[CURRENT_GRID] Help" menu entries
         update_grid_help();
 
-        // <FS:Techwolf Lupindo> fsdata agents support
-        //LLStartUp::setStartupState( STATE_LOGIN_AUTH_INIT );
-        LLStartUp::setStartupState(STATE_AGENTS_WAIT);
-        // </FS:Techwolf Lupindo>
+        LLStartUp::setStartupState( STATE_LOGIN_AUTH_INIT );
 
         return false;
     }
-
-    // <FS:Techwolf Lupindo> fsdata support
-    if (STATE_AGENTS_WAIT == LLStartUp::getStartupState())
-    {
-        static LLFrameTimer agents_timer;
-        const F32 agents_time = agents_timer.getElapsedTimeF32();
-        const F32 MAX_AGENTS_TIME = 15.f;
-
-        if(agents_time > MAX_AGENTS_TIME || FSData::instance().getAgentsDone())
-        {
-            LLStartUp::setStartupState(STATE_LOGIN_AUTH_INIT);
-        }
-        else
-        {
-            ms_sleep(1);
-            return false;
-        }
-    }
-    // </FS:Techwolf Lupindo>
 
     if(STATE_LOGIN_AUTH_INIT == LLStartUp::getStartupState())
     {
@@ -2070,6 +2050,15 @@ bool idle_startup()
         }
         else if(LLLoginInstance::getInstance()->authSuccess())
         {
+            // <FS:Techwolf Lupindo> fsdata support: process_login_success_response() needs agents.xml
+            const F32 MAX_AGENTS_TIME = 15.f;
+            if (!FSData::instance().getAgentsDone() && agents_timer.getElapsedTimeF32() < MAX_AGENTS_TIME)
+            {
+                ms_sleep(1);
+                return false;
+            }
+            // </FS:Techwolf Lupindo>
+
 // <FS:CR> Aurora Sim
             //if(process_login_success_response())
             if(process_login_success_response(first_sim_size_x,first_sim_size_y))
@@ -4328,7 +4317,6 @@ std::string LLStartUp::startupStateToString(EStartupState state)
         // <FS:Ansariel> Add FS-specific startup states
         RTNENUM( STATE_FETCH_GRID_INFO );
         RTNENUM( STATE_AUDIO_INIT);
-        RTNENUM( STATE_AGENTS_WAIT );
         RTNENUM( STATE_LOGIN_CONFIRM_NOTIFICATON );
         // </FS:Ansariel>
     default:
