@@ -2491,6 +2491,22 @@ bool LLFolderViewFolder::handleRightMouseDown( S32 x, S32 y, MASK mask )
 }
 
 
+// <FS:Trish> A middle click opens a folder in a new window, like a link in a web browser
+bool LLFolderViewFolder::handleMiddleMouseDown( S32 x, S32 y, MASK mask )
+{
+    if (isOpen() && childrenHandleMiddleMouseDown(x, y, mask))
+    {
+        return true;
+    }
+    if (getRoot() != this && y > getRect().getHeight() - mItemHeight)
+    {
+        getViewModelItem()->navigateToFolder(true);
+        return true;
+    }
+    return false;
+}
+// </FS:Trish>
+
 bool LLFolderViewFolder::handleHover(S32 x, S32 y, MASK mask)
 {
     mIsMouseOverTitle = (y > (getRect().getHeight() - mItemHeight));

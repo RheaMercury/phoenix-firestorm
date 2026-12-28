@@ -504,6 +504,7 @@ public:
     // LLView functionality
     virtual bool handleHover(S32 x, S32 y, MASK mask);
     virtual bool handleRightMouseDown( S32 x, S32 y, MASK mask );
+    virtual bool handleMiddleMouseDown( S32 x, S32 y, MASK mask ); // <FS:Trish/> opens it in a new window
     virtual bool handleMouseDown( S32 x, S32 y, MASK mask );
     virtual bool handleDoubleClick( S32 x, S32 y, MASK mask );
     virtual bool handleDragAndDrop(S32 x, S32 y, MASK mask,
