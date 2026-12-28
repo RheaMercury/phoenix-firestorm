@@ -257,7 +257,10 @@ static bool custom_download_asset(void* user_data,
         << " size=" << asset->Size << LL_ENDL;
     vpkc_source_report_progress(progress_callback_id, 0);
 
-    std::ifstream src(sPreDownloadedAssetPath, std::ios::binary);
+    // <FS:Trish> std::ifstream takes an ANSI path on Windows, this one is UTF-8
+    //std::ifstream src(sPreDownloadedAssetPath, std::ios::binary);
+    llifstream src(sPreDownloadedAssetPath, std::ios::binary);
+    // </FS:Trish>
     llofstream dst(local_path, std::ios::binary | std::ios::trunc);
     if (!src.is_open() || !dst.is_open())
     {
@@ -817,9 +820,25 @@ bool get_nsis_version(
     return true;
 }
 
-static void unregister_protocol_handler(const std::wstring& protocol)
+// <FS:Trish> Uninstalling removed the URL handlers of another viewer
+//static void unregister_protocol_handler(const std::wstring& protocol)
+//{
+//    std::wstring key_path = L"SOFTWARE\\Classes\\" + protocol;
+static void unregister_protocol_handler(const std::wstring& protocol, const std::wstring& exe_path)
 {
     std::wstring key_path = L"SOFTWARE\\Classes\\" + protocol;
+
+    // Another viewer may have registered itself since, leave its handler alone.
+    wchar_t command[MAX_PATH * 2] = { 0 };
+    DWORD command_size = sizeof(command);
+    LSTATUS status = RegGetValueW(HKEY_CURRENT_USER, (key_path + L"\\shell\\open\\command").c_str(), nullptr,
+                                  RRF_RT_REG_SZ | RRF_RT_REG_EXPAND_SZ | RRF_NOEXPAND, nullptr, command, &command_size);
+    if (status == ERROR_SUCCESS && !StrStrIW(command, exe_path.c_str()))
+    {
+        return;
+    }
+// </FS:Trish>
+
     RegDeleteTreeW(HKEY_CURRENT_USER, key_path.c_str());
 }
 
@@ -944,6 +963,17 @@ static void remove_shortcuts(const std::wstring& app_name)
     DeleteFileW((desktop_path + L"\\" + app_name + L".lnk").c_str());
 }
 
+// <FS:Trish> Refresh the version in the uninstall entry after an update
+static void update_uninstall_info(const char* app_version)
+{
+    int len = MultiByteToWideChar(CP_UTF8, 0, app_version, -1, NULL, 0);
+    std::wstring version(len, 0);
+    MultiByteToWideChar(CP_UTF8, 0, app_version, -1, &version[0], len);
+
+    register_uninstall_info(get_install_dir(), get_app_name(), version);
+}
+// </FS:Trish>
+
 static void on_first_run(void* p_user_data, const char* app_version)
 {
     // Velopack first executes 'after install' hook, then writes registry,
@@ -951,14 +981,17 @@ static void on_first_run(void* p_user_data, const char* app_version)
     // As we need to clear velopack's 'uninstall' registry entry and use
     // our own, clean it here instead of on_after_install.
 
-    std::wstring install_dir = get_install_dir();
-    std::wstring app_name = get_app_name();
+    // <FS:Trish> Refresh the version in the uninstall entry after an update
+    //std::wstring install_dir = get_install_dir();
+    //std::wstring app_name = get_app_name();
 
-    int len = MultiByteToWideChar(CP_UTF8, 0, app_version, -1, NULL, 0);
-    std::wstring version(len, 0);
-    MultiByteToWideChar(CP_UTF8, 0, app_version, -1, &version[0], len);
+    //int len = MultiByteToWideChar(CP_UTF8, 0, app_version, -1, NULL, 0);
+    //std::wstring version(len, 0);
+    //MultiByteToWideChar(CP_UTF8, 0, app_version, -1, &version[0], len);
 
-    register_uninstall_info(install_dir, app_name, version);
+    //register_uninstall_info(install_dir, app_name, version);
+    update_uninstall_info(app_version);
+    // </FS:Trish>
     // Drop install related settings
     // Unfortunately gDirUtilp is not initialized yet and it's shouldn't
     // be possible to change location of the settings. For now it's simpler
@@ -1014,22 +1047,40 @@ static void on_after_install(void* user_data, const char* app_version)
     create_shortcuts(install_dir, app_name);
 }
 
+// <FS:Trish> Refresh the version in the uninstall entry after an update
+static void on_after_update(void* user_data, const char* app_version)
+{
+    // First run hook is only called after an install, so refresh the version here.
+    update_uninstall_info(app_version);
+}
+// </FS:Trish>
+
 static void on_before_uninstall(void* user_data, const char* app_version)
 {
     std::wstring app_name = get_app_name();
     std::wstring exe_name = get_viewer_exe_name();
+    // <FS:Trish> Uninstalling removed the URL handlers of another viewer
 
-    unregister_protocol_handler(PROTOCOL_SECONDLIFE);
-    unregister_protocol_handler(PROTOCOL_GRID_INFO);
+    //unregister_protocol_handler(PROTOCOL_SECONDLIFE);
+    //unregister_protocol_handler(PROTOCOL_GRID_INFO);
+    //unregister_app_user_model_id(exe_name);
+    //remove_shortcuts(app_name);
+
+    //std::wstring install_dir = get_install_dir();
+    std::wstring install_dir = get_install_dir();
+    std::wstring exe_path = install_dir + L"\\" + exe_name;
+
+    unregister_protocol_handler(PROTOCOL_SECONDLIFE, exe_path);
+    unregister_protocol_handler(PROTOCOL_GRID_INFO, exe_path);
     unregister_app_user_model_id(exe_name);
     remove_shortcuts(app_name);
 
-    std::wstring install_dir = get_install_dir();
+    // </FS:Trish>
     LLAppViewerWin32::sendShutdownToOtherInstances(install_dir);
 
     // <FS:TJ> Support for OpenSim protocols
-    unregister_protocol_handler(PROTOCOL_HOP_OPENSIM);
-    unregister_protocol_handler(PROTOCOL_GRID_INFO_OPENSIM);
+    unregister_protocol_handler(PROTOCOL_HOP_OPENSIM, exe_path); // <FS:Trish/> exe_path
+    unregister_protocol_handler(PROTOCOL_GRID_INFO_OPENSIM, exe_path); // <FS:Trish/> exe_path
     // </FS:TJ>
     unregister_uninstall_info();
 }
@@ -1263,6 +1314,11 @@ bool velopack_initialize()
     vpkc_app_set_hook_after_install(on_after_install);
     vpkc_app_set_hook_before_uninstall(on_before_uninstall);
 #endif
+// <FS:Trish> Refresh the version in the uninstall entry after an update
+#if LL_WINDOWS
+    vpkc_app_set_hook_after_update(on_after_update);
+#endif
+// </FS:Trish>
 
     vpkc_app_run(nullptr);
     return true;
@@ -1302,13 +1358,28 @@ static void velopack_download_pending_update()
     }
 
     sPreDownloadedAssetPath = gDirUtilp->getExpandedFilename(LL_PATH_TEMP, asset_filename);
+    // <FS:Trish> Every update left its package behind in the temp folder
+    // Velopack gets its own copy, so the temp file is not needed after this attempt.
+    struct TempPackageGuard
+    {
+        ~TempPackageGuard()
+        {
+            LLFile::remove(mPath, ENOENT);
+            sPreDownloadedAssetPath.clear();
+        }
+        std::string mPath;
+    } temp_package_guard{ sPreDownloadedAssetPath };
+    // </FS:Trish>
+
     LL_INFOS("Velopack") << "Pre-downloading " << asset_url
         << " to " << sPreDownloadedAssetPath << LL_ENDL;
 
     if (!download_url_to_file(asset_url, sPreDownloadedAssetPath))
     {
         LL_WARNS("Velopack") << "Failed to pre-download update asset" << LL_ENDL;
-        sPreDownloadedAssetPath.clear();
+        // <FS:Trish> Every update left its package behind in the temp folder
+        //sPreDownloadedAssetPath.clear();
+        // </FS:Trish>
         return;
     }
 

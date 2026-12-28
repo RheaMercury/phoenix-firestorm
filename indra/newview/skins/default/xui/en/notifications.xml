@@ -4760,7 +4760,7 @@ Click OK to install.
    icon="alert.tga"
    name="PromptOptionalUpdate"
    type="alert">
-Version [VERSION] has been downloaded and is ready to install.
+Version [VERSION] is available to download and install.
 Release notes: [URL]
 
 Proceed?
