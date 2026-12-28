@@ -2182,11 +2182,11 @@ Copyright (c) 2012, 2014, 2015, 2016 nghttp2 contributors</string>
             <key>archive</key>
             <map>
               <key>hash</key>
-              <string>f40bcaafff88d7b12da7131088f7fa6ee8081a52</string>
+              <string>e6385aa0816aacb4d494a6ebfdee2c1e49d4e3ad</string>
               <key>hash_algorithm</key>
               <string>sha1</string>
               <key>url</key>
-              <string>https://github.com/trish-sl/3p-openjpeg/releases/download/v2.5.4-trish7/openjpeg-2.5.4.46817583759-darwin64-46817583759.tar.zst</string>
+              <string>https://github.com/trish-sl/3p-openjpeg/releases/download/v2.5.4-trish8/openjpeg-2.5.4.52251137402-darwin64-52251137402.tar.zst</string>
             </map>
             <key>name</key>
             <string>darwin64</string>
@@ -2196,11 +2196,11 @@ Copyright (c) 2012, 2014, 2015, 2016 nghttp2 contributors</string>
             <key>archive</key>
             <map>
               <key>hash</key>
-              <string>f88de8844c2437d9120b6cad6b0545dd8b0a45dd</string>
+              <string>1d54e5af017ce0fb05dfcd0a057c44e65a9123cc</string>
               <key>hash_algorithm</key>
               <string>sha1</string>
               <key>url</key>
-              <string>https://github.com/trish-sl/3p-openjpeg/releases/download/v2.5.4-trish7/openjpeg-2.5.4.46817583759-linux64-46817583759.tar.zst</string>
+              <string>https://github.com/trish-sl/3p-openjpeg/releases/download/v2.5.4-trish8/openjpeg-2.5.4.52251137402-linux64-52251137402.tar.zst</string>
             </map>
             <key>name</key>
             <string>linux64</string>
@@ -2210,11 +2210,11 @@ Copyright (c) 2012, 2014, 2015, 2016 nghttp2 contributors</string>
             <key>archive</key>
             <map>
               <key>hash</key>
-              <string>17f8c037584e913da757df42e5e1be63ca605a80</string>
+              <string>cd0e698528b1dab10e45081fbb0996c4c9536b4a</string>
               <key>hash_algorithm</key>
               <string>sha1</string>
               <key>url</key>
-              <string>https://github.com/trish-sl/3p-openjpeg/releases/download/v2.5.4-trish7/openjpeg-2.5.4.46817583759-windows64-46817583759.tar.zst</string>
+              <string>https://github.com/trish-sl/3p-openjpeg/releases/download/v2.5.4-trish8/openjpeg-2.5.4.52251137402-windows64-52251137402.tar.zst</string>
             </map>
             <key>name</key>
             <string>windows64</string>
@@ -2227,7 +2227,7 @@ Copyright (c) 2012, 2014, 2015, 2016 nghttp2 contributors</string>
         <key>copyright</key>
         <string>Copyright (c) 2002-2007, Communications and Remote Sensing Laboratory, Universite catholique de Louvain (UCL), Belgium; Copyright (c) 2002-2007, Professor Benoit Macq; Copyright (c) 2001-2003, David Janssens; Copyright (c) 2002-2003, Yannick Verschueren; Copyright (c) 2003-2007, Francois-Olivier Devaux and Antonin Descampe; Copyright (c) 2005, Herve Drolon, FreeImage Team; Copyright (c) 2006-2007, Parvatha Elangovan; Copyright (c) 2008, Jerome Fimes, Communications &amp; Systemes &lt;jerome.fimes@c-s.fr&gt;; Copyright (c) 2010-2011, Kaori Hagihara; Copyright (c) 2011-2012, Centre National d'Etudes Spatiales (CNES), France; Copyright (c) 2012, CS Systemes d'Information, France;</string>
         <key>version</key>
-        <string>2.5.4.46817583759</string>
+        <string>2.5.4.52251137402</string>
         <key>name</key>
         <string>openjpeg</string>
         <key>description</key>
