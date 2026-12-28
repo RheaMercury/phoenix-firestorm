@@ -379,7 +379,10 @@ bool LLDragHandle::handleHover(S32 x, S32 y, MASK mask)
         mLastMouseScreenX = screen_x;
         mLastMouseScreenY = screen_y;
 
-        LLView* snap_view = getParent()->findSnapRect(new_rect, mouse_dir, SNAP_PARENT_AND_SIBLINGS, sSnapMargin);
+        // <FS:Trish> Shift moves windows without snapping
+        //LLView* snap_view = getParent()->findSnapRect(new_rect, mouse_dir, SNAP_PARENT_AND_SIBLINGS, sSnapMargin);
+        LLView* snap_view = getParent()->findSnapRect(new_rect, mouse_dir, SNAP_PARENT_AND_SIBLINGS, (mask & MASK_SHIFT) ? -1 : sSnapMargin);
+        // </FS:Trish>
 
         getParent()->setSnappedTo(snap_view);
         delta_x = new_rect.mLeft - pre_snap_x;

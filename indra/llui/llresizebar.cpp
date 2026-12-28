@@ -194,7 +194,10 @@ bool LLResizeBar::handleHover(S32 x, S32 y, MASK mask)
 
             LLView* snap_view = NULL;
 
-            if (mSnappingEnabled)
+            // <FS:Trish> Shift resizes without snapping
+            //if (mSnappingEnabled)
+            if (mSnappingEnabled && !(mask & MASK_SHIFT))
+            // </FS:Trish>
             {
                 static LLUICachedControl<S32> snap_margin ("SnapMargin", 0);
                 switch( mSide )

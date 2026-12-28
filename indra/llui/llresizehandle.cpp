@@ -214,7 +214,11 @@ bool LLResizeHandle::handleHover(S32 x, S32 y, MASK mask)
             LLView* snap_view = NULL;
             LLView* test_view = NULL;
 
-            static LLUICachedControl<S32> snap_margin ("SnapMargin", 0);
+            // <FS:Trish> Shift resizes without snapping
+            //static LLUICachedControl<S32> snap_margin ("SnapMargin", 0);
+            static LLUICachedControl<S32> snap_margin_setting ("SnapMargin", 0);
+            const S32 snap_margin = (mask & MASK_SHIFT) ? -1 : (S32)snap_margin_setting;
+            // </FS:Trish>
             // now do snapping
             switch(mCorner)
             {
