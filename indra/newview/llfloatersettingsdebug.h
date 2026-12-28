@@ -49,6 +49,10 @@ class LLFloaterSettingsDebug
 public:
 
     virtual bool postBuild();
+    // <FS:Trish> Ctrl+F goes to the filter field
+    bool handleKeyHere(KEY key, MASK mask);
+    bool hasAccelerators() const { return true; }
+    // </FS:Trish>
     virtual void draw();
 
     void updateControl();

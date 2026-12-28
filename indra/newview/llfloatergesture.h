@@ -58,6 +58,10 @@ public:
     virtual ~LLFloaterGesture();
 
     virtual bool postBuild();
+    // <FS:Trish> Ctrl+F goes to the filter field
+    bool handleKeyHere(KEY key, MASK mask);
+    bool hasAccelerators() const { return true; }
+    // </FS:Trish>
     virtual void onOpen(const LLSD& key); // <FS:Trish/> FIRE-37088: Focus the filter on open
     virtual void done ();
     void refreshAll();

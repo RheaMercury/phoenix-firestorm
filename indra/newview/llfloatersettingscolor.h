@@ -45,6 +45,10 @@ public:
 
     bool postBuild() override;
     void draw() override;
+    // <FS:Trish> Ctrl+F goes to the search field
+    bool handleKeyHere(KEY key, MASK mask) override;
+    bool hasAccelerators() const override { return true; }
+    // </FS:Trish>
 
     void updateControl(const std::string& color_name);
 

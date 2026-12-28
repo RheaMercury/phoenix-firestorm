@@ -44,6 +44,10 @@ public:
     virtual                         ~LLFloaterMyEnvironment();
 
     virtual bool                    postBuild() override;
+    // <FS:Trish> Ctrl+F goes to the filter field
+    bool handleKeyHere(KEY key, MASK mask) override;
+    bool hasAccelerators() const override { return true; }
+    // </FS:Trish>
     virtual void                    refresh() override;
 
     virtual void                    onOpen(const LLSD& key) override;

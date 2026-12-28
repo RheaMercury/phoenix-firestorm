@@ -27,6 +27,7 @@
 #include "llviewerprecompiledheaders.h"
 
 #include "llfloatermyenvironment.h"
+#include "fscommon.h" // <FS:Trish/>
 
 #include "llinventory.h"
 #include "llinventorybridge.h"
@@ -98,6 +99,19 @@ LLFloaterMyEnvironment::~LLFloaterMyEnvironment()
 {
 }
 
+
+// <FS:Trish> Ctrl+F goes to the filter field
+bool LLFloaterMyEnvironment::handleKeyHere(KEY key, MASK mask)
+{
+    if (FSCommon::isFilterEditorKeyCombo(key, mask))
+    {
+        mFilterEdit->setFocus(true);
+        return true;
+    }
+
+    return LLFloater::handleKeyHere(key, mask);
+}
+// </FS:Trish>
 
 bool LLFloaterMyEnvironment::postBuild()
 {

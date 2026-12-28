@@ -37,6 +37,7 @@
 #include "llcolorswatch.h"
 #include "llviewercontrol.h"
 #include "lltexteditor.h"
+#include "fscommon.h" // <FS:Trish/>
 
 
 LLFloaterSettingsColor::LLFloaterSettingsColor(const LLSD& key)
@@ -49,6 +50,18 @@ LLFloaterSettingsColor::LLFloaterSettingsColor(const LLSD& key)
 
 LLFloaterSettingsColor::~LLFloaterSettingsColor()
 {}
+
+// <FS:Trish> Ctrl+F goes to the search field
+bool LLFloaterSettingsColor::handleKeyHere(KEY key, MASK mask)
+{
+    if (FSCommon::isFilterEditorKeyCombo(key, mask) && getChild<LLFilterEditor>("filter_input")->isInVisibleChain())
+    {
+        getChild<LLFilterEditor>("filter_input")->setFocus(true);
+        return true;
+    }
+    return LLFloater::handleKeyHere(key, mask);
+}
+// </FS:Trish>
 
 bool LLFloaterSettingsColor::postBuild()
 {

@@ -99,6 +99,10 @@ public:
     // virtual void draw() override;
     // </FS:Zi>
     virtual bool postBuild() override;
+    // <FS:Trish> Ctrl+F goes to the filter field
+    bool handleKeyHere(KEY key, MASK mask) override;
+    bool hasAccelerators() const override { return true; }
+    // </FS:Trish>
     virtual void onOpen(const LLSD& key) override;
     virtual void onClose(bool app_quitting) override;
     virtual void changed() override;

@@ -34,6 +34,7 @@
 #include "llviewerprecompiledheaders.h"
 
 #include "llfloaterpreference.h"
+#include "fscommon.h" // <FS:Trish/>
 #include "llchatservicehistory.h"
 
 #include "message.h"
@@ -684,6 +685,19 @@ void LLFloaterPreference::saveAvatarPropertiesCoro(const std::string cap_url, bo
 
     LL_DEBUGS("Preferences") << "Agent id: " << gAgentID << " Data: " << data << " Result: " << httpResults << LL_ENDL;
 }
+
+// <FS:Trish> Ctrl+F goes to the filter field
+bool LLFloaterPreference::handleKeyHere(KEY key, MASK mask)
+{
+    if (FSCommon::isFilterEditorKeyCombo(key, mask))
+    {
+        mFilterEdit->setFocus(true);
+        return true;
+    }
+
+    return LLFloater::handleKeyHere(key, mask);
+}
+// </FS:Trish>
 
 bool LLFloaterPreference::postBuild()
 {

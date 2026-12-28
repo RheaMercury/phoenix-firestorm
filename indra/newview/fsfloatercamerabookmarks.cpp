@@ -29,6 +29,7 @@
 
 #include "fsfloatercamerabookmarks.h"
 
+#include "fscommon.h"
 #include "llappviewer.h"
 #include "llbutton.h"
 #include "llcallbacklist.h"
@@ -679,6 +680,17 @@ FSFloaterCameraBookmarks::~FSFloaterCameraBookmarks()
 {
     mTourConnection.disconnect();
     mStoreConnection.disconnect();
+}
+
+// Ctrl+F goes to the search field
+bool FSFloaterCameraBookmarks::handleKeyHere(KEY key, MASK mask)
+{
+    if (FSCommon::isFilterEditorKeyCombo(key, mask) && mFilter->isInVisibleChain())
+    {
+        mFilter->setFocus(true);
+        return true;
+    }
+    return LLFloater::handleKeyHere(key, mask);
 }
 
 bool FSFloaterCameraBookmarks::postBuild()

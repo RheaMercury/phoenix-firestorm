@@ -27,6 +27,7 @@
 #include "llviewerprecompiledheaders.h"
 
 #include "fsfloaterpartialinventory.h"
+#include "fscommon.h"
 #include "llfiltereditor.h"
 
 //=========================================================================
@@ -38,6 +39,17 @@ FSFloaterPartialInventory::FSFloaterPartialInventory(const LLSD& key) : LLFloate
 }
 
 FSFloaterPartialInventory::~FSFloaterPartialInventory() = default;
+
+// Ctrl+F goes to the search field
+bool FSFloaterPartialInventory::handleKeyHere(KEY key, MASK mask)
+{
+    if (FSCommon::isFilterEditorKeyCombo(key, mask) && mFilterEdit->isInVisibleChain())
+    {
+        mFilterEdit->setFocus(true);
+        return true;
+    }
+    return LLFloater::handleKeyHere(key, mask);
+}
 
 bool FSFloaterPartialInventory::postBuild()
 {

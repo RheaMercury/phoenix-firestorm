@@ -40,6 +40,8 @@ public:
 
     bool postBuild() override;
     void onOpen(const LLSD& key) override;
+    bool handleKeyHere(KEY key, MASK mask) override;
+    bool hasAccelerators() const override { return true; }
 
     LLInventoryPanel* getInventoryPanel() const { return mInventoryList; };
 

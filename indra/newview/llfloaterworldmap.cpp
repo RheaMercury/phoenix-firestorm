@@ -92,6 +92,7 @@
 #include "llsdutil_math.h"
 #include "alfloaterregiontracker.h"
 #include "llstartup.h"
+#include "fscommon.h" // <FS:Trish/>
 
 //---------------------------------------------------------------------------
 // Constants
@@ -608,6 +609,18 @@ bool LLFloaterWorldMap::handleHover(S32 x, S32 y, MASK mask)
     handled = LLFloater::handleHover(x, y, mask);
     return handled;
 }
+
+// <FS:Trish> Ctrl+F goes to the search field
+bool LLFloaterWorldMap::handleKeyHere(KEY key, MASK mask)
+{
+    if (FSCommon::isFilterEditorKeyCombo(key, mask) && mLocationEditor->isInVisibleChain())
+    {
+        mLocationEditor->setFocus(true);
+        return true;
+    }
+    return LLFloater::handleKeyHere(key, mask);
+}
+// </FS:Trish>
 
 bool LLFloaterWorldMap::handleScrollWheel(S32 x, S32 y, S32 clicks)
 {

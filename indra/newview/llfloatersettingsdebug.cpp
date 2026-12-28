@@ -27,6 +27,7 @@
 #include "llviewerprecompiledheaders.h"
 
 #include "llfloatersettingsdebug.h"
+#include "fscommon.h" // <FS:Trish/>
 
 //#include "llfirstuse.h"
 #include "llbutton.h"
@@ -160,6 +161,19 @@ void LLFloaterSettingsDebug::onUpdateFilter()
 
     onSettingSelect();
 }
+
+// <FS:Trish> Ctrl+F goes to the filter field
+bool LLFloaterSettingsDebug::handleKeyHere(KEY key, MASK mask)
+{
+    if (FSCommon::isFilterEditorKeyCombo(key, mask))
+    {
+        mSearchSettingsInput->setFocus(true);
+        return true;
+    }
+
+    return LLFloater::handleKeyHere(key, mask);
+}
+// </FS:Trish>
 
 bool LLFloaterSettingsDebug::postBuild()
 {

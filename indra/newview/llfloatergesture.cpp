@@ -27,6 +27,7 @@
 #include "llviewerprecompiledheaders.h"
 
 #include "llfloatergesture.h"
+#include "fscommon.h" // <FS:Trish/>
 
 #include "llinventory.h"
 #include "llinventorybridge.h"
@@ -197,6 +198,19 @@ LLFloaterGesture::~LLFloaterGesture()
     mObserver = NULL;
     gInventory.removeObserver(this);
 }
+
+// <FS:Trish> Ctrl+F goes to the filter field
+bool LLFloaterGesture::handleKeyHere(KEY key, MASK mask)
+{
+    if (FSCommon::isFilterEditorKeyCombo(key, mask))
+    {
+        mFilterEditor->setFocus(true);
+        return true;
+    }
+
+    return LLFloater::handleKeyHere(key, mask);
+}
+// </FS:Trish>
 
 // virtual
 bool LLFloaterGesture::postBuild()

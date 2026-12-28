@@ -106,6 +106,8 @@ public:
     bool postBuild() override;
     void onClose(bool app_quitting) override;
     void reshape(S32 width, S32 height, bool called_from_parent = true) override;
+    bool handleKeyHere(KEY key, MASK mask) override;
+    bool hasAccelerators() const override { return true; }
 
     // the bookmark list's right click menu
     void onBookmarkMenu(const std::string& action);
