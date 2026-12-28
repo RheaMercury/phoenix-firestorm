@@ -67,11 +67,16 @@ public:
     virtual bool operator()(LLInventoryCategory* cat,
                             LLInventoryItem* item)
     {
-        return (item && item->getName() == mName && item->getType() == LLAssetType::AT_LSL_TEXT);
+        mFound = mFound || (item && item->getName() == mName && item->getType() == LLAssetType::AT_LSL_TEXT);
+        return mFound;
     }
+
+    // Only the first match is used
+    virtual bool exceedsLimit() { return mFound; }
 
 private:
     std::string mName;
+    bool mFound{ false };
 };
 
 std::optional<LLUUID> FSLSLPreprocessor::findInventoryByName(std::string_view name)
@@ -424,7 +429,8 @@ std::string FSLSLPreprocessor::lslopt(std::string script)
             repass = false;
             for (const auto& [funcname, function] : functions)
             {
-                if (kept_functions.find(funcname) == kept_functions.end())
+                // The regex is slow on long scripts: only look for a call when the name is there at all
+                if (kept_functions.find(funcname) == kept_functions.end() && bottom.find(funcname) != std::string::npos)
                 {
                     boost::smatch calls;
                     //funcname has to be [a-zA-Z0-9_]+, so we know it's safe
@@ -467,6 +473,10 @@ std::string FSLSLPreprocessor::lslopt(std::string script)
         for (var_it = gvars.rbegin(); var_it != gvars.rend(); var_it++)
         {
             std::string varname = var_it->first;
+            if (bottom.find(varname) == std::string::npos)
+            {
+                continue;
+            }
             boost::regex findvcalls(std::string() + rDOT_MATCHES_NEWLINE
                 "(?<![a-zA-Z0-9_.])(" + varname + ")(?![a-zA-Z0-9_\"])" // invocation of the variable
                 "|(?:" rCMNT_OR_STR // a comment or string...
@@ -578,7 +588,13 @@ public:
     {
         std::string cfilename = filename.substr(1, filename.length() - 2);
         LL_DEBUGS("FSLSLPreprocessor") << cfilename << ":found_include_directive" << LL_ENDL;
-        std::optional<LLUUID> item_id = FSLSLPreprocessor::findInventoryByName(cfilename);
+        // Searching the inventory is slow, and common files are included from several places
+        auto [found, is_new] = mIncludeItems.try_emplace(cfilename);
+        if (is_new)
+        {
+            found->second = FSLSLPreprocessor::findInventoryByName(cfilename);
+        }
+        const std::optional<LLUUID>& item_id = found->second;
         if (item_id.has_value())
         {
             LLViewerInventoryItem* item = gInventory.getItem(item_id.value());
@@ -746,6 +762,7 @@ private:
     FSLSLPreprocessor* mProc;
     std::stack<std::string> mAssetStack;
     std::stack<std::string> mFileStack;
+    std::map<std::string, std::optional<LLUUID>> mIncludeItems;
     std::vector<std::string> mOpenPaths; // full paths of the files open now, the script itself first
 };
 
