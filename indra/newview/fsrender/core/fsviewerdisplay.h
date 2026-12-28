@@ -59,7 +59,8 @@ extern LLTrace::BlockTimerStatHandle FTM_FS_RENDER_SWAP;
 
 namespace FSViewerDisplay
 {
-    // display(), first thing: FSRenderFSRFrameGen's held frame on the loading screens, FSRenderFSR's prewarm
+    // display(), first thing: FSRenderFSRFrameGen's held frame on the loading screens, FSRenderFSR's prewarm,
+    // the large programs' first compile behind the login screen
     void beginDisplay();
     // display(), "Update Images": the texture decode time this frame, raised with a backlog or on teleport arrival
     void adjustImageDecodeTime(F32& max_image_decode_time);

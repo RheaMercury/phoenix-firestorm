@@ -69,11 +69,16 @@
 #include "fsdeepsnow.h"
 #include "fsprecipitation.h" // the G-buffer's camera for the weather passes
 #include "llfontgl.h" // FSRenderShaderReloadBanner
+#include "llglslshader.h" // the large programs, compiled behind the login screen
 #include "llglstates.h"
 #include "llrender2dutils.h"
+#include "llshadermgr.h"
 #include "llui.h"
 #include "lluiimage.h"
 #include "llviewerwindow.h"
+
+#include <algorithm>
+#include <set>
 
 // llviewerdisplay.cpp
 void render_ui(F32 zoom_factor = 1.f, int subfield = 0);
@@ -105,6 +110,71 @@ LLTrace::BlockTimerStatHandle FTM_FS_RENDER_UI_3D("FS Render UI 3D");
 LLTrace::BlockTimerStatHandle FTM_FS_RENDER_UI_2D("FS Render UI 2D");
 LLTrace::BlockTimerStatHandle FTM_FS_RENDER_SWAP("FS Render Swap");
 
+namespace
+{
+    // The NVIDIA driver compiles a program for the GPU at its first draw, not when it is linked or loaded from the
+    // shader cache: 0.5 to 2 s each for the large ones (the transparency programs most of all), a freeze in world
+    // whenever something first came into view that needed one. It compiles behind one lock, so another thread or
+    // context stalls the render thread just the same. A draw of no vertices is enough, whatever the state drawn with
+    // later, so the large programs get one behind the login progress screen: one a frame, the largest first.
+    // The driver keeps what it compiled on disk, so the next logins take a few ms for each.
+    void compile_large_programs()
+    {
+        constexpr GLsizei LARGE_PROGRAM_BYTES = 100000; // 0.2 s and up
+        constexpr F64 MAX_SECONDS = 30.0; // after a driver or shader change; the next login goes on from there
+        static std::set<LLUUID> s_done;
+        static F64 s_start = 0.0;
+        static bool s_finished = false;
+        if (s_finished)
+        {
+            return;
+        }
+        const F64 now = LLTimer::getElapsedSeconds();
+        if (s_start == 0.0)
+        {
+            s_start = now;
+        }
+
+        LLGLSLShader* next = nullptr;
+        GLsizei next_bytes = LARGE_PROGRAM_BYTES - 1;
+        const auto& binaries = LLShaderMgr::instance()->mShaderBinaryCache;
+        for (LLGLSLShader* shader : LLGLSLShader::sInstances)
+        {
+            if (!shader->mProgramObject || s_done.count(shader->mShaderHash))
+            {
+                continue;
+            }
+            const auto binary = binaries.find(shader->mShaderHash);
+            if (binary == binaries.end() || binary->second.mBinaryLength <= next_bytes)
+            {
+                continue;
+            }
+            // a compute program can't be drawn with, and a geometry shader may not take triangles
+            const bool drawable = std::none_of(shader->mShaderFiles.begin(), shader->mShaderFiles.end(),
+                [](const auto& file) { return file.second == GL_COMPUTE_SHADER || file.second == GL_GEOMETRY_SHADER; });
+            if (drawable)
+            {
+                next = shader;
+                next_bytes = binary->second.mBinaryLength;
+            }
+        }
+
+        if (!next || now - s_start > MAX_SECONDS)
+        {
+            s_finished = true;
+            LL_INFOS("ShaderLoading") << "Large programs compiled behind the login screen: " << s_done.size() << " in "
+                                      << now - s_start << " s" << (next ? ", more left for the next login" : "") << LL_ENDL;
+            return;
+        }
+        s_done.insert(next->mShaderHash);
+        // not LLGLSLShader::bind(), which would set its uniforms
+        LLGLSLShader::unbind();
+        glUseProgram(next->mProgramObject);
+        glDrawArrays(GL_TRIANGLES, 0, 0);
+        glUseProgram(0);
+    }
+}
+
 void FSViewerDisplay::beginDisplay()
 {
     // FSRenderFSRFrameGen: a frame that draws into the back buffer without the frame points (teleport and
@@ -119,6 +189,10 @@ void FSViewerDisplay::beginDisplay()
     if (LLStartUp::getStartupState() >= STATE_WORLD_INIT && LLStartUp::getStartupState() < STATE_STARTED)
     {
         FSFSR::prewarm();
+    }
+    if (LLStartUp::getStartupState() > STATE_LOGIN_CLEANUP && LLStartUp::getStartupState() < STATE_STARTED)
+    {
+        compile_large_programs();
     }
 }
 
