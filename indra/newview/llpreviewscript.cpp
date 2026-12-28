@@ -637,6 +637,7 @@ void LLLiveLSLEditor::onToggleExperience()
 bool LLScriptEdCore::postBuild()
 {
     mLineCol = getChild<LLTextBox>("line_col");
+    mLineCol->setClickedCallback([this](void*) { LLFloaterGotoLine::show(this); }); // <FS:Trish/>
 // <FS:CR> Advanced Script Editor
     mSaveBtn =  getChild<LLButton>("save_btn");
     mSaveBtn2 = getChild<LLButton>("save_btn_2");   // <FS:Zi> support extra save button

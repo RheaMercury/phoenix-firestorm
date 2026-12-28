@@ -380,6 +380,7 @@
      left_pad="8"
      top_delta="4"
      name="line_col"
+     tool_tip="Click to go to a line"
      value="Line 0, Column 0"
      width="128" />
   <button
