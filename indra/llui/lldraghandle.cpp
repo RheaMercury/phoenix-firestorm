@@ -36,6 +36,7 @@
 #include "llui.h"
 #include "llmenugl.h"
 #include "lltextbox.h"
+#include "lltooltip.h" // <FS:Trish/>
 #include "llcontrol.h"
 #include "llfontgl.h"
 #include "llwindow.h"
@@ -239,6 +240,24 @@ void LLDragHandleLeft::draw()
 
     LLView::draw();
 }
+
+// <FS:Trish> Show the whole title when it is cut off, as with minimized windows
+//virtual
+bool LLDragHandleTop::handleToolTip(S32 x, S32 y, MASK mask)
+{
+    static LLUICachedControl<bool> allow_ui_tooltips("BasicUITooltips", true);
+    if (allow_ui_tooltips && gFocusMgr.getAppHasFocus() && mTitleBox && mTitleBox->getVisible()
+        && mTitleBox->getRect().pointInRect(x, y)
+        && mFont->getWidth(mTitleBox->getText()) > mTitleBox->getRect().getWidth())
+    {
+        LLToolTipMgr::instance().show(LLToolTip::Params()
+            .message(mTitleBox->getText())
+            .sticky_rect(mTitleBox->calcScreenRect()));
+        return true;
+    }
+    return LLDragHandle::handleToolTip(x, y, mask);
+}
+// </FS:Trish>
 
 void LLDragHandleTop::reshapeTitleBox()
 {

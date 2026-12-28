@@ -126,6 +126,7 @@ public:
     virtual std::string getTitle() const;
     virtual void    draw();
     virtual void    reshape(S32 width, S32 height, bool called_from_parent = true);
+    /*virtual*/ bool handleToolTip(S32 x, S32 y, MASK mask); // <FS:Trish/> the whole title when it is cut off
 
 private:
     void    reshapeTitleBox();

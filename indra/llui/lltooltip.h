@@ -148,6 +148,7 @@ class LLToolTipMgr : public LLSingleton<LLToolTipMgr>
 public:
     void show(const LLToolTip::Params& params);
     void show(const std::string& message, bool allow_paste_tooltip = false);
+    bool showCutOffText(const LLView* view, const std::string& text); // <FS:Trish/> false if there is a real tooltip instead
 
     void unblockToolTips();
     void blockToolTips();

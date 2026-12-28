@@ -498,6 +498,27 @@ void LLToolTipMgr::show(const std::string& msg, bool allow_paste_tooltip)
     show(LLToolTip::Params().message(msg).allow_paste_tooltip(allow_paste_tooltip));
 }
 
+// <FS:Trish> Text that is cut off shows in full, unless the view or one around it has a tooltip
+bool LLToolTipMgr::showCutOffText(const LLView* view, const std::string& text)
+{
+    static LLCachedControl<bool> allow_ui_tooltips(*LLUI::getInstance()->mSettingGroups["config"], "BasicUITooltips", true);
+    if (!allow_ui_tooltips || !gFocusMgr.getAppHasFocus())
+    {
+        return false;
+    }
+
+    for (const LLView* v = view; v; v = v->getParent())
+    {
+        if (!v->getToolTip().empty())
+        {
+            return false;
+        }
+    }
+    show(LLToolTip::Params().message(text).sticky_rect(view->calcScreenRect()));
+    return true;
+}
+// </FS:Trish>
+
 void LLToolTipMgr::show(const LLToolTip::Params& params)
 {
     if (!params.styled_message.isProvided()

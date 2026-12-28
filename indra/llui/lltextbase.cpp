@@ -1626,7 +1626,18 @@ bool LLTextBase::handleToolTip(S32 x, S32 y, MASK mask)
         return true;
     }
 
-    return LLUICtrl::handleToolTip(x, y, mask);
+    // <FS:Trish> Text that is cut off shows in full
+    //return LLUICtrl::handleToolTip(x, y, mask);
+    if (LLUICtrl::handleToolTip(x, y, mask))
+    {
+        return true;
+    }
+
+    const bool cut_off = mUseEllipses && !mScroller
+        && (mTextBoundingRect.mRight > mVisibleTextRect.getWidth() + mHPad // too wide
+            || mTextBoundingRect.getHeight() > mVisibleTextRect.getHeight() + mFont->getLineHeight() / 2); // more lines
+    return cut_off && LLToolTipMgr::instance().showCutOffText(this, getText());
+    // </FS:Trish>
 }
 
 //virtual

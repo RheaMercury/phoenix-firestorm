@@ -52,6 +52,7 @@
 #include "lluiusage.h"
 #include "llhelp.h"
 #include "lldockablefloater.h"
+#include "lltooltip.h" // <FS:Trish/>
 #include "llviewereventrecorder.h"
 
 #include "llcheckboxctrl.h"     // <FS:Zi> Add checkbox control toggle
@@ -1261,6 +1262,20 @@ void LLButton::setFont(const LLFontGL* font)
     mGLFont = (font ? font : LLFontGL::getFontSansSerif());
     mFontBuffer.reset();
 }
+
+// <FS:Trish> A label that is cut off shows in full
+bool LLButton::handleToolTip(S32 x, S32 y, MASK mask)
+{
+    if (LLUICtrl::handleToolTip(x, y, mask))
+    {
+        return true;
+    }
+
+    LLWString label = getCurrentLabel().getWString();
+    LLWStringUtil::trim(label);
+    return (S32)label.size() > mLastDrawCharsCount && LLToolTipMgr::instance().showCutOffText(this, wstring_to_utf8str(label));
+}
+// </FS:Trish>
 
 bool LLButton::labelIsTruncated() const
 {
