@@ -233,8 +233,19 @@ void FSFloaterIM::onFocusReceived()
 }
 
 // virtual
+// <FS:Trish> Text that was typed but not sent when a conversation was closed, by session. Only kept in memory.
+static std::map<LLUUID, std::string> sUnsentText;
+// </FS:Trish>
+
 void FSFloaterIM::onClose(bool app_quitting)
 {
+    // <FS:Trish> Keep unsent text
+    if (mInputEditor && !mInputEditor->getText().empty())
+    {
+        sUnsentText[mSessionID] = mInputEditor->getText();
+    }
+    // </FS:Trish>
+
     mEventTimer.stop();
 
     setTyping(false);
@@ -1173,6 +1184,15 @@ bool FSFloaterIM::postBuild()
         std::string session_name(LLIMModel::instance().getName(mSessionID));
         updateSessionName(session_name, session_name);
     }
+
+    // <FS:Trish> Bring back unsent text
+    const auto unsent = sUnsentText.find(mSessionID);
+    if (unsent != sUnsentText.end())
+    {
+        mInputEditor->setText(unsent->second);
+        sUnsentText.erase(unsent);
+    }
+    // </FS:Trish>
 
     //*TODO if session is not initialized yet, add some sort of a warning message like "starting session...blablabla"
     //see LLFloaterIMPanel for how it is done (IB)
