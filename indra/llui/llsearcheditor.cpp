@@ -187,6 +187,19 @@ void LLSearchEditor::setFocus( bool b )
     }
 }
 
+// <FS:Trish> Escape empties the field, and only leaves it when it is empty
+//virtual
+bool LLSearchEditor::handleKeyHere(KEY key, MASK mask)
+{
+    if (key == KEY_ESCAPE && mask == MASK_NONE && mClearButton && !mSearchEditor->getWText().empty())
+    {
+        onClearButtonClick(LLSD());
+        return true;
+    }
+    return LLUICtrl::handleKeyHere(key, mask);
+}
+// </FS:Trish>
+
 void LLSearchEditor::onClearButtonClick(const LLSD& data)
 {
     setText(LLStringUtil::null);

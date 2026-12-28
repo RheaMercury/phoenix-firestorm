@@ -94,6 +94,7 @@ public:
     void            setTextChangedCallback( commit_callback_t cb ) { mTextChangedCallback = cb; }
 
 protected:
+    /*virtual*/ bool handleKeyHere(KEY key, MASK mask); // <FS:Trish/> Escape empties the field
     void onClearButtonClick(const LLSD& data);
     virtual void handleKeystroke();
 
