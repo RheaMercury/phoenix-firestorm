@@ -54,6 +54,7 @@ public:
     ~LLPreviewTexture();
 
     virtual void        draw();
+    bool                handleScrollWheel(S32 x, S32 y, S32 clicks) override; // <FS:Trish/> zoom
 
     virtual bool        canSaveAs() const;
     virtual void        saveAs();
@@ -147,6 +148,7 @@ private:
     S32 mLastHeight;
     S32 mLastWidth;
     F32 mAspectRatio;
+    LLRectf mZoomRect{ 0.f, 1.f, 1.f, 0.f }; // <FS:Trish/> the part of the texture shown
 
     bool mShowingButtons;
     bool mDisplayNameCallback;

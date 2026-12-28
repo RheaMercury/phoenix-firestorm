@@ -284,6 +284,24 @@ void LLPreviewTexture::onSaveAsBtn(LLUICtrl* ctrl, void* data)
     }
 }
 
+// <FS:Trish> The wheel zooms the texture around the pointer
+bool LLPreviewTexture::handleScrollWheel(S32 x, S32 y, S32 clicks)
+{
+    if (isMinimized() || !mClientRect.pointInRect(x, y))
+    {
+        return LLPreview::handleScrollWheel(x, y, clicks);
+    }
+    const F32 across = (F32)(x - mClientRect.mLeft) / (F32)mClientRect.getWidth();
+    const F32 up = (F32)(y - mClientRect.mBottom) / (F32)mClientRect.getHeight();
+    const F32 old_size = mZoomRect.getWidth();
+    const F32 size = llclamp(old_size * powf(1.25f, (F32)clicks), 0.125f, 1.f);
+    const F32 left = llclamp(mZoomRect.mLeft + across * (old_size - size), 0.f, 1.f - size);
+    const F32 bottom = llclamp(mZoomRect.mBottom + up * (old_size - size), 0.f, 1.f - size);
+    mZoomRect.set(left, bottom + size, left + size, bottom);
+    return true;
+}
+// </FS:Trish>
+
 void LLPreviewTexture::draw()
 {
     updateDimensions();
@@ -311,7 +329,8 @@ void LLPreviewTexture::draw()
                                 interior.mBottom,
                                 interior.getWidth(),
                                 interior.getHeight(),
-                                mImage);
+                                //mImage);
+                                mImage, UI_VERTEX_COLOR, mZoomRect); // <FS:Trish/>
 
             // Pump the texture priority
             F32 pixel_area = mLoadingFullImage ? (F32)MAX_IMAGE_AREA  : (F32)(interior.getWidth() * interior.getHeight() );
@@ -321,8 +340,12 @@ void LLPreviewTexture::draw()
             // we're loading the full image.
             if (!mLoadingFullImage)
             {
-                S32 int_width = interior.getWidth();
-                S32 int_height = interior.getHeight();
+                // <FS:Trish> Zoomed in, it needs more detail
+                //S32 int_width = interior.getWidth();
+                //S32 int_height = interior.getHeight();
+                S32 int_width = ll_round(interior.getWidth() / mZoomRect.getWidth());
+                S32 int_height = ll_round(interior.getHeight() / mZoomRect.getWidth());
+                // </FS:Trish>
                 mImage->setKnownDrawSize(int_width, int_height);
             }
             else
