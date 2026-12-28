@@ -56,6 +56,8 @@ bool FSFloaterContactSetConfiguration::postBuild()
 
     mSetName = getChild<LLLineEditor>("set_name_editor");
     mSetName->setText(mContactSet);
+    mSetName->setCommitOnFocusLost(false);
+    mSetName->setCommitCallback(boost::bind(&FSFloaterContactSetConfiguration::onRenameSet, this)); // Enter
 
     mRenameButton = getChild<LLButton>("rename_btn");
     mRenameButton->setCommitCallback(boost::bind(&FSFloaterContactSetConfiguration::onRenameSet, this));
