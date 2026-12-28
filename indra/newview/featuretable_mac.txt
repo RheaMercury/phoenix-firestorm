@@ -432,6 +432,7 @@ RenderAppleUseMultGL        1   0
 
 list Intel
 RenderAnisotropicLevel			1	0
+RenderFSAAType			    1	0
 RenderFSAASamples			1	0
 RenderGLMultiThreadedTextures   1   0
 RenderGLMultiThreadedMedia      1   0
@@ -448,6 +449,7 @@ list NonAppleGPU
 RenderDeferredSSAO			1   0
 
 list GL3
+RenderFSAAType			    0	0
 RenderFSAASamples           0   0
 RenderReflectionProbeDetail	0	0
 RenderReflectionsEnabled    0   0

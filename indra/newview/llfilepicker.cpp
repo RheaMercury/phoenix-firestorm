@@ -1360,7 +1360,10 @@ void set_nav_save_data(LLFilePicker::ESaveFilter filter, std::string &extension,
         case LLFilePicker::FFSAVE_SCRIPT:
             type = "LSL ";
             creator = "\?\?\?\?";
-            extension = "lsl;lua;luau";
+            // <FS:Trish> The list is split on commas
+            //extension = "lsl;lua;luau";
+            extension = "lsl,lua,luau";
+            // </FS:Trish>
             break;
 
         // <FS:CR> Export filter

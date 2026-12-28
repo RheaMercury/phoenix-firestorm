@@ -230,7 +230,10 @@ std::unique_ptr<std::string> doSaveDialog(const std::string* file,
         {
             [panel setAllowedContentTypes:fileType];
         }
-        NSString *fileName = [NSString stringWithCString:file->c_str() encoding:[NSString defaultCStringEncoding]];
+        // <FS:Trish> Viewer strings are UTF-8
+        //NSString *fileName = [NSString stringWithCString:file->c_str() encoding:[NSString defaultCStringEncoding]];
+        NSString *fileName = [NSString stringWithCString:file->c_str() encoding:NSUTF8StringEncoding];
+        // </FS:Trish>
 
         NSURL* url = [NSURL fileURLWithPath:fileName];
         [panel setNameFieldStringValue: fileName];
@@ -278,7 +281,10 @@ void doSaveDialogModeless(const std::string* file,
         {
             [panel setAllowedContentTypes:fileType];
         }
-        NSString *fileName = [NSString stringWithCString:file->c_str() encoding:[NSString defaultCStringEncoding]];
+        // <FS:Trish> Viewer strings are UTF-8
+        //NSString *fileName = [NSString stringWithCString:file->c_str() encoding:[NSString defaultCStringEncoding]];
+        NSString *fileName = [NSString stringWithCString:file->c_str() encoding:NSUTF8StringEncoding];
+        // </FS:Trish>
 
         NSURL* url = [NSURL fileURLWithPath:fileName];
         [panel setNameFieldStringValue: fileName];

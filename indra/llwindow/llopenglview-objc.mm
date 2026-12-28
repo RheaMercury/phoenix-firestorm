@@ -652,14 +652,20 @@ attributedStringInfo getSegments(NSAttributedString *str)
 
 - (NSRange)markedRange
 {
-    int range[2];
+    // <FS:Trish> The ranges stay unset without a preeditor
+    //int range[2];
+    int range[2] = { 0, 0 };
+    // </FS:Trish>
     getPreeditMarkedRange(&range[0], &range[1]);
     return NSMakeRange(range[0], range[1]);
 }
 
 - (NSRange)selectedRange
 {
-    int range[2];
+    // <FS:Trish> The ranges stay unset without a preeditor
+    //int range[2];
+    int range[2] = { 0, 0 };
+    // </FS:Trish>
     getPreeditSelectionRange(&range[0], &range[1]);
     return NSMakeRange(range[0], range[1]);
 }
@@ -781,9 +787,14 @@ attributedStringInfo getSegments(NSAttributedString *str)
         {
             uint32_t b0 = [aString characterAtIndex:0];
             uint32_t b1 = [aString characterAtIndex:1];
-            if (((b0 & 0xF000) == 0xD000) && ((b1 & 0xF000) == 0xD000))
+            // <FS:Trish> Surrogate pairs were detected and decoded wrong
+            //if (((b0 & 0xF000) == 0xD000) && ((b1 & 0xF000) == 0xD000))
+            //{
+            //    uint32_t b = 0x10000 | ((b0 & 0x3F) << 10) | (b1 & 0x3FF);
+            if (((b0 & 0xFC00) == 0xD800) && ((b1 & 0xFC00) == 0xDC00))
             {
-                uint32_t b = 0x10000 | ((b0 & 0x3F) << 10) | (b1 & 0x3FF);
+                uint32_t b = 0x10000 + (((b0 & 0x3FF) << 10) | (b1 & 0x3FF));
+            // </FS:Trish>
                 callUnicodeCallback(b, 0);
                 return;
             }

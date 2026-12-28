@@ -402,8 +402,12 @@ long showAlert(std::string text, std::string title, int type)
     @autoreleasepool {
         NSAlert *alert = [[[NSAlert alloc] init] autorelease];
 
-        [alert setMessageText:[NSString stringWithCString:title.c_str() encoding:[NSString defaultCStringEncoding]]];
-        [alert setInformativeText:[NSString stringWithCString:text.c_str() encoding:[NSString defaultCStringEncoding]]];
+        // <FS:Trish> Viewer strings are UTF-8
+        //[alert setMessageText:[NSString stringWithCString:title.c_str() encoding:[NSString defaultCStringEncoding]]];
+        //[alert setInformativeText:[NSString stringWithCString:text.c_str() encoding:[NSString defaultCStringEncoding]]];
+        [alert setMessageText:[NSString stringWithCString:title.c_str() encoding:NSUTF8StringEncoding]];
+        [alert setInformativeText:[NSString stringWithCString:text.c_str() encoding:NSUTF8StringEncoding]];
+        // </FS:Trish>
         if (type == 0)
         {
             [alert addButtonWithTitle:@"Okay"];
