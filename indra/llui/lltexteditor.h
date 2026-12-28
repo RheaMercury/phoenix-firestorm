@@ -110,6 +110,7 @@ public:
     virtual bool    handleUnicodeCharHere(llwchar uni_char);
 
     virtual void    onMouseCaptureLost();
+    void            selectWordsTo(S32 pos); // <FS:Trish/> dragging on after a double click
 
     // view overrides
     virtual void    draw();
@@ -359,6 +360,10 @@ private:
     bool            mAllowEmbeddedItems;
     bool            mShowContextMenu;
     bool            mShowEmojiHelper;
+    // <FS:Trish> The word that was double clicked, while dragging on from it
+    S32             mDragWordStart = -1;
+    S32             mDragWordEnd = -1;
+    // </FS:Trish>
     bool            mEnableTooltipPaste;
     bool            mPassDelete;
     bool            mKeepSelectionOnReturn; // disabling of removing selected text after pressing of Enter

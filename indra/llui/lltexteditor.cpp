@@ -1021,7 +1021,8 @@ bool LLTextEditor::handleHover(S32 x, S32 y, MASK mask)
 
     if(hasMouseCapture() )
     {
-        if( mIsSelecting )
+        //if( mIsSelecting )
+        if (mIsSelecting || mDragWordStart >= 0) // <FS:Trish/> or dragging on after a double click
         {
             if(mScroller)
             {
@@ -1029,8 +1030,19 @@ bool LLTextEditor::handleHover(S32 x, S32 y, MASK mask)
             }
             S32 clamped_x = llclamp(x, mVisibleTextRect.mLeft, mVisibleTextRect.mRight);
             S32 clamped_y = llclamp(y, mVisibleTextRect.mBottom, mVisibleTextRect.mTop);
-            setCursorAtLocalPos( clamped_x, clamped_y, true );
-            mSelectionEnd = mCursorPos;
+            // <FS:Trish> Dragging on after a double click selects whole words
+            //setCursorAtLocalPos( clamped_x, clamped_y, true );
+            //mSelectionEnd = mCursorPos;
+            if (mIsSelecting)
+            {
+                setCursorAtLocalPos( clamped_x, clamped_y, true );
+                mSelectionEnd = mCursorPos;
+            }
+            else
+            {
+                selectWordsTo(getDocIndexFromLocalCoord(clamped_x, clamped_y, true));
+            }
+            // </FS:Trish>
         }
         LL_DEBUGS("UserInput") << "hover handled by " << getName() << " (active)" << LL_ENDL;
         getWindow()->setCursor(UI_CURSOR_IBEAM);
@@ -1059,9 +1071,55 @@ bool LLTextEditor::handleHover(S32 x, S32 y, MASK mask)
 }
 
 
+// <FS:Trish> Dragging on after a double click selects whole words, from the word that was double clicked
+void LLTextEditor::selectWordsTo(S32 pos)
+{
+    const LLWString text = getWText();
+    const S32 length = (S32)text.length();
+    if (mDragWordEnd > length)
+    {
+        return; // the text was changed meanwhile
+    }
+
+    pos = llclamp(pos, 0, length);
+    const bool backwards = pos < mDragWordStart;
+    if (backwards)
+    {
+        while (pos > 0 && LLWStringUtil::isPartOfWord(text[pos]) && LLWStringUtil::isPartOfWord(text[pos - 1]))
+        {
+            --pos;
+        }
+    }
+    else if (pos > mDragWordEnd)
+    {
+        while (pos < length && LLWStringUtil::isPartOfWord(text[pos - 1]) && LLWStringUtil::isPartOfWord(text[pos]))
+        {
+            ++pos;
+        }
+    }
+    else
+    {
+        pos = mDragWordEnd;
+    }
+    mSelectionStart = backwards ? mDragWordEnd : mDragWordStart;
+    setCursorPos(pos);
+    mSelectionEnd = mCursorPos;
+}
+// </FS:Trish>
+
 bool LLTextEditor::handleMouseUp(S32 x, S32 y, MASK mask)
 {
     bool    handled = false;
+
+    // <FS:Trish> Words were selected, so this is not a click on a link
+    if (hasMouseCapture() && mDragWordStart >= 0 && (mSelectionStart != mDragWordStart || mSelectionEnd != mDragWordEnd))
+    {
+        updatePrimary();
+        resetCursorBlink();
+        gFocusMgr.setMouseCapture(nullptr);
+        return true;
+    }
+    // </FS:Trish>
 
     // if I'm not currently selecting text
     //if (!(mIsSelecting && hasMouseCapture()))
@@ -1136,6 +1194,12 @@ bool LLTextEditor::handleDoubleClick(S32 x, S32 y, MASK mask)
             }
 
             mSelectionEnd = mCursorPos;
+
+            // <FS:Trish> Dragging on from here selects whole words
+            gFocusMgr.setMouseCapture(this);
+            mDragWordStart = mSelectionStart;
+            mDragWordEnd = mSelectionEnd;
+            // </FS:Trish>
         }
         else if ((mCursorPos < (S32)text.length()) && !iswspace( text[mCursorPos]) )
         {
@@ -3039,6 +3103,7 @@ void LLTextEditor::updateLinkSegments()
 
 void LLTextEditor::onMouseCaptureLost()
 {
+    mDragWordStart = -1; // <FS:Trish/>
     endSelection();
 }
 
