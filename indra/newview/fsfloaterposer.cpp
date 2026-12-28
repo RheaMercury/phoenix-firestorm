@@ -526,13 +526,6 @@ void FSFloaterPoser::refreshPoseScroll(LLScrollListCtrl* posesScrollList, std::o
             continue;
         }
 
-        LLSD data;
-        if (LLSDParser::PARSE_FAILURE == LLSDSerialize::fromXML(data, infile))
-        {
-            LL_WARNS("Posing") << "Skipping: Failed to parse pose file: " << path << LL_ENDL;
-            continue;
-        }
-
         posesScrollList->addElement(row);
     }
 }
@@ -668,6 +661,9 @@ void FSFloaterPoser::onMouseLeaveSavePoseBtn()
 
 void FSFloaterPoser::createUserPoseDirectoryIfNeeded()
 {
+    // Reading the versions parses every preset, and the shipped ones don't change while we run
+    static bool preset_versions_checked = false;
+
     std::string userPath =
         gDirUtilp->getExpandedFilename(LL_PATH_USER_SETTINGS, POSE_SAVE_SUBDIRECTORY);
 
@@ -703,6 +699,9 @@ void FSFloaterPoser::createUserPoseDirectoryIfNeeded()
                 std::string source      = sourcePresetPath + gDirUtilp->getDirDelimiter() + pose;
                 std::string destination = userPresetsPath + gDirUtilp->getDirDelimiter() + pose;
 
+                if (preset_versions_checked && gDirUtilp->fileExists(destination))
+                    continue;
+
                 S32 sourceVersion = tryGetPoseVersion(source);
                 S32 destinationVersion = tryGetPoseVersion(destination);
                 if (destinationVersion >= sourceVersion)
@@ -718,6 +717,7 @@ void FSFloaterPoser::createUserPoseDirectoryIfNeeded()
                     LL_WARNS("Poser") << "Failed to copy " << source << " to " << destination << LL_ENDL;
             }
         }
+        preset_versions_checked = true;
     }
     catch (const std::exception& e)
     {
