@@ -246,7 +246,23 @@ bool LLScrollbar::handleMouseDown(S32 x, S32 y, MASK mask)
     bool handled_by_child = LLView::childrenHandleMouseDown(x, y, mask) != NULL;
     if( !handled_by_child )
     {
-        if( mThumbRect.pointInRect(x,y) )
+        // <FS:Trish> Shift+click goes straight to that place, and the thumb can be dragged on from there
+        const bool jump = (mask & MASK_SHIFT) && !mThumbRect.pointInRect(x,y);
+        if (jump)
+        {
+            const bool vertical = VERTICAL == mOrientation;
+            const S32 length = vertical ? getRect().getHeight() : getRect().getWidth();
+            const S32 thumb_length = vertical ? mThumbRect.getHeight() : mThumbRect.getWidth();
+            const S32 track_length = length - 2 * mThickness - thumb_length;
+            const S32 offset = (vertical ? length - y : x) - mThickness - thumb_length / 2;
+            if (track_length > 0)
+            {
+                setDocPos(ll_round(llclamp((F32)offset / track_length, 0.f, 1.f) * getDocPosMax()), true);
+            }
+        }
+        //if( mThumbRect.pointInRect(x,y) )
+        if (jump || mThumbRect.pointInRect(x,y))
+        // </FS:Trish>
         {
             // Start dragging the thumb
             // No handler needed for focus lost since this clas has no state that depends on it.
