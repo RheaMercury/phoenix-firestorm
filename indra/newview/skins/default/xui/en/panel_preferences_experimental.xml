@@ -155,7 +155,7 @@
              bottom="-1">
                 <panel
                  follows="left|top"
-                 height="2152"
+                 height="2246"
                  layout="topleft"
                  left="0"
                  name="experimental_general_settings"
@@ -1501,6 +1501,94 @@
                      tool_tip="For testing. Extra Chromium command line switches for media browsers started after the change, separated by spaces, each &quot;name&quot; or &quot;name=value&quot;, leading dashes optional. Needs a media plugin built against Dullahan 1.52 or later. Examples: in-process-gpu, disable-features=SpareRendererForSitePerProcess."
                      top="2120"
                      width="160" />
+                    <text
+                     follows="left|top"
+                     font="SansSerifBold"
+                     height="18"
+                     layout="topleft"
+                     left="15"
+                     name="fs_heading_teleports"
+                     top="2162"
+                     width="340">
+                        Teleport effect
+                    </text>
+                    <button
+                     follows="left|top"
+                     height="19"
+                     label="Reset to default"
+                     layout="topleft"
+                     left="370"
+                     name="reset_fs_heading_teleports"
+                     tool_tip="Set every option in &quot;Teleport effect&quot; back to its default value."
+                     top="2161"
+                     width="120">
+                        <button.commit_callback
+                         function="FSExperimental.ResetSection"
+                         parameter="FSMatrixWorld,FSMatrixWorldTheme" />
+                    </button>
+                    <check_box
+                     control_name="FSMatrixWorld"
+                     follows="left|top"
+                     height="20"
+                     label="Load world as a matrix"
+                     layout="topleft"
+                     left="15"
+                     name="fs_fsmatrixworld"
+                     tool_tip="Walk with WASD or arrow keys for at least five seconds on inter-region teleports. Overrides Disable Teleport Screens. Also replaces loading clouds and adds fading avatar ghosts."
+                     top="2188"
+                     width="475" />
+                    <text
+                     enabled_control="FSMatrixWorld"
+                     follows="left|top"
+                     height="18"
+                     layout="topleft"
+                     left="35"
+                     name="fs_fsmatrixworldtheme_label"
+                     tool_tip="Teleport and avatar theme"
+                     top="2216"
+                     width="285">
+                        Theme
+                    </text>
+                    <combo_box
+                     control_name="FSMatrixWorldTheme"
+                     enabled_control="FSMatrixWorld"
+                     follows="left|top"
+                     height="20"
+                     layout="topleft"
+                     left="330"
+                     name="fs_fsmatrixworldtheme"
+                     tool_tip="Teleport and avatar theme"
+                     top="2214"
+                     width="160">
+                        <combo_box.item
+                         label="Matrix Rain"
+                         name="matrixworld_matrix_rain"
+                         value="0" />
+                        <combo_box.item
+                         label="Ethereal Veil"
+                         name="matrixworld_ethereal_veil"
+                         value="1" />
+                        <combo_box.item
+                         label="Android White"
+                         name="matrixworld_android_white"
+                         value="2" />
+                        <combo_box.item
+                         label="Divine Sun"
+                         name="matrixworld_divine_sun"
+                         value="3" />
+                        <combo_box.item
+                         label="Infernal Fire"
+                         name="matrixworld_infernal_fire"
+                         value="4" />
+                        <combo_box.item
+                         label="Aurora Ice"
+                         name="matrixworld_aurora_ice"
+                         value="5" />
+                        <combo_box.item
+                         label="Neon Eclipse"
+                         name="matrixworld_neon_eclipse"
+                         value="6" />
+                    </combo_box>
                 </panel>
             </scroll_container>
         </panel>
