@@ -2224,6 +2224,7 @@ bool FSPanelAreaSearchList::onContextMenuItemClick(const LLSD& userdata)
     {
         std::vector<LLScrollListItem*> selected = mResultList->getAllSelected();
         S32 cnt = 0;
+        bool save_blacklist = false;
 
         for (const auto* item : selected)
         {
@@ -2254,7 +2255,8 @@ bool FSPanelAreaSearchList::onContextMenuItemClick(const LLSD& userdata)
                     {
                         region_name = objectp->getRegion()->getName();
                     }
-                    FSAssetBlacklist::getInstance()->addNewItemToBlacklist(object_id, mFSAreaSearch->mObjectDetails[object_id].name, region_name, LLAssetType::AT_OBJECT);
+                    FSAssetBlacklist::getInstance()->addNewItemToBlacklist(object_id, mFSAreaSearch->mObjectDetails[object_id].name, region_name, LLAssetType::AT_OBJECT, FSAssetBlacklist::eBlacklistFlag::NONE, true, false);
+                    save_blacklist = true;
 
                     mFSAreaSearch->mObjectDetails.erase(object_id);
                     LLSelectMgr::getInstance()->deselectObjectOnly(objectp);
@@ -2277,6 +2279,11 @@ bool FSPanelAreaSearchList::onContextMenuItemClick(const LLSD& userdata)
             default:
                 break;
             }
+        }
+
+        if (save_blacklist)
+        {
+            FSAssetBlacklist::getInstance()->saveBlacklist();
         }
     }
         break;

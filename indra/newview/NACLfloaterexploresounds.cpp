@@ -443,6 +443,8 @@ void NACLFloaterExploreSounds::handleStopLocally()
 //add sound to blacklist
 void NACLFloaterExploreSounds::blacklistSound(FSAssetBlacklist::eBlacklistFlag flag)
 {
+    bool need_save = false;
+
     for (const auto* selected_item : mHistoryScroller->getAllSelected())
     {
         LLSoundHistoryItem item = getItem(selected_item->getValue());
@@ -459,7 +461,8 @@ void NACLFloaterExploreSounds::blacklistSound(FSAssetBlacklist::eBlacklistFlag f
 
         if (LLAvatarName av_name; LLAvatarNameCache::get(item.mOwnerID, &av_name))
         {
-            FSAssetBlacklist::getInstance()->addNewItemToBlacklist(flag == FSAssetBlacklist::eBlacklistFlag::NONE ? item.mAssetID : item.mOwnerID, av_name.getCompleteName(), region_name, LLAssetType::AT_SOUND, flag);
+            FSAssetBlacklist::getInstance()->addNewItemToBlacklist(flag == FSAssetBlacklist::eBlacklistFlag::NONE ? item.mAssetID : item.mOwnerID, av_name.getCompleteName(), region_name, LLAssetType::AT_SOUND, flag, true, false);
+            need_save = true;
         }
         else
         {
@@ -467,6 +470,11 @@ void NACLFloaterExploreSounds::blacklistSound(FSAssetBlacklist::eBlacklistFlag f
             LLUUID requestId = LLUUID::generateNewID();
             mBlacklistAvatarNameCacheConnections.try_emplace(requestId, LLAvatarNameCache::get(item.mOwnerID, boost::bind(&NACLFloaterExploreSounds::onBlacklistAvatarNameCacheCallback, this, requestId, _1, _2, item.mAssetID, region_name, flag)));
         }
+    }
+
+    if (need_save)
+    {
+        FSAssetBlacklist::getInstance()->saveBlacklist();
     }
 }
 

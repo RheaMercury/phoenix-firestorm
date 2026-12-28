@@ -218,6 +218,7 @@ void FSFloaterAssetBlacklist::addElementToList(const LLUUID& id, const FSAssetBl
 void FSFloaterAssetBlacklist::removeElements()
 {
     std::map<LLUUID, S32> flags_to_remove_by_id;
+    uuid_vec_t ids_to_remove;
 
     for (auto listitem : mResultList->getAllSelected())
     {
@@ -232,14 +233,12 @@ void FSFloaterAssetBlacklist::removeElements()
         else
         {
             // fallback: remove full item
-            FSAssetBlacklist::instance().removeItemsFromBlacklist({ id });
+            ids_to_remove.push_back(id);
         }
     }
 
-    for (const auto& [id, flags] : flags_to_remove_by_id)
-    {
-        FSAssetBlacklist::instance().removeFlagsFromItem(id, flags);
-    }
+    FSAssetBlacklist::instance().removeItemsFromBlacklist(ids_to_remove);
+    FSAssetBlacklist::instance().removeFlagsFromItems(flags_to_remove_by_id);
 }
 
 void FSFloaterAssetBlacklist::onBlacklistChanged(const FSAssetBlacklist::changed_signal_data_t& data, FSAssetBlacklist::eBlacklistOperation op)

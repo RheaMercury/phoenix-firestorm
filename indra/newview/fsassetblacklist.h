@@ -77,7 +77,7 @@ public:
     void addNewItemToBlacklistData(const LLUUID& id, const FSAssetBlacklistData& data, bool save = true);
     void removeItemFromBlacklist(const LLUUID& id);
     void removeItemsFromBlacklist(const uuid_vec_t& ids);
-    void removeFlagsFromItem(const LLUUID& id, S32 combined_flags);
+    void removeFlagsFromItems(const std::map<LLUUID, S32>& flags_by_id);
     void saveBlacklist();
 
     blacklist_data_t getBlacklistData() const { return mBlacklistData; };

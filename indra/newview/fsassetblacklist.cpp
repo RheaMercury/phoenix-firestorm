@@ -234,28 +234,42 @@ void FSAssetBlacklist::removeItemsFromBlacklist(const uuid_vec_t& ids)
     }
 }
 
-void FSAssetBlacklist::removeFlagsFromItem(const LLUUID& id, S32 combined_flags)
+void FSAssetBlacklist::removeFlagsFromItems(const std::map<LLUUID, S32>& flags_by_id)
 {
-    auto it = mBlacklistData.find(id);
-    if (it == mBlacklistData.end())
+    uuid_vec_t ids_to_remove;
+    bool need_save = false;
+
+    for (const auto& [id, combined_flags] : flags_by_id)
     {
-        return;
+        auto it = mBlacklistData.find(id);
+        if (it == mBlacklistData.end())
+        {
+            continue;
+        }
+
+        auto& data = it->second;
+        S32 current_flags = data.flags;
+
+        current_flags &= ~combined_flags;
+
+        if (current_flags == eBlacklistFlag::NONE)
+        {
+            ids_to_remove.push_back(id);
+        }
+        else
+        {
+            data.flags = current_flags;
+            addNewItemToBlacklistData(id, data, false);
+            need_save = true;
+        }
     }
 
-    auto& data = it->second;
-    S32 current_flags = data.flags;
-
-    current_flags &= ~combined_flags;
-
-    if (current_flags == eBlacklistFlag::NONE)
+    if (need_save)
     {
-        removeItemsFromBlacklist({ id });
+        saveBlacklist();
     }
-    else
-    {
-        data.flags = current_flags;
-        addNewItemToBlacklistData(id, data, true);
-    }
+
+    removeItemsFromBlacklist(ids_to_remove);
 }
 
 void FSAssetBlacklist::addNewItemToBlacklistData(const LLUUID& id, const FSAssetBlacklistData& data, bool save)
