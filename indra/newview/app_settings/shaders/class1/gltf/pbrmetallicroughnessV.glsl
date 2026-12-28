@@ -198,7 +198,10 @@ out vec3 vary_fragcoord;
 
 layout (std140) uniform GLTFJoints
 {
-    vec4 gltf_joints[MAX_NODES_PER_GLTF_OBJECT];
+    // <FS:Trish> Each matrix takes three vec4
+    //vec4 gltf_joints[MAX_NODES_PER_GLTF_OBJECT];
+    vec4 gltf_joints[MAX_NODES_PER_GLTF_OBJECT*3];
+    // </FS:Trish>
 };
 
 
@@ -235,7 +238,10 @@ mat4 getGLTFTransform()
 
 layout (std140) uniform GLTFNodes
 {
-    vec4 gltf_nodes[MAX_NODES_PER_GLTF_OBJECT];
+    // <FS:Trish> Each matrix takes three vec4
+    //vec4 gltf_nodes[MAX_NODES_PER_GLTF_OBJECT];
+    vec4 gltf_nodes[MAX_NODES_PER_GLTF_OBJECT*3];
+    // </FS:Trish>
 };
 
 uniform int gltf_node_id = 0;

@@ -370,6 +370,15 @@ bool Primitive::prep(Asset& asset)
         {
             copy(asset, accessor, mWeights);
         }
+    // <FS:Trish> Skinned meshes without weights, or with joints outside of the skin
+    }
+
+    // one is useless without the other, code below expects to have both or neither
+    if (mWeights.empty() || mJoints.empty())
+    {
+        mWeights.clear();
+        mJoints.clear();
+    // </FS:Trish>
     }
 
     // copy index buffer

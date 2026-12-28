@@ -186,7 +186,10 @@ bool LLGLTFLoader::OpenFile(const std::string &filename)
 
     bool meshesLoaded = parseMeshes();
 
-    setLoadState(DONE);
+    // <FS:Trish> A file without a scene is an error, not a finished load
+    //setLoadState(DONE);
+    setLoadState(meshesLoaded ? DONE : ERROR_PARSING);
+    // </FS:Trish>
 
     return meshesLoaded;
 }
@@ -857,7 +860,16 @@ bool LLGLTFLoader::populateModelFromMesh(LLModel* pModel, const std::string& bas
             // Flip texture V coordinate
             vert.uv0 = glm::vec2(prim.mTexCoords0[i][0], 1.f - prim.mTexCoords0[i][1]);
 
-            if (skinIdx >= 0)
+            // <FS:Trish> Skinned meshes without weights, or with joints outside of the skin
+            //if (skinIdx >= 0)
+            if (skinIdx >= 0 && (prim.mWeights.empty() || prim.mJoints.empty()))
+            {
+                // The node has a skin, but this primitive has no weights for it
+                vert.joints = glm::zero<glm::u16vec4>();
+                vert.weights = glm::zero<glm::vec4>();
+            }
+            else if (skinIdx >= 0)
+            // </FS:Trish>
             {
                 vert.weights = glm::vec4(prim.mWeights[i]);
 
@@ -937,29 +949,43 @@ bool LLGLTFLoader::populateModelFromMesh(LLModel* pModel, const std::string& bas
                 // don't reindex them yet, more indexes will be removed
                 // Also drop joints that have no weight. GLTF stores 4 per vertex, so there might be
                 // 'empty' ones
-                if (gltf_joint_index_use[vertices[i].joints.x] >= 0
-                    && vertices[i].weights.x > 0.f)
+                // <FS:Trish> Skinned meshes without weights, or with joints outside of the skin
+                //if (gltf_joint_index_use[vertices[i].joints.x] >= 0
+                //    && vertices[i].weights.x > 0.f)
+                //{
+                //    weight_list.push_back(LLModel::JointWeight(vertices[i].joints.x, vertices[i].weights.x));
+                //    gltf_joint_index_use[vertices[i].joints.x]++;
+                //}
+                //if (gltf_joint_index_use[vertices[i].joints.y] >= 0
+                //    && vertices[i].weights.y > 0.f)
+                //{
+                //    weight_list.push_back(LLModel::JointWeight(vertices[i].joints.y, vertices[i].weights.y));
+                //    gltf_joint_index_use[vertices[i].joints.y]++;
+                //}
+                //if (gltf_joint_index_use[vertices[i].joints.z] >= 0
+                //    && vertices[i].weights.z > 0.f)
+                //{
+                //    weight_list.push_back(LLModel::JointWeight(vertices[i].joints.z, vertices[i].weights.z));
+                //    gltf_joint_index_use[vertices[i].joints.z]++;
+                //}
+                //if (gltf_joint_index_use[vertices[i].joints.w] >= 0
+                //    && vertices[i].weights.w > 0.f)
+                //{
+                //    weight_list.push_back(LLModel::JointWeight(vertices[i].joints.w, vertices[i].weights.w));
+                //    gltf_joint_index_use[vertices[i].joints.w]++;
+                // Joint numbers that aren't in the skin are dropped as well
+                for (S32 j = 0; j < 4; ++j)
                 {
-                    weight_list.push_back(LLModel::JointWeight(vertices[i].joints.x, vertices[i].weights.x));
-                    gltf_joint_index_use[vertices[i].joints.x]++;
-                }
-                if (gltf_joint_index_use[vertices[i].joints.y] >= 0
-                    && vertices[i].weights.y > 0.f)
-                {
-                    weight_list.push_back(LLModel::JointWeight(vertices[i].joints.y, vertices[i].weights.y));
-                    gltf_joint_index_use[vertices[i].joints.y]++;
-                }
-                if (gltf_joint_index_use[vertices[i].joints.z] >= 0
-                    && vertices[i].weights.z > 0.f)
-                {
-                    weight_list.push_back(LLModel::JointWeight(vertices[i].joints.z, vertices[i].weights.z));
-                    gltf_joint_index_use[vertices[i].joints.z]++;
-                }
-                if (gltf_joint_index_use[vertices[i].joints.w] >= 0
-                    && vertices[i].weights.w > 0.f)
-                {
-                    weight_list.push_back(LLModel::JointWeight(vertices[i].joints.w, vertices[i].weights.w));
-                    gltf_joint_index_use[vertices[i].joints.w]++;
+                    const U16 joint = vertices[i].joints[j];
+                    const F32 weight = vertices[i].weights[j];
+                    if (weight > 0.f
+                        && joint < gltf_joint_index_use.size()
+                        && gltf_joint_index_use[joint] >= 0)
+                    {
+                        weight_list.push_back(LLModel::JointWeight(joint, weight));
+                        gltf_joint_index_use[joint]++;
+                    }
+                // </FS:Trish>
                 }
 
                 std::sort(weight_list.begin(), weight_list.end(), LLModel::CompareWeightGreater());
@@ -1023,10 +1049,20 @@ bool LLGLTFLoader::populateModelFromMesh(LLModel* pModel, const std::string& bas
             size_t vertex_count = meshopt_generateVertexRemap(&remap[0], &indices_32[0], indices_32.size(), &faceVertices[0], faceVertices.size(), sizeof(LLVolumeFace::VertexData));
 
             // Manually remap vertices
+            // <FS:Trish> The remap table goes from old to new index, it was used the other way around
+            //std::vector<LLVolumeFace::VertexData> optimized_vertices(vertex_count);
+            //for (size_t i = 0; i < vertex_count; ++i)
+            //{
+            //    optimized_vertices[i] = faceVertices[remap[i]];
+            // remap holds the new index of each original vertex, or U32_MAX if no index uses the vertex
             std::vector<LLVolumeFace::VertexData> optimized_vertices(vertex_count);
-            for (size_t i = 0; i < vertex_count; ++i)
+            for (size_t i = 0; i < faceVertices.size(); ++i)
             {
-                optimized_vertices[i] = faceVertices[remap[i]];
+                if (remap[i] != U32_MAX)
+                {
+                    optimized_vertices[remap[i]] = faceVertices[i];
+                }
+            // </FS:Trish>
             }
 
             std::vector<U32> optimized_indices(indices_32.size());

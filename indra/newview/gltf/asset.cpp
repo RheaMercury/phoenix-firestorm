@@ -34,6 +34,7 @@
 #include "../pipeline.h"
 #include "buffer_util.h"
 #include "llimagejpeg.h"
+#include "llthread.h" // <FS:Trish/> Waiting for the main loop on the main thread hung the viewer
 #include "../llskinningutil.h"
 
 #include <future>
@@ -491,6 +492,246 @@ void Asset::update()
     }
 }
 
+// <FS:Trish> A node that is its own ancestor recursed until the stack overflowed
+// Code that walks the node hierarchy recurses until it runs out of children or parents,
+// return true if a node is its own ancestor and that would never happen.
+static bool has_node_loop(const std::vector<Node>& nodes)
+{
+    const S32 node_count = (S32)nodes.size();
+    std::vector<S32> parent_count(node_count, 0);
+    for (const Node& node : nodes)
+    {
+        for (S32 child : node.mChildren)
+        {
+            if (child >= 0 && child < node_count)
+            {
+                ++parent_count[child];
+            }
+        }
+    }
+
+    // Take away nodes that have no parents left, nodes of a loop always keep one
+    std::vector<S32> pending;
+    for (S32 i = 0; i < node_count; ++i)
+    {
+        if (parent_count[i] == 0)
+        {
+            pending.push_back(i);
+        }
+    }
+    S32 removed = 0;
+    while (!pending.empty())
+    {
+        const Node& node = nodes[pending.back()];
+        pending.pop_back();
+        ++removed;
+        for (S32 child : node.mChildren)
+        {
+            if (child >= 0 && child < node_count && --parent_count[child] == 0)
+            {
+                pending.push_back(child);
+            }
+        }
+    }
+    return removed != node_count;
+}
+// </FS:Trish>
+
+// <FS:Trish> Refuse files whose indices point outside of their own data
+template<class T>
+static bool is_valid_index(S32 idx, const std::vector<T>& items)
+{
+    return idx >= 0 && idx < (S32)items.size();
+}
+
+// Check that an accessor exists and that all of its elements are inside of its buffer
+static bool validate_accessor(const Asset& asset, S32 idx)
+{
+    if (!is_valid_index(idx, asset.mAccessors))
+    {
+        LL_WARNS("GLTF") << "Invalid accessor index: " << idx << LL_ENDL;
+        return false;
+    }
+
+    const Accessor& accessor = asset.mAccessors[idx];
+    if (accessor.mCount < 0)
+    {
+        LL_WARNS("GLTF") << "Accessor " << idx << " has an invalid count" << LL_ENDL;
+        return false;
+    }
+    if (accessor.mBufferView == INVALID_INDEX || accessor.mCount == 0)
+    { // no data to read
+        return true;
+    }
+
+    if (!is_valid_index(accessor.mBufferView, asset.mBufferViews)
+        || !is_valid_index(asset.mBufferViews[accessor.mBufferView].mBuffer, asset.mBuffers))
+    {
+        LL_WARNS("GLTF") << "Accessor " << idx << " has an invalid buffer view" << LL_ENDL;
+        return false;
+    }
+
+    S64 element_size = 0;
+    switch (accessor.mComponentType)
+    {
+    case Accessor::ComponentType::BYTE:
+    case Accessor::ComponentType::UNSIGNED_BYTE:
+        element_size = 1;
+        break;
+    case Accessor::ComponentType::SHORT:
+    case Accessor::ComponentType::UNSIGNED_SHORT:
+        element_size = 2;
+        break;
+    case Accessor::ComponentType::UNSIGNED_INT:
+    case Accessor::ComponentType::FLOAT:
+        element_size = 4;
+        break;
+    default:
+        LL_WARNS("GLTF") << "Accessor " << idx << " has an invalid component type" << LL_ENDL;
+        return false;
+    }
+
+    switch (accessor.mType)
+    {
+    case Accessor::Type::SCALAR: break;
+    case Accessor::Type::VEC2: element_size *= 2; break;
+    case Accessor::Type::VEC3: element_size *= 3; break;
+    case Accessor::Type::VEC4: element_size *= 4; break;
+    case Accessor::Type::MAT2: element_size *= 4; break;
+    case Accessor::Type::MAT3: element_size *= 9; break;
+    case Accessor::Type::MAT4: element_size *= 16; break;
+    }
+
+    const BufferView& view = asset.mBufferViews[accessor.mBufferView];
+    const S64 stride = view.mByteStride == 0 ? element_size : view.mByteStride;
+    const S64 end = (S64)view.mByteOffset + accessor.mByteOffset + stride * (accessor.mCount - 1) + element_size;
+    if (view.mByteOffset < 0 || accessor.mByteOffset < 0 || stride < 0
+        || end > (S64)asset.mBuffers[view.mBuffer].mData.size())
+    {
+        LL_WARNS("GLTF") << "Accessor " << idx << " reads outside of its buffer" << LL_ENDL;
+        return false;
+    }
+    return true;
+}
+
+// Check the references that are followed without a check when the asset is prepared or used.
+// Buffers must be loaded already.
+static bool validate_references(const Asset& asset)
+{
+    for (const auto& image : asset.mImages)
+    {
+        if (image.mBufferView == INVALID_INDEX)
+        {
+            continue;
+        }
+
+        bool valid = is_valid_index(image.mBufferView, asset.mBufferViews);
+        if (valid)
+        {
+            const BufferView& view = asset.mBufferViews[image.mBufferView];
+            valid = is_valid_index(view.mBuffer, asset.mBuffers)
+                && view.mByteOffset >= 0
+                && view.mByteLength >= 0
+                && (S64)view.mByteOffset + view.mByteLength <= (S64)asset.mBuffers[view.mBuffer].mData.size();
+        }
+        if (!valid)
+        {
+            LL_WARNS("GLTF") << "Invalid buffer view in image: " << image.mName << LL_ENDL;
+            return false;
+        }
+    }
+
+    for (const auto& mesh : asset.mMeshes)
+    {
+        for (const auto& primitive : mesh.mPrimitives)
+        {
+            if (primitive.mMaterial != INVALID_INDEX && !is_valid_index(primitive.mMaterial, asset.mMaterials))
+            {
+                LL_WARNS("GLTF") << "Invalid material index in mesh: " << mesh.mName << LL_ENDL;
+                return false;
+            }
+            if (primitive.mIndices != INVALID_INDEX && !validate_accessor(asset, primitive.mIndices))
+            {
+                return false;
+            }
+
+            for (const auto& attribute : primitive.mAttributes)
+            {
+                if (!validate_accessor(asset, attribute.second))
+                {
+                    return false;
+                }
+            }
+
+            // Every vertex needs a value in each attribute
+            auto position = primitive.mAttributes.find("POSITION");
+            if (position != primitive.mAttributes.end())
+            {
+                const S32 vertex_count = asset.mAccessors[position->second].mCount;
+                for (const auto& attribute : primitive.mAttributes)
+                {
+                    if (asset.mAccessors[attribute.second].mCount < vertex_count)
+                    {
+                        LL_WARNS("GLTF") << "Not enough " << attribute.first << " data in mesh: " << mesh.mName << LL_ENDL;
+                        return false;
+                    }
+                }
+            }
+        }
+    }
+
+    for (const auto& animation : asset.mAnimations)
+    {
+        for (const auto& sampler : animation.mSamplers)
+        {
+            if (!validate_accessor(asset, sampler.mInput) || !validate_accessor(asset, sampler.mOutput))
+            {
+                return false;
+            }
+        }
+
+        auto has_sampler = [&animation](const Animation::Channel& channel)
+            {
+                return is_valid_index(channel.mSampler, animation.mSamplers);
+            };
+        if (!std::all_of(animation.mRotationChannels.begin(), animation.mRotationChannels.end(), has_sampler)
+            || !std::all_of(animation.mTranslationChannels.begin(), animation.mTranslationChannels.end(), has_sampler)
+            || !std::all_of(animation.mScaleChannels.begin(), animation.mScaleChannels.end(), has_sampler))
+        {
+            LL_WARNS("GLTF") << "Invalid sampler index in animation: " << animation.mName << LL_ENDL;
+            return false;
+        }
+    }
+
+    for (const auto& skin : asset.mSkins)
+    {
+        if (skin.mInverseBindMatrices != INVALID_INDEX && !validate_accessor(asset, skin.mInverseBindMatrices))
+        {
+            return false;
+        }
+        for (S32 joint : skin.mJoints)
+        {
+            if (!is_valid_index(joint, asset.mNodes))
+            {
+                LL_WARNS("GLTF") << "Invalid joint index in skin: " << skin.mName << LL_ENDL;
+                return false;
+            }
+        }
+    }
+
+    for (const auto& node : asset.mNodes)
+    {
+        if (node.mSkin != INVALID_INDEX && !is_valid_index(node.mSkin, asset.mSkins))
+        {
+            LL_WARNS("GLTF") << "Invalid skin index in node: " << node.mName << LL_ENDL;
+            return false;
+        }
+    }
+
+    return true;
+}
+// </FS:Trish>
+
 bool Asset::prep()
 {
     LL_PROFILE_ZONE_SCOPED_CATEGORY_GLTF;
@@ -512,6 +753,14 @@ bool Asset::prep()
     }
     if (mUnsupportedExtensions.size() > 0)
     {
+    // <FS:Trish> A node that is its own ancestor recursed until the stack overflowed
+        return false;
+    }
+
+    if (has_node_loop(mNodes))
+    {
+        LL_WARNS("GLTF") << "Node hierarchy contains a loop" << LL_ENDL;
+    // </FS:Trish>
         return false;
     }
 
@@ -522,6 +771,13 @@ bool Asset::prep()
         {
             return false;
         }
+    // <FS:Trish> Refuse files whose indices point outside of their own data
+    }
+
+    if (!validate_references(*this))
+    {
+        return false;
+    // </FS:Trish>
     }
 
     for (auto& image : mImages)
@@ -738,7 +994,11 @@ bool Asset::loadBinary(const std::string& data, bool loadIntoVRAM)
     const U8* ptr = (const U8*)data.data();
     const U8* end = ptr + data.size();
 
-    if (end - ptr < 12)
+    // <FS:Trish> GLB chunk length check: the bytes left to read, and in 64 bit
+    //if (end - ptr < 12)
+    // 12 byte header followed by the length and type of the first chunk
+    if (end - ptr < 20)
+    // </FS:Trish>
     {
         LL_WARNS("GLTF") << "GLB file too short" << LL_ENDL;
         return false;
@@ -774,7 +1034,11 @@ bool Asset::loadBinary(const std::string& data, bool loadIntoVRAM)
     U32 chunkLength = *(U32*)ptr;
     ptr += 4;
 
-    if (end - ptr < chunkLength + 8)
+    // <FS:Trish> GLB chunk length check: the bytes left to read, and in 64 bit
+    //if (end - ptr < chunkLength + 8)
+    // 4 bytes of chunk type are still to be read
+    if ((size_t)(end - ptr) < (size_t)chunkLength + 4)
+    // </FS:Trish>
     {
         LL_WARNS("GLTF") << "GLB chunk too short" << LL_ENDL;
         return false;
@@ -973,6 +1237,14 @@ bool Image::prep(Asset& asset, bool loadIntoVRAM)
         return false;
     }
 
+    // <FS:Trish> Waiting for the main loop on the main thread hung the viewer
+    if (on_main_thread())
+    {
+        // Waiting for the main loop from the main thread would never return
+        return prepImpl(asset, id);
+    }
+    // </FS:Trish>
+
     // Image::prepImpl containes code that must run on the main thread
     std::promise<bool> prep_promise;
     std::future<bool> prep_future = prep_promise.get_future();
@@ -1022,6 +1294,14 @@ bool Image::prepImpl(Asset& asset, const LLUUID& id)
             }
         }
     }
+    // <FS:Trish> Mesh upload filled the local textures list
+    else if (!asset.mFilename.empty() && !mUri.empty() && !mLoadIntoTexturePipe)
+    {
+        // Only the geometry and file names are wanted (mesh upload), don't
+        // add the image to the local textures list
+        return true;
+    }
+    // </FS:Trish>
     else if (!asset.mFilename.empty() && !mUri.empty())
     { // loaded locally and not embedded, load the texture as a local preview
         std::string dir = gDirUtilp->getDirName(asset.mFilename);
