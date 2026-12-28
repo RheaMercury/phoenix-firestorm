@@ -2301,6 +2301,13 @@ LLView* LLView::findSnapEdge(S32& new_edge_val, const LLCoordGL& mouse_dir, ESna
 
             LLRect sibling_rect = siblingp->getSnapRect();
 
+            // <FS:Trish> Only snap to what is alongside, not to windows further up, down or across the screen
+            const bool sideways = snap_edge == SNAP_LEFT || snap_edge == SNAP_RIGHT;
+            const S32 apart = sideways ? llmax(test_rect.mBottom - sibling_rect.mTop, sibling_rect.mBottom - test_rect.mTop)
+                                       : llmax(test_rect.mLeft - sibling_rect.mRight, sibling_rect.mLeft - test_rect.mRight);
+            if (apart > threshold) continue;
+            // </FS:Trish>
+
             switch(snap_edge)
             {
             case SNAP_RIGHT:
