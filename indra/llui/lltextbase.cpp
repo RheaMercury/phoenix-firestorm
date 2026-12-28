@@ -4240,7 +4240,8 @@ bool LLNormalTextSegment::handleMouseUp(S32 x, S32 y, MASK mask)
         if(mEditor.getSegmentAtLocalPos(x, y, false) == this)
         {
             std::string url = getStyle()->getLinkHREF();
-            if (!mEditor.mForceUrlsExternal)
+            //if (!mEditor.mForceUrlsExternal)
+            if (!mEditor.mForceUrlsExternal && !(mask & MASK_CONTROL)) // <FS:Trish/> Ctrl+click: a web page opens in the system's browser
             {
                 LLUrlAction::clickAction(url, mEditor.isContentTrusted());
             }
