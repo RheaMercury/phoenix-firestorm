@@ -623,6 +623,39 @@ bool LLToast::handleMouseDown(S32 x, S32 y, MASK mask)
     return LLModalDialog::handleMouseDown(x, y, mask);
 }
 
+// <FS:Trish> A middle click dismisses a toast that would fade by itself, just as if its time was up.
+// With Shift it dismisses all of those on screen.
+bool LLToast::handleMiddleMouseDown(S32 x, S32 y, MASK mask)
+{
+    if (mask == MASK_SHIFT)
+    {
+        std::vector<LLHandle<LLFloater>> toasts;
+        for (LLView* view : *gFloaterView->getChildList())
+        {
+            LLToast* toast = dynamic_cast<LLToast*>(view);
+            if (toast && toast->mCanFade && toast->getVisible())
+            {
+                toasts.push_back(toast->getHandle());
+            }
+        }
+        for (const LLHandle<LLFloater>& handle : toasts)
+        {
+            if (LLToast* toast = static_cast<LLToast*>(handle.get()))
+            {
+                toast->hide();
+            }
+        }
+        return true;
+    }
+    if (mCanFade)
+    {
+        hide();
+        return true;
+    }
+    return LLModalDialog::handleMiddleMouseDown(x, y, mask);
+}
+// </FS:Trish>
+
 //--------------------------------------------------------------------------
 bool LLToast::isNotificationValid()
 {

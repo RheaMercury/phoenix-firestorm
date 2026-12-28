@@ -119,6 +119,7 @@ public:
 
     // Toast handlers
     virtual bool handleMouseDown(S32 x, S32 y, MASK mask);
+    virtual bool handleMiddleMouseDown(S32 x, S32 y, MASK mask); // <FS:Trish/> dismisses it
 
     //Fading
 
