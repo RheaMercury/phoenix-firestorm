@@ -29,6 +29,7 @@
 
 #include "llfloater.h"
 #include "llsingleton.h"
+#include "lltimer.h"
 #include "fscameralinks.h"
 
 #include <memory>
@@ -69,6 +70,7 @@ class FSCameraBookmarkStore : public LLSingleton<FSCameraBookmarkStore>
 
 public:
     LLSD                        mBookmarks;         // array of maps: name, link, target
+    LLSD                        mRecent;            // views held for a while this session, newest first, not saved; array of maps: name, link, time
     std::vector<FSCameraBookmarkTour>   mTours;
     S32                         mCurrentTour = -1;  // the tour shown in the UI
     S32                         mPlayingTour = -1;  // the tour in action
@@ -84,7 +86,13 @@ public:
 
 private:
     void load();
+    void watchCamera();                             // every few seconds: adds the view to the recent ones once held long enough
+    void addRecent(const FSCameraLinks::View& view);
 
+    FSCameraLinks::View             mHeldView;      // the view the camera has kept since mHeldTimer was reset
+    LLTimer                         mHeldTimer;
+    bool                            mHolding = false;
+    bool                            mHeldAdded = false;
     boost::signals2::signal<void()> mChanged;
     boost::signals2::connection     mTourConnection;
 };
@@ -111,7 +119,12 @@ private:
     bool hasLink(const std::string& link) const;
     void onStoreChanged();
 
-    // Bookmarks
+    // Bookmarks, or the recent views in their place
+    void setRecentShown(bool shown);
+    LLSD& shownViews();                         // the list shown: the bookmarks or the recent views
+    const LLSD& shownViews() const;
+    void updateButtonVisibility();
+    void onClickSaveRecent();
     void refreshList(S32 select_index = -1);    // the bookmark to select, -1 to keep the selection
     void updateButtons();
     S32 selectedIndex() const;                  // the one bookmark selected, else -1
@@ -177,6 +190,8 @@ private:
     LLPanel*            mBookmarksPanel = nullptr;
     LLPanel*            mToursPanel = nullptr;
     bool                mCompact = false;
+    bool                mRecentShown = false;
+    std::vector<std::string> mShownLinks;       // of the list as last filled, to find the selected views again once it changed
     bool                mToursBeforeCompact = false;
     S32                 mToursWidth = 0;
     S32                 mButtonRowsHeight = 0;

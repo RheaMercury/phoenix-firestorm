@@ -29,7 +29,9 @@
 
 #include "fsfloatercamerabookmarks.h"
 
+#include "llappviewer.h"
 #include "llbutton.h"
+#include "llcallbacklist.h"
 #include "llclipboard.h"
 #include "llcombobox.h"
 #include "llfontgl.h"
@@ -45,6 +47,7 @@
 #include "llspinctrl.h"
 #include "lltrans.h"
 #include "llviewercontrol.h"
+#include "llviewerparcelmgr.h"
 
 #include <algorithm>
 #include <cmath>
@@ -53,6 +56,14 @@ namespace
 {
     constexpr size_t MAX_NAME_LENGTH = 64;
     const std::string BOOKMARKS_FILE = "camera_bookmarks.xml";
+    constexpr size_t MAX_RECENT = 25;
+    constexpr F32 WATCH_INTERVAL = 2.f;         // seconds
+    // How far the camera may drift and still count as held
+    constexpr F32 HELD_DISTANCE = 0.25f;        // metres
+    constexpr F32 HELD_DEGREES = 3.f;
+    // A recent view this close to the new one is replaced by it
+    constexpr F32 SAME_DISTANCE = 1.f;
+    constexpr F32 SAME_DEGREES = 8.f;
 
     std::string bookmarks_filename()
     {
@@ -143,6 +154,8 @@ namespace
     // Full mode
     const char* const BOOKMARK_BUTTONS[] = { "add_following", "follow_turns", "add", "paste", "go", "copy", "rename",
                                              "update_view", "delete", "move_up", "move_down", "tours_toggle" };
+    // Not for the recent views
+    const char* const BOOKMARK_ONLY_BUTTONS[] = { "rename", "update_view", "move_up", "move_down" };
     const std::string TOUR_HEADER = "Camera tour:";
 
     // Stop settings include: fly=4 hold=5 ease=linear move=orbit_left amount=30 (any order, all optional)
@@ -317,7 +330,8 @@ namespace
 // FSCameraBookmarkStore
 
 FSCameraBookmarkStore::FSCameraBookmarkStore()
-    : mBookmarks(LLSD::emptyArray())
+    : mBookmarks(LLSD::emptyArray()),
+      mRecent(LLSD::emptyArray())
 {
 }
 
@@ -336,7 +350,79 @@ void FSCameraBookmarkStore::initSingleton()
             mPlayingTour = -1;
         }
     });
+    doPeriodically([]()
+    {
+        if (LLApp::isExiting() || !FSCameraBookmarkStore::instanceExists())
+        {
+            return true;
+        }
+        FSCameraBookmarkStore::instance().watchCamera();
+        return false;
+    }, WATCH_INTERVAL);
 }
+
+///////////////////////////////////////////////////////////////////////////////
+// Recent views
+
+void FSCameraBookmarkStore::watchCamera()
+{
+    static LLCachedControl<F32> hold_seconds(gSavedSettings, "FSCameraRecentViewSeconds", 60.f);
+    FSCameraLinks::View view;
+    if (hold_seconds <= 0.f || !FSCameraLinks::isCameraPlaced() || !FSCameraLinks::getCurrentView(view, true))
+    {
+        mHolding = false;
+        return;
+    }
+    if (!mHolding || !FSCameraLinks::isSimilarView(view, mHeldView, HELD_DISTANCE, HELD_DEGREES))
+    {
+        mHolding = true;
+        mHeldAdded = false;
+        mHeldView = view;
+        mHeldTimer.reset();
+        return;
+    }
+    if (!mHeldAdded && mHeldTimer.getElapsedTimeF32() >= hold_seconds)
+    {
+        mHeldAdded = true;
+        addRecent(view);
+    }
+}
+
+void FSCameraBookmarkStore::addRecent(const FSCameraLinks::View& view)
+{
+    const std::string link = FSCameraLinks::buildLink(view);
+    FSCameraLinks::View check;
+    if (!FSCameraLinks::parseLink(link, check))
+    {
+        return;
+    }
+
+    LLSD entry;
+    entry["name"] = clean_name(LLViewerParcelMgr::getInstance()->getAgentParcelName());
+    if (entry["name"].asString().empty())
+    {
+        entry["name"] = clean_name(view.mRegion);
+    }
+    entry["link"] = link;
+    entry["time"] = LLDate::now();
+
+    LLSD recent = LLSD::emptyArray();
+    recent.append(entry);
+    for (size_t i = 0; i < mRecent.size() && recent.size() < MAX_RECENT; ++i)
+    {
+        FSCameraLinks::View old_view;
+        if (FSCameraLinks::parseLink(mRecent[i]["link"].asString(), old_view) &&
+            !FSCameraLinks::isSimilarView(view, old_view, SAME_DISTANCE, SAME_DEGREES))
+        {
+            recent.append(mRecent[i]);
+        }
+    }
+    mRecent = recent;
+    mChanged();
+}
+
+///////////////////////////////////////////////////////////////////////////////
+// Bookmarks and tours
 
 void FSCameraBookmarkStore::load()
 {
@@ -631,6 +717,8 @@ bool FSFloaterCameraBookmarks::postBuild()
     getChild<LLUICtrl>("delete")->setCommitCallback([this](LLUICtrl*, const LLSD&) { onClickDelete(); });
     getChild<LLUICtrl>("move_up")->setCommitCallback([this](LLUICtrl*, const LLSD&) { onClickMove(-1); });
     getChild<LLUICtrl>("move_down")->setCommitCallback([this](LLUICtrl*, const LLSD&) { onClickMove(1); });
+    getChild<LLUICtrl>("save_recent")->setCommitCallback([this](LLUICtrl*, const LLSD&) { onClickSaveRecent(); });
+    getChild<LLUICtrl>("recent_toggle")->setCommitCallback([this](LLUICtrl*, const LLSD&) { setRecentShown(!mRecentShown); });
     getChild<LLUICtrl>("compact_toggle")->setCommitCallback([this](LLUICtrl*, const LLSD&) { setCompact(!mCompact); });
     getChild<LLUICtrl>("tours_toggle")->setCommitCallback([this](LLUICtrl*, const LLSD&)
     {
@@ -686,7 +774,7 @@ bool FSFloaterCameraBookmarks::postBuild()
     // bookmarks added by the chat command
     mStoreConnection = FSCameraBookmarkStore::instance().setChangedCallback([this]() { onStoreChanged(); });
 
-    refreshList();
+    setRecentShown(gSavedSettings.getBOOL("FSCameraBookmarksShowRecent"));
     refreshTours();
     updateTourStatus();
     setToursVisible(gSavedSettings.getBOOL("FSCameraBookmarksShowTours"));
@@ -719,11 +807,82 @@ bool FSFloaterCameraBookmarks::hasLink(const std::string& link) const
 
 void FSFloaterCameraBookmarks::onStoreChanged()
 {
+    // A new recent view moves the others down: select the same views again, not the same rows
+    std::vector<std::string> selected;
+    for (const LLScrollListItem* item : mList->getAllSelected())
+    {
+        const S32 index = item->getValue().asInteger();
+        if (index >= 0 && index < (S32)mShownLinks.size())
+        {
+            selected.push_back(mShownLinks[index]);
+        }
+    }
+    mList->deselectAllItems(true);
     refreshList();
+    for (S32 i = 0; i < (S32)mShownLinks.size(); ++i)
+    {
+        if (std::find(selected.begin(), selected.end(), mShownLinks[i]) != selected.end())
+        {
+            mList->setSelectedByValue(LLSD(i), true);
+        }
+    }
+    updateButtons();
 }
 
 ///////////////////////////////////////////////////////////////////////////////
 // Bookmarks
+
+LLSD& FSFloaterCameraBookmarks::shownViews()
+{
+    return mRecentShown ? FSCameraBookmarkStore::instance().mRecent : mBookmarks;
+}
+
+const LLSD& FSFloaterCameraBookmarks::shownViews() const
+{
+    return mRecentShown ? FSCameraBookmarkStore::instance().mRecent : mBookmarks;
+}
+
+void FSFloaterCameraBookmarks::setRecentShown(bool shown)
+{
+    mRecentShown = shown;
+    gSavedSettings.setBOOL("FSCameraBookmarksShowRecent", shown);
+    getChild<LLButton>("recent_toggle")->setToggleState(shown);
+    LLStringUtil::format_map_t args;
+    args["SECONDS"] = llformat("%.0f", gSavedSettings.getF32("FSCameraRecentViewSeconds"));
+    mList->setCommentText(shown ? getString("recent_empty", args) : std::string());
+    mList->deselectAllItems(true);
+    updateButtonVisibility();
+    refreshList();
+}
+
+void FSFloaterCameraBookmarks::updateButtonVisibility()
+{
+    for (const char* name : BOOKMARK_BUTTONS)
+    {
+        getChild<LLView>(name)->setVisible(!mCompact);
+    }
+    for (const char* name : BOOKMARK_ONLY_BUTTONS)
+    {
+        getChild<LLView>(name)->setVisible(!mCompact && !mRecentShown);
+    }
+    getChild<LLView>("save_recent")->setVisible(!mCompact && mRecentShown);
+}
+
+void FSFloaterCameraBookmarks::onClickSaveRecent()
+{
+    const S32 index = selectedIndex();
+    if (!mRecentShown || index < 0)
+    {
+        return;
+    }
+    const std::string link = shownViews()[index]["link"].asString();
+    if (hasLink(link))
+    {
+        LLNotificationsUtil::add("FSCameraBookmarkAlreadySaved");
+        return;
+    }
+    askBookmarkName(shownViews()[index]["name"].asString(), link);
+}
 
 void FSFloaterCameraBookmarks::refreshList(S32 select_index)
 {
@@ -734,12 +893,23 @@ void FSFloaterCameraBookmarks::refreshList(S32 select_index)
 
     const S32 scroll = mList->getScrollPos();
     mList->deleteAllItems();
-    for (S32 i = 0; i < (S32)mBookmarks.size(); ++i)
+    mShownLinks.clear();
+    const LLSD& views = shownViews();
+    for (S32 i = 0; i < (S32)views.size(); ++i)
     {
-        const LLSD& bookmark = mBookmarks[i];
+        const LLSD& bookmark = views[i];
+        mShownLinks.push_back(bookmark["link"].asString());
         FSCameraLinks::View view;
         const bool valid = FSCameraLinks::parseLink(bookmark["link"].asString(), view);
-        const std::string name = bookmark["name"].asString();
+        std::string name = bookmark["name"].asString();
+        if (mRecentShown)
+        {
+            std::string time = getString("recent_time");
+            LLSD substitution;
+            substitution["datetime"] = bookmark["time"].asDate();
+            LLStringUtil::format(time, substitution);
+            name = time + "  " + name;
+        }
         std::string region = valid ? view.mRegion : getString("invalid_link");
         if (valid && view.hasTarget())
         {
@@ -789,8 +959,9 @@ void FSFloaterCameraBookmarks::updateButtons()
     std::string filter = mFilter->getValue().asString();
     LLStringUtil::trim(filter);
     const bool filtered = !filter.empty();
-    const S32 count = (S32)mBookmarks.size();
+    const S32 count = (S32)shownViews().size();
     childSetEnabled("go", one);
+    childSetEnabled("save_recent", one);
     childSetEnabled("copy", any);
     childSetEnabled("rename", one);
     childSetEnabled("update_view", one);
@@ -834,7 +1005,7 @@ std::vector<S32> FSFloaterCameraBookmarks::selectedIndices() const
     for (const LLScrollListItem* item : mList->getAllSelected())
     {
         const S32 index = item->getValue().asInteger();
-        if (index >= 0 && index < (S32)mBookmarks.size())
+        if (index >= 0 && index < (S32)shownViews().size())
         {
             indices.push_back(index);
         }
@@ -941,6 +1112,7 @@ void FSFloaterCameraBookmarks::onClickPaste()
         save();
         // the new bookmarks are shown, regardless of filter state
         mFilter->setValue(LLSD(std::string()));
+        setRecentShown(false);
         refreshList((S32)mBookmarks.size() - 1);
     }
     LLSD args;
@@ -960,6 +1132,7 @@ void FSFloaterCameraBookmarks::addBookmark(std::string name, const std::string& 
     const S32 index = FSCameraBookmarkStore::instance().addBookmark(name, link, target_name);
     // always show and select new bookmarks
     mFilter->setValue(LLSD(std::string()));
+    setRecentShown(false);
     refreshList(index);
 }
 
@@ -988,7 +1161,7 @@ void FSFloaterCameraBookmarks::onClickGo()
     }
 
     FSCameraLinks::View view;
-    if (!FSCameraLinks::parseLink(mBookmarks[index]["link"].asString(), view))
+    if (!FSCameraLinks::parseLink(shownViews()[index]["link"].asString(), view))
     {
         LLNotificationsUtil::add("FSCameraLinkInvalid");
         return;
@@ -1007,7 +1180,7 @@ void FSFloaterCameraBookmarks::onClickCopy()
     // One
     if (selected.size() == 1)
     {
-        const std::string link = mBookmarks[selected[0]]["link"].asString();
+        const std::string link = shownViews()[selected[0]]["link"].asString();
         FSCameraLinks::View view;
         if (!FSCameraLinks::parseLink(link, view))
         {
@@ -1028,11 +1201,11 @@ void FSFloaterCameraBookmarks::onClickCopy()
     S32 count = 0;
     for (S32 index : selected)
     {
-        const std::string link = mBookmarks[index]["link"].asString();
+        const std::string link = shownViews()[index]["link"].asString();
         FSCameraLinks::View view;
         if (FSCameraLinks::parseLink(link, view))
         {
-            text += mBookmarks[index]["name"].asString() + ": " + link + "\n";
+            text += shownViews()[index]["name"].asString() + ": " + link + "\n";
             ++count;
         }
     }
@@ -1051,7 +1224,7 @@ void FSFloaterCameraBookmarks::onClickCopy()
 void FSFloaterCameraBookmarks::onClickRename()
 {
     const S32 index = selectedIndex();
-    if (index < 0)
+    if (index < 0 || mRecentShown)
     {
         return;
     }
@@ -1084,7 +1257,7 @@ void FSFloaterCameraBookmarks::renameBookmark(S32 index, std::string name)
 void FSFloaterCameraBookmarks::onClickUpdateView()
 {
     const S32 index = selectedIndex();
-    if (index < 0)
+    if (index < 0 || mRecentShown)
     {
         return;
     }
@@ -1139,6 +1312,17 @@ void FSFloaterCameraBookmarks::onClickDelete()
     {
         return;
     }
+    if (mRecentShown)
+    {
+        LLSD& recent = shownViews();
+        for (auto it = selected.rbegin(); it != selected.rend(); ++it)
+        {
+            recent.erase(*it);
+        }
+        mList->deselectAllItems(true);
+        refreshList(recent.size() > 0 ? llmin(selected.front(), (S32)recent.size() - 1) : -1);
+        return;
+    }
     LLSD args;
     args["NAME"] = mBookmarks[selected[0]]["name"].asString();
     args["COUNT"] = (S32)selected.size();
@@ -1173,7 +1357,7 @@ void FSFloaterCameraBookmarks::deleteBookmarks(const std::vector<S32>& indices)
     }
     save();
     mList->deselectAllItems(true);
-    if (!sorted.empty() && mBookmarks.size() > 0)
+    if (!mRecentShown && !sorted.empty() && mBookmarks.size() > 0)
     {
         refreshList(llmin(sorted.front(), (S32)mBookmarks.size() - 1));
     }
@@ -1187,7 +1371,7 @@ void FSFloaterCameraBookmarks::onClickMove(S32 offset)
 {
     const S32 index = selectedIndex();
     const S32 target = index + offset;
-    if (index < 0 || target < 0 || target >= (S32)mBookmarks.size())
+    if (mRecentShown || index < 0 || target < 0 || target >= (S32)mBookmarks.size())
     {
         return;
     }
@@ -1205,9 +1389,17 @@ bool FSFloaterCameraBookmarks::onBookmarkMenuEnable(const std::string& action)
     {
         const S32 index = selectedIndex();
         FSCameraLinks::View view;
-        return index >= 0 && FSCameraLinks::parseLink(mBookmarks[index]["link"].asString(), view) && view.hasTarget();
+        return index >= 0 && FSCameraLinks::parseLink(shownViews()[index]["link"].asString(), view) && view.hasTarget();
     }
-    if (action == "go" || action == "rename" || action == "update")
+    if (action == "save_recent")
+    {
+        return selected == 1 && mRecentShown;
+    }
+    if (action == "rename" || action == "update")
+    {
+        return selected == 1 && !mRecentShown;
+    }
+    if (action == "go")
     {
         return selected == 1;
     }
@@ -1228,7 +1420,7 @@ void FSFloaterCameraBookmarks::onBookmarkMenu(const std::string& action)
     {
         FSCameraLinks::View view;
         const S32 index = selectedIndex();
-        if (index >= 0 && FSCameraLinks::parseLink(mBookmarks[index]["link"].asString(), view) && view.hasTarget())
+        if (index >= 0 && FSCameraLinks::parseLink(shownViews()[index]["link"].asString(), view) && view.hasTarget())
         {
             FSCameraLinks::applyToCurrentTarget(view);
         }
@@ -1236,6 +1428,10 @@ void FSFloaterCameraBookmarks::onBookmarkMenu(const std::string& action)
     else if (action == "copy")
     {
         onClickCopy();
+    }
+    else if (action == "save_recent")
+    {
+        onClickSaveRecent();
     }
     else if (action == "rename")
     {
@@ -1311,10 +1507,7 @@ void FSFloaterCameraBookmarks::setCompact(bool compact)
     }
     mCompact = compact;
 
-    for (const char* name : BOOKMARK_BUTTONS)
-    {
-        getChild<LLView>(name)->setVisible(!compact);
-    }
+    updateButtonVisibility();
 
     LLRect list_rect = mList->getRect();
     list_rect.mBottom = compact ? LIST_BOTTOM_COMPACT : LIST_BOTTOM_COMPACT + mButtonRowsHeight;
@@ -1759,7 +1952,7 @@ void FSFloaterCameraBookmarks::onClickAddStops()
     for (S32 index : selected)
     {
         added.push_back((S32)tour->mStops.size());
-        tour->mStops.push_back(newStop(mBookmarks[index]["name"].asString(), mBookmarks[index]["link"].asString(), *tour));
+        tour->mStops.push_back(newStop(shownViews()[index]["name"].asString(), shownViews()[index]["link"].asString(), *tour));
     }
     save();
     refreshStops(added);

@@ -308,12 +308,15 @@ namespace
     }
 
     // Current camera view, false if it cannot be told (due to RLVa)
-    bool current_view(FSCameraLinks::View& view, LLViewerRegion*& region)
+    bool current_view(FSCameraLinks::View& view, LLViewerRegion*& region, bool quiet = false)
     {
         // A link names the region, which RLVa may be hiding
         if (RlvActions::isRlvEnabled() && !RlvActions::canShowLocation())
         {
-            LLNotificationsUtil::add("FSCameraLinkRlvLocation");
+            if (!quiet)
+            {
+                LLNotificationsUtil::add("FSCameraLinkRlvLocation");
+            }
             return false;
         }
 
@@ -329,7 +332,10 @@ namespace
         }
         if (!region)
         {
-            LLNotificationsUtil::add("FSCameraLinkNoRegion");
+            if (!quiet)
+            {
+                LLNotificationsUtil::add("FSCameraLinkNoRegion");
+            }
             return false;
         }
 
@@ -946,10 +952,34 @@ namespace FSCameraLinks
         return link;
     }
 
-    bool getCurrentView(View& view)
+    bool getCurrentView(View& view, bool quiet)
     {
         LLViewerRegion* region = nullptr;
-        return current_view(view, region);
+        return current_view(view, region, quiet);
+    }
+
+    bool isSimilarView(const View& a, const View& b, F32 max_distance, F32 max_degrees)
+    {
+        if (LLStringUtil::compareInsensitive(a.mRegion, b.mRegion) != 0 || (a.mPos - b.mPos).magVec() > max_distance ||
+            std::fabs(wrap_degrees(a.mRollDeg - b.mRollDeg)) > max_degrees || std::fabs(a.mFovDeg - b.mFovDeg) > max_degrees)
+        {
+            return false;
+        }
+        LLVector3 a_direction = a.mFocus - a.mPos;
+        LLVector3 b_direction = b.mFocus - b.mPos;
+        a_direction.normVec();
+        b_direction.normVec();
+        return a_direction * b_direction >= cosf(max_degrees * DEG_TO_RAD);
+    }
+
+    bool isCameraPlaced()
+    {
+        if (isTourPlaying() || gAgent.getTeleportState() != LLAgent::TELEPORT_NONE)
+        {
+            return false;
+        }
+        return LLViewerJoystick::getInstance()->getOverrideCamera() ||
+               (!gAgentCamera.getFocusOnAvatar() && !gAgentCamera.cameraMouselook() && !gAgentCamera.cameraCustomizeAvatar());
     }
 
     bool getCurrentFollowView(View& view, bool turn_with_target, std::string* name)

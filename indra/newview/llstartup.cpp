@@ -297,6 +297,7 @@
 // Firestorm includes
 // <FS:Ansariel> [FS communication UI]
 //#include "llfloaterimsession.h"
+#include "fsfloatercamerabookmarks.h" // <FS:Trish/> Recent camera views
 #include "fsfloaterim.h"
 // </FS:Ansariel> [FS communication UI]
 #include "growlmanager.h"
@@ -2915,6 +2916,7 @@ bool idle_startup()
         }
         FSFriendsLastSeen::getInstance(); // <FS:Trish/> Friends' last seen: watches friends from the friends list on
         FSHoverManager::getInstance(); // <FS:Trish/> Hover per outfit and while sitting
+        FSCameraBookmarkStore::getInstance(); // <FS:Trish/> Recent camera views: watches the camera from login on
 
         FSGroupTitleRegionMgr::getInstance()->loadFromDisk(); // <FS:PP> Region-based group titles
 

@@ -82,8 +82,14 @@ namespace FSCameraLinks
     bool buildCheckedLink(const View& view, std::string& link);
 
     // The current camera as a view, with its field of view and roll.
-    // False if the view cannot be generated.
-    bool getCurrentView(View& view);
+    // False if the view cannot be generated. Quiet doesn't tell the user why.
+    bool getCurrentView(View& view, bool quiet = false);
+
+    // Whether two views are of the same region, no further apart than the distance (metres) and the angle (degrees)
+    bool isSimilarView(const View& a, const View& b, F32 max_distance, F32 max_degrees);
+
+    // Whether the user put the camera where it is: alt-cam or flycam, not the camera behind the avatar, mouselook or a tour
+    bool isCameraPlaced();
 
     bool getCurrentFollowView(View& view, bool turn_with_target, std::string* target_name = nullptr);
 
