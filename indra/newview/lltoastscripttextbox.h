@@ -46,6 +46,8 @@ public:
 
     /*virtual*/ ~LLToastScriptTextbox();
 
+    bool handleKeyHere(KEY key, MASK mask) override; // <FS:Trish/> Ctrl+Enter
+
 private:
 
     LLTextEditor* mInfoText;

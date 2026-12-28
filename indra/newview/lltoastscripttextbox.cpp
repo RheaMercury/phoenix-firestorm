@@ -84,6 +84,18 @@ void LLToastScriptTextbox::close()
     die();
 }
 
+// <FS:Trish> Ctrl+Enter submits, as Enter only starts a new line
+bool LLToastScriptTextbox::handleKeyHere(KEY key, MASK mask)
+{
+    if (key == KEY_RETURN && mask == MASK_CONTROL)
+    {
+        onClickSubmit();
+        return true;
+    }
+    return LLToastPanel::handleKeyHere(key, mask);
+}
+// </FS:Trish>
+
 void LLToastScriptTextbox::onClickSubmit()
 {
     LLViewerTextEditor* pMessageText = getChild<LLViewerTextEditor>("message");
