@@ -191,6 +191,7 @@ public:
         date today(getTodayPacificDate());
 
         // Parse the passed date
+        LLMutexLock lock(&mStreamMutex); // <FS:Trish/> transcripts are read on worker threads too
         mDateStream.str(LLStringUtil::null);
         mDateStream << time_str;
         mDateStream >> log_date;
@@ -234,6 +235,7 @@ public:
         date today(getTodayPacificDate());
 
         // Parse the passed date
+        LLMutexLock lock(&mStreamMutex); // <FS:Trish/> transcripts are read on worker threads too
         mDateSecStream.str(LLStringUtil::null);
         mDateSecStream << time_str;
         mDateSecStream >> log_date;
@@ -266,6 +268,7 @@ public:
     // </FS:Ansariel>
 
 private:
+    LLMutex mStreamMutex; // <FS:Trish/>
     std::stringstream mDateStream;
     std::stringstream mTimeStream;
     // <FS:Ansariel> Seconds in timestamps
@@ -540,34 +543,73 @@ void LLLogChat::loadChatHistory(const std::string& file_name, std::list<LLSD>& m
         return ;
     }
 
+    // <FS:Trish> The rest is in fsLoadChatHistoryFiles, which can run on a worker thread
+    fsLoadChatHistoryFiles(fsHistoryFiles(file_name, is_group), messages, load_params);
+}
+
+// static
+LLLogChat::FSHistoryFiles LLLogChat::fsHistoryFiles(const std::string& file_name, bool is_group)
+{
+    FSHistoryFiles files;
+    files.mName = file_name;
+    files.mPath = LLLogChat::makeLogFileName(file_name);
+    if (is_group)
+    {
+        std::string old_name(file_name);
+        // <FS:Ansariel> FIRE-30582: Fix out of range crash
+        //old_name.erase(old_name.size() - GROUP_CHAT_SUFFIX.size());     // trim off " (group)"
+        if (LLStringUtil::endsWith(old_name, GROUP_CHAT_SUFFIX))
+        {
+            old_name.erase(old_name.size() - GROUP_CHAT_SUFFIX.size());
+        }
+        // </FS:Ansariel>
+        files.mUngroupedPath = LLLogChat::makeLogFileName(old_name);
+    }
+    return files;
+}
+
+// static
+void LLLogChat::fsLoadChatHistoryFiles(const FSHistoryFiles& files, std::list<LLSD>& messages, const LLSD& load_params)
+{
+    const std::string& file_name = files.mName;
+    // </FS:Trish>
+
     // Stat the file to find it and get the last history entry time
     llstat stat_data;
 
-    std::string log_file_name = LLLogChat::makeLogFileName(file_name);
+    // <FS:Trish>
+    //std::string log_file_name = LLLogChat::makeLogFileName(file_name);
+    std::string log_file_name = files.mPath;
+    // </FS:Trish>
     LL_DEBUGS("ChatHistory") << "First attempt to stat chat history file " << log_file_name << LL_ENDL;
 
     S32 no_stat = LLFile::stat(log_file_name, &stat_data);
 
     if (no_stat)
     {
-        if (is_group)
+        // <FS:Trish> The name without the suffix comes from fsHistoryFiles
+        //if (is_group)
+        //{
+        //    std::string old_name(file_name);
+        //    old_name.erase(old_name.size() - GROUP_CHAT_SUFFIX.size());     // trim off " (group)"
+        //    log_file_name = LLLogChat::makeLogFileName(old_name);
+        if (!files.mUngroupedPath.empty())
         {
-            std::string old_name(file_name);
-            // <FS:Ansariel> FIRE-30582: Fix out of range crash
-            //old_name.erase(old_name.size() - GROUP_CHAT_SUFFIX.size());     // trim off " (group)"
-            if (LLStringUtil::endsWith(old_name, GROUP_CHAT_SUFFIX))
-            {
-                old_name.erase(old_name.size() - GROUP_CHAT_SUFFIX.size());
-            }
-            // </FS:Ansariel>
-            log_file_name = LLLogChat::makeLogFileName(old_name);
+            log_file_name = files.mUngroupedPath;
+            // </FS:Trish>
             LL_DEBUGS("ChatHistory") << "Attempting to stat adjusted chat history file " << log_file_name << LL_ENDL;
             no_stat = LLFile::stat(log_file_name, &stat_data);
             if (!no_stat)
             {   // Found it without "(group)", copy to new naming style.  We already have the mod time in stat_data
-                log_file_name = LLLogChat::makeLogFileName(file_name);
+                // <FS:Trish>
+                //log_file_name = LLLogChat::makeLogFileName(file_name);
+                log_file_name = files.mPath;
+                // </FS:Trish>
                 LL_DEBUGS("ChatHistory") << "Attempt to stat copied history file " << log_file_name << LL_ENDL;
-                LLFile::copy(LLLogChat::makeLogFileName(old_name), log_file_name);
+                // <FS:Trish>
+                //LLFile::copy(LLLogChat::makeLogFileName(old_name), log_file_name);
+                LLFile::copy(files.mUngroupedPath, log_file_name);
+                // </FS:Trish>
             }
         }
         if (no_stat)

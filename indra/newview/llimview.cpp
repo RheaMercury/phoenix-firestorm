@@ -103,6 +103,7 @@
 #include "omnifilterengine.h"   // <FS:Zi> Omnifilter support
 
 #include <array>
+#include "workqueue.h" // <FS:Trish/>
 
 const static std::string ADHOC_NAME_SUFFIX(" Conference");
 
@@ -948,17 +949,17 @@ void chatterBoxHistoryCoro(std::string url, LLUUID sessionId, std::string from, 
                     }
                 }
 
-                session->addMessagesFromServerHistory(history, from, message, timestamp);
+                // <FS:Trish> Waits for the transcript if it is still being read. Displays the messages too.
+                //session->addMessagesFromServerHistory(history, from, message, timestamp);
 
-                // Display the newly added messages
-                // <FS:Ansariel> [FS communication UI]
+                //// Display the newly added messages
                 //LLFloaterIMSession* floater = LLFloaterReg::findTypedInstance<LLFloaterIMSession>("impanel", sessionId);
-                FSFloaterIM* floater = LLFloaterReg::findTypedInstance<FSFloaterIM>("fs_impanel", sessionId);
-                // </FS:Ansariel> [FS communication UI]
-                if (floater && floater->isInVisibleChain())
-                {
-                    floater->updateMessages();
-                }
+                //if (floater && floater->isInVisibleChain())
+                //{
+                //    floater->updateMessages();
+                //}
+                session->fsMergeServerHistory(history, from, message, timestamp);
+                // </FS:Trish>
             }
             else
             {
@@ -1663,11 +1664,13 @@ void LLIMModel::LLIMSession::loadHistory()
 {
     mLastHistoryCacheMsgs.clear();
     mLastHistoryCacheDateTime.clear();
+    mFSHistoryLoad.reset(); // <FS:Trish/> drops the result of a read under way
 
     if (!gSavedPerAccountSettings.getBOOL("LogShowHistory"))
     {
         mChatServiceHistory.stop();
         replaceHistoricalMessages({});
+        fsMergePendingServerHistory(); // <FS:Trish/>
         return;
     }
 
@@ -1700,7 +1703,63 @@ void LLIMModel::LLIMSession::loadHistory()
 
     // Group and ad-hoc history retain the synchronous legacy loader.
     chat_message_list_t history;
+    // <FS:Trish> Read on a worker thread: opening the file can block for seconds on a busy disk, and
+    // this runs while handling the message that opens the conversation
+    if (!mHistoryFileName.empty() && !LLChatServiceHistory::historySuppressed())
+    {
+        LL::WorkQueue::ptr_t main_queue = LL::WorkQueue::getInstance("mainloop");
+        LL::WorkQueue::ptr_t general_queue = LL::WorkQueue::getInstance("General");
+        if (main_queue && general_queue)
+        {
+            mFSHistoryLoad = std::make_shared<bool>(true);
+            const bool posted = main_queue->postTo(general_queue,
+                [files = LLLogChat::fsHistoryFiles(mHistoryFileName, isGroupChat())]()
+                {
+                    auto messages = std::make_shared<chat_message_list_t>();
+                    try
+                    {
+                        LLLogChat::fsLoadChatHistoryFiles(files, *messages);
+                    }
+                    catch (const std::exception& e)
+                    {
+                        // Without a reply the server's history would wait forever: show what was read
+                        LL_WARNS("ChatHistory") << "Failed to read " << files.mPath << ": " << e.what() << LL_ENDL;
+                    }
+                    return messages;
+                },
+                [this, token = std::weak_ptr<bool>(mFSHistoryLoad)](const std::shared_ptr<chat_message_list_t>& messages)
+                {
+                    // Only the session holds the token: it still exists if the token does
+                    if (token.expired())
+                    {
+                        return;
+                    }
+                    mFSHistoryLoad.reset();
+                    if (LLChatServiceHistory::historySuppressed())
+                    {
+                        messages->clear(); // being deleted
+                    }
+                    fsFinishLoadHistory(*messages);
+                });
+            if (posted)
+            {
+                return;
+            }
+            mFSHistoryLoad.reset();
+        }
+    }
+    // No worker to read it, or nothing to read
+    // </FS:Trish>
     LLLogChat::loadChatHistory(mHistoryFileName, history, LLSD(), isGroupChat());
+    // <FS:Trish>
+    fsFinishLoadHistory(history);
+}
+
+// Shows a group or conference transcript, then what the chat server sent while it was being read
+void LLIMModel::LLIMSession::fsFinishLoadHistory(chat_message_list_t& history)
+{
+    static LLCachedControl<U32> lines_shown(gSavedSettings, "FSChatHistoryLinesShown", 0);
+    // </FS:Trish>
     // <FS:Trish> The log ends with the logged copies of the messages received live, which stay
     // live. Drop them (newest first) or a reload showed them a second time, greyed, as history.
     // This is the case at login: transcripts read empty until the Chat Service state is loaded.
@@ -1725,7 +1784,41 @@ void LLIMModel::LLIMSession::loadHistory()
     }
     // </FS:Trish>
     replaceHistoricalMessages(history);
+    fsMergePendingServerHistory(); // <FS:Trish/>
 }
+
+// <FS:Trish> Group and conference transcripts are read on a worker thread
+void LLIMModel::LLIMSession::fsMergeServerHistory(const LLSD& history, const std::string& target_from, const std::string& target_message, U32 timestamp)
+{
+    if (mFSHistoryLoad)
+    {
+        mFSPendingServerHistory.emplace_back([this, history, target_from, target_message, timestamp]()
+            {
+                fsMergeServerHistory(history, target_from, target_message, timestamp);
+            });
+        return;
+    }
+
+    addMessagesFromServerHistory(history, target_from, target_message, timestamp);
+
+    // Display the newly added messages
+    FSFloaterIM* floater = LLFloaterReg::findTypedInstance<FSFloaterIM>("fs_impanel", mSessionID);
+    if (floater && floater->isInVisibleChain())
+    {
+        floater->updateMessages();
+    }
+}
+
+void LLIMModel::LLIMSession::fsMergePendingServerHistory()
+{
+    std::vector<std::function<void()>> pending;
+    pending.swap(mFSPendingServerHistory);
+    for (const auto& merge : pending)
+    {
+        merge();
+    }
+}
+// </FS:Trish>
 
 void LLIMModel::LLIMSession::replaceHistoricalMessages(const chat_message_list_t& history)
 {
@@ -1742,6 +1835,10 @@ void LLIMModel::LLIMSession::replaceHistoricalMessages(const chat_message_list_t
 
 void LLIMModel::LLIMSession::clearForHistoryDeletion()
 {
+    // <FS:Trish> Nor may a read under way, or the server history waiting for it, bring any back
+    mFSHistoryLoad.reset();
+    mFSPendingServerHistory.clear();
+    // </FS:Trish>
     // Delete is the only operation that removes live and historical model rows together.
     mChatServiceHistory.clear();
     mLastHistoryCacheDateTime.clear();

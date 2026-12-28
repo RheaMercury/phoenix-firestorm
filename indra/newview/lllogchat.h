@@ -112,6 +112,18 @@ public:
     static void getListOfTranscriptBackupFiles(std::vector<std::string>& list_of_transcriptions);
 
     static void loadChatHistory(const std::string& file_name, std::list<LLSD>& messages, const LLSD& load_params = LLSD(), bool is_group = false);
+    // <FS:Trish> loadChatHistory in two steps, so that the files can be read off the main thread
+    struct FSHistoryFiles
+    {
+        std::string mName;          // as passed to loadChatHistory
+        std::string mPath;          // the transcript
+        std::string mUngroupedPath; // for a group, the name used before " (group)" was added to it
+    };
+    // Main thread: the names depend on settings. Doesn't touch the disk.
+    static FSHistoryFiles fsHistoryFiles(const std::string& file_name, bool is_group);
+    // Any thread
+    static void fsLoadChatHistoryFiles(const FSHistoryFiles& files, std::list<LLSD>& messages, const LLSD& load_params = LLSD());
+    // </FS:Trish>
     // Enumerate the ordinary transcript followed by lexical monthly shards, then
     // reuse the canonical parser for each exact path.
     static void getTranscriptFamily(const std::string& file_name, std::vector<std::string>& paths);

@@ -39,6 +39,12 @@
 #include "llcoros.h"
 #include "lleventcoro.h"
 
+// <FS:Trish>
+#include <functional>
+#include <memory>
+#include <vector>
+// </FS:Trish>
+
 class LLAvatarName;
 class LLFriendObserver;
 class LLCallDialogManager;
@@ -129,6 +135,9 @@ public:
         // Direct history is an asynchronous overlay; these operations never discard live rows.
         void loadHistory();
         void replaceHistoricalMessages(const chat_message_list_t& history);
+        // <FS:Trish> Merges and shows the chat server's history, once a transcript being read is in place
+        void fsMergeServerHistory(const LLSD& history, const std::string& target_from, const std::string& target_message, U32 timestamp);
+        // </FS:Trish>
 
         // Account deletion is the explicit exception that clears both live and historical rows.
         void clearForHistoryDeletion();
@@ -191,6 +200,17 @@ public:
 
     private:
         void onAdHocNameCache(const LLAvatarName& av_name);
+
+        // <FS:Trish> Group and conference transcripts are read on a worker thread
+        void fsFinishLoadHistory(chat_message_list_t& history);
+        void fsMergePendingServerHistory();
+        // Set while a transcript is being read. A result whose token is gone (the session was closed,
+        // reloaded or cleared meanwhile) is dropped.
+        std::shared_ptr<bool> mFSHistoryLoad;
+        // Server history that arrived during the read. The transcript replaces every historical row,
+        // so it has to be in place before these are merged.
+        std::vector<std::function<void()>> mFSPendingServerHistory;
+        // </FS:Trish>
 
         static LLUUID generateHash(const std::set<LLUUID>& sorted_uuids);
         boost::signals2::connection mAvatarNameCacheConnection;
