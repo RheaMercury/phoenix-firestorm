@@ -905,19 +905,18 @@ void LLConsole::update()
         // skip lines added more than mLinePersistTime ago
         F32 skip_time = mTimer.getElapsedTimeF32() - mLinePersistTime;
 
-        paragraph_t temp_para;
         std::map<LLUUID, U32> session_map;
-        for (paragraph_t::reverse_iterator it = mParagraphs.rbegin(); it != mParagraphs.rend(); ++it)
+        for (paragraph_t::iterator it = mParagraphs.end(); it != mParagraphs.begin(); )
         {
-            Paragraph& para = *it;
-            session_map[para.mSessionID] += (U32)para.mLines.size();
-            if (session_map[para.mSessionID] <= mMaxLines && // max lines on a per session basis
-                !((mLinePersistTime > 0.f) && (para.mAddTime - skip_time) / (mLinePersistTime - mFadeTime) <= 0.f)) // not expired yet
+            --it; // newest first
+            U32& session_lines = session_map[it->mSessionID];
+            session_lines += (U32)it->mLines.size();
+            if (session_lines > mMaxLines || // max lines on a per session basis
+                ((mLinePersistTime > 0.f) && (it->mAddTime - skip_time) / (mLinePersistTime - mFadeTime) <= 0.f)) // expired
             {
-                temp_para.push_front(para);
+                it = mParagraphs.erase(it);
             }
         }
-        mParagraphs.swap(temp_para);
     }
     // </FS:Ansariel>
 }

@@ -48,9 +48,8 @@
 //FSParticipantList retrieves add, clear and remove events and updates view accordingly
 
 // helper function to update AvatarList Item's indicator in the voice participant list
-static void update_speaker_indicator(const LLAvatarList* const avatar_list, const LLUUID& avatar_uuid, bool is_muted)
+static void update_speaker_indicator(LLAvatarListItem* item, bool is_muted)
 {
-    LLAvatarListItem* item = dynamic_cast<LLAvatarListItem*>(avatar_list->getItemByValue(avatar_uuid));
     if (item)
     {
         LLOutputMonitorCtrl* indicator = item->getChild<LLOutputMonitorCtrl>("speaking_indicator");
@@ -263,19 +262,23 @@ void FSParticipantList::onAvatarListRefreshed(LLUICtrl* ctrl, const LLSD& param)
         }
 
         // update voice mute state of all items. See EXT-7235
-        LLSpeakerMgr::speaker_list_t speaker_list;
-
-        // Use also participants which are not in voice session now (the second arg is true).
+        // Use also participants which are not in voice session now.
         // They can already have mModeratorMutedVoice set from the previous voice session
         // and LLSpeakerVoiceModerationEvent will not be sent when speaker manager is updated next time.
-        mSpeakerMgr->getSpeakerList(&speaker_list, true);
-        for(LLSpeakerMgr::speaker_list_t::iterator it = speaker_list.begin(); it != speaker_list.end(); it++)
+        std::vector<LLPanel*> items;
+        list->getItems(items);
+        for (LLPanel* panel : items)
         {
-            const LLPointer<LLSpeaker>& speakerp = *it;
-
-            if (speakerp->mStatus == LLSpeaker::STATUS_TEXT_ONLY)
+            LLAvatarListItem* item = dynamic_cast<LLAvatarListItem*>(panel);
+            if (!item)
             {
-                update_speaker_indicator(list, speakerp->mID, speakerp->mModeratorMutedVoice);
+                continue;
+            }
+
+            LLPointer<LLSpeaker> speakerp = mSpeakerMgr->findSpeaker(item->getAvatarId());
+            if (speakerp.notNull() && speakerp->mStatus == LLSpeaker::STATUS_TEXT_ONLY)
+            {
+                update_speaker_indicator(item, speakerp->mModeratorMutedVoice);
             }
         }
     }
@@ -400,7 +403,7 @@ bool FSParticipantList::onSpeakerMuteEvent(LLPointer<LLOldEvents::LLEvent> event
     // update UI on confirmation of moderator mutes
     if (event->getValue().asString() == "voice")
     {
-        update_speaker_indicator(mAvatarList, speakerp->mID, speakerp->mModeratorMutedVoice);
+        update_speaker_indicator(dynamic_cast<LLAvatarListItem*>(mAvatarList->getItemByValue(speakerp->mID)), speakerp->mModeratorMutedVoice);
     }
     return true;
 }
