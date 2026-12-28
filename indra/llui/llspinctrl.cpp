@@ -516,6 +516,14 @@ void LLSpinCtrl::reportInvalidData()
 
 bool LLSpinCtrl::handleScrollWheel(S32 x, S32 y, S32 clicks)
 {
+    // <FS:Trish> FSWheelNeedsFocus: scrolling past it doesn't change it
+    static LLUICachedControl<bool> wheel_needs_focus("FSWheelNeedsFocus", false);
+    if (wheel_needs_focus && !gFocusMgr.childHasKeyboardFocus(this))
+    {
+        return false;
+    }
+    // </FS:Trish>
+
     if( clicks > 0 )
     {
         while( clicks-- )

@@ -155,7 +155,7 @@
              bottom="-1">
                 <panel
                  follows="left|top"
-                 height="2360"
+                 height="2386"
                  layout="topleft"
                  left="0"
                  name="experimental_general_settings"
@@ -1612,7 +1612,7 @@
                      width="120">
                         <button.commit_callback
                          function="FSExperimental.ResetSection"
-                         parameter="FSScriptDialogFollowObject,FSMiddleClickClosesTab,FSDoubleClickMinimizes" />
+                         parameter="FSScriptDialogFollowObject,FSMiddleClickClosesTab,FSDoubleClickMinimizes,FSWheelNeedsFocus" />
                     </button>
                     <check_box
                      control_name="FSScriptDialogFollowObject"
@@ -1646,6 +1646,17 @@
                      name="fs_fsdoubleclickminimizes"
                      tool_tip="Double-clicking the title bar of a window minimizes it. Double-clicking a minimized window already restores it, also with this off."
                      top="2328"
+                     width="475" />
+                    <check_box
+                     control_name="FSWheelNeedsFocus"
+                     follows="left|top"
+                     height="20"
+                     label="Mouse wheel only changes fields that were clicked first"
+                     layout="topleft"
+                     left="15"
+                     name="fs_fswheelneedsfocus"
+                     tool_tip="Scrolling through a window can change a number field or drop-down list the mouse happens to be over. With this on, the wheel scrolls past them until you click into one."
+                     top="2354"
                      width="475" />
                 </panel>
             </scroll_container>

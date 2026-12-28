@@ -989,6 +989,14 @@ bool LLComboBox::handleScrollWheel(S32 x, S32 y, S32 clicks)
         return mList->handleScrollWheel(x, y, clicks);
     }
 
+    // <FS:Trish> FSWheelNeedsFocus: scrolling past it doesn't change it
+    static LLUICachedControl<bool> wheel_needs_focus("FSWheelNeedsFocus", false);
+    if (wheel_needs_focus && !gFocusMgr.childHasKeyboardFocus(this))
+    {
+        return false;
+    }
+    // </FS:Trish>
+
     if (mAllowTextEntry) // We might be editable
     {
         if (!mList->getFirstSelected()) // We aren't in the list, don't kill their text

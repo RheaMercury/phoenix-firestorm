@@ -92,6 +92,7 @@ namespace
         { "FSScriptDialogFollowObject", CL, VN },
         { "FSMiddleClickClosesTab", CL, VN },
         { "FSDoubleClickMinimizes", CL, VN },
+        { "FSWheelNeedsFocus", CL, VN },
         { "FSMatrixWorld", CL, VL },
         { "FSMatrixWorldTheme", CL, VL },
         { "FSExperimentalPopoutChat", CL, VN },
