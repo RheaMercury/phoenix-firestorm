@@ -230,7 +230,12 @@ bool LLSlider::handleMouseDown(S32 x, S32 y, MASK mask)
 
     if (MASK_CONTROL & mask) // if CTRL is modifying
     {
-        setValueAndCommit(mInitialValue);
+        // <FS:Trish> Back to the default of the setting it changes, which is usually bound to the LLSliderCtrl around it
+        //setValueAndCommit(mInitialValue);
+        LLUICtrl* parent = getControlVariable() ? this : dynamic_cast<LLUICtrl*>(getParent());
+        LLControlVariable* control = parent ? parent->getControlVariable() : nullptr;
+        setValueAndCommit(control ? (F32)control->getDefault().asReal() : mInitialValue);
+        // </FS:Trish>
     }
     else
     {
