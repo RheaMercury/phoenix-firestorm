@@ -329,6 +329,8 @@ private:
     static LRESULT CALLBACK windowProc(HWND window, UINT message, WPARAM wparam, LPARAM lparam);
     LRESULT dispatch(UINT message, WPARAM wparam, LPARAM lparam);
     void mouse(UINT message, WPARAM wparam, LPARAM lparam);
+    void updateHover(LLView* root, S32 x, S32 y);
+    void clearHover();
     void key(UINT message, WPARAM wparam, LPARAM lparam);
     void restoreFocus();
     void editMenu(LPARAM position);
@@ -363,6 +365,8 @@ private:
     S32 mLastX = 0;
     S32 mLastY = 0;
     S32 mWheelRemainder = 0;
+    std::set<LLHandle<LLView>> mHoverViews; // those told the mouse is over them
+    bool mTrackingLeave = false;            // WM_MOUSELEAVE was asked for
     WCHAR mHighSurrogate = 0;
     LLHandle<LLView> mCapture;
     LLHandle<LLUICtrl> mKeyboardFocus;
@@ -466,6 +470,9 @@ bool NativePopout::open()
     menu_params.name = "native_popout_menu_holder";
     menu_params.rect = mRoot->getLocalRect();
     menu_params.follows.flags(FOLLOWS_ALL);
+    // It covers the whole window in front of the floater, and views are opaque to the mouse by default: without this
+    // it takes every hover and click that isn't on a menu (main_view.xml sets the same on the main window's holder)
+    menu_params.mouse_opaque(false);
     mMenuHolder.reset(LLUICtrlFactory::create<LLMenuHolderGL>(menu_params));
     mWasDocked = floater->isDocked();
     if (mWasDocked)
@@ -540,6 +547,7 @@ NativePopout::~NativePopout()
     }
     if (mRoot)
     {
+        clearHover(); // the main window would never tell the returned floater's controls that the mouse left
         releaseCapture();
         if (gFocusMgr.childHasKeyboardFocus(mRoot.get()))
         {
@@ -704,6 +712,70 @@ void NativePopout::releaseCapture()
     }
 }
 
+// Tells the views under root that the mouse came over them or left, like LLViewerWindow::updateUI() does for the main
+// window. Highlights of buttons and list rows depend on it.
+void NativePopout::updateHover(LLView* root, S32 x, S32 y)
+{
+    std::set<LLHandle<LLView>> hovered;
+    for (LLView* view = root->getParent(); view; view = view->getParent())
+    {
+        hovered.insert(view->getHandle()); // only a captor has parents: they count as having the mouse
+    }
+    for (LLView::tree_iterator_t it = root->beginTreeDFS(); it != root->endTreeDFS(); ++it)
+    {
+        LLView* view = *it;
+        if (view->getVisible() && view->calcScreenBoundingRect().pointInRect(x, y))
+        {
+            if (view->getMouseOpaque())
+            {
+                it = view->beginTreeDFS(); // nothing behind it has the mouse
+            }
+            hovered.insert(view->getHandle());
+        }
+        else
+        {
+            it.skipDescendants();
+        }
+    }
+
+    // The callbacks may change the views: work on handles, with the new state already stored
+    std::set<LLHandle<LLView>> previous;
+    previous.swap(mHoverViews);
+    mHoverViews = hovered;
+    const MASK mask = modifiers();
+    for (const auto& handle : hovered)
+    {
+        LLView* view = previous.count(handle) ? nullptr : handle.get();
+        if (view)
+        {
+            const LLRect rect = view->calcScreenRect();
+            view->onMouseEnter(x - rect.mLeft, y - rect.mBottom, mask);
+        }
+    }
+    for (const auto& handle : previous)
+    {
+        LLView* view = hovered.count(handle) ? nullptr : handle.get();
+        if (view)
+        {
+            const LLRect rect = view->calcScreenRect();
+            view->onMouseLeave(x - rect.mLeft, y - rect.mBottom, mask);
+        }
+    }
+}
+
+void NativePopout::clearHover()
+{
+    std::set<LLHandle<LLView>> previous;
+    previous.swap(mHoverViews);
+    for (const auto& handle : previous)
+    {
+        if (LLView* view = handle.get())
+        {
+            view->onMouseLeave(-1, -1, MASK_NONE);
+        }
+    }
+}
+
 void NativePopout::mouse(UINT message, WPARAM wparam, LPARAM lparam)
 {
     if (LLModalDialog::activeCount() || gDisconnected)
@@ -775,6 +847,15 @@ void NativePopout::mouse(UINT message, WPARAM wparam, LPARAM lparam)
         target->handleRightMouseUp(local_x, local_y, mask);
         break;
     case WM_MOUSEMOVE:
+        if (!mTrackingLeave)
+        {
+            TRACKMOUSEEVENT track = { sizeof(track), TME_LEAVE, mWindow, 0 };
+            mTrackingLeave = TrackMouseEvent(&track) != FALSE;
+        }
+        {
+            LLView* captor = mCapture.get();
+            updateHover(captor ? captor : mRoot.get(), x, y);
+        }
         if (map)
         {
             const S32 dx = x - mLastX;
@@ -1127,6 +1208,14 @@ LRESULT NativePopout::dispatch(UINT message, WPARAM wparam, LPARAM lparam)
     case WM_MOUSEMOVE:
     case WM_MOUSEWHEEL:
         if (interactive) mouse(message, wparam, lparam);
+        return 0;
+    case WM_MOUSELEAVE:
+        mTrackingLeave = false;
+        if (interactive)
+        {
+            UIScope scope(*this);
+            clearHover();
+        }
         return 0;
     case WM_KEYDOWN:
     case WM_KEYUP:
