@@ -42,6 +42,7 @@
 #include "llviewborder.h"
 #include "llfocusmgr.h"
 #include "lltextbox.h"
+#include "lltrans.h" // <FS:Trish/>
 
 static LLDefaultChildRegistry::Register<LLColorSwatchCtrl> r("color_swatch");
 
@@ -113,6 +114,14 @@ LLColorSwatchCtrl::~LLColorSwatchCtrl ()
         pickerp->closeFloater();
     }
 }
+
+// <FS:Trish> Also says how to copy and paste
+const std::string LLColorSwatchCtrl::getToolTip() const
+{
+    const std::string tool_tip = LLUICtrl::getToolTip();
+    return (tool_tip.empty() ? tool_tip : tool_tip + "\n") + LLTrans::getString("ColorSwatchCopyHint");
+}
+// </FS:Trish>
 
 bool LLColorSwatchCtrl::handleDoubleClick(S32 x, S32 y, MASK mask)
 {
@@ -187,6 +196,34 @@ bool LLColorSwatchCtrl::handleMouseUp(S32 x, S32 y, MASK mask)
         {
             llassert(getEnabled());
             llassert(getVisible());
+
+            // <FS:Trish> Ctrl+click copies the color, Shift+click pastes it, with the transparency left as it is
+            static LLColor4 sCopiedColor;
+            static bool sHasCopiedColor = false;
+            if (mask == MASK_CONTROL)
+            {
+                if (mValid)
+                {
+                    sCopiedColor = mColor;
+                    sHasCopiedColor = true;
+                    make_ui_sound("UISndClick");
+                }
+                return true;
+            }
+            if (mask == MASK_SHIFT && sHasCopiedColor)
+            {
+                set(LLColor4(LLColor3(sCopiedColor), mColor.mV[VALPHA]), true);
+                if (mOnSelectCallback)
+                {
+                    mOnSelectCallback(this, LLSD());
+                }
+                else
+                {
+                    onCommit();
+                }
+                return true;
+            }
+            // </FS:Trish>
 
             // Focus the widget now in order to return the focus
             // after the color picker is closed.

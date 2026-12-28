@@ -820,6 +820,7 @@ https://www.firestormviewer.org/support for help fixing this problem.
 	<string name="FavoritesNoMatchingItems">Drag a landmark here to add it to your favorites.</string>
 	<string name="MarketplaceNoListing">You have no listings yet.</string>
 	<string name="MarketplaceNoMatchingItems">No items found. Check the spelling of your search string and try again.</string>
+	<string name="ColorSwatchCopyHint">Ctrl+click copies the color, Shift+click pastes it</string>
 	<string name="InventorySelectedCount">([COUNT] selected)</string>
 	<string name="InventorySingleFolderEmpty">Folder is empty.</string>
 	<string name="InventorySingleFolderNoMatches">No matches.</string>

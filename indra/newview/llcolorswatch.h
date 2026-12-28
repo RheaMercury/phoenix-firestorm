@@ -76,6 +76,7 @@ public:
     ~LLColorSwatchCtrl ();
 
     /*virtual*/ void setValue(const LLSD& value);
+    /*virtual*/ const std::string getToolTip() const; // <FS:Trish/> also says how to copy and paste
 
     /*virtual*/ LLSD getValue() const { return mColor.getValue(); }
     const LLColor4& get()                           { return mColor; }
