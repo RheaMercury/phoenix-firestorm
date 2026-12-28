@@ -295,6 +295,26 @@ bool LLStatusBar::handleRightMouseDown(S32 x, S32 y, MASK mask)
     return true;
 }
 
+// <FS:Trish> The wheel over the volume, music and media buttons changes their volume
+bool LLStatusBar::handleScrollWheel(S32 x, S32 y, S32 clicks)
+{
+    S32 screen_x = 0;
+    S32 screen_y = 0;
+    localPointToScreen(x, y, &screen_x, &screen_y);
+    const std::pair<LLButton*, const char*> buttons[] = {
+        { mBtnVolume, "AudioLevelMaster" }, { mStreamToggle, "AudioLevelMusic" }, { mMediaToggle, "AudioLevelMedia" } };
+    for (const auto& [button, volume] : buttons)
+    {
+        if (button && button->isInVisibleChain() && button->calcScreenRect().pointInRect(screen_x, screen_y))
+        {
+            gSavedSettings.setF32(volume, llclamp(gSavedSettings.getF32(volume) - clicks * 0.05f, 0.f, 1.f));
+            return true;
+        }
+    }
+    return LLPanel::handleScrollWheel(x, y, clicks);
+}
+// </FS:Trish>
+
 bool LLStatusBar::postBuild()
 {
     gMenuBarView->setRightMouseDownCallback(boost::bind(&show_navbar_context_menu, _1, _2, _3));

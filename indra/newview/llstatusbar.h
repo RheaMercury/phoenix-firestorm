@@ -106,6 +106,7 @@ public:
     /*virtual*/ void draw();
 
     /*virtual*/ bool handleRightMouseDown(S32 x, S32 y, MASK mask);
+    /*virtual*/ bool handleScrollWheel(S32 x, S32 y, S32 clicks); // <FS:Trish/> volume
     /*virtual*/ bool postBuild();
 
     // MANIPULATORS
