@@ -247,6 +247,28 @@ void LLPreview::draw()
     }
 }
 
+// <FS:Trish> Unsaved changes show in the title
+void LLPreview::showUnsavedInTitle(bool unsaved)
+{
+    if (unsaved == mUnsavedInTitle)
+    {
+        return;
+    }
+    mUnsavedInTitle = unsaved;
+
+    static const std::string MARK(" *");
+    std::string title = getTitle();
+    if (unsaved)
+    {
+        setTitle(title + MARK);
+    }
+    else if (LLStringUtil::endsWith(title, MARK))
+    {
+        setTitle(title.substr(0, title.size() - MARK.size()));
+    }
+}
+// </FS:Trish>
+
 void LLPreview::refreshFromItem()
 {
     const LLInventoryItem* item = getItem();
@@ -260,6 +282,7 @@ void LLPreview::refreshFromItem()
         args["[NAME]"] = item->getName();
         LLUIString title = getString("Title", args);
         setTitle(title.getString());
+        mUnsavedInTitle = false; // <FS:Trish/> the next draw adds it again
     }
     // <FS:Ansariel> Is called from ctor when controls aren't created yet
     //getChild<LLUICtrl>("desc")->setValue(item->getDescription());

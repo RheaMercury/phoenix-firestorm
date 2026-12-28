@@ -103,6 +103,7 @@ public:
     // llview
     /*virtual*/ void draw();
     virtual void refreshFromItem();
+    void showUnsavedInTitle(bool unsaved); // <FS:Trish/> " *" after the title while there are unsaved changes
 
     // We can't modify Item or description in preview if either in-world Object
     // or Item  itself is unmodifiable
@@ -152,6 +153,8 @@ protected:
 
     // <FS:Ansariel> FIRE-33196: Fix materials upload conflicting with embedded items in notecards fix
     bool mIsMaterialPreview{ false };
+
+    bool mUnsavedInTitle{ false }; // <FS:Trish/>
 };
 
 

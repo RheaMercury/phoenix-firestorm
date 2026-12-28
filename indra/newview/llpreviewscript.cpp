@@ -1268,6 +1268,7 @@ void LLScriptEdCore::draw()
     //mSaveBtn->setEnabled(script_changed && !mScriptRemoved);
     updateButtonBar();
 // </FS:CR>
+    mContainer->showUnsavedInTitle(hasChanged() && !mScriptRemoved); // <FS:Trish/>
 
     if( mEditor->hasFocus() )
     {
@@ -1475,6 +1476,7 @@ bool LLScriptEdCore::canClose()
                 floater->setVisibleAndFrontmost(true);
             }
             LLSD args;
+            mContainer->showUnsavedInTitle(false); // only the name belongs in the question
             std::string name = floater ? floater->getTitle() : mScriptName;
             // Scripts in different objects often share a name, such as "New Script"
             LLLiveLSLEditor* live_editor = dynamic_cast<LLLiveLSLEditor*>(floater);
