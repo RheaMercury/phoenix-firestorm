@@ -155,7 +155,7 @@
              bottom="-1">
                 <panel
                  follows="left|top"
-                 height="2246"
+                 height="2308"
                  layout="topleft"
                  left="0"
                  name="experimental_general_settings"
@@ -1589,6 +1589,42 @@
                          name="matrixworld_neon_eclipse"
                          value="6" />
                     </combo_box>
+                    <text
+                     follows="left|top"
+                     font="SansSerifBold"
+                     height="18"
+                     layout="topleft"
+                     left="15"
+                     name="fs_heading_windows"
+                     top="2250"
+                     width="340">
+                        Windows and dialogs
+                    </text>
+                    <button
+                     follows="left|top"
+                     height="19"
+                     label="Reset to default"
+                     layout="topleft"
+                     left="370"
+                     name="reset_fs_heading_windows"
+                     tool_tip="Set every option in &quot;Windows and dialogs&quot; back to its default value."
+                     top="2249"
+                     width="120">
+                        <button.commit_callback
+                         function="FSExperimental.ResetSection"
+                         parameter="FSScriptDialogFollowObject" />
+                    </button>
+                    <check_box
+                     control_name="FSScriptDialogFollowObject"
+                     follows="left|top"
+                     height="20"
+                     label="Script dialogs open beside their object and follow it"
+                     layout="topleft"
+                     left="15"
+                     name="fs_fsscriptdialogfollowobject"
+                     tool_tip="Dialogs of objects in-world open next to the object and stay with it while it is in view. They hold still while the mouse is over them. Drag one and it stays there, also for the next dialogs of that object. Attachments and HUDs use the usual place."
+                     top="2276"
+                     width="475" />
                 </panel>
             </scroll_container>
         </panel>

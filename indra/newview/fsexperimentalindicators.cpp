@@ -89,6 +89,7 @@ namespace
         { "FSOfflineIMFetchIntervalSeconds", CL, VN },
         { "FSAvatarPositionRefreshIntervalSeconds", CL, VN },
         { "FSDebugDcThreshold", CL, VN },
+        { "FSScriptDialogFollowObject", CL, VN },
         { "FSMatrixWorld", CL, VL },
         { "FSMatrixWorldTheme", CL, VL },
         { "FSExperimentalPopoutChat", CL, VN },

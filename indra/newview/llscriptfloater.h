@@ -261,6 +261,16 @@ public:
 // </FS:Zi>
 
     void onStackClicked();      // <FS:Zi> Dialog Stacking browser
+
+// <FS:Trish> FSScriptDialogFollowObject: next to the object in-world
+public:
+    /*virtual*/ void handleReshape(const LLRect& new_rect, bool by_user = false);
+
+private:
+    bool followsObject() const;
+    bool getPositionByObject(LLRect& rect) const;
+    void followObject();
+// </FS:Trish>
 };
 
 #endif //LL_SCRIPTFLOATER_H

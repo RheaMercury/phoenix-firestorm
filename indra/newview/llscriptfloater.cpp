@@ -27,6 +27,8 @@
 #include "llviewerprecompiledheaders.h"
 #include "llscriptfloater.h"
 #include "llagentcamera.h"
+#include "llcriticaldamp.h" // <FS:Trish/> FSScriptDialogFollowObject
+#include "llviewercamera.h" // <FS:Trish/> FSScriptDialogFollowObject
 
 #include "llchannelmanager.h"
 #include "llchiclet.h"
@@ -1072,9 +1074,102 @@ void LLScriptFloater::draw()
         setShape(toast_rect);
     }
 
+    followObject(); // <FS:Trish/> FSScriptDialogFollowObject
+
     LLDockableFloater::draw();
 }
 // </FS:Zi>
+
+// <FS:Trish> FSScriptDialogFollowObject: dialogs of objects in-world open beside their object and stay with it while
+// it is in view. One that is dragged stays where it was put, and so do the next ones of that object this session.
+namespace
+{
+    std::map<LLUUID, LLCoordGL> sFSDraggedDialogs; // object id, top left corner
+}
+
+bool LLScriptFloater::followsObject() const
+{
+    static LLCachedControl<bool> follow(gSavedSettings, "FSScriptDialogFollowObject", false);
+    if (!follow)
+    {
+        return false;
+    }
+    const LLViewerObject* object = gObjectList.findObject(mObjectId);
+    return object && !object->isDead() && !object->isAttachment();
+}
+
+// Where the dialog belongs in the floater view, false when it stays where it is
+bool LLScriptFloater::getPositionByObject(LLRect& rect) const
+{
+    if (!followsObject())
+    {
+        return false;
+    }
+    const LLRect area = gFloaterView->getSnapRect();
+    const S32 width = rect.getWidth();
+    const S32 height = llmax(mDesiredHeight, rect.getHeight()); // it may still be unrolling
+
+    S32 left = 0;
+    S32 top = 0;
+    const auto dragged = sFSDraggedDialogs.find(mObjectId);
+    if (dragged != sFSDraggedDialogs.end())
+    {
+        left = dragged->second.mX;
+        top = dragged->second.mY;
+    }
+    else
+    {
+        LLCoordGL point;
+        if (!LLViewerCamera::getInstance()->projectPosAgentToScreen(gObjectList.findObject(mObjectId)->getRenderPosition(), point, false))
+        {
+            return false; // out of view
+        }
+        S32 x = 0;
+        S32 y = 0;
+        gFloaterView->screenPointToLocal(point.mX, point.mY, &x, &y);
+        const S32 GAP = 40; // to the object's centre
+        left = x + GAP + width <= area.mRight ? x + GAP : x - GAP - width;
+        top = y + height / 2;
+    }
+    left = llmax(llmin(left, area.mRight - width), area.mLeft);
+    top = llmin(llmax(top, area.mBottom + height), area.mTop);
+    rect.setLeftTopAndSize(left, top, width, rect.getHeight());
+    return true;
+}
+
+void LLScriptFloater::followObject()
+{
+    if (isDocked() || isMinimized() || getHost() || getParent() != gFloaterView || sFSDraggedDialogs.count(mObjectId))
+    {
+        return;
+    }
+    S32 mouse_x = 0;
+    S32 mouse_y = 0;
+    LLUI::getInstance()->getMousePositionLocal(this, &mouse_x, &mouse_y);
+    LLRect rect = getRect();
+    if (pointInView(mouse_x, mouse_y) || !getPositionByObject(rect))
+    {
+        return; // holds still under the mouse, so its buttons can be clicked
+    }
+    const S32 SLACK = 2; // an object or camera that only sways a little doesn't move it
+    const S32 delta_x = rect.mLeft - getRect().mLeft;
+    const S32 delta_y = rect.mTop - getRect().mTop;
+    if (llabs(delta_x) > SLACK || llabs(delta_y) > SLACK)
+    {
+        const F32 part = LLSmoothInterpolation::getInterpolant(0.05f);
+        translate(ll_round(delta_x * part), ll_round(delta_y * part));
+    }
+}
+
+void LLScriptFloater::handleReshape(const LLRect& new_rect, bool by_user)
+{
+    LLDockableFloater::handleReshape(new_rect, by_user);
+    if (by_user && !isDocked() && !isMinimized() && followsObject())
+    {
+        sFSDraggedDialogs[mObjectId] = LLCoordGL(new_rect.mLeft, new_rect.mTop);
+    }
+}
+// </FS:Trish>
 
 // <FS:Zi> script dialogs position
 LLScriptFloater* LLScriptFloater::show(const LLUUID& notification_id)
@@ -1100,6 +1195,13 @@ LLScriptFloater* LLScriptFloater::show(const LLUUID& notification_id)
     {
         dialog_position = POS_TOP_RIGHT;
     }
+
+    // <FS:Trish> FSScriptDialogFollowObject: not in the dock, and at the top right while the object is out of view
+    if (dialog_position == POS_DOCKED && floater->followsObject())
+    {
+        dialog_position = POS_TOP_RIGHT;
+    }
+    // </FS:Trish>
 
     if (dialog_position != POS_DOCKED)
     {
@@ -1186,6 +1288,7 @@ LLScriptFloater* LLScriptFloater::show(const LLUUID& notification_id)
 
     if (!floater->isDocked())
     {
+        floater->getPositionByObject(pos); // <FS:Trish/> FSScriptDialogFollowObject
         // reposition the floater which might have been shifted to cascade
         floater->setRect(pos);
     }

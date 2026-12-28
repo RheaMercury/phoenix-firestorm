@@ -36638,6 +36638,17 @@ Change of this parameter will affect the layout of buttons in notification toast
       <integer>1</integer>
     </map>
     <!-- FS:Trish Matrix world, 2026-12-20 -->
+    <key>FSScriptDialogFollowObject</key>
+    <map>
+      <key>Comment</key>
+      <string>Script dialogs and other script windows of objects in-world open beside their object and stay with it while it is in view, instead of the place set by ScriptDialogsPosition. They hold still while the mouse is over them. One that is dragged stays where it was put, and so do the next ones of that object until the viewer closes. Attachments and HUDs, and objects out of view, use the usual place.</string>
+      <key>Persist</key>
+      <integer>1</integer>
+      <key>Type</key>
+      <string>Boolean</string>
+      <key>Value</key>
+      <integer>0</integer>
+    </map>
     <key>FSMatrixWorld</key>
     <map>
         <key>Comment</key><string>Show an interactive inter-region teleport tunnel and themed avatar loading and departure effects.</string>
