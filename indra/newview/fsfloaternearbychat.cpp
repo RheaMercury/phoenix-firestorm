@@ -221,6 +221,13 @@ bool FSFloaterNearbyChat::postBuild()
     mUnreadMessagesNotificationTextBox = getChild<LLTextBox>("unread_messages_text");
     mChatHistory->setUnreadMessagesUpdateCallback(boost::bind(&FSFloaterNearbyChat::updateUnreadMessageNotification, this, _1, false));
     mChatHistoryMuted->setUnreadMessagesUpdateCallback(boost::bind(&FSFloaterNearbyChat::updateUnreadMessageNotification, this, _1, true));
+    // <FS:Trish> A click scrolls to the newest message
+    mUnreadMessagesNotificationTextBox->setClickedCallback([this](void*)
+    {
+        mChatHistory->setCursorAndScrollToEnd();
+        mChatHistoryMuted->setCursorAndScrollToEnd();
+    });
+    // </FS:Trish>
 
     FSUseNearbyChatConsole = gSavedSettings.getBOOL("FSUseNearbyChatConsole");
     gSavedSettings.getControl("FSUseNearbyChatConsole")->getSignal()->connect(boost::bind(&FSFloaterNearbyChat::updateFSUseNearbyChatConsole, this, _2));
