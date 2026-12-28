@@ -202,7 +202,7 @@
     </panel.string>
     <panel.string
      name="timeTooltip">
-        [weekday, datetime, slt], [day, datetime, slt] [month, datetime, slt] [year, datetime, slt]
+        [weekday, datetime, slt], [day, datetime, slt] [month, datetime, slt] [year, datetime, slt]&#10;Your time: [weekday, datetime, local], [hour24, datetime, local]:[min, datetime, local]&#10;UTC: [weekday, datetime, utc], [hour24, datetime, utc]:[min, datetime, utc]
     </panel.string>
 	<panel.string
      name="buycurrencylabel">
