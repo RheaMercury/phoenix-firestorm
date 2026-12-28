@@ -35,6 +35,7 @@
 #include "fsfloaterim.h"
 #include "fsfloaternearbychat.h"
 #include "llfloaterreg.h"
+#include "llagent.h"
 #include "llchiclet.h"
 #include "llchicletbar.h"
 #include "llemojihelper.h"
@@ -484,6 +485,13 @@ void FSFloaterIMContainer::onNewMessageReceived(const LLSD& msg)
     {
         startFlashingTab(floaterp, msg["message"].asString());
     }
+
+    // Minimized, the title shows how many conversations have new messages
+    if (floaterp && isMinimized() && msg["from_id"].asUUID().notNull() && msg["from_id"].asUUID() != gAgentID)
+    {
+        mNewWhileMinimized.insert(session_id);
+        setShortTitle(llformat("%s (%d)", getTitle().c_str(), (S32)mNewWhileMinimized.size()));
+    }
 }
 
 FSFloaterIMContainer* FSFloaterIMContainer::findInstance()
@@ -537,7 +545,18 @@ void FSFloaterIMContainer::setMinimized(bool b)
         }
     }
 
+    if (b != isMinimized())
+    {
+        mNewWhileMinimized.clear();
+        setShortTitle(LLStringUtil::null);
+    }
+
     LLMultiFloater::setMinimized(b);
+
+    if (!b && mTabContainer && getActiveFloater())
+    {
+        updateFloaterTitle(getActiveFloater()); // the name of the open conversation
+    }
 }
 
 //virtual

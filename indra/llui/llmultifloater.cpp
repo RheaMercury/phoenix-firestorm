@@ -257,7 +257,8 @@ void LLMultiFloater::updateFloaterTitle(LLFloater* floaterp)
         // <FS:TS> If the tab we're updating is the current tab, then
         // update the overall title too, since we're showing it
         // exclusively now.
-        if (!mHostedFloaterShowtitlebar && floaterp == mTabContainer->getCurrentPanel())
+        //if (!mHostedFloaterShowtitlebar && floaterp == mTabContainer->getCurrentPanel())
+        if (!mHostedFloaterShowtitlebar && !isMinimized() && floaterp == mTabContainer->getCurrentPanel()) // <FS:Trish/> keep the short title
         {
             mDragHandle->setTitle(mTitle.getString() + " - " + floaterp->getTitle());
         }

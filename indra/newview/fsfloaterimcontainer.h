@@ -128,6 +128,8 @@ private:
 
     std::map<LLFloater*, bool> mFlashingTabStates;
 
+    uuid_set_t mNewWhileMinimized; // conversations with new messages since the window was minimized
+
 // [SL:KB] - Patch: UI-TabRearrange | Checked: 2012-05-05 (Catznip-3.3.0)
 protected:
     void onIMTabRearrange(S32 tab_index, LLPanel* tab_panel);
