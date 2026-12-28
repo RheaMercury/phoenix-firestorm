@@ -161,16 +161,27 @@ bool LLSlider::handleHover(S32 x, S32 y, MASK mask)
 {
     if( hasMouseCapture() )
     {
+        // <FS:Trish> Shift while dragging moves the thumb ten times slower
+        const S32 drag_pos = (mOrientation == HORIZONTAL) ? x : y;
+        if (mask & MASK_SHIFT)
+        {
+            mFineOffset -= 0.9f * (F32)(drag_pos - mLastDragPos);
+        }
+        mLastDragPos = drag_pos;
+        // </FS:Trish>
         if ( mOrientation == HORIZONTAL )
         {
             S32 thumb_half_width = mThumbImage->getWidth()/2;
             S32 left_edge = thumb_half_width;
             S32 right_edge = getRect().getWidth() - (thumb_half_width);
 
-            x += mMouseOffset;
-            x = llclamp( x, left_edge, right_edge );
+            // <FS:Trish>
+            //x += mMouseOffset;
+            //x = llclamp( x, left_edge, right_edge );
 
-            F32 t = F32(x - left_edge) / (right_edge - left_edge);
+            //F32 t = F32(x - left_edge) / (right_edge - left_edge);
+            F32 t = llclamp((F32)(x + mMouseOffset - left_edge) + mFineOffset, 0.f, (F32)(right_edge - left_edge)) / (right_edge - left_edge);
+            // </FS:Trish>
             setValueAndCommit(t * (mMaxValue - mMinValue) + mMinValue );
         }
         else // mOrientation == VERTICAL
@@ -179,10 +190,13 @@ bool LLSlider::handleHover(S32 x, S32 y, MASK mask)
             S32 top_edge = thumb_half_height;
             S32 bottom_edge = getRect().getHeight() - (thumb_half_height);
 
-            y += mMouseOffset;
-            y = llclamp(y, top_edge, bottom_edge);
+            // <FS:Trish>
+            //y += mMouseOffset;
+            //y = llclamp(y, top_edge, bottom_edge);
 
-            F32 t = F32(y - top_edge) / (bottom_edge - top_edge);
+            //F32 t = F32(y - top_edge) / (bottom_edge - top_edge);
+            F32 t = llclamp((F32)(y + mMouseOffset - top_edge) + mFineOffset, 0.f, (F32)(bottom_edge - top_edge)) / (bottom_edge - top_edge);
+            // </FS:Trish>
             setValueAndCommit(t * (mMaxValue - mMinValue) + mMinValue );
         }
         getWindow()->setCursor(UI_CURSOR_ARROW);
@@ -250,6 +264,11 @@ bool LLSlider::handleMouseDown(S32 x, S32 y, MASK mask)
         {
             mMouseOffset = 0;
         }
+
+        // <FS:Trish>
+        mLastDragPos = (mOrientation == HORIZONTAL) ? x : y;
+        mFineOffset = 0.f;
+        // </FS:Trish>
 
         // Start dragging the thumb
         // No handler needed for focus lost since this class has no state that depends on it.

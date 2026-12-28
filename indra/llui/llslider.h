@@ -86,6 +86,10 @@ private:
     bool            mVolumeSlider;
     S32             mMouseOffset;
     LLRect          mDragStartThumbRect;
+    // <FS:Trish> Shift while dragging moves the thumb ten times slower
+    S32             mLastDragPos = 0;
+    F32             mFineOffset = 0.f;
+    // </FS:Trish>
 
     LLPointer<LLUIImage>    mThumbImage;
     LLPointer<LLUIImage>    mThumbImagePressed;
