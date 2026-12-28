@@ -75,6 +75,18 @@ namespace
         static std::set<FSInventoryCustomTabs*> s;
         return s;
     }
+
+    // Tabs that only act as a button. Clicking one shows it for a moment, which would
+    // make a normal inventory panel build views for the whole inventory.
+    class FSInventoryButtonTabPanel : public LLInventoryPanel
+    {
+    public:
+        void onVisibilityChange(bool new_visibility) override { LLPanel::onVisibilityChange(new_visibility); }
+
+    protected:
+        FSInventoryButtonTabPanel(const Params& p) : LLInventoryPanel(p) {}
+        friend class LLUICtrlFactory;
+    };
 }
 
 // ---------------------------------------------------------------------------
@@ -548,7 +560,7 @@ void FSInventoryCustomTabs::installAddTab()
     params.preinitialize_views(false);
     params.follows.flags(FOLLOWS_ALL);
 
-    mAddTabPanel = LLUICtrlFactory::create<LLInventoryPanel>(params);
+    mAddTabPanel = LLUICtrlFactory::create<FSInventoryButtonTabPanel>(params);
     if (!mAddTabPanel)
     {
         return;
@@ -584,7 +596,7 @@ void FSInventoryCustomTabs::installShowHiddenTab()
     params.preinitialize_views(false);
     params.follows.flags(FOLLOWS_ALL);
 
-    mShowHiddenTabPanel = LLUICtrlFactory::create<LLInventoryPanel>(params);
+    mShowHiddenTabPanel = LLUICtrlFactory::create<FSInventoryButtonTabPanel>(params);
     if (!mShowHiddenTabPanel)
     {
         return;
