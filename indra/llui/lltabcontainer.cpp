@@ -780,6 +780,30 @@ bool LLTabContainer::handleMouseUp( S32 x, S32 y, MASK mask )
     return handled;
 }
 
+// <FS:Trish> FSMiddleClickClosesTab: closes the window in the tab under the mouse
+bool LLTabContainer::handleMiddleMouseDown( S32 x, S32 y, MASK mask )
+{
+    static LLUICachedControl<bool> middle_click_closes ("FSMiddleClickClosesTab", false);
+    if (middle_click_closes && !getTabsHidden())
+    {
+        for (LLTabTuple* tuple : mTabList)
+        {
+            if (tuple->mButton->getVisible() && tuple->mButton->getRect().pointInRect(x, y))
+            {
+                LLFloater* floater = dynamic_cast<LLFloater*>(tuple->mTabPanel);
+                if (floater && floater->canClose() && floater->isCloseable())
+                {
+                    floater->closeFloater();
+                    return true;
+                }
+                break;
+            }
+        }
+    }
+    return LLPanel::handleMiddleMouseDown( x, y, mask );
+}
+// </FS:Trish>
+
 // [SL:KB] - Patch: Control-TabContainer | Checked: 2014-04-06 (Catznip-3.6)
 bool LLTabContainer::handleScrollWheel(S32 x, S32 y, S32 clicks)
 {

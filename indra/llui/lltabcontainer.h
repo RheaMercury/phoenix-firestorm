@@ -160,6 +160,7 @@ public:
     /*virtual*/ bool handleMouseDown( S32 x, S32 y, MASK mask );
     /*virtual*/ bool handleHover( S32 x, S32 y, MASK mask );
     /*virtual*/ bool handleMouseUp( S32 x, S32 y, MASK mask );
+    /*virtual*/ bool handleMiddleMouseDown( S32 x, S32 y, MASK mask ); // <FS:Trish/> FSMiddleClickClosesTab
 // [SL:KB] - Patch: Control-TabContainer | Checked: 2014-04-06 (Catznip-3.6)
     /*virtual*/ bool handleScrollWheel(S32 x, S32 y, S32 clicks);
 // [/SL:KB]

@@ -155,7 +155,7 @@
              bottom="-1">
                 <panel
                  follows="left|top"
-                 height="2308"
+                 height="2334"
                  layout="topleft"
                  left="0"
                  name="experimental_general_settings"
@@ -1612,7 +1612,7 @@
                      width="120">
                         <button.commit_callback
                          function="FSExperimental.ResetSection"
-                         parameter="FSScriptDialogFollowObject" />
+                         parameter="FSScriptDialogFollowObject,FSMiddleClickClosesTab" />
                     </button>
                     <check_box
                      control_name="FSScriptDialogFollowObject"
@@ -1624,6 +1624,17 @@
                      name="fs_fsscriptdialogfollowobject"
                      tool_tip="Dialogs of objects in-world open next to the object and stay with it while it is in view. They hold still while the mouse is over them. Drag one and it stays there, also for the next dialogs of that object. Attachments and HUDs use the usual place."
                      top="2276"
+                     width="475" />
+                    <check_box
+                     control_name="FSMiddleClickClosesTab"
+                     follows="left|top"
+                     height="20"
+                     label="Close tabs and minimized windows with a middle click"
+                     layout="topleft"
+                     left="15"
+                     name="fs_fsmiddleclickclosestab"
+                     tool_tip="Clicking the tab of a conversation, script or other window with the middle mouse button closes it, like in a web browser. So does clicking a minimized window. Those that cannot be closed are left alone. The middle button also talks in voice if it is set to."
+                     top="2302"
                      width="475" />
                 </panel>
             </scroll_container>

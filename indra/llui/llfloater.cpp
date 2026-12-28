@@ -1892,6 +1892,14 @@ bool LLFloater::handleRightMouseDown(S32 x, S32 y, MASK mask)
 
 bool LLFloater::handleMiddleMouseDown(S32 x, S32 y, MASK mask)
 {
+    // <FS:Trish> FSMiddleClickClosesTab: a minimized window is closed like a tab
+    static LLUICachedControl<bool> middle_click_closes ("FSMiddleClickClosesTab", false);
+    if (middle_click_closes && isMinimized() && isCloseable() && canClose())
+    {
+        closeFloater();
+        return true;
+    }
+    // </FS:Trish>
     bringToFront( x, y );
     return LLPanel::handleMiddleMouseDown( x, y, mask );
 }
