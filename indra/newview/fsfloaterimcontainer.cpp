@@ -726,6 +726,30 @@ void FSFloaterIMContainer::tabOpen(LLFloater* opened_floater, bool from_click)
     mFlashingTabStates.erase(opened_floater);
 }
 
+// <FS:Trish> Alt+Down goes to the next conversation with unread messages, Alt+Up to the previous one
+bool FSFloaterIMContainer::handleKeyHere(KEY key, MASK mask)
+{
+    if ((key == KEY_DOWN || key == KEY_UP) && mask == MASK_ALT)
+    {
+        const S32 count = mTabContainer->getTabCount();
+        const S32 current = llmax(mTabContainer->getCurrentPanelIndex(), 0);
+        for (S32 i = 1; i < count; ++i)
+        {
+            const S32 index = (current + (key == KEY_DOWN ? i : count - i)) % count;
+            LLFloater* floater = dynamic_cast<LLFloater*>(mTabContainer->getPanelByIndex(index));
+            if (floater && isFloaterFlashing(floater))
+            {
+                selectFloater(floater);
+                floater->setFocus(true);
+                break;
+            }
+        }
+        return true;
+    }
+    return LLMultiFloater::handleKeyHere(key, mask);
+}
+// </FS:Trish>
+
 void FSFloaterIMContainer::startFlashingTab(LLFloater* floater, const std::string& message)
 {
     const bool contains_mention = LLUrlRegistry::getInstance()->containsAgentMention(message);

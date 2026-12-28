@@ -86,6 +86,8 @@ public:
 
     void tabOpen(LLFloater* opened_floater, bool from_click) override;
 
+    bool handleKeyHere(KEY key, MASK mask) override; // <FS:Trish/> Alt+Down: next unread conversation
+
     void startFlashingTab(LLFloater* floater, const std::string& message);
 
     // <FS:PP> Restore open IMs from previous session
