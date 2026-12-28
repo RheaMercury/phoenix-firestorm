@@ -442,6 +442,7 @@ void LLLineEditor::setText(const LLStringExplicit &new_text, bool use_size_limit
     {
         mText.assign(utf8str_symbol_truncate(truncated_utf8, mMaxLengthChars));
     }
+    resetUndo(); // <FS:Trish/>
     mFontBufferPreSelection.reset();
     mFontBufferSelection.reset();
     mFontBufferPostSelection.reset();
@@ -1147,6 +1148,7 @@ void LLLineEditor::setSelection(S32 start, S32 end)
 void LLLineEditor::setDrawAsterixes(bool b)
 {
     mDrawAsterixes = b;
+    resetUndo(); // <FS:Trish/>
     updateAllowingLanguageInput();
 }
 
@@ -2331,6 +2333,7 @@ S32 LLLineEditor::calcCursorPos(S32 mouse_x)
 void LLLineEditor::clear()
 {
     mText.clear();
+    resetUndo(); // <FS:Trish/>
     setCursor(0);
     mFontBufferPreSelection.reset();
     mFontBufferSelection.reset();
@@ -2540,8 +2543,89 @@ void LLLineEditor::setSelectAllonFocusReceived(bool b)
     mSelectAllonFocusReceived = b;
 }
 
+// <FS:Trish> Undo and redo, until the text is set by anything else than the user
+void LLLineEditor::resetUndo()
+{
+    mUndoTexts.clear();
+    mRedoTexts.clear();
+    mUndoLastText = mDrawAsterixes ? LLWString() : mText.getWString();
+    mUndoLastTime = 0.0;
+}
+
+void LLLineEditor::rememberForUndo()
+{
+    const LLWString& text = mText.getWString();
+    if (mDrawAsterixes || hasPreeditString() || text == mUndoLastText)
+    {
+        return; // passwords are not kept
+    }
+
+    // What is typed without a pause is undone in one go
+    const F64 now = LLFrameTimer::getTotalSeconds();
+    const bool typing = llabs((S32)text.size() - (S32)mUndoLastText.size()) == 1 && now - mUndoLastTime < 1.0;
+    if (!typing || mUndoTexts.empty())
+    {
+        const size_t MAX_UNDO = 100;
+        if (mUndoTexts.size() >= MAX_UNDO)
+        {
+            mUndoTexts.erase(mUndoTexts.begin());
+        }
+        mUndoTexts.push_back(mUndoLastText);
+    }
+    mRedoTexts.clear();
+    mUndoLastText = text;
+    mUndoLastTime = now;
+}
+
+void LLLineEditor::changeTextTo(const LLWString& text)
+{
+    deselect();
+    mText.assign(wstring_to_utf8str(text));
+    mFontBufferPreSelection.reset();
+    mFontBufferSelection.reset();
+    mFontBufferPostSelection.reset();
+    setCursorToEnd();
+    mUndoLastText = text;
+    mUndoLastTime = 0.0;
+    onKeystroke();
+}
+
+bool LLLineEditor::canUndo() const
+{
+    return !mReadOnly && !hasPreeditString() && !mUndoTexts.empty();
+}
+
+void LLLineEditor::undo()
+{
+    if (canUndo())
+    {
+        const LLWString text = mUndoTexts.back();
+        mUndoTexts.pop_back();
+        mRedoTexts.push_back(mUndoLastText);
+        changeTextTo(text);
+    }
+}
+
+bool LLLineEditor::canRedo() const
+{
+    return !mReadOnly && !hasPreeditString() && !mRedoTexts.empty();
+}
+
+void LLLineEditor::redo()
+{
+    if (canRedo())
+    {
+        const LLWString text = mRedoTexts.back();
+        mRedoTexts.pop_back();
+        mUndoTexts.push_back(mUndoLastText);
+        changeTextTo(text);
+    }
+}
+// </FS:Trish>
+
 void LLLineEditor::onKeystroke()
 {
+    rememberForUndo(); // <FS:Trish/>
     if (mKeystrokeCallback)
     {
         mKeystrokeCallback(this);

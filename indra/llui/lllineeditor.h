@@ -143,6 +143,12 @@ public:
 
     // LLEditMenuHandler overrides
     /*virtual*/ void    cut() override;
+    // <FS:Trish> Undo and redo
+    void                undo() override;
+    bool                canUndo() const override;
+    void                redo() override;
+    bool                canRedo() const override;
+    // </FS:Trish>
     /*virtual*/ bool    canCut() const override;
     /*virtual*/ void    copy() override;
     /*virtual*/ bool    canCopy() const override;
@@ -353,6 +359,17 @@ public:
 protected:
     LLUIString      mText;                  // The string being edited.
     std::string     mPrevText;              // Saved string for 'ESC' revert
+
+    // <FS:Trish> Undo and redo
+    void            rememberForUndo();
+    void            resetUndo();
+    void            changeTextTo(const LLWString& text);
+
+    std::vector<LLWString> mUndoTexts;
+    std::vector<LLWString> mRedoTexts;
+    LLWString       mUndoLastText;          // the text after the last change
+    F64             mUndoLastTime = 0.0;
+    // </FS:Trish>
     LLUIString      mLabel;                 // text label that is visible when no user text provided
 
     // line history support:
