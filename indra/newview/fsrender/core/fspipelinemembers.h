@@ -609,6 +609,9 @@ public:
     // again after the water is drawn. It has a depth buffer, so draw with the depth test off. Users: the skin blur
     // (over before the water), the glass scene copy (after it), CAS before anti-aliasing and depth of field.
     LLRenderTarget& fsLightScratch() { return mWaterDis; }
+    // classic_mode of the local light passes, the same test as LLSettingsVOSky::applySpecial: off for a legacy sky
+    // that RenderSkyAutoAdjustLegacy adjusts (pipeline_deferredlighting.cpp)
+    static S32 fsLocalLightClassicMode();
     // Optional pre-alpha depth snapshot for RLVa sphere post effect.
     LLRenderTarget              mRlvSphereDepth;
     // Name tags through alpha: the main view's depth before alpha, given to the window for the UI

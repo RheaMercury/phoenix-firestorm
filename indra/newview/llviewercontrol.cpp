@@ -1808,6 +1808,7 @@ void settings_setup_listeners()
     setting_setup_signal_listener(gSavedSettings, "RenderReflectionProbeLevel", handleReflectionProbeDetailChanged);
     setting_setup_signal_listener(gSavedSettings, "RenderReflectionProbeDetail", handleReflectionProbeDetailChanged);
     setting_setup_signal_listener(gSavedSettings, "RenderReflectionProbeCount", handleReflectionProbeCountChanged);
+    setting_setup_signal_listener(gSavedSettings, "RenderReflectionProbeDynamicAllocation", handleReflectionProbeCountChanged); // <FS:Trish/>
     setting_setup_signal_listener(gSavedSettings, "FSRenderProbeSHBoost", handleFSProbeSHRefineChanged); // <FS:Trish/>
     setting_setup_signal_listener(gSavedSettings, "FSRenderProbeSHBoostStrength", handleFSProbeSHRefineChanged); // <FS:Trish/>
     setting_setup_signal_listener(gSavedSettings, "FSRenderProbeSHAdaptiveDering", handleFSProbeSHRefineChanged); // <FS:Trish/>

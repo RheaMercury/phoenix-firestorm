@@ -342,6 +342,13 @@ void LLHeroProbeManager::renderProbes()
 
         //S32 face = gFrameCount % 6; // <FS:Trish/>
 
+        // <FS:Trish> No occlusion queries are issued while occlusion culling is off, don't keep the last result
+        if (LLPipeline::sUseOcclusion < 2 && !mProbes.empty() && !mProbes[0].isNull())
+        {
+            mProbes[0]->mOccluded = false;
+        }
+        // </FS:Trish>
+
         // <FS:Trish> The last occlusion query belongs to the old mirror on a switch.
         //if (!mProbes.empty() && !mProbes[0].isNull() && !mProbes[0]->mOccluded)
         if (!mProbes.empty() && !mProbes[0].isNull() &&

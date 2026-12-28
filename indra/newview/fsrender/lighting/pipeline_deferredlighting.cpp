@@ -32,6 +32,16 @@
 #include "fsrender/lighting/fslightcaustics.h" // <FS:Trish/> FSRenderLightCaustics
 #include "fsrender/lighting/fssnowpass.h" // <FS:Trish/> Weather: lying snow
 
+// <FS:Trish> The light passes only asked canAutoAdjust(): with RenderSkyAutoAdjustLegacy on, local lights under a
+// legacy sky still got the classic mode scale while the rest of the scene did not.
+S32 LLPipeline::fsLocalLightClassicMode()
+{
+    static LLCachedControl<bool> should_auto_adjust(gSavedSettings, "RenderSkyAutoAdjustLegacy", false);
+    LLSettingsSky::ptr_t psky = LLEnvironment::instance().getCurrentSky();
+    return (psky && psky->canAutoAdjust() && !should_auto_adjust()) ? 1 : 0;
+}
+// </FS:Trish>
+
 // <FS:Trish> FSRenderGPUTimings: how the main view's local lights were drawn, per frame, logged every
 // 10 s with the GPU timings. A light whose box the camera is outside draws that box and shades only the
 // pixels it covers; one the camera is inside (avatar facelights in a crowd, mostly) costs a full screen
@@ -708,7 +718,8 @@ void LLPipeline::fsLocalLightVolumes(FSLightingFrame& f, FSLocalLightsFrame& l)
             {
                 fs_light_program_bound = true;
                 bindDeferredShader(gDeferredLightProgram);
-                gDeferredLightProgram.uniform1i(LLShaderMgr::CLASSIC_MODE, (psky->canAutoAdjust()) ? 1 : 0); // once, not per light
+                //gDeferredLightProgram.uniform1i(LLShaderMgr::CLASSIC_MODE, (psky->canAutoAdjust()) ? 1 : 0);
+                gDeferredLightProgram.uniform1i(LLShaderMgr::CLASSIC_MODE, fsLocalLightClassicMode()); // once, not per light // <FS:Trish/>
                 fs_lls_bound = gFSPointLightShadows.bind(gDeferredLightProgram, gDeferredLightProgram.mActiveTextureChannels);
                 fs_bind_light_snow(gDeferredLightProgram); // <FS:Trish/> Weather: the weather pass's ground layer
                 mCubeVB->setBuffer();
@@ -1065,7 +1076,8 @@ void LLPipeline::fsLocalSpotVolumes(FSLightingFrame& f, FSLocalLightsFrame& l)
             gDeferredSpotLightProgram.uniform1f(LLShaderMgr::LIGHT_SIZE, s);
             gDeferredSpotLightProgram.uniform3fv(LLShaderMgr::DIFFUSE_COLOR, 1, col.mV);
             gDeferredSpotLightProgram.uniform1f(LLShaderMgr::LIGHT_FALLOFF, volume->getLightFalloff(DEFERRED_LIGHT_FALLOFF));
-            gDeferredSpotLightProgram.uniform1i(LLShaderMgr::CLASSIC_MODE, (psky->canAutoAdjust()) ? 1 : 0);
+            //gDeferredSpotLightProgram.uniform1i(LLShaderMgr::CLASSIC_MODE, (psky->canAutoAdjust()) ? 1 : 0);
+            gDeferredSpotLightProgram.uniform1i(LLShaderMgr::CLASSIC_MODE, fsLocalLightClassicMode()); // <FS:Trish/>
 
             gGL.syncMatrices();
 
@@ -1136,7 +1148,8 @@ void LLPipeline::fsLocalFullscreenLights(FSLightingFrame& f, FSLocalLightsFrame&
                 gDeferredMultiLightProgram[idx].uniform4fv(LLShaderMgr::MULTI_LIGHT, count, (GLfloat*)light);
                 gDeferredMultiLightProgram[idx].uniform4fv(LLShaderMgr::MULTI_LIGHT_COL, count, (GLfloat*)col);
                 gDeferredMultiLightProgram[idx].uniform1f(LLShaderMgr::MULTI_LIGHT_FAR_Z, far_z);
-                gDeferredMultiLightProgram[idx].uniform1i(LLShaderMgr::CLASSIC_MODE, (psky->canAutoAdjust()) ? 1 : 0);
+                //gDeferredMultiLightProgram[idx].uniform1i(LLShaderMgr::CLASSIC_MODE, (psky->canAutoAdjust()) ? 1 : 0);
+                gDeferredMultiLightProgram[idx].uniform1i(LLShaderMgr::CLASSIC_MODE, fsLocalLightClassicMode()); // <FS:Trish/>
                 // <FS:Trish> FSRenderLocalLightShadows
                 const bool fs_lls_multi = gFSPointLightShadows.bind(gDeferredMultiLightProgram[idx],
                                                                     gDeferredMultiLightProgram[idx].mActiveTextureChannels);
@@ -1193,7 +1206,8 @@ void LLPipeline::fsLocalFullscreenLights(FSLightingFrame& f, FSLocalLightsFrame&
             gDeferredMultiSpotLightProgram.uniform1f(LLShaderMgr::LIGHT_SIZE, light_size_final);
             gDeferredMultiSpotLightProgram.uniform3fv(LLShaderMgr::DIFFUSE_COLOR, 1, col.mV);
             gDeferredMultiSpotLightProgram.uniform1f(LLShaderMgr::LIGHT_FALLOFF, light_falloff_final);
-            gDeferredMultiSpotLightProgram.uniform1i(LLShaderMgr::CLASSIC_MODE, (psky->canAutoAdjust()) ? 1 : 0);
+            //gDeferredMultiSpotLightProgram.uniform1i(LLShaderMgr::CLASSIC_MODE, (psky->canAutoAdjust()) ? 1 : 0);
+            gDeferredMultiSpotLightProgram.uniform1i(LLShaderMgr::CLASSIC_MODE, fsLocalLightClassicMode()); // <FS:Trish/>
 
             mScreenTriangleVB->drawArrays(LLRender::TRIANGLES, 0, 3);
         }

@@ -530,6 +530,7 @@ bool LLFeatureManager::loadGPUClass()
         LL_WARNS("RenderInit") << "Detected AMD RDNA3.5 GPU on a known bad driver; disabling benchmark and occlusion culling to prevent freezes." << LL_ENDL;
         gSavedSettings.setBOOL("SkipBenchmark", true);
         gSavedSettings.setBOOL("UseOcclusion", false);
+        mOcclusionUnsafe = true; // <FS:Trish/> The feature table turned occlusion back on for GPUs it freezes
     }
 
     if (!gSavedSettings.getBOOL("SkipBenchmark"))
@@ -564,6 +565,7 @@ bool LLFeatureManager::loadGPUClass()
                     // Certain AMD GPUs have known issues with shader profiling and occlusion queries that can lead to hangs.
                     // If test returned -1, we are likely on a bad driver.
                     gSavedSettings.setBOOL("UseOcclusion", false);
+                    mOcclusionUnsafe = true; // <FS:Trish/> The feature table turned occlusion back on for GPUs it freezes
                 }
             }
 #else
@@ -918,6 +920,18 @@ void LLFeatureManager::applyBaseMasks()
     {
         maskFeatures("safe");
     }
+
+    // <FS:Trish> The feature table turned occlusion back on for GPUs it freezes
+    if (mOcclusionUnsafe)
+    {
+        // Recommend leaving occlusion off, or applyFeatures() would turn it back on
+        feature_map_t::iterator it = mFeatures.find("UseOcclusion");
+        if (it != mFeatures.end())
+        {
+            it->second.mRecommendedLevel = 0.f;
+        }
+    }
+    // </FS:Trish>
 }
 
 LLSD LLFeatureManager::getRecommendedSettingsMap()

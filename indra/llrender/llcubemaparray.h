@@ -67,6 +67,11 @@ public:
     // get number of cubemaps in the array
     U32 getCount() const { return mCount; }
 
+    // <FS:Trish> Reflection probes: reallocate when HDR is toggled
+    // true if allocated with a floating point format
+    bool isHDR() const { return mHDR; }
+    // </FS:Trish>
+
 protected:
     friend class LLTexUnit;
     ~LLCubeMapArray();

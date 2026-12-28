@@ -1947,12 +1947,18 @@ void LLReflectionMapManager::initReflectionMaps()
     //if (mTexture.isNull() || mReflectionProbeCount != mDynamicProbeCount || mProbeResolution != probe_resolution ||
     //    !mSHCoeffs.isComplete() || mReset)
     const U32 fs_extra = FSProbeBlend::extraLayers();
+    // The probe maps, render target and mip chain pick their format from RenderHDREnabled: allocate them again when it changed
+    static LLCachedControl<bool> fs_render_hdr(gSavedSettings, "RenderHDREnabled", true);
+    const bool fs_hdr_changed = mTexture.notNull() && mTexture->isHDR() != fs_render_hdr();
     if (mTexture.isNull() || mReflectionProbeCount != mDynamicProbeCount || mProbeResolution != probe_resolution ||
-        !mSHCoeffs.isComplete() || mReset || mTexture->getCount() != mDynamicProbeCount + 2 + fs_extra)
+        !mSHCoeffs.isComplete() || mReset || mTexture->getCount() != mDynamicProbeCount + 2 + fs_extra || fs_hdr_changed)
     // </FS:Trish>
     {
         FSProbeBlend::cancel(); // <FS:Trish/> the maps it blends are reset or reallocated
-        if(mProbeResolution != probe_resolution)
+        // <FS:Trish> and when HDR was toggled
+        //if(mProbeResolution != probe_resolution)
+        if (mProbeResolution != probe_resolution || fs_hdr_changed)
+        // </FS:Trish>
         {
             mRenderTarget.release();
             mMipChain.clear();
@@ -1973,6 +1979,7 @@ void LLReflectionMapManager::initReflectionMaps()
 
         if (mTexture.isNull() ||
             mTexture->getWidth() != mProbeResolution ||
+            fs_hdr_changed || // <FS:Trish/>
             // <FS:Trish> Render: Reflection probes blend in when they refresh instead of jumping
             //mReflectionProbeCount + 2 != mTexture->getCount())
             // </FS:Trish>

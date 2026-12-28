@@ -98,6 +98,9 @@ void FSPostChain::run()
         // (mAvatarsOnly needs HDR, so it is asked of the pipeline here)
         if (!LLPipeline::isAvatarOnlyRender())
         {
+            // Screen-space reflections trace the last frame's scene without HDR too (prepareHDRScene does this with it)
+            mPipe.copyScreenSpaceReflections(&mPipe.mRT->screen, &mPipe.mSceneMap);
+            mPipe.buildHiZBuffer();
             FSPrecipitation::render();
         }
         mPipe.gammaCorrect(&mPipe.mRT->screen, &mPipe.mPostPingMap);

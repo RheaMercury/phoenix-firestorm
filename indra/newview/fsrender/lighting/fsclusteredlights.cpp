@@ -736,10 +736,9 @@ void FSClusteredLights::uploadForward(LLGLSLShader& shader) const
         const GLint dims[4] = { (GLint)mTilesX, (GLint)mTilesY, (GLint)mSlices, (GLint)mTileHeader };
         shader.uniform4iv(s_dims, 1, dims);
         shader.uniform4f(s_scale, (F32)mWidth / (F32)TILE_PIXELS, (F32)mHeight / (F32)TILE_PIXELS, mSliceScale, mLogNear);
-        // the light passes' classic mode, as flush() sets classic_mode: the program's own differs when the sky auto adjusts
+        // the light passes' classic mode, as flush() sets classic_mode
         static LLStaticHashedString s_classic("fs_cl_classic");
-        LLSettingsSky::ptr_t psky = LLEnvironment::instance().getCurrentSky();
-        shader.uniform1i(s_classic, (psky && psky->canAutoAdjust()) ? 1 : 0);
+        shader.uniform1i(s_classic, LLPipeline::fsLocalLightClassicMode());
     }
 }
 
@@ -767,8 +766,7 @@ void FSClusteredLights::flush(LLVertexBuffer* screen_tri)
     LLGLDepthTest depth(GL_FALSE);
     gPipeline.bindDeferredShader(shader);
     bindBuffers(shader);
-    LLSettingsSky::ptr_t psky = LLEnvironment::instance().getCurrentSky();
-    shader.uniform1i(LLShaderMgr::CLASSIC_MODE, (psky && psky->canAutoAdjust()) ? 1 : 0);
+    shader.uniform1i(LLShaderMgr::CLASSIC_MODE, LLPipeline::fsLocalLightClassicMode());
     shader.uniform1i(s_debug, debug ? 1 : 0);
     // The shadow maps take the unit after the two buffer textures (begin() checked it is there)
     const bool maps_bound = gFSPointLightShadows.bind(shader, mUnits[1] + 1);
@@ -835,8 +833,7 @@ void FSClusteredLights::bindMerged(LLGLSLShader& shader)
 {
     static LLStaticHashedString s_classic("fs_cl_classic");
     bindBuffers(shader);
-    LLSettingsSky::ptr_t psky = LLEnvironment::instance().getCurrentSky();
-    shader.uniform1i(s_classic, (psky && psky->canAutoAdjust()) ? 1 : 0); // as flush() sets classic_mode
+    shader.uniform1i(s_classic, LLPipeline::fsLocalLightClassicMode()); // as flush() sets classic_mode
 }
 
 void FSClusteredLights::unbindMerged()

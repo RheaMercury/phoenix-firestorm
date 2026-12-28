@@ -1029,6 +1029,15 @@ bool LLPipeline::allocateScreenBufferInternal(U32 resX, U32 resY)
             mRT = &mHeroProbeRT;
             allocateScreenBufferInternal(res, res);
         }
+        // <FS:Trish> releaseScreenBuffers() doesn't free the mirror shadow maps, they stayed allocated with mirrors off
+        else
+        {
+            for (U32 i = 0; i < 4; i++)
+            {
+                mHeroProbeRT.shadow[i].release();
+            }
+        }
+        // </FS:Trish>
 
         mRT = &mMainRT;
         gCubeSnapshot = false;
@@ -1567,6 +1576,7 @@ void LLPipeline::releaseGLBuffers()
     mPostPongMap.release();
 
     mFXAAMap.release();
+    mSMAABlendBuffer.release(); // <FS:Trish/>
 
     mUIScreen.release();
 

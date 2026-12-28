@@ -172,6 +172,9 @@ protected:
     std::string mGPUString;
     bool        mGPUSupported;
     bool        mSkipProfiling = false;
+    // <FS:Trish> The feature table turned occlusion back on for GPUs it freezes
+    bool        mOcclusionUnsafe = false; // occlusion queries are known to freeze this GPU and driver
+    // </FS:Trish>
 };
 
 inline

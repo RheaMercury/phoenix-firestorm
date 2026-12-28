@@ -150,8 +150,7 @@ void FSPointLightBatch::flush(LLCamera* camera)
 
             // Per frame, not per light (the stock loop sets it for every light).
             static LLStaticHashedString s_camera_origin("fs_camera_origin");
-            LLSettingsSky::ptr_t psky = LLEnvironment::instance().getCurrentSky();
-            shader.uniform1i(LLShaderMgr::CLASSIC_MODE, (psky && psky->canAutoAdjust()) ? 1 : 0);
+            shader.uniform1i(LLShaderMgr::CLASSIC_MODE, LLPipeline::fsLocalLightClassicMode());
             shader.uniform3fv(s_camera_origin, 1, camera->getOrigin().mV);
             gl_calls += 2;
 

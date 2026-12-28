@@ -631,6 +631,12 @@ void main()
     color.rgb = linear_to_srgb(color.rgb);
     final_scale = 1;
 #endif
+// <FS:Trish> An impostor holds unlit albedo: softenLightF applies the scale when it is lit
+#ifdef FOR_IMPOSTOR
+    // this is unlit albedo, the scale is applied when the impostor is lit
+    final_scale = 1;
+#endif
+// </FS:Trish>
 
     color.rgb *= final_scale;
     // <FS:Trish> max() lets a NaN through on AMD (and keeps an infinity), and under WBOIT one such

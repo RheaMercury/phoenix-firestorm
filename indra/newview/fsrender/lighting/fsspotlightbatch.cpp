@@ -424,8 +424,7 @@ void FSSpotLightBatch::flush(LLCamera* camera, bool tiles)
                 gPipeline.bindDeferredShader(shader);
                 fs_bind_light_snow(shader); // Weather: the rain and the lying cover, the weather pass's layer
                 // Per frame, not per light (the stock loops set classic_mode for every light).
-                LLSettingsSky::ptr_t psky = LLEnvironment::instance().getCurrentSky();
-                shader.uniform1i(LLShaderMgr::CLASSIC_MODE, (psky && psky->canAutoAdjust()) ? 1 : 0);
+                shader.uniform1i(LLShaderMgr::CLASSIC_MODE, LLPipeline::fsLocalLightClassicMode());
                 channel = shader.enableTexture(LLShaderMgr::DEFERRED_PROJECTION);
             };
             auto unbind = [&](LLGLSLShader& shader)
