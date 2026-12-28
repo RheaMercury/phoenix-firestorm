@@ -271,6 +271,7 @@ private:
     std::string                 mLastFilterText;
     std::string                 mItemCountString;
     S32                         mCategoryCount = 0;
+    size_t                      mSelectedCount = 0; // <FS:Trish/>
     std::string                 mCategoryCountString;
     LLComboBox*                 mSearchTypeCombo;
     EFetchState                 mLastFetchState{ EFetchState::Unknown };

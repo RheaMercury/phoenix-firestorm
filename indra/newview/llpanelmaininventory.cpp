@@ -1568,6 +1568,17 @@ void LLPanelMainInventory::updateItemcountText()
         update = true;
     }
 
+    // <FS:Trish> With more than one item selected, show how many
+    LLInventoryPanel* list = mSingleFolderMode ? (isGalleryViewMode() ? nullptr : mCombinationInventoryPanel) : mActivePanel;
+    LLFolderView* folder_view = list ? list->getRootFolder() : nullptr;
+    const size_t selected_count = folder_view ? folder_view->getSelectedItems().size() : 0;
+    if (mSelectedCount != selected_count)
+    {
+        mSelectedCount = selected_count;
+        update = true;
+    }
+    // </FS:Trish>
+
     if (update)
     {
         mItemCountString = "";
@@ -1608,6 +1619,14 @@ void LLPanelMainInventory::updateItemcountText()
                 break;
             }
         }
+
+        // <FS:Trish> With more than one item selected, show how many
+        if (mSelectedCount > 1)
+        {
+            LLStringUtil::trimTail(text);
+            text += " " + LLTrans::getString("InventorySelectedCount", LLSD().with("COUNT", (S32)mSelectedCount));
+        }
+        // </FS:Trish>
 
         mCounterCtrl->setValue(text);
         // <FS:Ansariel> Include folders in inventory count
