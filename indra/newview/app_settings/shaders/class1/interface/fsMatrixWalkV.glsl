@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: LGPL-2.1-only
+// Copyright (C) 2026, Trish
 // Avatar-space X is forward, Y left and Z up. No world camera or UI matrices.
 in vec3 position;
 in vec2 texcoord0;

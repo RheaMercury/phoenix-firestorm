@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: LGPL-2.1-only
+// Copyright (C) 2026, Trish
+//
 // Sun rays (or underwater rays) and volumetric projector light, both filtered up to full size in one pass
 // (FSRenderMergePostPasses)
 

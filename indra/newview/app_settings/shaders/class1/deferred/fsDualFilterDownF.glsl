@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: LGPL-2.1-only
+// Copyright (C) 2026, Trish
+//
 // FSRenderDualFilterBlur: the downsample of the dual filter (Marius Bjorge, "Bandwidth-Efficient
 // Rendering", SIGGRAPH 2015). Halves the resolution of the source: the centre at four times the
 // weight plus four diagonal bilinear taps, 5 reads in all. At an offset of one source texel (half a

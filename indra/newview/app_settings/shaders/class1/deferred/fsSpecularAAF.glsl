@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: LGPL-2.1-only
+// Copyright (C) 2026, Trish
+//
 // Specular anti-aliasing: tunable geometric roughness widening for the G-buffer writers
 
 // Linked as an extra fragment object into the PBR opaque, alpha and terrain programs and the

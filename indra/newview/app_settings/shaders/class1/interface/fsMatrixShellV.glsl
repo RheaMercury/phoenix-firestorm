@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: LGPL-2.1-only
+// Copyright (C) 2026, Trish
 uniform mat4 modelview_projection_matrix;
 uniform vec4 shell_center;
 uniform vec4 shell_axis;

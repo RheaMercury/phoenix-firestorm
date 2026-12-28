@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: LGPL-2.1-only
+// Copyright (C) 2026, Trish
+//
 // Sun glints: the sparse, flickering sparkles where tiny facets of the wave surface catch the
 // sun, on top of the water's regular sun highlight. Linked into waterF.glsl under
 // FS_WATER_GLINTS when FSRenderSunGlints is on.

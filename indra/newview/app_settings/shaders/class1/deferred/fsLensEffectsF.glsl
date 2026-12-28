@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: LGPL-2.1-only
+// Copyright (C) 2026, Trish
+//
 // Lens effects on the finished image: chromatic aberration, lens flare and film grain
 
 // Modified 2026-12-20: stabilize lens sampling, flare detail and grain at high luminance.

@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: LGPL-2.1-only
+// Copyright (C) 2026, Trish
+//
 // Bloom: spread a smaller level back up onto the next larger one
 
 /*[EXTRA_CODE_HERE]*/

@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: LGPL-2.1-only
+// Copyright (C) 2026, Trish
+//
 // Volumetric projector light: filter the reduced resolution scattering up to full size
 
 // Modified 2026-12-20: continuous default volumetric upsampling.

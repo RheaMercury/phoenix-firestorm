@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: LGPL-2.1-only
+// Copyright (C) 2026, Trish
+//
 // Dust motes: draws the soft round disc of one mote. fsDustMotesV.glsl finds, culls, lights and
 // sizes the motes, one point per grid cell; this only spreads its light over the point.
 //

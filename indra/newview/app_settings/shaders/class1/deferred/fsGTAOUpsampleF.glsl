@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: LGPL-2.1-only
+// Copyright (C) 2026, Trish
+//
 // Joint bilateral upsample of the half-resolution GTAO (FSRenderGTAOHalfRes)
 // Modified 2026-12-20 to reuse tent weights and select sky and folded normals without branching.
 

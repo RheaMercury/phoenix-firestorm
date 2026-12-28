@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: LGPL-2.1-only
+// Copyright (C) 2026, Trish
+//
 // Water ripple obstacles (FSRenderWaterRippleObstacles): passes each triangle through for the
 // facing test in fsWaterObstacleF.glsl and, for the geometry of objects, also draws where the
 // triangle crosses the test plane just above the water: a strip as wide as a cell and a half

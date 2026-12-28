@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: LGPL-2.1-only
+// Copyright (C) 2026, Trish
+//
 // Lens dirt: smudges and specks on the lens that only show where bloom light falls on them.
 // Drawn over the finished bloom chain with blend factors (dst colour, one), so the bloom becomes
 // bloom * (1 + mask * strength). The mask is procedural and fixed to the screen.

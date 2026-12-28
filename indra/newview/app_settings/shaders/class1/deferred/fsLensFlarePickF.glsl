@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: LGPL-2.1-only
+// Copyright (C) 2026, Trish
+//
 // High quality lens flare (FSRenderLensFlareHQ): find the brightest small light in each of 8 x 4
 // tiles of the screen, from the bloom chain's bright pass, so the lens effects pass can give each
 // a small flare of its own. Club lights, lamps, projector bulbs and bright glints all qualify;

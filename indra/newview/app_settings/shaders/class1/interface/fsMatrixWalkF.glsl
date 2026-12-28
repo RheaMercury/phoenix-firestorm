@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: LGPL-2.1-only
+// Copyright (C) 2026, Trish
 uniform sampler2D diffuseMap;
 uniform vec4 material;
 uniform float cutoff;

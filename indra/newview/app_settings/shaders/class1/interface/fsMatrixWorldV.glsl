@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: LGPL-2.1-only
+// Copyright (C) 2026, Trish
 uniform mat4 modelview_projection_matrix;
 uniform vec4 stage;
 in vec3 position;

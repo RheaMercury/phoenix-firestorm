@@ -1,3 +1,7 @@
+// SPDX-License-Identifier: LGPL-2.1-only
+// Copyright (C) 2026, Trish
+// Copyright (C) 2026, RheaMercury
+//
 // Weather: deep snow, the grid's G-buffer write (fsdeepsnow.cpp, fsDeepSnowV.glsl): an opaque surface of plain snow,
 // lit by the slope baked on the ground (fs_deep_shade_normal), flagged with the deep snow mark. Each pixel is written as the surface it covers writes
 // itself, PBR or legacy: that surface's G-buffer flag, from a copy taken before the draw, read where the surface point

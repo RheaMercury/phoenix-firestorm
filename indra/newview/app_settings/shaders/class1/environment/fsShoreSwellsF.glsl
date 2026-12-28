@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: LGPL-2.1-only
+// Copyright (C) 2026, Trish
+//
 // Automatic shore swells (FSRenderShoreSwells): bands of swell that roll in toward the coast,
 // parallel to it, steepen as the water shallows and settle once they break, with gaps along each band so
 // no two waves break alike. Linked into the water shader (waterF.glsl) when built with

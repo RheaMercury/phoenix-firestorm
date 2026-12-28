@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: LGPL-2.1-only
+// Copyright (C) 2026, Trish
+//
 // Coloured sun shadows: the sun's transmittance through translucent casters (FSRenderColoredShadows)
 
 // Linked into the deferred soften program next to softenLightF.glsl, only while the setting is

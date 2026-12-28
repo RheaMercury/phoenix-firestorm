@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: LGPL-2.1-only
+// Copyright (C) 2026, Trish
+//
 // Avatars only snapshot: coverage from the avatars rendered over a black and over a white background
 
 /*[EXTRA_CODE_HERE]*/

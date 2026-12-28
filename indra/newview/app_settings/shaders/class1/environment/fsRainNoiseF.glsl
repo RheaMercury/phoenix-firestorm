@@ -1,3 +1,7 @@
+// SPDX-License-Identifier: LGPL-2.1-only
+// Copyright (C) 2026, Trish
+// Copyright (C) 2026, RheaMercury
+//
 // Weather: the noise of the rain's puddles and the lying snow's patches (fs_ground_pattern), shared by the weather
 // pass (fsSnowPassF.glsl, fsSnowCoverF.glsl), the puddle mask (fsPuddleMaskF.glsl) and the puddle ripples' simulation
 // (fsWaterRippleSimF.glsl, FS_WATER_RIPPLE_PUDDLE). fs_rain_hash, fs_rain_noise and fs_ground_pattern are mirrored on

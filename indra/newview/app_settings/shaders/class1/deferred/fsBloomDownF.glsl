@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: LGPL-2.1-only
+// Copyright (C) 2026, Trish
+//
 // Bloom: halve the resolution of the previous level, blurring as it goes
 
 /*[EXTRA_CODE_HERE]*/

@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: LGPL-2.1-only
+// Copyright (C) 2026, Trish
+//
 // Shoreline foam: a soft, moving band of foam where the water surface meets land or anything
 // standing in it. Linked into the water shaders (waterF.glsl, underWaterF.glsl) when
 // FSRenderWaterFoam is on and water is transparent, since it needs the scene depth behind the

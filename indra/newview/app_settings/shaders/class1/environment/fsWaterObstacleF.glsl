@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: LGPL-2.1-only
+// Copyright (C) 2026, Trish
+//
 // Water ripple obstacles (FSRenderWaterRippleObstacles): which cells of the ripple grid are solid
 // at the water surface (fswaterobstacles.cpp, fsWaterRippleSimF.glsl).
 //

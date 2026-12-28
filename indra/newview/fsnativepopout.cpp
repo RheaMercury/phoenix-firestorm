@@ -3,6 +3,7 @@
  * @brief Opt-in Windows pop-outs without additional viewer GL contexts.
  *
  * Copyright (C) 2026, The Phoenix Firestorm Project, Inc.
+ * Copyright (C) 2026, Trish
  * SPDX-License-Identifier: LGPL-2.1-only
  */
 

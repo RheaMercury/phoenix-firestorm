@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: LGPL-2.1-only
+// Copyright (C) 2026, Trish
+//
 // Water caustics: sunlight focused by the waves into a moving web of bright lines on whatever
 // lies under the water plane. Linked into the sun light pass (softenLightF.glsl) when
 // FSRenderWaterCaustics is on; the pattern is procedural, so there is no texture to load.

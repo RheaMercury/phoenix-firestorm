@@ -1,3 +1,7 @@
+// SPDX-License-Identifier: LGPL-2.1-only
+// Copyright (C) 2026, Trish
+// Copyright (C) 2026, RheaMercury
+//
 // Weather: the haze. One full screen pass over the opaque scene, drawn right after the sky haze and before the
 // blended alpha (fsprecipitation.cpp, FSPrecipitation::renderHaze), for fog with or without anything falling. The
 // hazes themselves (the whiteout of rain and snow, the layer of fog and dust) are fsWeatherHazeF.glsl's, which the

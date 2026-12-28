@@ -1,6 +1,7 @@
 /**
  * @brief Standalone regression tests for native pop-out editing commands.
  * Copyright (C) 2026, The Phoenix Firestorm Project, Inc.
+ * Copyright (C) 2026, Trish
  * SPDX-License-Identifier: LGPL-2.1-only
  */
 #include "fsnativepopoutedit.h"

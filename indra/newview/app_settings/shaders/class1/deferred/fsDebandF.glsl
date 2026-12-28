@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: LGPL-2.1-only
+// Copyright (C) 2026, Trish
+//
 // Modified 2026-12-20: add stable zero-mean fallback dither.
 // Debanding dither: triangular noise of about one output step, added to display encoded colour
 // just before it is written to an 8 bit target, so smooth gradients (sky, fog, soft lighting)

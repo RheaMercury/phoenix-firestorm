@@ -1,3 +1,7 @@
+// SPDX-License-Identifier: LGPL-2.1-only
+// Copyright (C) 2026, Trish
+// Copyright (C) 2026, RheaMercury
+//
 // Hex tiling (Mikkelsen 2022, "Practical Real-Time Hex-Tiling", JCGT 11(2)), shared by the terrain anti-tiling
 // (fsTerrainAntiTilingF.glsl, mode 2) and the lying snow's detail (softenLightF.glsl). The texture is laid out on a
 // grid of hexagonal cells, each with its own random offset (and rotation); the caller blends the three cells around

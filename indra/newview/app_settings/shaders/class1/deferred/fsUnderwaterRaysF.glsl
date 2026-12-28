@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: LGPL-2.1-only
+// Copyright (C) 2026, Trish
+//
 // Underwater light rays: sunlight scattered in the water toward the camera, in moving shafts where
 // the waves focus it. Linked with fsCausticsF.glsl, so the shafts continue the caustic pattern on
 // the floor. Only drawn while the camera is under water.

@@ -1,3 +1,7 @@
+// SPDX-License-Identifier: LGPL-2.1-only
+// Copyright (C) 2026, Trish
+// Copyright (C) 2026, RheaMercury
+//
 // Weather: lying snow, the cover itself (fs_snow_layer) and the surface it lies on (fs_snow_surface). The weather pass
 // (fsSnowPassF.glsl, fssnowpass.cpp) works the cover out once per pixel before the lighting, with the rain, into the
 // compact layer (fsWeatherLayerF.glsl) the sun pass and every local light pass apply to their G-buffer reads, so a lamp

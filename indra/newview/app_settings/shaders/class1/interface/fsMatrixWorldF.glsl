@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: LGPL-2.1-only
+// Copyright (C) 2026, Trish
 // One local stage, in screen coordinates for travel and world metres for echoes.
 in vec2 stage_uv;
 out vec4 frag_color;

@@ -1,3 +1,7 @@
+// SPDX-License-Identifier: LGPL-2.1-only
+// Copyright (C) 2026, Trish
+// Copyright (C) 2026, RheaMercury
+//
 // Weather: sampling helpers for the overhead shelter map (FSShelterMap, fsshelter.h, which binds
 // the three uniforms below). Plain functions of agent space positions, so the file links into
 // either stage: the precipitation program takes it as a vertex object (fsPrecipitationV.glsl), the

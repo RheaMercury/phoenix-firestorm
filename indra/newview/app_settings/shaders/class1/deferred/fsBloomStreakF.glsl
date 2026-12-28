@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: LGPL-2.1-only
+// Copyright (C) 2026, Trish
+//
 // Anamorphic streaks: a horizontal blur of the bloom's bright pass, run three times with a
 // growing step (1, 5 and 25 texels) so a bright point becomes a long, thin, tapering line, as
 // the flare of an anamorphic cinema lens. The last run (step 0) adds the result, tinted, into

@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: LGPL-2.1-only
+// Copyright (C) 2026, Trish
+//
 // Sun rays: in-scattered sunlight along each view ray, shadowed by the sun shadow maps
 
 /*[EXTRA_CODE_HERE]*/

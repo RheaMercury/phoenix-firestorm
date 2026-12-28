@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: LGPL-2.1-only
+// Copyright (C) 2026, Trish
+//
 // Weather: the region restart black hole (FSWeatherBlackHole, fsrender/environment/fsblackhole.cpp). One pass over
 // the HDR scene before bloom, exposure and the reflections' copy of the scene, so its disk blooms and water reflects
 // it. Drawn into the scene inside a scissor box around the hole, from a copy of that box (fs_bh_scene).

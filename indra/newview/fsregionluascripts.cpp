@@ -1,3 +1,7 @@
+// SPDX-License-Identifier: LGPL-2.1-only
+// Copyright (C) 2026, Trish
+// Copyright (C) 2026, RheaMercury
+
 /**
  * @file fsregionluascripts.cpp
  * @brief Region-wide Lua script maintenance tools.

@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: LGPL-2.1-only
+// Copyright (C) 2026, Trish
+//
 // Dust motes: tiny specks floating in the air, seen only where sunlight or projector cones light
 // them, glinting brightest when looking toward the light.
 //

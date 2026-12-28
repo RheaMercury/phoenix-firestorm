@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: LGPL-2.1-only
+// Copyright (C) 2026, Trish
+
 /**
  * @file fsmassobjectedit.cpp
  * @brief Region-wide multi-object task inventory editor.

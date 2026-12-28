@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: LGPL-2.1-only
+// Copyright (C) 2026, Trish
+//
 // FSRenderDualFilterBlur: the upsample of the dual filter (Marius Bjorge, "Bandwidth-Efficient
 // Rendering", SIGGRAPH 2015). Spreads a smaller source onto a target of twice (or the same) size
 // with 8 bilinear taps: four on the axes at twice the offset, weight 1, and four diagonal ones at

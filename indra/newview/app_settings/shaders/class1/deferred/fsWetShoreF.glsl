@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: LGPL-2.1-only
+// Copyright (C) 2026, Trish
+//
 // Wet shoreline band: surfaces just above the water line are darker and glossier, as wet sand
 // and rock are, with a top edge that rises and falls with slow swells and is ragged rather than
 // a straight line. Linked into the sun light pass (softenLightF.glsl) when FSRenderWetShore is

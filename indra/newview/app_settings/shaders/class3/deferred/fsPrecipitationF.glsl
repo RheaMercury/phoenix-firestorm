@@ -1,3 +1,7 @@
+// SPDX-License-Identifier: LGPL-2.1-only
+// Copyright (C) 2026, Trish
+// Copyright (C) 2026, RheaMercury
+//
 // Weather: shades one rain streak or snowflake placed by fsPrecipitationV.glsl. Lit by the sky's
 // ambient (the sky probe's, as the ground and the alpha shaders get it) and the sun (or moon)
 // colour, with a forward glint on rain and forward scatter on snow. Snow keeps only a fifth of the

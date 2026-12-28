@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: LGPL-2.1-only
+// Copyright (C) 2026, Trish
+//
 // Half-resolution GTAO (FSRenderGTAOHalfRes): one GTAO evaluation per 2x2 block of screen pixels
 
 // Draws into a target of half the light map's width and height (rounded up), linked with

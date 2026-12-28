@@ -1,3 +1,7 @@
+// SPDX-License-Identifier: LGPL-2.1-only
+// Copyright (C) 2026, Trish
+// Copyright (C) 2026, RheaMercury
+//
 // Interactive water ripples (FSRenderWaterRipples): one step of the wave simulation, one fragment
 // per grid cell (fswaterripples.cpp). The grid follows the camera in whole cells; the shift says
 // where each cell was in the previous map, and cells that come in from outside start flat.

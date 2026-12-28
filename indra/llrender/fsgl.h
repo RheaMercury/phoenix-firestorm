@@ -5,6 +5,7 @@
  * $LicenseInfo:firstyear=2026&license=fsviewerlgpl$
  * Phoenix Firestorm Viewer Source Code
  * Copyright (C) 2026, The Phoenix Firestorm Project, Inc.
+ * Copyright (C) 2026, Trish
  *
  * This library is free software; you can redistribute it and/or
  * modify it under the terms of the GNU Lesser General Public

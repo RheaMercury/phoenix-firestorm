@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: LGPL-2.1-only
+// Copyright (C) 2026, Trish
+//
 // Batched deferred point lights: one instance per light, drawn as its box volume
 
 // The vertex half of gFSBatchedPointLightProgram (FSPerfBatchedLocalLights); the fragment half is

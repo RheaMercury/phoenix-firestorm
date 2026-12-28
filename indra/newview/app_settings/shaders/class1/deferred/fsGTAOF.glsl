@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: LGPL-2.1-only
+// Copyright (C) 2026, Trish
+//
 // Ground-truth ambient occlusion: horizon-based visibility for the sun light map's AO channel
 // Modified 2026-12-20 to defer normal reconstruction and simplify horizon updates.
 

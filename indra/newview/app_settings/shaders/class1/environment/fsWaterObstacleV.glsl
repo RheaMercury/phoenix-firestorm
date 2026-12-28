@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: LGPL-2.1-only
+// Copyright (C) 2026, Trish
+//
 // Water ripple obstacles (FSRenderWaterRippleObstacles): the obstacle mask, seen straight down
 // over the ripple grid (fswaterobstacles.cpp). Positions only. The projection is built in
 // fsWaterObstacleG.glsl from two uniforms, not taken from the viewer's matrices, so neither the

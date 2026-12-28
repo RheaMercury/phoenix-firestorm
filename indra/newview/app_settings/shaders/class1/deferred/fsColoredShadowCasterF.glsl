@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: LGPL-2.1-only
+// Copyright (C) 2026, Trish
+//
 // Coloured sun shadows: a translucent caster's transmittance (FSRenderColoredShadows)
 
 /*[EXTRA_CODE_HERE]*/

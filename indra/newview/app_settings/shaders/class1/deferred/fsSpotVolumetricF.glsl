@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: LGPL-2.1-only
+// Copyright (C) 2026, Trish
+//
 // Volumetric projector light: light from one projector scattered toward the camera by the air
 // inside its cone, shadowed by its shadow map when it has one and coloured by its texture.
 

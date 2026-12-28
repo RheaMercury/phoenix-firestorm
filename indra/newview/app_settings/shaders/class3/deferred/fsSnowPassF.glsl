@@ -1,3 +1,7 @@
+// SPDX-License-Identifier: LGPL-2.1-only
+// Copyright (C) 2026, Trish
+// Copyright (C) 2026, RheaMercury
+//
 // Weather: the weather pass, once per pixel before the lighting (fssnowpass.cpp): the rain's wetness and puddles (with
 // their rings and the puddle trails) and the lying snow or sand. Reads the G-buffer and writes only the change, in the
 // compact layer fsWeatherLayerF.glsl describes; the G-buffer itself is never written. Pixels with nothing to change

@@ -1,3 +1,7 @@
+// SPDX-License-Identifier: LGPL-2.1-only
+// Copyright (C) 2026, Trish
+// Copyright (C) 2026, RheaMercury
+
 /**
  * @file fsregionobjectscanner.h
  * @brief Finds every object in the current region and reads prim contents in parallel. Shared by Mass Object Edit

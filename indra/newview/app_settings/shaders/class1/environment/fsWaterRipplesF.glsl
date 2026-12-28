@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: LGPL-2.1-only
+// Copyright (C) 2026, Trish
+//
 // Interactive water ripples (FSRenderWaterRipples), sampled by the water shaders (waterF.glsl,
 // underWaterF.glsl) when built with FS_WATER_RIPPLES. The height field is simulated on a grid
 // around the camera (fswaterripples.cpp, fsWaterRippleSimF.glsl).

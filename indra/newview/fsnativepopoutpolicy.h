@@ -1,6 +1,7 @@
 /**
  * @brief Explicit opt-in policy for experimental native floater hosts.
  * Copyright (C) 2026, The Phoenix Firestorm Project, Inc.
+ * Copyright (C) 2026, Trish
  * SPDX-License-Identifier: LGPL-2.1-only
  */
 #ifndef FS_NATIVE_POPOUT_POLICY_H

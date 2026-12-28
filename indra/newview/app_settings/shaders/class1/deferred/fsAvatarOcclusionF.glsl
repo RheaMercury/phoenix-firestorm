@@ -1,3 +1,7 @@
+// SPDX-License-Identifier: LGPL-2.1-only
+// Copyright (C) 2026, Trish
+// Copyright (C) 2026, RheaMercury
+//
 // Weather: capsules on the skeletons of the nearest avatars, which the lying snow keeps off
 // (fsSnowCoverF.glsl).
 

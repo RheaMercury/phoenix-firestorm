@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: LGPL-2.1-only
+// Copyright (C) 2026, Trish
+//
 // Third-order filtering for the reduced resolution effects and the temporal histories
 // (FSRenderBicubicUpsample, FS_BICUBIC)
 

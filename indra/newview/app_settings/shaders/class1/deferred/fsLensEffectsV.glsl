@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: LGPL-2.1-only
+// Copyright (C) 2026, Trish
+//
 // Lens effects: the full screen triangle, and the sun's visibility for the lens flare
 
 // postDeferredNoTCV.glsl plus the one value of the lens flare (fsLensEffectsF.glsl) that is the

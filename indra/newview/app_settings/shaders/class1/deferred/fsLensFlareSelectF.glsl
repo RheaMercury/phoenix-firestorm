@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: LGPL-2.1-only
+// Copyright (C) 2026, Trish
+//
 // High quality lens flare (FSRenderLensFlareHQ): keep the strongest of the lights the pick pass
 // found, one per column of an 8 x 2 target (the same layout as the pick target). A light that only
 // just makes the cut fades by how far it is ahead of the first one left out, so two lights of

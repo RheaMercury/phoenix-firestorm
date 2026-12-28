@@ -1,3 +1,7 @@
+// SPDX-License-Identifier: LGPL-2.1-only
+// Copyright (C) 2026, Trish
+// Copyright (C) 2026, RheaMercury
+//
 // Terrain anti-tiling: breaks up the visible repetition of the four terrain textures
 // (GPU Gems 1 ch. 20 "Texture Bombing" and Gems 2 ch. 12 in modern form)
 
