@@ -116,10 +116,29 @@ namespace FSShadowStable
             return a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
         }
 
+        static bool finite(const float* a, int count)
+        {
+            for (int i = 0; i < count; ++i)
+            {
+                if (!std::isfinite(a[i]))
+                {
+                    return false;
+                }
+            }
+            return true;
+        }
+
         // new_right, new_up: this frame's light space axes in the world. centre: the cascade's middle.
         // With the axes unchanged nothing moves. Otherwise the grid is tied to centre, where it was there.
-        void update(const float* new_right, const float* new_up, const float* centre, float texel_x, float texel_y)
+        // Each phase is made from the last one, so a single one that isn't a number would stay for good. Input
+        // that isn't finite leaves the grid as it was, and false is returned.
+        bool update(const float* new_right, const float* new_up, const float* centre, float texel_x, float texel_y)
         {
+            if (!finite(new_right, 3) || !finite(new_up, 3) || !finite(centre, 3) ||
+                !std::isfinite(texel_x) || !std::isfinite(texel_y) || !(texel_x > 0.f) || !(texel_y > 0.f))
+            {
+                return false;
+            }
             bool same = set;
             for (int i = 0; i < 3 && same; ++i)
             {
@@ -127,7 +146,7 @@ namespace FSShadowStable
             }
             if (same)
             {
-                return;
+                return true;
             }
             if (set)
             {
@@ -140,6 +159,10 @@ namespace FSShadowStable
                 {
                     anchor[i] = centre[i];
                 }
+                if (!finite(phase, 2))
+                {
+                    phase[0] = phase[1] = 0.f; // finite but huge input overflowed
+                }
             }
             for (int i = 0; i < 3; ++i)
             {
@@ -147,6 +170,7 @@ namespace FSShadowStable
                 up[i] = new_up[i];
             }
             set = true;
+            return true;
         }
     };
 

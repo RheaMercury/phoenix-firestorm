@@ -25,6 +25,8 @@
 
 uniform sampler2D   normalMap;
 
+bool fsIsNaN(float v); // <FS:Trish/> globalF.glsl: isnan that AMD keeps
+
 #if defined(SUN_SHADOW)
 uniform sampler2DShadow shadowMap0;
 uniform sampler2DShadow shadowMap1;
@@ -578,6 +580,13 @@ float sampleDirectionalShadow(vec3 pos, vec3 norm, vec2 pos_screen)
 
         //shadow /= weight;
         shadow = weight > 0.0 ? shadow / weight : 1.0; // <FS:Trish/> no NaN when no cascade weighed in
+        // <FS:Trish> Lit when a cascade's matrix is unusable: the water's filter weights turn into NaN with it,
+        // which its final clamp made the brightest value there is
+        if (fsIsNaN(shadow))
+        {
+            shadow = 1.0;
+        }
+        // </FS:Trish>
 #if defined(FS_SHADOW_EDGE_FADE)
         // <FS:Trish> FSRenderShadowFitDepth: the fade is kept while the fit cuts the range, shortened to start
         // past what is in view (fs_shadow_fade_length, FSShadowDepthFit::fadeLength). Skipped, a read back a

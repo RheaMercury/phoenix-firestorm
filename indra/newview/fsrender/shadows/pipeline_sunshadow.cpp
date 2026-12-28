@@ -31,6 +31,25 @@
 #include "fsrender/shadows/pipeline_shadows_internal.h"
 #include "fsrender/shadows/fsshadowstable.h" // <FS:Trish/>
 
+// <FS:Trish> A sun shadow matrix that isn't finite makes the shadow lookups not a number. Most surfaces only lost
+// their shadow, but the water came out at the brightest value there is, a white glow over all the water near the
+// camera. Such a matrix is replaced by one that puts every point at the front of the map, which reads as lit.
+static bool fs_check_sun_shadow_matrix(glm::mat4& matrix)
+{
+    const F32* m = glm::value_ptr(matrix);
+    for (U32 i = 0; i < 16; ++i)
+    {
+        if (!llfinite(m[i]))
+        {
+            matrix = glm::mat4(0.f);
+            matrix[3] = glm::vec4(0.5f, 0.5f, 0.f, 1.f);
+            return false;
+        }
+    }
+    return true;
+}
+// </FS:Trish>
+
 extern bool gFSParallelUnionShadowCull; // <FS:Trish/> fsparallelcull.cpp: the union cull on the cull workers
 
 // <FS:Trish> The union cull also takes the groups of every spatial bridge it reaches (moving linksets,
@@ -1100,6 +1119,29 @@ void LLPipeline::fsShadowSunCascades(FSSunShadowFrame& f)
         for (S32 j = 0; !probe_shadow_done && j < (gCubeSnapshot ? 2 : 4); j++) // <FS:Trish/>
         {
             fsShadowCascade(f, j);  // render-architecture 1c: the loop body, one cascade
+            // <FS:Trish> Never hand the shaders a matrix that isn't finite, and keep nothing made with it
+            if (!fs_check_sun_shadow_matrix(mSunShadowMatrix[j]))
+            {
+                LL_WARNS_ONCE("FSShadows") << "Sun shadow matrix " << j << " is not finite" << (gCubeSnapshot ? " (reflection probe)" : "")
+                                           << ", no shadows from it this frame. Camera " << camera.getOrigin() << " looking " << camera.getAtAxis()
+                                           << ", view " << camera.getView() << ", aspect " << camera.getAspect() << ", light " << lightDir
+                                           << ", splits " << dist[0] << " " << dist[1] << " " << dist[2] << " " << dist[3] << " " << dist[4]
+                                           << ", viewport " << gGLViewport[2] << "x" << gGLViewport[3]
+                                           << ", texel snap " << texel_snap << ", held " << skip_cascade[j] << LL_ENDL;
+                if (!gCubeSnapshot)
+                {
+                    mFarCascadeValid[j] = false;
+                    if (j >= 2)
+                    {
+                        FSShadowCache& cache = mFSShadowCache[j - 2];
+                        cache.mValid = false;
+                        cache.mLightSet = false;
+                        cache.mDepthSet = false;
+                        cache.mWindowSet = false;
+                    }
+                }
+            }
+            // </FS:Trish>
         }
         // <FS:Trish> FSPerfProfileLogInterval
         {
@@ -1398,7 +1440,9 @@ void LLPipeline::fsShadowCascade(FSSunShadowFrame& f, S32 j)
         static bool fs_size_kept[4] = { false, false, false, false };
         const bool fs_settle_size = fs_size_kept[j] && !fs_keep_size;
         fs_size_kept[j] = fs_keep_size;
-        if (radius * llmin(spare, 1.f + 4.f / shadow_map_width) > snap_radius[j] || (radius < snap_radius[j] * shrink && !fs_keep_size) || fs_settle_size)
+        // a size that isn't finite is never kept: every later comparison with it would fail
+        if (llfinite(radius) &&
+            (radius * llmin(spare, 1.f + 4.f / shadow_map_width) > snap_radius[j] || (radius < snap_radius[j] * shrink && !fs_keep_size) || fs_settle_size))
         {
             const F32 step = powf(2.f, floorf(log2f(radius)) - 4.f);
             snap_radius[j] = ceilf(radius * spare / step) * step;
