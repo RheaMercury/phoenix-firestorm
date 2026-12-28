@@ -4873,8 +4873,11 @@ void LLAppViewer::writeDebugInfo(bool isStatic, bool fs_async)
     // </FS:Beq>
 #if LL_WINDOWS && LL_BUGSPLAT
     // <FS:Beq> Improve Bugsplat tracking by using attributes for certain static data items.
-    const LLSD& info = getViewerInfo();
-    bugsplatAddStaticAttributes(info);
+    if (!fs_async) // entering a region: the crash handler collects these details again
+    {
+        const LLSD& info = getViewerInfo();
+        bugsplatAddStaticAttributes(info);
+    }
     // </FS:Beq>
     // bugsplat does not create dump folder and debug logs are written directly
     // to logs folder, so it conflicts with main instance
