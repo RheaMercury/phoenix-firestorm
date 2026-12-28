@@ -1,7 +1,7 @@
 /**
  * @file fsfloaterscriptrepos.h
  * @brief Script Repositories window: syncs Git repositories (GitHub, GitLab, Gitea/Forgejo, Bitbucket), zip links
- *        and local folders into the Scripts folder and updates same-named
+ *        and local folders into Scripts/Repositories and updates same-named
  *        scripts in the user's objects in the region.
  */
 
@@ -111,6 +111,10 @@ private:
     std::string repoFolderName(size_t index) const { return repoFolderName(index, mPrefix); }
     bool inventoryReady();
     LLUUID findRepoFolder(size_t index) const;
+    // A synced folder still directly in Scripts, where they were made before Scripts/Repositories
+    LLUUID findOldRepoFolder(size_t index) const;
+    // Suspends. Moves those into Scripts/Repositories.
+    static void moveOldRepoFolders(LLHandle<LLFloater> handle, LLEventPump& pump);
     // Runs change and renames the synced folders whose name it changed, so their items stay found
     void changeFolderNames(const std::function<void()>& change);
     bool itemPresent(const LLUUID& item_id, const LLUUID& repo_folder) const;

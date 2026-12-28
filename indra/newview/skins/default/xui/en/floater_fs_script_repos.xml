@@ -223,7 +223,7 @@
     <line_editor
      name="prefix_edit"
      max_length_bytes="16"
-     tool_tip="Put in front of each repository's folder name in Scripts, for sorting. Example: ! puts the folders at the top. Changing it renames the folders."
+     tool_tip="Put in front of each repository's folder name in Scripts &gt; Repositories, for sorting. Example: ! puts the folders at the top. Changing it renames the folders."
      layout="topleft"
      follows="left|top"
      left_pad="0"
@@ -272,7 +272,7 @@
     <button
      name="check"
      label="Check for changes"
-     tool_tip="Compares the repositories, zip links and folders with the Scripts folder. Changes nothing."
+     tool_tip="Compares the repositories, zip links and folders with Scripts &gt; Repositories. Changes no scripts."
      layout="topleft"
      follows="left|top"
      left="8"

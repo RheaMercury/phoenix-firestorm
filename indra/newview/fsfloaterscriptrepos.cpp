@@ -1,7 +1,7 @@
 /**
  * @file fsfloaterscriptrepos.cpp
  * @brief Script Repositories window: syncs Git repositories (GitHub, GitLab, Gitea/Forgejo, Bitbucket), zip links
- *        and local folders into the Scripts folder and updates same-named
+ *        and local folders into Scripts/Repositories and updates same-named
  *        scripts in the user's objects in the region.
  */
 
@@ -54,6 +54,7 @@ namespace
     constexpr F32 IMAGE_TIMEOUT = 120.f;
     constexpr size_t BACKUP_NAME_CHARS = 40; // keeps backup paths well inside the Windows path limit
     const std::string STATE_FILE("script_repos.xml");
+    const std::string REPOSITORIES_FOLDER("Repositories"); // in Scripts, holds every repository's folder
 
     std::string backupName(const std::string& name)
     {
@@ -125,6 +126,13 @@ namespace
             }
         }
         return LLUUID::null;
+    }
+
+    // Scripts/Repositories; null before the first sync makes it
+    LLUUID findRepositoriesFolder()
+    {
+        const LLUUID scripts = gInventory.findCategoryUUIDForType(LLFolderType::FT_LSL_TEXT);
+        return scripts.isNull() ? LLUUID::null : findChildFolder(scripts, REPOSITORIES_FOLDER);
     }
 
     // Suspends. Null on failure.
@@ -1026,12 +1034,12 @@ void FSFloaterScriptRepos::changeFolderNames(const std::function<void()>& change
         folders[mRepos[i].state.ref.key()] = findRepoFolder(i);
     }
     change();
-    const LLUUID scripts = gInventory.findCategoryUUIDForType(LLFolderType::FT_LSL_TEXT);
     for (size_t i = 0; i < mRepos.size(); ++i)
     {
         const LLUUID folder = folders[mRepos[i].state.ref.key()];
         const std::string name = repoFolderName(i, mPrefix);
-        if (folder.notNull() && scripts.notNull() && findChildFolder(scripts, name).isNull())
+        const LLViewerInventoryCategory* cat = gInventory.getCategory(folder);
+        if (cat && findChildFolder(cat->getParentUUID(), name).isNull())
         {
             rename_category(&gInventory, folder, name);
         }
@@ -1040,8 +1048,51 @@ void FSFloaterScriptRepos::changeFolderNames(const std::function<void()>& change
 
 LLUUID FSFloaterScriptRepos::findRepoFolder(size_t index) const
 {
+    const LLUUID repositories = findRepositoriesFolder();
+    const LLUUID folder = repositories.isNull() ? LLUUID::null : findChildFolder(repositories, repoFolderName(index));
+    return folder.notNull() ? folder : findOldRepoFolder(index);
+}
+
+LLUUID FSFloaterScriptRepos::findOldRepoFolder(size_t index) const
+{
     const LLUUID scripts = gInventory.findCategoryUUIDForType(LLFolderType::FT_LSL_TEXT);
-    return scripts.isNull() ? LLUUID::null : findChildFolder(scripts, repoFolderName(index));
+    const LLUUID folder = scripts.isNull() ? LLUUID::null : findChildFolder(scripts, repoFolderName(index));
+    if (folder.notNull() && folder != findRepositoriesFolder())
+    {
+        // Only a folder with something synced in it: one that merely has the same name is the user's own
+        for (const auto& file : mRepos[index].state.files)
+        {
+            if (itemPresent(file.second.item_id, folder))
+            {
+                return folder;
+            }
+        }
+    }
+    return LLUUID::null;
+}
+
+void FSFloaterScriptRepos::moveOldRepoFolders(LLHandle<LLFloater> handle, LLEventPump& pump)
+{
+    FSFloaterScriptRepos* floater = self(handle);
+    for (size_t i = 0; floater && i < floater->mRepos.size(); ++i)
+    {
+        if (floater->findOldRepoFolder(i).isNull())
+        {
+            continue;
+        }
+        const LLUUID repositories = ensureFolder(gInventory.findCategoryUUIDForType(LLFolderType::FT_LSL_TEXT),
+            REPOSITORIES_FOLDER, pump);
+        if (repositories.isNull() || !(floater = self(handle)))
+        {
+            return;
+        }
+        LLViewerInventoryCategory* cat = gInventory.getCategory(floater->findOldRepoFolder(i));
+        if (cat && findChildFolder(repositories, cat->getName()).isNull())
+        {
+            gInventory.changeCategoryParent(cat, repositories, false);
+            gInventory.notifyObservers();
+        }
+    }
 }
 
 bool FSFloaterScriptRepos::itemPresent(const LLUUID& item_id, const LLUUID& repo_folder) const
@@ -1176,6 +1227,13 @@ void FSFloaterScriptRepos::checkCoro(LLHandle<LLFloater> handle)
         return;
     }
     floater->mMode = Mode::INVENTORY;
+    // Repositories synced before they had a folder of their own
+    LLEventMailDrop pump(ownPumpName("ScriptReposCheck-"), true);
+    moveOldRepoFolders(handle, pump);
+    if (!(floater = self(handle)))
+    {
+        return;
+    }
     const bool lua = regionHasLua();
     const size_t count = floater->mRepos.size();
 
@@ -1396,8 +1454,12 @@ void FSFloaterScriptRepos::applyInventoryCoro(LLHandle<LLFloater> handle)
         LLUUID asset_id;
         LLUUID item_id = row.action == InvAction::UPDATE ? old_state.item_id : LLUUID::null;
 
-        // Folders: Scripts/<repo>/<path>/
-        LLUUID folder = scripts.isNull() ? LLUUID::null : ensureFolder(scripts, repo_folder_name, pump);
+        // Folders: Scripts/Repositories/<repo>/<path>/
+        LLUUID folder = scripts.isNull() ? LLUUID::null : ensureFolder(scripts, REPOSITORIES_FOLDER, pump);
+        if (folder.notNull())
+        {
+            folder = ensureFolder(folder, repo_folder_name, pump);
+        }
         if (folder.notNull() && !entry.folder.empty())
         {
             size_t start = 0;
