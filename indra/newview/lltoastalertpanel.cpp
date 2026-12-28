@@ -34,6 +34,7 @@
 #include "llfontgl.h"
 #include "lltextbox.h"
 #include "llbutton.h"
+#include "llclipboard.h" // <FS:Trish/>
 #include "llkeyboard.h"
 #include "llfocusmgr.h"
 #include "lliconctrl.h"
@@ -505,6 +506,14 @@ bool LLToastAlertPanel::handleKeyHere(KEY key, MASK mask )
         LLToastPanel::focusPrevItem(false);
         return true;
     }
+    // <FS:Trish> Ctrl+C copies the message, as in the dialogs of the system
+    else if ('C' == key && mask == MASK_CONTROL)
+    {
+        const LLWString message = utf8str_to_wstring(mNotification->getMessage());
+        LLClipboard::instance().copyToClipboard(message, 0, static_cast<S32>(message.size()));
+        return true;
+    }
+    // </FS:Trish>
     else
     {
         return true;
