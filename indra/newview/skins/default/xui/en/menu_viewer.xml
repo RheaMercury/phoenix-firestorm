@@ -3977,6 +3977,13 @@
                 <menu_item_call.on_enable
                  function="File.EnableCloseAllWindows" />
             </menu_item_call>
+            <menu_item_call
+             label="Minimize or Restore All Windows"
+             name="Minimize or Restore All Windows"
+             shortcut="control|alt|M">
+                <menu_item_call.on_click
+                 function="File.MinimizeAllWindows" />
+            </menu_item_call>
 
             <menu_item_separator/>
 

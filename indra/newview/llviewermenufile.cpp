@@ -1402,6 +1402,50 @@ class FSFileReopenWindow : public view_listener_t
 };
 // </FS:Trish>
 
+// <FS:Trish> Minimize all windows, and restore those again
+class FSFileMinimizeAllWindows : public view_listener_t
+{
+    bool handleEvent(const LLSD& userdata)
+    {
+        static std::vector<LLHandle<LLFloater>> minimized;
+
+        std::vector<LLFloater*> open;
+        for (LLView* child : *gFloaterView->getChildList())
+        {
+            // Pinned and docked windows stay, and windows that belong to another one go along with it
+            LLFloater* floater = dynamic_cast<LLFloater*>(child);
+            if (floater && floater->getVisible() && !floater->isMinimized() && floater->isMinimizeable()
+                && !floater->isDependent() && !floater->isDocked() && !floater->isPinned())
+            {
+                open.push_back(floater);
+            }
+        }
+
+        if (!open.empty())
+        {
+            minimized.clear();
+            for (LLFloater* floater : open)
+            {
+                floater->setMinimized(true);
+                minimized.push_back(floater->getHandle());
+            }
+        }
+        else
+        {
+            for (const LLHandle<LLFloater>& handle : minimized)
+            {
+                if (LLFloater* floater = handle.get())
+                {
+                    floater->setMinimized(false);
+                }
+            }
+            minimized.clear();
+        }
+        return true;
+    }
+};
+// </FS:Trish>
+
 // <FS:Ansariel> FIRE-24125: Add option to close all floaters of a group
 class FSFileEnableCloseWindowGroup : public view_listener_t
 {
@@ -2005,6 +2049,7 @@ void init_menu_file()
     // <FS:Trish> Reopen closed window
     view_listener_t::addCommit(new FSFileReopenWindow(), "File.ReopenWindow");
     view_listener_t::addEnable(new FSFileEnableReopenWindow(), "File.EnableReopenWindow");
+    view_listener_t::addCommit(new FSFileMinimizeAllWindows(), "File.MinimizeAllWindows");
     // </FS:Trish>
     view_listener_t::addCommit(new LLFileCloseAllWindows(), "File.CloseAllWindows");
     view_listener_t::addEnable(new LLFileEnableCloseWindow(), "File.EnableCloseWindow");
