@@ -1552,7 +1552,10 @@ void LLVOVolume::notifyMeshLoaded()
     mSculptChanged = true;
     gPipeline.markRebuild(mDrawable, LLDrawable::REBUILD_GEOMETRY);
 
-    if (!mSkinInfo && !mSkinInfoUnavaliable)
+    // <FS:Trish> also when the skin was given up: the mesh may have loaded since, and would be drawn unrigged
+    //if (!mSkinInfo && !mSkinInfoUnavaliable)
+    if (!mSkinInfo)
+    // </FS:Trish>
     {
         // Header was loaded, update skin info state from header
         LLUUID mesh_id = getVolume()->getParams().getSculptID();
@@ -1560,6 +1563,17 @@ void LLVOVolume::notifyMeshLoaded()
         {
             mSkinInfoUnavaliable = true;
         }
+        // <FS:Trish> the mesh has a skin after all: ask for it again
+        else if (mSkinInfoUnavaliable)
+        {
+            mSkinInfoUnavaliable = false;
+            if (const LLMeshSkinInfo* skin_info = gMeshRepo.getSkinInfo(mesh_id, this))
+            {
+                notifySkinInfoLoaded(skin_info); // calls this function again, with the skin set
+                return;
+            }
+        }
+        // </FS:Trish>
     }
 
     LLVOAvatar *av = getAvatar();
