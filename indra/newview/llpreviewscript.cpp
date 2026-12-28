@@ -1938,6 +1938,13 @@ bool LLScriptEdCore::handleKeyHere(KEY key, MASK mask)
         return true;
     }
 
+    // <FS:Trish>
+    if (LLFloaterSearchReplace::handleFindNextKey(mCurrentEditor, key, mask))
+    {
+        return true;
+    }
+    // </FS:Trish>
+
     return false;
 }
 

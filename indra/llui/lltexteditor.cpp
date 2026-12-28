@@ -524,6 +524,54 @@ void LLTextEditor::replaceTextAll(const std::string& search_text, const std::str
     }
 }
 
+// <FS:Trish> Replaces every match in the selected text as one step of undo, and returns their number
+S32 LLTextEditor::replaceTextInSelection(const std::string& search_text, const std::string& replace_text, bool case_insensitive)
+{
+    LLWString search = utf8str_to_wstring(search_text);
+    if (mReadOnly || !hasSelection() || search.empty())
+    {
+        return 0;
+    }
+
+    const S32 left = llmin(mSelectionStart, mSelectionEnd);
+    const S32 right = llmax(mSelectionStart, mSelectionEnd);
+    LLWString text = getWText().substr(left, right - left);
+    if (case_insensitive)
+    {
+        LLWStringUtil::toLower(search);
+        LLWStringUtil::toLower(text);
+    }
+    std::vector<S32> matches;
+    for (size_t pos = text.find(search); pos != LLWString::npos; pos = text.find(search, pos + search.size()))
+    {
+        matches.push_back(left + (S32)pos);
+    }
+    if (matches.empty())
+    {
+        return 0;
+    }
+
+    // From the last one, so that the positions of the others stay right
+    const LLWString replacement = utf8str_to_wstring(replace_text);
+    for (auto it = matches.rbegin(); it != matches.rend(); ++it)
+    {
+        const bool more = it + 1 != matches.rend();
+        remove(*it, (S32)search.size(), more || !replacement.empty());
+        if (!replacement.empty())
+        {
+            insert(*it, replacement, more, LLTextSegmentPtr());
+        }
+    }
+
+    const S32 count = (S32)matches.size();
+    mSelectionStart = left;
+    mSelectionEnd = right + count * ((S32)replacement.size() - (S32)search.size());
+    setCursorPos(mSelectionEnd);
+    onKeyStroke();
+    return count;
+}
+// </FS:Trish>
+
 S32 LLTextEditor::prevWordPos(S32 cursorPos) const
 {
     LLWString wtext(getWText());

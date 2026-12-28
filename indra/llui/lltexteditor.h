@@ -161,6 +161,7 @@ public:
 //  bool            replaceText(const std::string& search_text, const std::string& replace_text, bool case_insensitive, bool wrap = true);
 
     void            replaceTextAll(const std::string& search_text, const std::string& replace_text, bool case_insensitive);
+    S32             replaceTextInSelection(const std::string& search_text, const std::string& replace_text, bool case_insensitive); // <FS:Trish/>
 
     // Undo/redo stack
     void            blockUndo();

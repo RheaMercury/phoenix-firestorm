@@ -55,6 +55,7 @@ public:
 public:
     static LLFloaterSearchReplace* show(LLTextEditor* pEditor);
     static LLFloaterSearchReplace* findInstance();
+    static bool handleFindNextKey(LLTextEditor* pEditor, KEY key, MASK mask); // <FS:Trish/> F3 and Shift+F3
     LLTextEditor* getEditor() const;
 
 protected:
@@ -62,6 +63,7 @@ protected:
     void          onSearchClick();
     void          onReplaceClick();
     void          onReplaceAllClick();
+    void          updateMatchCount(S32 replaced = 0, bool in_selection = false); // <FS:Trish/> Shows the number of matches in the title
 
     /*
      * Member variables
@@ -72,6 +74,8 @@ private:
     LLCheckBoxCtrl*    m_pCaseInsensitiveCheck;
     LLCheckBoxCtrl*    m_pSearchUpCheck;
     LLHandle<LLUICtrl> m_EditorHandle;
+    std::string        mPlainTitle; // <FS:Trish/>
+    static std::string sLastSearch; // <FS:Trish/> the text of the window when it was closed
 };
 
 // ============================================================================

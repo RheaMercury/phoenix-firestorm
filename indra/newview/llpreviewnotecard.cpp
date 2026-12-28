@@ -325,6 +325,13 @@ bool LLPreviewNotecard::handleKeyHere(KEY key, MASK mask)
     }
 // [/SL:KB]
 
+    // <FS:Trish>
+    if (LLFloaterSearchReplace::handleFindNextKey(getEditor(), key, mask))
+    {
+        return true;
+    }
+    // </FS:Trish>
+
     return LLPreview::handleKeyHere(key, mask);
 }
 

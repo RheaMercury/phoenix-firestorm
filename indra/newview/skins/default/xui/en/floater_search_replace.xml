@@ -8,6 +8,18 @@
  help_topic="search_replace"
  title="Search / Replace"
  width="300">
+    <!-- <FS:Trish> How many matches there are -->
+    <floater.string
+     name="match_position">[TITLE]: [INDEX] of [COUNT]</floater.string>
+    <floater.string
+     name="match_count">[TITLE]: [COUNT] found</floater.string>
+    <floater.string
+     name="no_match">[TITLE]: not found</floater.string>
+    <floater.string
+     name="replaced_count">[TITLE]: [COUNT] replaced</floater.string>
+    <floater.string
+     name="replaced_in_selection">[TITLE]: [COUNT] replaced in selection</floater.string>
+    <!-- </FS:Trish> -->
     <check_box
      control_name="LSLFindCaseInsensitivity"
      height="16"
