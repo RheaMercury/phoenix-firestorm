@@ -391,6 +391,18 @@ void LLSlider::draw()
         }
     }
 
+    // <FS:Trish> A slider from 0 to 1 without a number shows its percentage while it is dragged, on the side the thumb is not
+    if (mShowPercentOnDrag && hasMouseCapture() && mOrientation == HORIZONTAL
+        && mMinValue == 0.f && mMaxValue == 1.f && mIncrement < 1.f) // not the ones that only turn something on and off
+    {
+        const F32 width = (F32)getRect().getWidth();
+        const F32 x = width * ((F32)mThumbRect.getCenterX() > width * 0.5f ? 0.25f : 0.75f);
+        LLFontGL::getFontSansSerifSmall()->renderUTF8(llformat("%d%%", ll_round(getValueF32() * 100.f)), 0,
+            x, (F32)getRect().getHeight() * 0.5f, LLColor4::white % alpha,
+            LLFontGL::HCENTER, LLFontGL::VCENTER, LLFontGL::NORMAL, LLFontGL::DROP_SHADOW_SOFT);
+    }
+    // </FS:Trish>
+
     LLUICtrl::draw();
 }
 

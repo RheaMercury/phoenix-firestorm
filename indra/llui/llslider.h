@@ -79,6 +79,8 @@ public:
     virtual bool    handleScrollWheel(S32 x, S32 y, S32 clicks);
     virtual void    draw();
 
+    void            setShowPercentOnDrag(bool show) { mShowPercentOnDrag = show; } // <FS:Trish/> for sliders without a number
+
 private:
     void            setValueAndCommit(F32 value);
     void            updateThumbRect();
@@ -90,6 +92,7 @@ private:
     S32             mLastDragPos = 0;
     F32             mFineOffset = 0.f;
     // </FS:Trish>
+    bool            mShowPercentOnDrag = false; // <FS:Trish/>
 
     LLPointer<LLUIImage>    mThumbImage;
     LLPointer<LLUIImage>    mThumbImagePressed;

@@ -151,6 +151,7 @@ LLSliderCtrl::LLSliderCtrl(const LLSliderCtrl::Params& p)
     // <FS:Trish> Initialise LLSliderCtrl::mValue from its slider
     mValue = mSlider->getValueF32();
     // </FS:Trish>
+    mSlider->setShowPercentOnDrag(!p.show_text); // <FS:Trish/>
 
     addChild( mSlider );
 
