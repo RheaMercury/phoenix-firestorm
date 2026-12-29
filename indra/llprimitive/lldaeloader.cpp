@@ -218,6 +218,17 @@ LLModel::EModelStatus load_face_from_dom_triangles(
         return LLModel::BAD_ELEMENT;
     }
 
+    // <FS:Trish> The index list may be missing in the file
+    if (!tri->getP())
+    {
+        LL_WARNS() << "Unable to process mesh without index data" << LL_ENDL;
+        LLSD args;
+        args["Message"] = "ParsingErrorBadElement";
+        log_msg.append(args);
+        return LLModel::BAD_ELEMENT;
+    }
+    // </FS:Trish>
+
     domPRef p = tri->getP();
     domListOfUInts& idx = p->getValue();
 
@@ -236,7 +247,10 @@ LLModel::EModelStatus load_face_from_dom_triangles(
             return LLModel::BAD_ELEMENT;
         }
         v = pos_source->getFloat_array()->getValue();
-        if(v.getCount() == 0)
+        // <FS:Trish> The first position is read below
+        //if(v.getCount() == 0)
+        if (v.getCount() < 3)
+        // </FS:Trish>
         {
             return LLModel::BAD_ELEMENT;
         }
@@ -283,6 +297,20 @@ LLModel::EModelStatus load_face_from_dom_triangles(
 
     for (U32 i = 0; i < idx.getCount(); i += idx_stride)
     {
+        // <FS:Trish> The indices come from the file and may be out of range
+        if (i + idx_stride > idx.getCount()
+            || (pos_source && idx[i+pos_offset] >= v.getCount() / 3)
+            || (tc_source && idx[i+tc_offset] >= tc.getCount() / 2)
+            || (norm_source && idx[i+norm_offset] >= n.getCount() / 3))
+        {
+            LL_WARNS() << "Unable to process mesh with indices out of range" << LL_ENDL;
+            LLSD args;
+            args["Message"] = "ParsingErrorBadElement";
+            log_msg.append(args);
+            return LLModel::BAD_ELEMENT;
+        }
+        // </FS:Trish>
+
         LLVolumeFace::VertexData cv;
         if (pos_source)
         {
@@ -474,6 +502,18 @@ LLModel::EModelStatus load_face_from_dom_polylist(
     domListOfFloats v;
     domListOfFloats tc;
     domListOfFloats n;
+
+    // <FS:Trish> The sources may have no float array, and the first position is read below
+    if ((pos_source && (!pos_source->getFloat_array() || pos_source->getFloat_array()->getValue().getCount() < 3))
+        || (norm_source && !norm_source->getFloat_array()))
+    {
+        LL_WARNS() << "Unable to process mesh with missing position or normal data" << LL_ENDL;
+        LLSD args;
+        args["Message"] = "ParsingErrorBadElement";
+        log_msg.append(args);
+        return LLModel::BAD_ELEMENT;
+    }
+    // </FS:Trish>
 
     if (pos_source && pos_source->getFloat_array())
     {
@@ -2509,7 +2549,10 @@ std::string LLDAELoader::getElementLabel(daeElement *element)
 
         // if parent has a name or ID, use it
         std::string name = parent->getAttribute("name");
-        if (!name.length())
+        // <FS:Trish> The parent may have no ID either
+        //if (!name.length())
+        if (!name.length() && parent->getID())
+        // </FS:Trish>
         {
             name = std::string(parent->getID());
         }
