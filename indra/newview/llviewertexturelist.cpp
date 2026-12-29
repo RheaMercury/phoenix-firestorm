@@ -1922,7 +1922,10 @@ void LLViewerTextureList::receiveImageHeader(LLMessageSystem *msg, void **user_d
     {
         // msg->getSizeFast() is probably trying to tell us there
         // was an error.
-        LL_ERRS() << "image header chunk size was negative: "
+        // <FS:Trish> Don't crash on bad data from the network
+        //LL_ERRS() << "image header chunk size was negative: "
+        LL_WARNS() << "image header chunk size was negative: "
+        // </FS:Trish>
         << data_size << LL_ENDL;
         return;
     }
@@ -1992,13 +1995,19 @@ void LLViewerTextureList::receiveImagePacket(LLMessageSystem *msg, void **user_d
     {
         // msg->getSizeFast() is probably trying to tell us there
         // was an error.
-        LL_ERRS() << "image data chunk size was negative: "
+        // <FS:Trish> Don't crash on bad data from the network
+        //LL_ERRS() << "image data chunk size was negative: "
+        LL_WARNS() << "image data chunk size was negative: "
+        // </FS:Trish>
         << data_size << LL_ENDL;
         return;
     }
     if (data_size > MTUBYTES)
     {
-        LL_ERRS() << "image data chunk too large: " << data_size << " bytes" << LL_ENDL;
+        // <FS:Trish> Don't crash on bad data from the network
+        //LL_ERRS() << "image data chunk too large: " << data_size << " bytes" << LL_ENDL;
+        LL_WARNS() << "image data chunk too large: " << data_size << " bytes" << LL_ENDL;
+        // </FS:Trish>
         return;
     }
     U8 *data = new U8[data_size];
