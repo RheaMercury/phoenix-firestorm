@@ -1078,7 +1078,8 @@ F32 LLUICtrl::getCurrentTransparency()
 
     // <FS:Trish> The floater's type, looked up here
     //switch(mTransparencyType)
-    const ETypeTransparency transparency_type = getEffectiveTransparencyType();
+    const LLUICtrl* owner = this;
+    const ETypeTransparency transparency_type = getEffectiveTransparencyType(&owner);
     switch(transparency_type)
     // </FS:Trish>
     {
@@ -1105,6 +1106,7 @@ F32 LLUICtrl::getCurrentTransparency()
     // </FS:PP>
 
     }
+    alpha *= owner->mOpacity; // <FS:Trish/> Ctrl+wheel over the title bar
 
     // <FS:TJ> Allow any UICtrl to override the transparency with a callback
     if (mTransparencyOverrideCallback)
@@ -1122,7 +1124,7 @@ void LLUICtrl::setTransparencyType(ETypeTransparency type)
 }
 
 // <FS:Trish>
-LLUICtrl::ETypeTransparency LLUICtrl::getEffectiveTransparencyType() const
+LLUICtrl::ETypeTransparency LLUICtrl::getEffectiveTransparencyType(const LLUICtrl** owner) const
 {
     // Floaters set the type on themselves only (LLFloater::updateTransparency()),
     // and everything inside one follows it. The outermost one wins, so the
@@ -1137,6 +1139,10 @@ LLUICtrl::ETypeTransparency LLUICtrl::getEffectiveTransparencyType() const
             if (view_type != TT_DEFAULT)
             {
                 type = view_type;
+                if (owner)
+                {
+                    *owner = static_cast<const LLUICtrl*>(view);
+                }
             }
         }
     }

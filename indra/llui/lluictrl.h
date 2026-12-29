@@ -240,7 +240,11 @@ public:
     ETypeTransparency   getTransparencyType() const {return mTransparencyType;}
     // <FS:Trish> The type it is drawn with: the one set on its outermost ancestor that has
     // one, which is its floater (or the floater hosting that), else its own
-    ETypeTransparency   getEffectiveTransparencyType() const;
+    // owner is set to the control that type was set on
+    ETypeTransparency   getEffectiveTransparencyType(const LLUICtrl** owner = nullptr) const;
+    // Makes a floater more transparent than the opacity settings do, with all that is in it
+    void                setOpacity(F32 opacity) { mOpacity = opacity; }
+    F32                 getOpacity() const { return mOpacity; }
     // </FS:Trish>
 
     // <FS:TJ> Allow any UICtrl to override the transparency with a callback
@@ -343,6 +347,7 @@ protected:
 
     std::string mFunctionName;
 
+    F32 mOpacity = 1.f; // <FS:Trish/>
     static F32 sActiveControlTransparency;
     static F32 sInactiveControlTransparency;
 

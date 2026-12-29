@@ -735,6 +735,12 @@ void LLFloater::onVisibilityChange ( bool new_visibility )
 
 void LLFloater::openFloater(const LLSD& key)
 {
+    // <FS:Trish> See-through until it was closed, see handleScrollWheel()
+    if (!getVisible())
+    {
+        setOpacity(1.f);
+    }
+    // </FS:Trish>
     LL_INFOS() << "Opening floater " << getName() << " full path: " << getPathname() << LL_ENDL;
 
     LLViewerEventRecorder::instance().logVisibilityChange( getPathname(), getName(), true,"floater"); // Last param is event subtype or empty string
@@ -1870,6 +1876,14 @@ bool LLFloater::offerClickToButton(S32 x, S32 y, MASK mask, EFloaterButton index
 
 bool LLFloater::handleScrollWheel(S32 x, S32 y, S32 clicks)
 {
+    // <FS:Trish> Ctrl+wheel over the title bar makes this window more or less transparent, until it is closed
+    if (clicks != 0 && !isMinimized() && !getHost() && gKeyboard->currentMask(true) == MASK_CONTROL
+        && (mDragOnLeft ? x < mHeaderHeight : y >= getRect().getHeight() - mHeaderHeight))
+    {
+        setOpacity(llclamp(getOpacity() + (clicks < 0 ? 0.1f : -0.1f), 0.2f, 1.f));
+        return true;
+    }
+    // </FS:Trish>
     LLPanel::handleScrollWheel(x,y,clicks);
     return true;//always
 }
