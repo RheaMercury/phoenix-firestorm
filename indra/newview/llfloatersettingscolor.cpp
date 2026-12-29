@@ -78,6 +78,7 @@ bool LLFloaterSettingsColor::postBuild()
     mSettingList = getChild<LLScrollListCtrl>("setting_list");
     mSettingList->setCommitOnSelectionChange(true);
     mSettingList->setCommitCallback(boost::bind(&LLFloaterSettingsColor::onSettingSelect, this));
+    getChild<LLFilterEditor>("filter_input")->setDownKeyList(mSettingList); // <FS:Trish/> the Down key goes on into the list
 
     updateList();
 

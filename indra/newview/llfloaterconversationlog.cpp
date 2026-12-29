@@ -70,6 +70,7 @@ bool LLFloaterConversationLog::postBuild()
     }
 
     getChild<LLFilterEditor>("people_filter_input")->setCommitCallback(boost::bind(&LLFloaterConversationLog::onFilterEdit, this, _2));
+    getChild<LLFilterEditor>("people_filter_input")->setDownKeyList(mConversationLogList); // <FS:Trish/> the Down key goes on into the list
 
     return LLFloater::postBuild();
 }

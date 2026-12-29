@@ -81,6 +81,7 @@ bool FSPanelPreferenceUISounds::postBuild()
     mSettingName   = getChild<LLTextBox>("ui_sound_setting_name");
 
     mSoundsList->setFilterColumn(COL_LABEL);
+    mFilter->setDownKeyList(mSoundsList);
     mSoundsList->setDoubleClickCallback(boost::bind(&FSPanelPreferenceUISounds::onDoubleClick, this));
     mSoundsList->setRightMouseDownCallback(boost::bind(&FSPanelPreferenceUISounds::onRightClick, this, _1, _2, _3, _4));
 

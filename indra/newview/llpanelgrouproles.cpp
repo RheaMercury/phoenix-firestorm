@@ -873,6 +873,7 @@ bool LLPanelGroupMembersSubTab::postBuildSubTab(LLView* root)
     mMembersList->setCommitCallback(onMemberSelect, this);
     // Show the member's profile on double click.
     mMembersList->setDoubleClickCallback(onMemberDoubleClick, this);
+    if (mSearchEditor) mSearchEditor->setDownKeyList(mMembersList); // <FS:Trish/> the Down key goes on into the list
     // <FS:Ansariel> Special Firestorm menu also allowing multi-select action
     //mMembersList->setContextMenu(LLScrollListCtrl::MENU_AVATAR);
     mMembersList->setContextMenu(&gFSNameListAvatarMenu);
@@ -2136,6 +2137,7 @@ bool LLPanelGroupRolesSubTab::postBuildSubTab(LLView* root)
 
     mRolesList->setCommitOnSelectionChange(true);
     mRolesList->setCommitCallback(onRoleSelect, this);
+    if (mSearchEditor) mSearchEditor->setDownKeyList(mRolesList); // <FS:Trish/> the Down key goes on into the list
 
     // <FS:Ansariel> Special Firestorm menu also allowing multi-select action
     //mAssignedMembersList->setContextMenu(LLScrollListCtrl::MENU_AVATAR);
@@ -2974,6 +2976,7 @@ bool LLPanelGroupActionsSubTab::postBuildSubTab(LLView* root)
     mActionMembers  = parent->getChild<LLNameListCtrl>("action_members",recurse);
 
     if (!mActionList || !mActionDescription || !mActionRoles || !mActionMembers) return false;
+    if (mSearchEditor) mSearchEditor->setDownKeyList(mActionList); // <FS:Trish/> the Down key goes on into the list
 
     mActionList->setCommitOnSelectionChange(true);
     mActionList->setCommitCallback(boost::bind(&LLPanelGroupActionsSubTab::handleActionSelect, this));
@@ -3180,6 +3183,7 @@ bool LLPanelGroupBanListSubTab::postBuildSubTab(LLView* root)
 
     mBanList->setCommitOnSelectionChange(true);
     mBanList->setCommitCallback(onBanEntrySelect, this);
+    if (mSearchEditor) mSearchEditor->setDownKeyList(mBanList); // <FS:Trish/> the Down key goes on into the list
     mBanList->setFilterColumn(0);                           // <FS:Zi> FIRE-31653: add banlist filter editor
 
     mCreateBanButton->setClickedCallback(onCreateBanEntry, this);

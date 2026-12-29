@@ -138,6 +138,7 @@ bool FSPanelRadar::postBuild()
 
     mFilterEditor = getChild<LLFilterEditor>("nearby_filter_input");
     mFilterEditor->setCommitCallback(boost::bind(&FSPanelRadar::onFilterEdit, this, _2));
+    mFilterEditor->setDownKeyList(mRadarList);
 
     // Create menus.
     LLUICtrl::CommitCallbackRegistry::ScopedRegistrar registrar;

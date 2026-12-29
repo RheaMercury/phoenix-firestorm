@@ -98,6 +98,7 @@ bool FSPanelBlockList::postBuild()
 
     getChild<LLButton>("unblock_btn")->setCommitCallback(boost::bind(&FSPanelBlockList::removeMutes, this));
     getChild<LLFilterEditor>("blocked_filter_input")->setCommitCallback(boost::bind(&FSPanelBlockList::onFilterEdit, this, _2));
+    getChild<LLFilterEditor>("blocked_filter_input")->setDownKeyList(mBlockedList);
 
     LLMuteList::getInstance()->addObserver(this);
 

@@ -122,6 +122,7 @@ bool FSFloaterGroupTitles::postBuild()
     mTitleList->setDoubleClickCallback(boost::bind(&FSFloaterGroupTitles::activateGroupTitle, this));
     mTitleList->setCommitCallback(boost::bind(&FSFloaterGroupTitles::selectedTitleChanged, this));
     mFilterEditor->setCommitCallback(boost::bind(&FSFloaterGroupTitles::onFilterEdit, this, _2));
+    mFilterEditor->setDownKeyList(mTitleList);
 
     mSetRegionButton->setEnabled(false);
     mSetRegionManualButton->setEnabled(false);

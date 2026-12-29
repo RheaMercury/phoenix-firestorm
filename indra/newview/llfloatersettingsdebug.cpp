@@ -179,6 +179,7 @@ bool LLFloaterSettingsDebug::postBuild()
 {
     mSearchSettingsInput = getChild<LLSearchEditor>("search_settings_input");
     mSettingsScrollList = getChild<LLScrollListCtrl>("settings_scroll_list");
+    mSearchSettingsInput->setDownKeyList(mSettingsScrollList); // <FS:Trish/> the Down key goes on into the list
     mComment = getChild<LLTextEditor>("comment_text");
     mSpinner1 = getChild<LLSpinCtrl>("val_spinner_1");
     mSpinner2 = getChild<LLSpinCtrl>("val_spinner_2");

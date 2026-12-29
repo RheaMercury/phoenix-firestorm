@@ -92,6 +92,7 @@ public:
 
     void            setKeystrokeCallback( commit_callback_t cb ) { mKeystrokeCallback = cb; }
     void            setTextChangedCallback( commit_callback_t cb ) { mTextChangedCallback = cb; }
+    void            setDownKeyList(LLUICtrl* list) { mDownKeyList = list->getDerivedHandle<LLUICtrl>(); } // <FS:Trish/> the Down key goes on into this scroll list or flat list
 
 protected:
     /*virtual*/ bool handleKeyHere(KEY key, MASK mask); // <FS:Trish/> Escape empties the field
@@ -110,6 +111,7 @@ protected:
     LLPointer<LLUIImage> mEditorSearchImageFocused;
 
     bool mHighlightTextField;
+    LLHandle<LLUICtrl> mDownKeyList; // <FS:Trish/>
 };
 
 #endif  // LL_SEARCHEDITOR_H

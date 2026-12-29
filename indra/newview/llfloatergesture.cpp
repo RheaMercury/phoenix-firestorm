@@ -229,6 +229,7 @@ bool LLFloaterGesture::postBuild()
     mGestureList->setFilterColumn(1);
     mFilterEditor = getChild<LLFilterEditor>("filter_input");
     mFilterEditor->setCommitCallback(boost::bind(&LLFloaterGesture::onFilterEdit, this, _2));
+    mFilterEditor->setDownKeyList(mGestureList);
     // </FS:PP>
 
     getChild<LLUICtrl>("edit_btn")->setCommitCallback(boost::bind(&LLFloaterGesture::onClickEdit, this));

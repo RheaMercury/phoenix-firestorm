@@ -82,6 +82,7 @@ bool FSFloaterProtectedFolders::postBuild()
 
     mFilterEditor = getChild<LLFilterEditor>("filter_input");
     mFilterEditor->setCommitCallback(boost::bind(&FSFloaterProtectedFolders::onFilterEdit, this, _2));
+    mFilterEditor->setDownKeyList(mFolderList);
 
     return true;
 }

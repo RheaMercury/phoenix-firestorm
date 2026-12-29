@@ -115,6 +115,10 @@ bool FSPanelContactSets::postBuild()
     }
 
     mAvatarList = getChild<LLAvatarList>("contact_list");
+    if (LLFilterEditor* filter = findChild<LLFilterEditor>("contact_sets_filter_input", false))
+    {
+        filter->setDownKeyList(mAvatarList);
+    }
     mAvatarList->setShowIcons("FSContactSetsListShowIcons");
     mAvatarListToggleIconsConnection = gSavedSettings.getControl("FSContactSetsListShowIcons")->getSignal()->connect(boost::bind(&LLAvatarList::toggleIcons, mAvatarList));
     mAvatarList->setUseContactSetColors(true);

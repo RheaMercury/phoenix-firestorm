@@ -30,6 +30,10 @@
 
 #include "llsearcheditor.h"
 #include "llkeyboard.h"
+// <FS:Trish>
+#include "llflatlistview.h"
+#include "llscrolllistctrl.h"
+// </FS:Trish>
 
 LLSearchEditor::LLSearchEditor(const LLSearchEditor::Params& p)
 :   LLUICtrl(p),
@@ -194,6 +198,35 @@ bool LLSearchEditor::handleKeyHere(KEY key, MASK mask)
     if (key == KEY_ESCAPE && mask == MASK_NONE && mClearButton && !mSearchEditor->getWText().empty())
     {
         onClearButtonClick(LLSD());
+        return true;
+    }
+    if (LLUICtrl* list = mDownKeyList.get(); list && key == KEY_DOWN && mask == MASK_NONE)
+    {
+        // The focus stays in the field when the list has nothing to select
+        if (LLScrollListCtrl* scroll_list = dynamic_cast<LLScrollListCtrl*>(list))
+        {
+            if (!scroll_list->getFirstSelected())
+            {
+                scroll_list->selectNextItem();
+            }
+            if (scroll_list->getFirstSelected())
+            {
+                scroll_list->setFocus(true);
+                scroll_list->scrollToShowSelected();
+            }
+        }
+        else if (LLFlatListView* flat_list = dynamic_cast<LLFlatListView*>(list))
+        {
+            if (LLPanel* item = flat_list->getSelectedItem(); !item || !item->getVisible())
+            {
+                flat_list->resetSelection();
+                flat_list->selectFirstItem();
+            }
+            if (flat_list->numSelected() > 0)
+            {
+                flat_list->setFocus(true);
+            }
+        }
         return true;
     }
     return LLUICtrl::handleKeyHere(key, mask);

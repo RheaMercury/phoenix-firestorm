@@ -808,6 +808,10 @@ bool LLPanelPeople::postBuild()
     mFriedsFilterCommitConnection = friends_tab->getChild<LLFilterEditor>("friends_filter_input")->setCommitCallback(boost::bind(&LLPanelPeople::onFilterEdit, this, _2));
     mRecentFilterCommitConnection = recent_tab->getChild<LLFilterEditor>("recent_filter_input")->setCommitCallback(boost::bind(&LLPanelPeople::onFilterEdit, this, _2));
     mGroupsFilterCommitConnection = group_tab->getChild<LLFilterEditor>("groups_filter_input")->setCommitCallback(boost::bind(&LLPanelPeople::onFilterEdit, this, _2));
+    // <FS:Trish> The Down key goes on into the list
+    recent_tab->getChild<LLFilterEditor>("recent_filter_input")->setDownKeyList(mRecentList);
+    group_tab->getChild<LLFilterEditor>("groups_filter_input")->setDownKeyList(mGroupList);
+    // </FS:Trish>
 
     // <FS:PP> FIRE-17568: Search in Contact Sets
     if (LLFilterEditor* contact_sets_filter = getChild<LLFilterEditor>("contact_sets_filter_input", true))

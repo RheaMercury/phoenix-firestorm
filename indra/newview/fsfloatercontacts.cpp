@@ -149,6 +149,7 @@ bool FSFloaterContacts::postBuild()
     updateFriendCount();
     mFriendFilter = mFriendsTab->getChild<LLFilterEditor>("friend_filter_input");
     mFriendFilter->setCommitCallback(boost::bind(&FSFloaterContacts::onFriendFilterEdit, this, _2));
+    mFriendFilter->setDownKeyList(mFriendsList);
     // <FS:TJ> [FIRE-35804] Allow the IM floater to have separate transparency
     mFriendFilter->setTransparencyOverrideCallback(boost::bind(&FSFloaterContacts::onGetFilterOpacityCallback, this, _1, _2));
     // </FS:TJ>
@@ -186,6 +187,7 @@ bool FSFloaterContacts::postBuild()
     mGroupssCountTb = mGroupsTab->getChild<LLTextBox>("groupcount");
     mGroupFilter = mGroupsTab->getChild<LLFilterEditor>("group_filter_input");
     mGroupFilter->setCommitCallback(boost::bind(&FSFloaterContacts::onGroupFilterEdit, this, _2));
+    mGroupFilter->setDownKeyList(mGroupList);
     // <FS:TJ> [FIRE-35804] Allow the IM floater to have separate transparency
     mGroupFilter->setTransparencyOverrideCallback(boost::bind(&FSFloaterContacts::onGetFilterOpacityCallback, this, _1, _2));
     // </FS:TJ>
