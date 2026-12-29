@@ -37,6 +37,7 @@
 	</slider>
 	<button
 	 name="mute_audio"
+	 tool_tip="Mute or unmute"
 	 left_pad="5"
 	 height="16"
 	 width="16"
@@ -54,6 +55,7 @@
 	</button>
 	<button
 	 name="prefs_btn"
+	 tool_tip="Open the sound preferences"
 	 left_pad="8"
 	 height="16"
 	 width="16"
@@ -92,6 +94,7 @@
 	</slider>
 	<button
 	 name="mute_audio"
+	 tool_tip="Mute or unmute"
 	 left_pad="5"
 	 height="16"
 	 width="16"
@@ -128,6 +131,7 @@
 	</slider>
 	<button
 	 name="mute_audio"
+	 tool_tip="Mute or unmute"
 	 left_pad="5"
 	 height="16"
 	 width="16"
@@ -174,6 +178,7 @@
 	</slider>
 	<button
 	 name="mute_audio"
+	 tool_tip="Mute or unmute"
 	 left_pad="5"
 	 height="16"
 	 width="16"
@@ -225,6 +230,7 @@
 	</slider>
 	<button
 	 name="mute_audio"
+	 tool_tip="Mute or unmute"
 	 left_pad="5"
 	 height="16"
 	 width="16"
@@ -271,6 +277,7 @@
 	</slider>
 	<button
 	 name="mute_audio"
+	 tool_tip="Mute or unmute"
 	 left_pad="5"
 	 height="16"
 	 width="16"
@@ -319,6 +326,7 @@
 	</slider>
 	<button
 	 name="mute_audio"
+	 tool_tip="Mute or unmute"
 	 left_pad="5"
 	 height="16"
 	 width="16"

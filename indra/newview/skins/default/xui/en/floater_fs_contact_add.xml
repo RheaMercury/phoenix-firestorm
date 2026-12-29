@@ -57,6 +57,7 @@
      height="24"
 	 image_overlay="AddItem_Off"
      name="add_set_btn"
+     tool_tip="Create a new contact set"
      width="24" />
 	<button
 	 left="8"

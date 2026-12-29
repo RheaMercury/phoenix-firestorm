@@ -152,6 +152,7 @@
 		 left="6"
 		 bottom="-10"
 		 name="btn_refresh"
+		 tool_tip="Load the texture again"
 		 width="22" />
 		<button
 		 follows="left|bottom"

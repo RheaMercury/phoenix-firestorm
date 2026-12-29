@@ -4091,6 +4091,7 @@ Low ↔ Lwst
 	 height="12"
 	 image_overlay="Arrow_Up"
 	 name="btnExpand"
+	 tool_tip="Show or hide the tabs"
 	 scale_image="TRUE">
 		<button.commit_callback
 		function="BuildTool.Expand"/>

@@ -160,6 +160,7 @@ Pick: Texture
      left_delta="-78"
      top_delta="-23"
      name="Pipette"
+     tool_tip="Pick the texture of a surface in-world"
      width="28" />
    <text
      follows="left|bottom"

@@ -111,6 +111,7 @@
    layout="topleft"
    left_pad="10"
    name="spellcheck_moveright_btn"
+   tool_tip="Use the selected dictionary"
    top_delta="50"
    width="25">
   </button>
@@ -122,6 +123,7 @@
    hover_glow_amount="0.15"
    layout="topleft"
    name="spellcheck_moveleft_btn"
+   tool_tip="Stop using the selected dictionary"
    top_delta="30"
    width="25">
   </button>

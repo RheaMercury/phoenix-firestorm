@@ -59,7 +59,8 @@
         image_unselected="Toolbar_Middle_Off"
         layout="topleft"
         width="24"
-        name="slide_left_btn" />
+        name="slide_left_btn"
+        tool_tip="Hide the side panel" />
       <button
        height="20"
        follows="left|top"
@@ -70,7 +71,8 @@
        image_selected="Toolbar_Middle_Selected"
        image_unselected="Toolbar_Middle_Off"
        width="24"
-       name="slide_right_btn" />
+       name="slide_right_btn"
+       tool_tip="Show the side panel" />
       <icon
         follows="left|right"
         image_name="Toolbar_Middle_Off"

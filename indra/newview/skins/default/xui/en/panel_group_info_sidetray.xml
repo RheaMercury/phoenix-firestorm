@@ -63,6 +63,7 @@ background_visible="false"
      image_unselected="BackButton_Off"
      layout="topleft"
      name="back"
+     tool_tip="Back"
      left="0"
      tab_stop="false"
      top="2"
@@ -254,6 +255,7 @@ background_visible="false"
 				     left="1"
 				     top="0"
 				     name="btn_refresh"
+				     tool_tip="Load the information about the group again"
 				     width="23" />
 				</layout_panel>
 

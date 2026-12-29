@@ -377,6 +377,7 @@
                                             width="25">
                                         <button
                                                 name="play_btn"
+                                                tool_tip="Play the day cycle"
                                                 enabled="false"
                                                 follows="top"
                                                 image_overlay="Play_Off"
@@ -409,6 +410,7 @@
                                             visible="false">
                                         <button
                                                 name="pause_btn"
+                                                tool_tip="Pause"
                                                 follows="top"
                                                 image_overlay="Pause_Off"
                                                 image_disabled="PushButton_Disabled"
@@ -635,6 +637,7 @@
                     follows="top|left"
                     height="23"
                     name="btn_flyout"
+                    tool_tip="More ways to save"
                     label=""
                     layout="topleft"
                     left_pad="0"

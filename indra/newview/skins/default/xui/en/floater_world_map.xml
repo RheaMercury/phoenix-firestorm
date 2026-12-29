@@ -115,6 +115,7 @@
      layout="topleft"
      left="0"
      name="Show Map details"
+     tool_tip="Show or hide the side panel"
      top="0"
      width="12" />
 

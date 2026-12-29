@@ -71,9 +71,9 @@
             </layout_panel>
             <layout_panel width="18" height="48" follows="right|top|bottom" name="layout_panel_right1">
               <panel top="0" left="0" width="17"  height="39" follows="left|top|right|bottom" layout="topleft" name="close_expand_panel">
-                <button top="0" left="0" width="17" height="17" layout="topleft" follows="top" name="close_btn" mouse_opaque="true"
+                <button top="0" left="0" width="17" height="17" layout="topleft" follows="top" name="close_btn" tool_tip="Dismiss" mouse_opaque="true"
                   tab_stop="false" image_unselected="Icon_Close_Foreground" image_selected="Icon_Close_Press" />
-                <button bottom="-16" right="15" width="17" height="17" layout="topleft" follows="bottom" name="expand_btn" mouse_opaque="true"
+                <button bottom="-16" right="15" width="17" height="17" layout="topleft" follows="bottom" name="expand_btn" tool_tip="Show the whole message" mouse_opaque="true"
                   tab_stop="false" image_unselected="Notification_Expand" image_selected="Notification_Expand" />
               </panel>
             </layout_panel>
@@ -131,9 +131,9 @@
             </layout_panel>             
             <layout_panel width="18" follows="right|top|bottom" name="layout_panel_left_exp">
               <panel top="0" left="0" width="17" follows="left|top|right|bottom" layout="topleft" name="close_expand_panel_exp">
-                <button top="0" left="2" width="17" height="17" layout="topleft" follows="top" name="close_expanded_btn" mouse_opaque="true"
+                <button top="0" left="2" width="17" height="17" layout="topleft" follows="top" name="close_expanded_btn" tool_tip="Dismiss" mouse_opaque="true"
                   tab_stop="false" image_unselected="Icon_Close_Foreground" image_selected="Icon_Close_Press" />
-                <button bottom="5" left="0" width="17" height="17" layout="topleft" follows="bottom" name="condense_btn" mouse_opaque="true"
+                <button bottom="5" left="0" width="17" height="17" layout="topleft" follows="bottom" name="condense_btn" tool_tip="Show less" mouse_opaque="true"
                   tab_stop="false" image_unselected="Notification_Condense" image_selected="Notification_Condense" />
               </panel>
             </layout_panel>

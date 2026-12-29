@@ -66,6 +66,7 @@
              left="5"
              top="0"
              name="btn_refresh"
+             tool_tip="Load the texture again"
              width="22" />
           </layout_panel>
           <layout_panel

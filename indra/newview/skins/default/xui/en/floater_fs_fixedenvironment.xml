@@ -148,6 +148,7 @@
 						 follows="right|top"
 						 height="23"
 						 name="btn_flyout"
+						 tool_tip="More ways to save"
 						 label=""
 						 layout="topleft"
 						 top="0"

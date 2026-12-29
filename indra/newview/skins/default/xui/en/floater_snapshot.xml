@@ -105,6 +105,7 @@
 	   image_unselected="Toolbar_Middle_Off"
 	   image_overlay="Conv_toolbar_expand"
        name="retract_btn"
+       tool_tip="Show more options"
        left_pad="1"
 	   top_delta="0"
        width="31" />
@@ -120,6 +121,7 @@
 	   image_selected="Toolbar_Middle_Off"
 	   image_unselected="Toolbar_Middle_Off"
        name="extend_btn"
+       tool_tip="Show fewer options"
        left_delta="0"
 	   top_delta="0"
        width="31" />

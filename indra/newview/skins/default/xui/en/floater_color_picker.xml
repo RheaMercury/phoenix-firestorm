@@ -313,6 +313,7 @@
      right="-267"
      top_delta="14"
      name="color_pipette"
+     tool_tip="Pick the color of a surface in-world"
      width="28" />
     <!-- <FS:Trish/> the CopyColorDestination setting was removed, so the copy format is not remembered; was: control_name="CopyColorDestination" -->
     <combo_box
