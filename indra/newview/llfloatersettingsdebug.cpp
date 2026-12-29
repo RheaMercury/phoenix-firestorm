@@ -191,6 +191,18 @@ bool LLFloaterSettingsDebug::postBuild()
     mDefaultButton = getChild<LLButton>("default_btn");
     mSanityButton = getChild<LLButton>("sanity_warning_btn");
 
+    // <FS:Trish> A double click turns an on/off setting over
+    mSettingsScrollList->setDoubleClickCallback([this]()
+    {
+        LLControlVariable* control = getControlVariable();
+        if (control && control == mCurrentControlVariable && control->type() == TYPE_BOOLEAN && !control->isHiddenFromSettingsEditor())
+        {
+            mBooleanCombo->setValue(!control->getValue().asBoolean());
+            onCommitSettings();
+        }
+    });
+    // </FS:Trish>
+
     mSearchSettingsInput->setFocus(true); // <FS:LO> Make search textbox focused on opening
 
     // tried to make this an XUI callback, but keystroke_callback doesn't
