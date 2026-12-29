@@ -110,6 +110,8 @@ private:
     bool handleDoubleClick(S32 x, S32 y, MASK mask) override;
     bool isBeingSearched() const;
     bool mWordMarked = false;
+    void goToDefinition(); // of the name at the cursor
+    S32  mJumpedFrom = -1;
     // </FS:Trish>
 
     // <FS:Trish> Editing whole lines

@@ -667,6 +667,11 @@ bool LLScriptEditor::handleMouseDown(S32 x, S32 y, MASK mask)
         mLineDragStart = mCursorPos;
         selectLinesTo(mCursorPos);
     }
+    // Ctrl+click goes to where the name is defined, and from there back again
+    else if (mask == MASK_CONTROL && mIsSelecting && hasMouseCapture())
+    {
+        goToDefinition();
+    }
     return handled;
 }
 
@@ -703,6 +708,101 @@ void LLScriptEditor::selectLinesTo(S32 pos)
     mScrollNeeded = false; // the cursor is on the line after, which would scroll on and on at the bottom of the view
 }
 
+// With a string or a comment at i, moves i to its last character
+static bool skip_string_or_comment(const LLWString& text, S32& i, bool luau)
+{
+    const S32 length = (S32)text.size();
+    const llwchar c = text[i];
+    const llwchar next = (i + 1 < length) ? text[i + 1] : 0;
+    if (c == '"' || (luau && c == '\''))
+    {
+        for (++i; i < length && text[i] != c; ++i)
+        {
+            if (text[i] == '\\')
+            {
+                ++i;
+            }
+        }
+        return true;
+    }
+    if (luau ? (c == '-' && next == '-') : (c == '/' && next == '/'))
+    {
+        while (i < length && text[i] != '\n')
+        {
+            ++i;
+        }
+        return true;
+    }
+    if (!luau && c == '/' && next == '*')
+    {
+        for (i += 3; i < length && !(text[i - 1] == '*' && text[i] == '/'); ++i) {}
+        return true;
+    }
+    return false;
+}
+
+// Where the function, variable or state called name is defined, seen from pos, or -1
+static S32 find_definition(const LLWString& text, const LLWString& name, S32 pos, bool luau)
+{
+    static const std::set<std::string> lsl_words{ "integer", "float", "string", "key", "vector", "rotation", "quaternion", "list" };
+    static const std::set<std::string> luau_words{ "local", "function" };
+    const std::set<std::string>& defining_words = luau ? luau_words : lsl_words;
+
+    const S32 length = (S32)text.size();
+    S32 depth = 0;
+    S32 global = -1; // outside of all brackets, LSL has the definition first
+    S32 local = -1;  // the last one before pos, in the same function
+    std::string previous; // the word before, with only spaces in between
+    for (S32 i = 0; i < length; ++i)
+    {
+        const llwchar c = text[i];
+        if (skip_string_or_comment(text, i, luau))
+        {
+            previous.clear();
+        }
+        else if (LLWStringUtil::isPartOfWord(c))
+        {
+            const S32 start = i;
+            while (i + 1 < length && LLWStringUtil::isPartOfWord(text[i + 1]))
+            {
+                ++i;
+            }
+            const bool defines = defining_words.count(previous) > 0;
+            if (i + 1 - start == (S32)name.size() && text.compare(start, name.size(), name) == 0)
+            {
+                if (defines && start <= pos)
+                {
+                    local = start;
+                }
+                if (global < 0 && (luau ? defines : depth == 0))
+                {
+                    global = start;
+                }
+            }
+            previous = wstring_to_utf8str(text.substr(start, i + 1 - start));
+        }
+        else if (c == '(' || c == '[' || c == '{')
+        {
+            ++depth;
+            previous.clear();
+        }
+        else if (c == ')' || c == ']' || c == '}')
+        {
+            depth = llmax(depth - 1, 0);
+            previous.clear();
+            if (!luau && c == '}' && depth == 0 && i < pos)
+            {
+                local = -1; // that function ends before pos
+            }
+        }
+        else if (!LLStringOps::isSpace(c))
+        {
+            previous.clear();
+        }
+    }
+    return local >= 0 ? local : global;
+}
+
 // The bracket that belongs to the one at pos, or -1. Brackets in strings and comments do not count.
 static S32 find_matching_bracket(const LLWString& text, S32 pos, bool luau)
 {
@@ -711,28 +811,7 @@ static S32 find_matching_bracket(const LLWString& text, S32 pos, bool luau)
     for (S32 i = 0; i < length; ++i)
     {
         const llwchar c = text[i];
-        const llwchar next = (i + 1 < length) ? text[i + 1] : 0;
-        if (c == '"' || (luau && c == '\''))
-        {
-            for (++i; i < length && text[i] != c; ++i)
-            {
-                if (text[i] == '\\')
-                {
-                    ++i;
-                }
-            }
-        }
-        else if (luau ? (c == '-' && next == '-') : (c == '/' && next == '/'))
-        {
-            while (i < length && text[i] != '\n')
-            {
-                ++i;
-            }
-        }
-        else if (!luau && c == '/' && next == '*')
-        {
-            for (i += 3; i < length && !(text[i - 1] == '*' && text[i] == '/'); ++i) {}
-        }
+        if (skip_string_or_comment(text, i, luau)) {}
         else if (c == '(' || c == '[' || c == '{')
         {
             open.push_back(i);
@@ -756,6 +835,46 @@ static S32 find_matching_bracket(const LLWString& text, S32 pos, bool luau)
         }
     }
     return -1;
+}
+
+void LLScriptEditor::goToDefinition()
+{
+    const LLWString text = getWText();
+    const S32 length = (S32)text.size();
+    S32 start = llclamp(mCursorPos, 0, length);
+    S32 end = start;
+    while (start > 0 && LLWStringUtil::isPartOfWord(text[start - 1]))
+    {
+        --start;
+    }
+    while (end < length && LLWStringUtil::isPartOfWord(text[end]))
+    {
+        ++end;
+    }
+    const S32 size = end - start;
+    if (size == 0)
+    {
+        return;
+    }
+
+    S32 target = find_definition(text, text.substr(start, size), start, mLuauLanguage);
+    if (target == start)
+    {
+        target = mJumpedFrom;
+        if (target < 0 || target + size > length || text.compare(target, size, text, start, size) != 0)
+        {
+            return; // did not come from there, or the text was changed
+        }
+    }
+    if (target >= 0)
+    {
+        mJumpedFrom = start;
+        mIsSelecting = false;
+        mSelectionStart = target;
+        mSelectionEnd = target + size;
+        setCursorPos(mSelectionEnd);
+        needsScroll();
+    }
 }
 
 bool LLScriptEditor::handleDoubleClick(S32 x, S32 y, MASK mask)
