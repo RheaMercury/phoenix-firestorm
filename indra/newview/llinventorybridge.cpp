@@ -741,6 +741,7 @@ void  LLInvFVBridge::removeBatchNoCheck(std::vector<LLFolderViewModelItem*>&  ba
     uuid_vec_t::iterator end = move_ids.end();
     for(; it != end; ++it)
     {
+        rememberMove(*it, trash_id); // <FS:Trish/> Undo in the inventory
         gInventory.moveObject((*it), trash_id);
         LLViewerInventoryItem* item = gInventory.getItem(*it);
         if (item)
@@ -1685,12 +1686,110 @@ bool LLInvFVBridge::isItemPermissive() const
     return false;
 }
 
+// <FS:Trish> Ctrl+Z in the inventory takes back the last move or deletion
+namespace
+{
+    struct InventoryMove
+    {
+        LLUUID mID;
+        LLUUID mOldParent;
+        LLUUID mNewParent;
+    };
+    // Everything moved in the same frame was one action of the user
+    std::vector<std::vector<InventoryMove>> sInventoryMoves;
+    U32 sLastInventoryMoveFrame = 0;
+    constexpr size_t MAX_INVENTORY_UNDO = 20;
+}
+
+// static
+void LLInvFVBridge::rememberMove(const LLUUID& id, const LLUUID& new_parent_id)
+{
+    const LLInventoryObject* obj = gInventory.getObject(id);
+    if (!obj || obj->getParentUUID() == new_parent_id)
+    {
+        return;
+    }
+
+    const U32 frame = LLFrameTimer::getFrameCount();
+    if (sInventoryMoves.empty() || sLastInventoryMoveFrame != frame)
+    {
+        if (sInventoryMoves.size() >= MAX_INVENTORY_UNDO)
+        {
+            sInventoryMoves.erase(sInventoryMoves.begin());
+        }
+        sInventoryMoves.emplace_back();
+        sLastInventoryMoveFrame = frame;
+    }
+    sInventoryMoves.back().push_back({ id, obj->getParentUUID(), new_parent_id });
+}
+
+// static
+LLUUID LLInvFVBridge::undoLastMove()
+{
+    LLUUID moved_id;
+    if (sInventoryMoves.empty())
+    {
+        return moved_id;
+    }
+
+    const std::vector<InventoryMove> moves = std::move(sInventoryMoves.back());
+    sInventoryMoves.pop_back();
+
+    // Moves in or out of these do more than change the folder
+    const LLUUID special_ids[] = { gInventory.getMarketplaceListingsUUID(),
+                                   gInventory.findCategoryUUIDForType(LLFolderType::FT_INBOX),
+                                   LLAppearanceMgr::instance().getCOF() };
+    auto is_special = [&special_ids](const LLUUID& folder_id)
+    {
+        return std::any_of(std::begin(special_ids), std::end(special_ids), [&folder_id](const LLUUID& special_id)
+        {
+            return special_id.notNull() && gInventory.isObjectDescendentOf(folder_id, special_id);
+        });
+    };
+    const bool check_locks = RlvFolderLocks::instance().hasLockedFolder(RLV_LOCK_ANY);
+
+    for (auto it = moves.rbegin(); it != moves.rend(); ++it)
+    {
+        const LLInventoryObject* obj = gInventory.getObject(it->mID);
+        // Leave alone what is gone or was moved again since
+        if (!obj || obj->getParentUUID() != it->mNewParent || !gInventory.getCategory(it->mOldParent)
+            || is_special(it->mOldParent) || is_special(it->mNewParent))
+        {
+            continue;
+        }
+
+        if (LLViewerInventoryCategory* cat = gInventory.getCategory(it->mID))
+        {
+            if (!check_locks || RlvFolderLocks::instance().canMoveFolder(it->mID, it->mOldParent))
+            {
+                gInventory.changeCategoryParent(cat, it->mOldParent, false);
+            }
+        }
+        else if (LLViewerInventoryItem* item = gInventory.getItem(it->mID))
+        {
+            if (!check_locks || RlvFolderLocks::instance().canMoveItem(it->mID, it->mOldParent))
+            {
+                gInventory.changeItemParent(item, it->mOldParent, false);
+            }
+        }
+
+        obj = gInventory.getObject(it->mID);
+        if (obj && obj->getParentUUID() == it->mOldParent)
+        {
+            moved_id = it->mID;
+        }
+    }
+    return moved_id;
+}
+// </FS:Trish>
+
 // static
 void LLInvFVBridge::changeItemParent(LLInventoryModel* model,
                                      LLViewerInventoryItem* item,
                                      const LLUUID& new_parent_id,
                                      bool restamp)
 {
+    rememberMove(item->getUUID(), new_parent_id); // <FS:Trish/> Undo in the inventory
     model->changeItemParent(item, new_parent_id, restamp);
 }
 
@@ -1700,6 +1799,12 @@ void LLInvFVBridge::changeCategoryParent(LLInventoryModel* model,
                                          const LLUUID& new_parent_id,
                                          bool restamp)
 {
+    // <FS:Trish> Undo in the inventory
+    if (cat)
+    {
+        rememberMove(cat->getUUID(), new_parent_id);
+    }
+    // </FS:Trish>
     model->changeCategoryParent(cat, new_parent_id, restamp);
 }
 
@@ -4770,6 +4875,7 @@ bool LLFolderBridge::removeItemResponse(const LLSD& notification, const LLSD& re
     {
         // move it to the trash
         LLPreview::hide(mUUID);
+        rememberMove(mUUID, getInventoryModel()->findCategoryUUIDForType(LLFolderType::FT_TRASH)); // <FS:Trish/> Undo in the inventory
         getInventoryModel()->removeCategory(mUUID);
         return true;
     }

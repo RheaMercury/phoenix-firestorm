@@ -50,6 +50,7 @@
 #include "llpreview.h"
 #include "llsidepanelinventory.h"
 #include "llstartup.h"
+#include "lllineeditor.h" // <FS:Trish/> For the undo key
 #include "lltrans.h"
 #include "llviewerassettype.h"
 #include "llviewerattachmenu.h"
@@ -2991,6 +2992,26 @@ bool LLInventoryPanel::handleKeyHere( KEY key, MASK mask )
             handled = true;
         }
         break;
+    // <FS:Trish> Ctrl+Z takes back the last move or deletion, but not while renaming
+    case 'Z':
+        if (mask == MASK_CONTROL && !dynamic_cast<LLLineEditor*>(gFocusMgr.getKeyboardFocus()))
+        {
+            handled = true;
+            if (!gKeyboard->getKeyRepeated(key))
+            {
+                const LLUUID moved_id = LLInvFVBridge::undoLastMove();
+                if (moved_id.notNull())
+                {
+                    setSelectionByID(moved_id, true);
+                }
+                else
+                {
+                    make_ui_sound("UISndInvalidOp");
+                }
+            }
+        }
+        break;
+    // </FS:Trish>
     // <FS:Trish> Ctrl+Shift+V pastes as link
     case 'V':
         if (mask == (MASK_CONTROL | MASK_SHIFT))

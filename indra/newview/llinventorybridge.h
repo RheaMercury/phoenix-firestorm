@@ -210,6 +210,12 @@ protected:
                                      const LLUUID& new_parent,
                                      bool restamp);
     void removeBatchNoCheck(std::vector<LLFolderViewModelItem*>& batch);
+    // <FS:Trish> Ctrl+Z in the inventory takes back the last move or deletion
+    static void rememberMove(const LLUUID& id, const LLUUID& new_parent_id);
+public:
+    static LLUUID undoLastMove(); // returns what was moved back, null if nothing was
+protected:
+    // </FS:Trish>
 
     bool callback_cutToClipboard(const LLSD& notification, const LLSD& response);
     bool perform_cutToClipboard();
