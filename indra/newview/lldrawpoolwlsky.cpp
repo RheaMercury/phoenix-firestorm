@@ -421,6 +421,9 @@ void LLDrawPoolWLSky::renderSkyCloudsDeferred(const LLVector3& camPosLocal, F32 
             lining *= fs_moonlight_share();
         }
         cloudshader->uniform1f(s_silver_lining, lining);
+        static LLCachedControl<F32> cloud_detail(gSavedSettings, "FSRenderCloudDetail", 0.f);
+        static LLStaticHashedString s_cloud_detail("fs_cloud_detail");
+        cloudshader->uniform1f(s_cloud_detail, llclamp((F32)cloud_detail, 0.f, 1.f));
         fs_bind_flash(*cloudshader, false); // Weather: thunder
         // </FS:Trish>
 

@@ -7006,7 +7006,7 @@
                              width="120">
                                 <button.commit_callback
                                  function="FSExperimental.ResetSection"
-                                 parameter="FSRenderSunDiscDetail,FSRenderStarExtinction,FSRenderTwilightBands,FSRenderMoonCorona,FSRenderNightVision,FSRenderCloudSilverLining" />
+                                 parameter="FSRenderSunDiscDetail,FSRenderStarExtinction,FSRenderTwilightBands,FSRenderMoonCorona,FSRenderNightVision,FSRenderCloudSilverLining,FSRenderCloudDetail" />
                             </button>
                             <check_box
                              control_name="FSRenderSunDiscDetail"
@@ -7129,6 +7129,31 @@
                              name="silver_lining"
                              tool_tip="EXPERIMENTAL. Thin cloud edges near the sun or moon light up from behind. 0 is off."
                              top="172"
+                             width="100" />
+                            <text
+                             follows="left|top"
+                             height="18"
+                             layout="topleft"
+                             left="35"
+                             name="cloud_detail_label"
+                             tool_tip="EXPERIMENTAL. Clouds get wispy edges, a lit and a shaded side, and darker thick parts. 0 is off, 1 is full."
+                             top="195"
+                             width="285">
+                                Cloud detail
+                            </text>
+                            <spinner
+                             control_name="FSRenderCloudDetail"
+                             decimal_digits="2"
+                             follows="left|top"
+                             height="20"
+                             increment="0.1"
+                             layout="topleft"
+                             left="330"
+                             max_val="1"
+                             min_val="0"
+                             name="cloud_detail"
+                             tool_tip="EXPERIMENTAL. Clouds get wispy edges, a lit and a shaded side, and darker thick parts. 0 is off, 1 is full."
+                             top="193"
                              width="100" />
                             <text
                              follows="left|top"
