@@ -221,6 +221,31 @@ void Omnifilter::onAddNeedleClicked()
 
 void Omnifilter::onRemoveNeedleClicked()
 {
+    if (!mNeedleListCtrl->getFirstSelected())
+    {
+        return;
+    }
+
+    // A rule can hold a lot of settings and there is no way to get it back
+    LLSD args;
+    args["NAME"] = mNeedleListCtrl->getSelectedItemLabel(NEEDLE_NAME_COLUMN);
+    LLNotificationsUtil::add("OmniFilterRemoveRule", args, LLSD(),
+        [handle = getDerivedHandle<Omnifilter>()](const LLSD& notification, const LLSD& response)
+        {
+            if (Omnifilter* self = handle.get(); self && LLNotificationsUtil::getSelectedOption(notification, response) == 0)
+            {
+                self->removeSelectedNeedle();
+            }
+        });
+}
+
+void Omnifilter::removeSelectedNeedle()
+{
+    if (!mNeedleListCtrl->getFirstSelected())
+    {
+        return;
+    }
+
     S32 index = mNeedleListCtrl->getItemIndex(mNeedleListCtrl->getFirstSelected());
     OmnifilterEngine::getInstance()->deleteNeedle(mNeedleListCtrl->getSelectedItemLabel(NEEDLE_NAME_COLUMN));
 

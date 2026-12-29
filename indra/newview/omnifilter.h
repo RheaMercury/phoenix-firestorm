@@ -63,6 +63,7 @@ protected:
     void onNeedleChanged();
     void onAddNeedleClicked();
     void onRemoveNeedleClicked();
+    void removeSelectedNeedle();
     void onSortChanged();
     void onUpNeedleClicked();
     void onDownNeedleClicked();

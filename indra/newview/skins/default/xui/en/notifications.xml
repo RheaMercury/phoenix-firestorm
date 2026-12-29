@@ -15477,6 +15477,19 @@ You can enable saving transcripts under Preferences &gt; Privacy &gt; Logs &amp;
      yestext="OK"/>
   </notification>
   <!-- </FS:TJ>-->
+  <notification
+     icon="alertmodal.tga"
+     name="OmniFilterRemoveRule"
+     type="alertmodal">
+Delete the Omnifilter rule "[NAME]"?
+    <tag>confirm</tag>
+    <usetemplate
+     ignoretext="Confirm before deleting an Omnifilter rule"
+     name="okcancelignore"
+     notext="Cancel"
+     yestext="Delete"/>
+  </notification>
+
   <!-- <FS:minerjr> [FIRE-36763] - Add rule sets to Omnifilter -->
     <notification
      icon="alertmodal.tga"
