@@ -816,6 +816,12 @@ bool LLInventoryGallery::checkAgainstFilters(LLInventoryGalleryItem* item, const
         case LLInventoryFilter::SEARCHTYPE_NAME:
         default:
             desc = item->getItemName() + item->getItemNameSuffix();
+            // <FS:Trish> A pasted UUID also finds the items with that asset
+            if (LLUUID::validate(filter_substring))
+            {
+                desc += "+" + item->getAssetIDStr();
+            }
+            // </FS:Trish>
             break;
     }
 

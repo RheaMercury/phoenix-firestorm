@@ -132,6 +132,12 @@ bool LLInventoryFilter::check(const LLFolderViewModelItem* item)
         case SEARCHTYPE_NAME:
         default:
             desc = listener->getSearchableName();
+            // <FS:Trish> A pasted UUID also finds the items with that asset
+            if (mFilterIsUUID)
+            {
+                desc += "+" + listener->getSearchableUUIDString();
+            }
+            // </FS:Trish>
             break;
     }
 
@@ -1133,6 +1139,17 @@ void LLInventoryFilter::setFilterSubString(const std::string& string)
     LLStringUtil::trimHead(filter_sub_string_new);
     LLStringUtil::toUpper(filter_sub_string_new);
 
+    // <FS:Trish> A pasted UUID also finds the items with that asset
+    std::string trimmed = filter_sub_string_new;
+    LLStringUtil::trimTail(trimmed);
+    const bool filter_was_uuid = mFilterIsUUID;
+    mFilterIsUUID = LLUUID::validate(trimmed);
+    if (mFilterIsUUID)
+    {
+        filter_sub_string_new = trimmed;
+    }
+    // </FS:Trish>
+
     if (mFilterSubString != filter_sub_string_new)
     {
         mFilterTokens.clear();
@@ -1175,7 +1192,9 @@ void LLInventoryFilter::setFilterSubString(const std::string& string)
             && !filter_sub_string_new.substr(0, mFilterSubString.size()).compare(mFilterSubString);
 
         mFilterSubString = filter_sub_string_new;
-        if (exact_token_changed)
+        // <FS:Trish/> Adding a character can show more once it is a UUID
+        //if (exact_token_changed)
+        if (exact_token_changed || filter_was_uuid != mFilterIsUUID)
         {
             setModified(FILTER_RESTART);
         }

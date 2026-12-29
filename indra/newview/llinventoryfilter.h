@@ -419,6 +419,7 @@ private:
 
     std::vector<std::string> mFilterTokens;
     std::string              mExactToken;
+    bool                     mFilterIsUUID { false }; // <FS:Trish/> a pasted UUID also finds the items with that asset
 
     bool mSingleFolderMode;
 };
