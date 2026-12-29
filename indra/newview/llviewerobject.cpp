@@ -5787,7 +5787,10 @@ void LLViewerObject::setTE(const U8 te, const LLTextureEntry& texture_entry)
 // each face runs it only when what it resolves from changed since its last run: the legacy material and its map
 // IDs, the GLTF material ID, the base and render GLTF materials, and the render material's texture IDs. A face
 // whose GLTF material is still loading, isn't attached yet or uses a baked texture (bakes are swapped underneath,
-// as while editing an appearance) runs every time, as before.
+// as while editing an appearance) runs every time, as before. So does one whose render material lacks a texture it
+// has the ID of: a full update makes that material again without its textures, and the new one can be at the address
+// of the one just freed, so all of the above is the same. Skipped, it was drawn with white for every map, which
+// glows bright white when the material has an emissive colour.
 bool LLViewerObject::fsUpdateTEMaterialTexturesIfChanged(U8 te)
 {
     const LLTextureEntry* tep = getTE(te);
@@ -5838,6 +5841,14 @@ bool LLViewerObject::fsUpdateTEMaterialTexturesIfChanged(U8 te)
                     return 0; // a bake, which can change under the same ID
                 }
                 mix(id.mData, UUID_BYTES);
+            }
+            const LLUUID* ids = render->mTextureId.data();
+            if ((ids[LLGLTFMaterial::GLTF_TEXTURE_INFO_BASE_COLOR].notNull() && render->mBaseColorTexture.isNull()) ||
+                (ids[LLGLTFMaterial::GLTF_TEXTURE_INFO_NORMAL].notNull() && render->mNormalTexture.isNull()) ||
+                (ids[LLGLTFMaterial::GLTF_TEXTURE_INFO_METALLIC_ROUGHNESS].notNull() && render->mMetallicRoughnessTexture.isNull()) ||
+                (ids[LLGLTFMaterial::GLTF_TEXTURE_INFO_EMISSIVE].notNull() && render->mEmissiveTexture.isNull()))
+            {
+                return 0; // made again since its textures were looked up
             }
         }
         return h ? h : 1;
