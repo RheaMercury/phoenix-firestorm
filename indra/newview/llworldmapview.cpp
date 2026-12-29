@@ -1866,7 +1866,11 @@ bool LLWorldMapView::handleHover( S32 x, S32 y, MASK mask )
 {
     if (hasMouseCapture())
     {
-        if (mPanning || llabs(x - mMouseDownX) > 1 || llabs(y - mMouseDownY) > 1)
+        // <FS:Trish> A click with a shaky hand picks the spot instead of moving the map a little
+        //if (mPanning || llabs(x - mMouseDownX) > 1 || llabs(y - mMouseDownY) > 1)
+        static constexpr S32 PAN_SLOP = 4;
+        if (mPanning || llabs(x - mMouseDownX) > PAN_SLOP || llabs(y - mMouseDownY) > PAN_SLOP)
+        // </FS:Trish>
         {
             // just started panning, so hide cursor
             if (!mPanning)

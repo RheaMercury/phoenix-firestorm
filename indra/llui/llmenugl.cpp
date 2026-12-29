@@ -3944,7 +3944,8 @@ bool LLMenuHolderGL::handleRightMouseDown( S32 x, S32 y, MASK mask )
 // down, move off the menu, then mouse-up.  We want this to close the menu.
 bool LLMenuHolderGL::handleRightMouseUp( S32 x, S32 y, MASK mask )
 {
-    const S32 SLOP = 2;
+    //const S32 SLOP = 2;
+    const S32 SLOP = 6; // <FS:Trish/> A right click that slips a little keeps its menu open
     S32 spawn_dx = (x - sContextMenuSpawnPos.mX);
     S32 spawn_dy = (y - sContextMenuSpawnPos.mY);
     if (-SLOP <= spawn_dx && spawn_dx <= SLOP

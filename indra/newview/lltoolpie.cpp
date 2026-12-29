@@ -1024,7 +1024,11 @@ bool LLToolPie::handleHover(S32 x, S32 y, MASK mask)
     {
         S32 delta_x = x - mMouseDownX;
         S32 delta_y = y - mMouseDownY;
-        if (delta_x * delta_x + delta_y * delta_y > DRAG_N_DROP_DISTANCE_THRESHOLD * DRAG_N_DROP_DISTANCE_THRESHOLD)
+        // <FS:Trish> Steering the camera starts as early as before
+        //if (delta_x * delta_x + delta_y * delta_y > DRAG_N_DROP_DISTANCE_THRESHOLD * DRAG_N_DROP_DISTANCE_THRESHOLD)
+        constexpr S32 STEER_DISTANCE_THRESHOLD = 3;
+        if (delta_x * delta_x + delta_y * delta_y > STEER_DISTANCE_THRESHOLD * STEER_DISTANCE_THRESHOLD)
+        // </FS:Trish>
         {
             startCameraSteering();
             steerCameraWithMouse(x, y);

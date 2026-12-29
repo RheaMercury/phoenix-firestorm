@@ -602,6 +602,15 @@ bool LLButton::handleMouseDown(S32 x, S32 y, MASK mask)
 }
 
 
+// <FS:Trish> A press that slips just off the button before the release still counts as a click
+static bool is_over_or_just_off(const LLButton* button, S32 x, S32 y)
+{
+    constexpr S32 CLICK_SLOP = 4;
+    LLRect rect = button->getLocalRect();
+    return button->pointInView(x, y) || rect.stretch(CLICK_SLOP).pointInRect(x, y);
+}
+// </FS:Trish>
+
 bool LLButton::handleMouseUp(S32 x, S32 y, MASK mask)
 {
     // We only handle the click if the click both started and ended within us
@@ -627,7 +636,8 @@ bool LLButton::handleMouseUp(S32 x, S32 y, MASK mask)
 
         // DO THIS AT THE VERY END to allow the button to be destroyed as a result of being clicked.
         // If mouseup in the widget, it's been clicked
-        if (pointInView(x, y))
+        //if (pointInView(x, y))
+        if (is_over_or_just_off(this, x, y)) // <FS:Trish/>
         {
             if (getSoundFlags() & MOUSE_UP)
             {
@@ -777,7 +787,8 @@ void LLButton::draw()
         S32 local_mouse_x ;
         S32 local_mouse_y;
         LLUI::getInstance()->getMousePositionLocal(this, &local_mouse_x, &local_mouse_y);
-        mouse_pressed_and_over = pointInView(local_mouse_x, local_mouse_y);
+        //mouse_pressed_and_over = pointInView(local_mouse_x, local_mouse_y);
+        mouse_pressed_and_over = is_over_or_just_off(this, local_mouse_x, local_mouse_y); // <FS:Trish/>
     }
 
     bool enabled = isInEnabledChain();
