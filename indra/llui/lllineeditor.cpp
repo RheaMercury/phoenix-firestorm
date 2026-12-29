@@ -1367,6 +1367,13 @@ void LLLineEditor::pasteHelper(bool is_primary)
         LLWString paste;
         LLClipboard::instance().pasteFromClipboard(paste, is_primary);
 
+        // <FS:Trish> Copied lines and spreadsheet cells end in a line break, which would become a space or a paragraph sign
+        while (!paste.empty() && (paste.back() == '\n' || paste.back() == '\r'))
+        {
+            paste.pop_back();
+        }
+        // </FS:Trish>
+
         if (!paste.empty())
         {
             if (!mAllowEmoji)
