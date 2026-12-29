@@ -164,8 +164,12 @@ public:
     static void     onBtnSaveToFile(void*);
     static void     onBtnPrefs(void*);  // <FS:CR> Advanced Script Editor
 
-    static void     loadScriptFromFile(const std::vector<std::string>& filenames, void* data);
-    static void     saveScriptToFile(const std::vector<std::string>& filenames, void* data);
+    // <FS:Trish> The editor can be closed while the file picker is open
+    //static void     loadScriptFromFile(const std::vector<std::string>& filenames, void* data);
+    //static void     saveScriptToFile(const std::vector<std::string>& filenames, void* data);
+    static void     loadScriptFromFile(const std::vector<std::string>& filenames, LLHandle<LLPanel> handle);
+    static void     saveScriptToFile(const std::vector<std::string>& filenames, LLHandle<LLPanel> handle);
+    // </FS:Trish>
 
     static bool     enableSaveToFileMenu(void* userdata);
     static bool     enableLoadFromFileMenu(void* userdata);

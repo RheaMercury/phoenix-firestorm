@@ -1943,10 +1943,17 @@ bool LLScriptEdCore::handleKeyHere(KEY key, MASK mask)
 
 void LLScriptEdCore::onBtnLoadFromFile( void* data )
 {
-    LLFilePickerReplyThread::startPicker(boost::bind(&LLScriptEdCore::loadScriptFromFile, _1, data), LLFilePicker::FFLOAD_SCRIPT, false);
+    // <FS:Trish> The editor can be closed while the file picker is open
+    //LLFilePickerReplyThread::startPicker(boost::bind(&LLScriptEdCore::loadScriptFromFile, _1, data), LLFilePicker::FFLOAD_SCRIPT, false);
+    LLScriptEdCore* self = (LLScriptEdCore*)data;
+    LLFilePickerReplyThread::startPicker(boost::bind(&LLScriptEdCore::loadScriptFromFile, _1, self->getHandle()), LLFilePicker::FFLOAD_SCRIPT, false);
+    // </FS:Trish>
 }
 
-void LLScriptEdCore::loadScriptFromFile(const std::vector<std::string>& filenames, void* data)
+// <FS:Trish> The editor can be closed while the file picker is open
+//void LLScriptEdCore::loadScriptFromFile(const std::vector<std::string>& filenames, void* data)
+void LLScriptEdCore::loadScriptFromFile(const std::vector<std::string>& filenames, LLHandle<LLPanel> handle)
+// </FS:Trish>
 {
     std::string filename = filenames[0];
 
@@ -1967,7 +1974,10 @@ void LLScriptEdCore::loadScriptFromFile(const std::vector<std::string>& filename
     fin.close();
 
     // Only replace the script if there is something to replace with.
-    LLScriptEdCore* self = (LLScriptEdCore*)data;
+    // <FS:Trish>
+    //LLScriptEdCore* self = (LLScriptEdCore*)data;
+    LLScriptEdCore* self = static_cast<LLScriptEdCore*>(handle.get());
+    // </FS:Trish>
     if (self && (text.length() > 0))
     {
         self->mEditor->selectAll();
@@ -1996,14 +2006,20 @@ void LLScriptEdCore::onBtnSaveToFile( void* userdata )
                 suggested_name += self->mEditor->getIsLuauLanguage() ? ".luau" : ".lsl";
             }
         }
-        LLFilePickerReplyThread::startPicker(boost::bind(&LLScriptEdCore::saveScriptToFile, _1, userdata), LLFilePicker::FFSAVE_SCRIPT, suggested_name);
+        // The editor can be closed while the file picker is open, so pass its handle
+        LLFilePickerReplyThread::startPicker(boost::bind(&LLScriptEdCore::saveScriptToFile, _1, self->getHandle()), LLFilePicker::FFSAVE_SCRIPT, suggested_name);
         // </FS:Trish>
     }
 }
 
-void LLScriptEdCore::saveScriptToFile(const std::vector<std::string>& filenames, void* data)
+// <FS:Trish> The editor can be closed while the file picker is open
+//void LLScriptEdCore::saveScriptToFile(const std::vector<std::string>& filenames, void* data)
+//{
+//    LLScriptEdCore* self = (LLScriptEdCore*)data;
+void LLScriptEdCore::saveScriptToFile(const std::vector<std::string>& filenames, LLHandle<LLPanel> handle)
 {
-    LLScriptEdCore* self = (LLScriptEdCore*)data;
+    LLScriptEdCore* self = static_cast<LLScriptEdCore*>(handle.get());
+// </FS:Trish>
     if (self)
     {
         std::string filename = filenames[0];
