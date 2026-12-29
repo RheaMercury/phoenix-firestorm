@@ -96,6 +96,12 @@ public:
 
     virtual bool    handleScrollWheel(S32 x,S32 y,S32 clicks);
     virtual bool    handleKeyHere(KEY key, MASK mask);
+    // <FS:Trish> Dragging the label sideways changes the value
+    bool            handleMouseDown(S32 x, S32 y, MASK mask) override;
+    bool            handleMouseUp(S32 x, S32 y, MASK mask) override;
+    bool            handleHover(S32 x, S32 y, MASK mask) override;
+    void            onMouseCaptureLost() override;
+    // </FS:Trish>
 
     void            onEditorCommit(const LLSD& data);
     static void     onEditorGainFocus(LLFocusableElement* caller, void *userdata);
@@ -111,6 +117,7 @@ private:
     void            updateLabelColor();
     void            updateEditor();
     void            reportInvalidData();
+    bool            isOnLabel(S32 x, S32 y) const; // <FS:Trish/>
 
     S32             mPrecision;
     bool            mReverseButtons;
@@ -125,6 +132,11 @@ private:
 
     bool            mbHasBeenSet;
     bool            mAllowEdit;
+
+    // <FS:Trish> Dragging the label
+    S32             mDragX = 0;
+    bool            mLabelDragged = false;
+    // </FS:Trish>
 };
 
 #endif  // LL_LLSPINCTRL_H

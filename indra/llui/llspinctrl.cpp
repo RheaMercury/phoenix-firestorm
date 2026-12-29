@@ -43,6 +43,7 @@
 #include "llfocusmgr.h"
 #include "llresmgr.h"
 #include "lluictrlfactory.h"
+#include "llwindow.h" // <FS:Trish/>
 
 const U32 MAX_STRING_LENGTH = 255;
 
@@ -443,7 +444,8 @@ bool LLSpinCtrl::isMouseHeldDown() const
 {
     return
         mDownBtn->hasMouseCapture()
-        || mUpBtn->hasMouseCapture();
+        || mUpBtn->hasMouseCapture()
+        || gFocusMgr.getMouseCapture() == this; // <FS:Trish/> dragging the label
 }
 
 void LLSpinCtrl::onCommit()
@@ -539,6 +541,76 @@ bool LLSpinCtrl::handleScrollWheel(S32 x, S32 y, S32 clicks)
 
     return true;
 }
+
+// <FS:Trish> Dragging the label sideways changes the value, with the same steps and keys as the arrows
+bool LLSpinCtrl::isOnLabel(S32 x, S32 y) const
+{
+    return mLabelBox && getEnabled() && mLabelBox->getRect().pointInRect(x, y);
+}
+
+bool LLSpinCtrl::handleMouseDown(S32 x, S32 y, MASK mask)
+{
+    if (!isOnLabel(x, y))
+    {
+        return LLF32UICtrl::handleMouseDown(x, y, mask);
+    }
+    gFocusMgr.setMouseCapture(this);
+    mDragX = x;
+    mLabelDragged = false;
+    return true;
+}
+
+bool LLSpinCtrl::handleMouseUp(S32 x, S32 y, MASK mask)
+{
+    if (!hasMouseCapture())
+    {
+        return LLF32UICtrl::handleMouseUp(x, y, mask);
+    }
+    gFocusMgr.setMouseCapture(nullptr);
+    return true;
+}
+
+bool LLSpinCtrl::handleHover(S32 x, S32 y, MASK mask)
+{
+    if (!hasMouseCapture())
+    {
+        const bool handled = LLF32UICtrl::handleHover(x, y, mask);
+        if (!isOnLabel(x, y))
+        {
+            return handled;
+        }
+    }
+    else if (const S32 PIXELS = 4, steps = (x - mDragX) / PIXELS; steps != 0)
+    {
+        mDragX += steps * PIXELS;
+        mLabelDragged = true;
+
+        // One change for all steps
+        const F32 increment = mIncrement;
+        mIncrement *= (F32)llabs(steps);
+        if ((steps > 0) != mReverseButtons)
+        {
+            onUpBtn(getValue());
+        }
+        else
+        {
+            onDownBtn(getValue());
+        }
+        mIncrement = increment;
+    }
+    getWindow()->setCursor(UI_CURSOR_SIZEWE);
+    return true;
+}
+
+void LLSpinCtrl::onMouseCaptureLost()
+{
+    if (mLabelDragged)
+    {
+        mLabelDragged = false;
+        onCommit(); // as when an arrow is let go
+    }
+}
+// </FS:Trish>
 
 bool LLSpinCtrl::handleKeyHere(KEY key, MASK mask)
 {
