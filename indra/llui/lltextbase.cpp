@@ -3540,6 +3540,13 @@ void LLTextBase::refreshHighlights()
             for (std::list<boost::iterator_range<LLWString::const_iterator> >::const_iterator itRange = highlightRanges.begin(); itRange != highlightRanges.end(); ++itRange)
             {
                 S32 idxStart = (S32)(itRange->begin() - wstrText.begin());
+                // <FS:Trish> Leave out matches inside of longer words
+                if (mHighlightWholeWord && ((itRange->begin() != wstrText.begin() && LLWStringUtil::isPartOfWord(*(itRange->begin() - 1)))
+                                            || (itRange->end() != wstrText.end() && LLWStringUtil::isPartOfWord(*itRange->end()))))
+                {
+                    continue;
+                }
+                // </FS:Trish>
                 mHighlights.emplace_back(range_pair_t(idxStart, idxStart + static_cast<S32>(itRange->size())));
             }
         }
@@ -3547,7 +3554,8 @@ void LLTextBase::refreshHighlights()
     }
 }
 
-void LLTextBase::setHighlightWord(const std::string& strHighlight, bool fCaseInsensitive)
+//void LLTextBase::setHighlightWord(const std::string& strHighlight, bool fCaseInsensitive)
+void LLTextBase::setHighlightWord(const std::string& strHighlight, bool fCaseInsensitive, bool whole_word) // <FS:Trish/> whole_word
 {
     if (strHighlight.empty())
     {
@@ -3557,6 +3565,7 @@ void LLTextBase::setHighlightWord(const std::string& strHighlight, bool fCaseIns
 
     mHighlightWord = utf8str_to_wstring(strHighlight);
     mHighlightCaseInsensitive = fCaseInsensitive;
+    mHighlightWholeWord = whole_word; // <FS:Trish/>
     mHighlightsDirty = true;
 }
 // [/SL:KB]

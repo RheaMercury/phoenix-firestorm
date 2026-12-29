@@ -105,6 +105,13 @@ private:
     // <FS:Ansariel> Show keyword help on F1
     bool handleKeyHere(KEY key, MASK mask) override;
 
+    // <FS:Trish> A double click on a word marks the same word everywhere, until the next click
+    bool handleMouseDown(S32 x, S32 y, MASK mask) override;
+    bool handleDoubleClick(S32 x, S32 y, MASK mask) override;
+    bool isBeingSearched() const;
+    bool mWordMarked = false;
+    // </FS:Trish>
+
     // <FS:Trish> Editing whole lines
     void getSelectedLines(S32& start, S32& end) const;
     void replaceLines(S32 start, S32 end, const LLWString& text);

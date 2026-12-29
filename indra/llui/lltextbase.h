@@ -583,7 +583,8 @@ public:
     // highlighting
     void                    clearHighlights();
     void                    refreshHighlights();
-    void                    setHighlightWord(const std::string& strHighlight, bool fCaseInsensitive);
+    //void                    setHighlightWord(const std::string& strHighlight, bool fCaseInsensitive);
+    void                    setHighlightWord(const std::string& strHighlight, bool fCaseInsensitive, bool whole_word = false); // <FS:Trish/> whole_word
 // [/SL:KB]
 
     const LLFontGL*         getFont() const override { return mFont; }
@@ -818,6 +819,7 @@ protected:
     // highlighting
     LLWString                   mHighlightWord;
     bool                        mHighlightCaseInsensitive;
+    bool                        mHighlightWholeWord = false; // <FS:Trish/>
     highlight_list_t            mHighlights;
     bool                        mHighlightsDirty;
 // [/SL:KB]

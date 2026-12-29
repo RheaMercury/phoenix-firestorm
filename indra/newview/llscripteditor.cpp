@@ -35,6 +35,7 @@
 #include <algorithm>
 #include <utility>
 #include "llpreviewscript.h"
+#include "llfloatersearchreplace.h" // <FS:Trish/>
 #include "llviewermenu.h" // <FS:Trish/> gMenuBarView
 
 static LLWorkerThread& getSyntaxWorkerThread()
@@ -635,6 +636,46 @@ LLKeywords& LLScriptEditor::getKeywords()
 }
 
 // Most of this is shamelessly copied from LLTextBase
+// <FS:Trish> A double click on a word marks the same word everywhere, until the next click
+bool LLScriptEditor::isBeingSearched() const
+{
+    // The marks are those of the search window then
+    LLFloaterSearchReplace* search = LLFloaterSearchReplace::findInstance();
+    return search && search->getEditor() == this;
+}
+
+bool LLScriptEditor::handleMouseDown(S32 x, S32 y, MASK mask)
+{
+    const bool handled = LLTextEditor::handleMouseDown(x, y, mask);
+    // A click on the scroll bar keeps the selection, and the marks with it
+    if (mWordMarked && !hasSelection())
+    {
+        mWordMarked = false;
+        if (!isBeingSearched())
+        {
+            clearHighlights();
+        }
+    }
+    return handled;
+}
+
+bool LLScriptEditor::handleDoubleClick(S32 x, S32 y, MASK mask)
+{
+    const bool handled = LLTextEditor::handleDoubleClick(x, y, mask);
+    if (hasSelection() && !isBeingSearched())
+    {
+        const std::string word = getSelectionString();
+        const LLWString wide_word = utf8str_to_wstring(word);
+        if (std::all_of(wide_word.begin(), wide_word.end(), [](llwchar c) { return LLWStringUtil::isPartOfWord(c); }))
+        {
+            setHighlightWord(word, false, true);
+            mWordMarked = true;
+        }
+    }
+    return handled;
+}
+// </FS:Trish>
+
 void LLScriptEditor::drawSelectionBackground()
 {
     // Draw selection even if we don't have keyboard focus for search/replace
