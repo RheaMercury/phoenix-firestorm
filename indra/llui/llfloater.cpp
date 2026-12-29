@@ -1049,6 +1049,22 @@ void LLFloater::applyControlsAndPosition(LLFloater* other)
     }
 }
 
+// <FS:Trish> Back to the size in its XUI file, with the top left corner where it is
+void LLFloater::resetSize()
+{
+    if (mResizable && !isMinimized() && mDefaultWidth > 0 && mDefaultHeight > 0)
+    {
+        LLRect rect = getRect();
+        rect.setLeftTopAndSize(rect.mLeft, rect.mTop, mDefaultWidth, mDefaultHeight);
+        setShape(rect, true);
+        if (getParent() == gFloaterView)
+        {
+            gFloaterView->adjustToFitScreen(this, false);
+        }
+    }
+}
+// </FS:Trish>
+
 bool LLFloater::applyRectControl()
 {
     bool saved_rect = false;
@@ -4068,6 +4084,10 @@ bool LLFloater::initFloaterXML(LLXMLNodePtr node, LLView *parent, const std::str
         LL_ERRS() << "Failed to construct floater " << getName() << LL_ENDL;
     }
 
+    // <FS:Trish> For resetSize()
+    mDefaultWidth = getRect().getWidth();
+    mDefaultHeight = getRect().getHeight();
+    // </FS:Trish>
     applyRectControl(); // If we have a saved rect control, apply it
     gFloaterView->adjustToFitScreen(this, false); // Floaters loaded from XML should all fit on screen
 

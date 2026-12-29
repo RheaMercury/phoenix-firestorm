@@ -282,6 +282,7 @@ public:
     void            setShortTitle( const std::string& short_title );
     std::string     getShortTitle() const;
     virtual void    setMinimized(bool b);
+    void            resetSize(); // <FS:Trish/> back to the default size
     void            moveResizeHandlesToFront();
     void            addDependentFloater(LLFloater* dependent, bool reposition = true, bool resize = false);
     void            addDependentFloater(LLHandle<LLFloater> dependent_handle, bool reposition = true, bool resize = false);
@@ -518,6 +519,10 @@ protected:
     bool            mSaveRect;
     bool            mDefaultRectForGroup;
     std::string     mRectControl;
+    // <FS:Trish> For resetSize()
+    S32             mDefaultWidth = 0;
+    S32             mDefaultHeight = 0;
+    // </FS:Trish>
     std::string     mPosXControl;
     std::string     mPosYControl;
     std::string     mVisibilityControl;

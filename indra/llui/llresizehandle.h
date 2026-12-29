@@ -54,6 +54,7 @@ public:
     bool    handleHover(S32 x, S32 y, MASK mask) override;
     bool    handleMouseDown(S32 x, S32 y, MASK mask) override;
     bool    handleMouseUp(S32 x, S32 y, MASK mask) override;
+    bool    handleDoubleClick(S32 x, S32 y, MASK mask) override; // <FS:Trish/>
     // <FS:TJ> Allow resize listeners for corner handles
     void    setResizeListener(std::function<void()> listener) { mResizeListener = listener; }
     // </FS:TJ>

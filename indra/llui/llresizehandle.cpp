@@ -117,6 +117,19 @@ bool LLResizeHandle::handleMouseUp(S32 x, S32 y, MASK mask)
 }
 
 
+// <FS:Trish> A double click on a corner puts a window back to its default size
+bool LLResizeHandle::handleDoubleClick(S32 x, S32 y, MASK mask)
+{
+    LLFloater* floater = dynamic_cast<LLFloater*>(getParent());
+    if (!floater || !pointInHandle(x, y))
+    {
+        return LLView::handleDoubleClick(x, y, mask);
+    }
+    floater->resetSize();
+    return true;
+}
+// </FS:Trish>
+
 bool LLResizeHandle::handleHover(S32 x, S32 y, MASK mask)
 {
     bool    handled = false;
