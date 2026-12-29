@@ -54,6 +54,7 @@ class LLFloaterColorPicker
         virtual bool handleMouseDown ( S32 x, S32 y, MASK mask );
         virtual bool handleMouseUp ( S32 x, S32 y, MASK mask );
         virtual bool handleDoubleClick(S32 x, S32 y, MASK mask); // <FS:Trish/> Double click picks a palette color
+        virtual bool handleScrollWheel(S32 x, S32 y, S32 clicks); // <FS:Trish/> The wheel makes the color lighter or darker
         virtual bool handleHover ( S32 x, S32 y, MASK mask );
         virtual void onMouseCaptureLost();
         virtual F32  getSwatchTransparency();

@@ -1187,6 +1187,22 @@ bool LLFloaterColorPicker::handleDoubleClick(S32 x, S32 y, MASK mask)
     }
     return LLFloater::handleDoubleClick(x, y, mask);
 }
+
+// The wheel over the color field or the bar beside it makes the color lighter or darker
+bool LLFloaterColorPicker::handleScrollWheel(S32 x, S32 y, S32 clicks)
+{
+    LLRect region(mRGBViewerImageLeft,
+                  mRGBViewerImageTop,
+                  mLumRegionLeft + mLumRegionWidth + mLumMarkerSize,
+                  mRGBViewerImageTop - mRGBViewerImageHeight);
+    if (region.pointInRect(x, y) && !hasMouseCapture())
+    {
+        selectCurHsl(getCurH(), getCurS(), llclamp(getCurL() - 0.02f * clicks, 0.f, 1.f));
+        updateTextEntry();
+        return true;
+    }
+    return LLFloater::handleScrollWheel(x, y, clicks);
+}
 // </FS:Trish>
 
 //////////////////////////////////////////////////////////////////////////////
