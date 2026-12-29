@@ -30,6 +30,7 @@
 #include "llmediactrl.h"
 
 // viewer includes
+#include "llfloaterwebcontent.h" // <FS:Trish/>
 #include "llfloaterworldmap.h"
 #include "lluictrlfactory.h"
 #include "llurldispatcher.h"
@@ -515,6 +516,14 @@ void LLMediaCtrl::onShowSource()
 bool LLMediaCtrl::handleKeyHere( KEY key, MASK mask )
 {
     bool result = false;
+
+    // <FS:Trish> Browser shortcuts of the window come before the page
+    LLFloaterWebContent* browser = getParentByType<LLFloaterWebContent>();
+    if (browser && browser->handleBrowserKey(key, mask))
+    {
+        return true;
+    }
+    // </FS:Trish>
 
     if (mMediaSource)
     {

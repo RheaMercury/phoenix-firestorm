@@ -426,6 +426,42 @@ void LLFloaterWebContent::set_current_url(const std::string& url)
     }
 }
 
+// <FS:Trish> Browser shortcuts
+bool LLFloaterWebContent::handleKeyHere(KEY key, MASK mask)
+{
+    return handleBrowserKey(key, mask) || LLFloater::handleKeyHere(key, mask);
+}
+
+// LLMediaCtrl also calls this, before the page gets the key
+bool LLFloaterWebContent::handleBrowserKey(KEY key, MASK mask)
+{
+    if (key == KEY_F5 && mask == MASK_NONE)
+    {
+        onClickReload();
+        return true;
+    }
+    if (mask == MASK_ALT && mBtnBack->isInVisibleChain())
+    {
+        if (key == KEY_LEFT && mBtnBack->getEnabled())
+        {
+            onClickBack();
+            return true;
+        }
+        if (key == KEY_RIGHT && mBtnForward->getEnabled())
+        {
+            onClickForward();
+            return true;
+        }
+        if (key == 'D' && mAddressCombo->getEnabled())
+        {
+            mAddressCombo->focusFirstItem(true);
+            return true;
+        }
+    }
+    return false;
+}
+// </FS:Trish>
+
 void LLFloaterWebContent::onClickForward()
 {
     mWebBrowser->navigateForward();

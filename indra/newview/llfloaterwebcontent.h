@@ -82,6 +82,10 @@ public:
     /* virtual */ bool matchesKey(const LLSD& key);
     /* virtual */ void onClose(bool app_quitting);
     /* virtual */ void draw();
+    // <FS:Trish> Browser shortcuts
+    /* virtual */ bool handleKeyHere(KEY key, MASK mask);
+    bool handleBrowserKey(KEY key, MASK mask);
+    // </FS:Trish>
 
 protected:
     // inherited from LLViewerMediaObserver
