@@ -147,6 +147,7 @@ LLToast::LLToast(const LLToast::Params& p)
     {
         mHideBtn = getChild<LLButton>("hide_btn");
         mHideBtn->setClickedCallback(boost::bind(&LLToast::hide,this));
+        mHideBtn->widenHitArea(6, 0, 0, 6); // <FS:Trish/> A near miss opened the conversation instead
     }
 
     // init callbacks if present
@@ -617,7 +618,8 @@ bool LLToast::handleMouseDown(S32 x, S32 y, MASK mask)
 {
     if(mHideBtn && mHideBtn->getEnabled())
     {
-        mHideBtnPressed = mHideBtn->getRect().pointInRect(x, y);
+        //mHideBtnPressed = mHideBtn->getRect().pointInRect(x, y);
+        mHideBtnPressed = mHideBtn->getBoundingRect().pointInRect(x, y); // <FS:Trish/> widenHitArea()
     }
 
     return LLModalDialog::handleMouseDown(x, y, mask);

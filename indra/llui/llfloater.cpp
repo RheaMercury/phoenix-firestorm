@@ -525,7 +525,8 @@ void LLFloater::layoutResizeCtrls()
     LLRect rect;
 
     // Resize bars (sides)
-    const S32 RESIZE_BAR_THICKNESS = 3;
+    //const S32 RESIZE_BAR_THICKNESS = 3;
+    const S32 RESIZE_BAR_THICKNESS = 5; // <FS:Trish/> easier to grab
     rect = LLRect( 0, getRect().getHeight(), RESIZE_BAR_THICKNESS, 0);
     mResizeBar[LLResizeBar::LEFT]->setRect(rect);
 
@@ -2762,6 +2763,7 @@ void LLFloater::buildButtons(const Params& floater_params)
         p.chrome(true);
 
         LLButton* buttonp = LLUICtrlFactory::create<LLButton>(p);
+        buttonp->widenHitArea(1, 2, 0, 4); // <FS:Trish/> Easier to hit; the top edge of the window stays free for resizing
         addChild(buttonp);
         mButtons[i] = buttonp;
     }

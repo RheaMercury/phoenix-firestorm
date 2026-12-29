@@ -37,7 +37,8 @@
 #include "llfloater.h"
 #include "llwindow.h"
 
-const S32 RESIZE_BORDER_WIDTH = 3;
+//const S32 RESIZE_BORDER_WIDTH = 3;
+const S32 RESIZE_BORDER_WIDTH = 5; // <FS:Trish/> easier to grab
 
 LLResizeHandle::Params::Params()
 :   corner("corner"),

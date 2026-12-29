@@ -2522,6 +2522,9 @@ bool LLFolderViewFolder::handleHover(S32 x, S32 y, MASK mask)
     return handled;
 }
 
+// <FS:Trish/> A click just left of a folder's arrow opens or closes the folder too
+static constexpr S32 ARROW_CLICK_MARGIN = 6;
+
 bool LLFolderViewFolder::handleMouseDown( S32 x, S32 y, MASK mask )
 {
     bool handled = false;
@@ -2531,7 +2534,8 @@ bool LLFolderViewFolder::handleMouseDown( S32 x, S32 y, MASK mask )
     }
     if( !handled )
     {
-        if((mIndentation < x && x < mIndentation + (isCollapsed() ? 0 : mArrowSize) + mTextPad)
+        //if((mIndentation < x && x < mIndentation + (isCollapsed() ? 0 : mArrowSize) + mTextPad)
+        if((mIndentation - ARROW_CLICK_MARGIN < x && x < mIndentation + (isCollapsed() ? 0 : mArrowSize) + mTextPad) // <FS:Trish/>
            && !mSingleFolderMode)
         {
             // <FS:Trish> Ctrl+click opens or closes the folders inside as well
@@ -2600,7 +2604,8 @@ bool LLFolderViewFolder::handleDoubleClick( S32 x, S32 y, MASK mask )
                 return true;
             }
         }
-        if(mIndentation < x && x < mIndentation + (isCollapsed() ? 0 : mArrowSize) + mTextPad)
+        //if(mIndentation < x && x < mIndentation + (isCollapsed() ? 0 : mArrowSize) + mTextPad)
+        if(mIndentation - ARROW_CLICK_MARGIN < x && x < mIndentation + (isCollapsed() ? 0 : mArrowSize) + mTextPad) // <FS:Trish/>
         {
             // don't select when user double-clicks plus sign
             // so as not to contradict single-click behavior

@@ -206,10 +206,11 @@ void LLScrollbar::updateThumbRect()
 //  llassert( 0 <= mDocSize );
 //  llassert( 0 <= mDocPos && mDocPos <= getDocPosMax() );
 
-    const S32 THUMB_MIN_LENGTH = 16;
+    //const S32 THUMB_MIN_LENGTH = 16;
 
     S32 window_length = (mOrientation == LLScrollbar::HORIZONTAL) ? getRect().getWidth() : getRect().getHeight();
     S32 thumb_bg_length = llmax(0, window_length - 2 * mThickness);
+    const S32 THUMB_MIN_LENGTH = llclamp(thumb_bg_length / 4, 16, 32); // <FS:Trish/> easier to grab in long lists
     S32 visible_lines = llmin( mDocSize, mPageSize );
     S32 thumb_length = mDocSize ? llmin(llmax( visible_lines * thumb_bg_length / mDocSize, THUMB_MIN_LENGTH), thumb_bg_length) : thumb_bg_length;
 

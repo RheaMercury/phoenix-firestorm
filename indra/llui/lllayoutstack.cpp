@@ -38,6 +38,7 @@
 
 static constexpr F32 MIN_FRACTIONAL_SIZE = 0.00001f;
 static constexpr F32 MAX_FRACTIONAL_SIZE = 1.f;
+static constexpr S32 MIN_RESIZE_BAR_SIZE = 6; // <FS:Trish/> Easier to grab
 
 static LLDefaultChildRegistry::Register<LLLayoutStack> register_layout_stack("layout_stack");
 static LLLayoutStack::LayoutStackRegistry::Register<LLLayoutPanel> register_layout_panel("layout_panel");
@@ -558,6 +559,9 @@ void LLLayoutStack::updateLayout()
         F32 panel_spacing = (F32)mPanelSpacing * panelp->getVisibleAmount();
         F32 panel_visible_dim = (F32)panelp->getVisibleDim();
         S32 panel_spacing_round = (S32)(ll_round(panel_spacing));
+        // <FS:Trish> Dividers are at least MIN_RESIZE_BAR_SIZE wide for the mouse, however thin they look
+        const S32 resize_bar_overlap = llmax(mResizeBarOverlap, (MIN_RESIZE_BAR_SIZE - panel_spacing_round + 1) / 2);
+        // </FS:Trish>
 
         if (mOrientation == HORIZONTAL)
         {
@@ -570,8 +574,8 @@ void LLLayoutStack::updateLayout()
             }
             else
             {
-                resize_bar_rect.mLeft = panel_rect.mRight - mResizeBarOverlap;
-                resize_bar_rect.mRight = panel_rect.mRight + panel_spacing_round + mResizeBarOverlap;
+                resize_bar_rect.mLeft = panel_rect.mRight - resize_bar_overlap;
+                resize_bar_rect.mRight = panel_rect.mRight + panel_spacing_round + resize_bar_overlap;
             }
 
             if (mShowDragHandle)
@@ -592,8 +596,8 @@ void LLLayoutStack::updateLayout()
             }
             else
             {
-                resize_bar_rect.mTop = panel_rect.mBottom + mResizeBarOverlap;
-                resize_bar_rect.mBottom = panel_rect.mBottom - panel_spacing_round - mResizeBarOverlap;
+                resize_bar_rect.mTop = panel_rect.mBottom + resize_bar_overlap;
+                resize_bar_rect.mBottom = panel_rect.mBottom - panel_spacing_round - resize_bar_overlap;
             }
 
             if (mShowDragHandle)

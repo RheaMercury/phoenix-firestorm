@@ -305,7 +305,7 @@ bool LLStatusBar::handleScrollWheel(S32 x, S32 y, S32 clicks)
         { mBtnVolume, "AudioLevelMaster" }, { mStreamToggle, "AudioLevelMusic" }, { mMediaToggle, "AudioLevelMedia" } };
     for (const auto& [button, volume] : buttons)
     {
-        if (button && button->isInVisibleChain() && button->calcScreenRect().pointInRect(screen_x, screen_y))
+        if (button && button->isInVisibleChain() && button->calcScreenBoundingRect().pointInRect(screen_x, screen_y))
         {
             gSavedSettings.setF32(volume, llclamp(gSavedSettings.getF32(volume) - clicks * 0.05f, 0.f, 1.f));
             return true;
@@ -368,6 +368,12 @@ bool LLStatusBar::postBuild()
 
     mMediaToggle = getChild<LLButton>("media_toggle_btn");
     mMediaToggle->setClickedCallback( &LLStatusBar::onClickMediaToggle, this );
+    // <FS:Trish> Up to the top edge of the screen, where the mouse stops by itself, and without gaps between them
+    for (LLButton* button : { mIconPresetsCamera, mIconPresetsGraphic, mStreamToggle, mMediaToggle, mBtnVolume })
+    {
+        button->widenHitArea(2, 2, 2, 2);
+    }
+    // </FS:Trish>
     // <FS: KC> FIRE-19697: Add setting to disable status bar icon menu popup on mouseover
     // mMediaToggle->setMouseEnterCallback(boost::bind(&LLStatusBar::onMouseEnterNearbyMedia, this));
     if (gSavedSettings.getBOOL("FSStatusBarMenuButtonPopupOnRollover"))

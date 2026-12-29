@@ -500,7 +500,8 @@ bool LLToolBar::handleRightMouseDown(S32 x, S32 y, MASK mask)
         for (LLToolBarButton* button : mButtons)
         {
             LLRect button_rect;
-            button->localRectToOtherView(button->getLocalRect(), &button_rect, this);
+            //button->localRectToOtherView(button->getLocalRect(), &button_rect, this);
+            button->localRectToOtherView(button->getLocalBoundingRect(), &button_rect, this); // <FS:Trish/> widenHitArea()
 
             if (button_rect.pointInRect(x, y))
             {
@@ -1166,6 +1167,8 @@ LLToolBarButton* LLToolBar::createButton(const LLCommandId& id)
     button_p.button_flash_enable = commandp->isFlashingAllowed();
     button_p.overwriteFrom(mButtonParams[mButtonType]);
     LLToolBarButton* button = LLUICtrlFactory::create<LLToolBarButton>(button_p);
+    // <FS:Trish/> No dead gap at the edge of the screen and between the buttons
+    button->widenHitArea(mPadLeft, mPadTop, mPadRight, mPadBottom);
 
     if (!mReadOnly)
     {

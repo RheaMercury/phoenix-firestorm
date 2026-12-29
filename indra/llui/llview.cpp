@@ -290,6 +290,19 @@ void LLView::setUseBoundingRect( bool use_bounding_rect )
     }
 }
 
+// <FS:Trish> An empty view around this one widens what counts as a click on it
+void LLView::widenHitArea(S32 left, S32 top, S32 right, S32 bottom)
+{
+    LLView::Params p;
+    p.name("hit_area");
+    p.rect(LLRect(-left, getRect().getHeight() + top, getRect().getWidth() + right, -bottom));
+    p.follows.flags(FOLLOWS_ALL);
+    p.mouse_opaque(false);
+    addChild(LLUICtrlFactory::create<LLView>(p));
+    setUseBoundingRect(true);
+}
+// </FS:Trish>
+
 bool LLView::getUseBoundingRect() const
 {
     return mUseBoundingRect;
@@ -1031,7 +1044,7 @@ bool LLView::handleToolTip(S32 x, S32 y, MASK mask)
         {
             LLToolTipMgr::instance().show(LLToolTip::Params()
                                           .message(tooltip)
-                                          .sticky_rect(calcScreenRect())
+                                          .sticky_rect(calcScreenBoundingRect()) // <FS:Trish/> The part that shows the tooltip can be larger
                                           .delay_time(getTooltipTimeout()));
         }
         handled = true;
