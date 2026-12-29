@@ -347,6 +347,7 @@ void LLSliderCtrl::onEditorCommit( LLUICtrl* ctrl, const LLSD& userdata )
         {
             val = max_val;
         }
+        val = llclamp(val, min_val, max_val); // <FS:Trish/> A number out of range means the end of it, as in a spinner
 
         if( min_val <= val && val <= max_val )
         {
