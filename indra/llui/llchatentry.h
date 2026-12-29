@@ -95,6 +95,7 @@ private:
     //void  updateHistory();
 
     bool    handleSpecialKey(const KEY key, const MASK mask);
+    bool    handleNavigationKey(const KEY key, const MASK mask); // <FS:Trish/> Up in an empty field recalls earlier lines
 
 
     // Fired when text height expanded to mExpandLinesCount

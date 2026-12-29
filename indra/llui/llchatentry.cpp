@@ -182,6 +182,29 @@ void LLChatEntry::onFocusLost()
     LLUICtrl::onFocusLost();
 }
 
+// <FS:Trish> Up in an empty field recalls earlier lines, as Ctrl+Up does
+bool LLChatEntry::handleNavigationKey(const KEY key, const MASK mask)
+{
+    if (mHasHistory && !mReadOnly && mask == MASK_NONE && (key == KEY_UP || key == KEY_DOWN) && !mLineHistory.empty())
+    {
+        if (getLength() == 0)
+        {
+            if (key == KEY_UP)
+            {
+                mCurrentHistoryLine = mLineHistory.end();
+                return handleSpecialKey(key, MASK_CONTROL);
+            }
+        }
+        // Up and Down go on through the lines until the text is changed or the cursor is moved
+        else if (mCurrentHistoryLine != mLineHistory.end() && !hasSelection() && mCursorPos == getLength() && getText() == *mCurrentHistoryLine)
+        {
+            return handleSpecialKey(key, MASK_CONTROL);
+        }
+    }
+    return LLTextEditor::handleNavigationKey(key, mask);
+}
+// </FS:Trish>
+
 bool LLChatEntry::handleSpecialKey(const KEY key, const MASK mask)
 {
     bool handled = false;

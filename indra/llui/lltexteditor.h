@@ -252,7 +252,8 @@ protected:
     void            unindentLineBeforeCloseBrace();
 
     virtual bool    handleSpecialKey(const KEY key, const MASK mask);
-    bool            handleNavigationKey(const KEY key, const MASK mask);
+    //bool            handleNavigationKey(const KEY key, const MASK mask);
+    virtual bool    handleNavigationKey(const KEY key, const MASK mask); // <FS:Trish/> The chat field has its own use for the arrow keys
     bool            handleSelectionKey(const KEY key, const MASK mask);
     bool            handleControlKey(const KEY key, const MASK mask);
 
