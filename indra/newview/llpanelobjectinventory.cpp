@@ -65,6 +65,7 @@
 #include "llviewerassettype.h"
 #include "llviewerinventory.h"
 #include "llviewerregion.h"
+#include "llviewermenu.h" // <FS:Trish/> gMenuBarView
 #include "llviewerobjectlist.h"
 #include "llviewermessage.h"
 // [RLVa:KB] - Checked: 2011-05-22 (RLVa-1.3.1a)
@@ -2898,6 +2899,24 @@ bool LLPanelObjectInventory::handleKeyHere( KEY key, MASK mask )
             LLPanelObjectInventory::doToSelected(LLSD("task_open"));
             handled = true;
         }
+        // <FS:Trish> Alt+Enter shows the properties, as in the inventory
+        else if (mask == MASK_ALT && mFolders)
+        {
+            const auto selected = mFolders->getSelectionList();
+            handled = !selected.empty() && std::none_of(selected.begin(), selected.end(), [](LLFolderViewItem* item)
+            {
+                return dynamic_cast<LLTaskCategoryBridge*>(item->getViewModelItem()) != nullptr;
+            });
+            if (handled)
+            {
+                LLPanelObjectInventory::doToSelected(LLSD("task_properties"));
+                if (gMenuBarView)
+                {
+                    gMenuBarView->resetMenuTrigger(); // this was not a tap on Alt to get to the menu
+                }
+            }
+        }
+        // </FS:Trish>
         break;
 // </FS:Ansariel> Fix broken return key in task inventory
     case KEY_DELETE:

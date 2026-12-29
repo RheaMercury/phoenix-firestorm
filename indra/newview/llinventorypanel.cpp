@@ -54,6 +54,7 @@
 #include "llviewerassettype.h"
 #include "llviewerattachmenu.h"
 #include "llviewerfoldertype.h"
+#include "llviewermenu.h" // <FS:Trish/> gMenuBarView
 #include "llvoavatarself.h"
 #include "llpanelmaininventory.h"
 // [RLVa:KB] - Checked: 2013-05-08 (RLVa-1.4.9)
@@ -2958,6 +2959,25 @@ bool LLInventoryPanel::handleKeyHere( KEY key, MASK mask )
             LLInventoryAction::doToSelected(mInventory, mFolderRoot.get(), "open");
             handled = true;
         }
+        // <FS:Trish> Alt+Enter shows the properties, which folders do not have
+        else if (mask == MASK_ALT)
+        {
+            const auto selected = mFolderRoot.get()->getSelectionList();
+            handled = !selected.empty() && std::all_of(selected.begin(), selected.end(), [](LLFolderViewItem* item)
+            {
+                LLInvFVBridge* bridge = dynamic_cast<LLInvFVBridge*>(item->getViewModelItem());
+                return bridge && bridge->getInventoryType() != LLInventoryType::IT_CATEGORY;
+            });
+            if (handled)
+            {
+                LLInventoryAction::doToSelected(mInventory, mFolderRoot.get(), "properties");
+                if (gMenuBarView)
+                {
+                    gMenuBarView->resetMenuTrigger(); // this was not a tap on Alt to get to the menu
+                }
+            }
+        }
+        // </FS:Trish>
         break;
     case KEY_DELETE:
 #if LL_DARWIN
