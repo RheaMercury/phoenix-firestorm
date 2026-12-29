@@ -167,7 +167,7 @@
 	scale_image="false"
     />
      <text
-       tool_tip="Name of land parcel on which you are standing. Click for About Land."
+       tool_tip="Name of land parcel on which you are standing. Click for About Land, Ctrl+click to copy a link to this place."
        text_color="ParcelNormalColor"
        follows="left|top|right"
        height="16"

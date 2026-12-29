@@ -1893,6 +1893,17 @@ void LLStatusBar::onInfoButtonClicked()
     {
         return;
     }
+    // <FS:Trish> Ctrl+click copies the location link instead
+    if (gKeyboard->currentMask(true) & MASK_CONTROL)
+    {
+        LLSLURL slurl;
+        LLAgentUI::buildSLURL(slurl, false);
+        const LLUIString link(slurl.getSLURLString());
+        LLClipboard::instance().copyToClipboard(link, 0, link.length());
+        LLNotificationsUtil::add("CopySLURL", LLSD().with("SLURL", link.getString()));
+        return;
+    }
+    // </FS:Trish>
     LLFloaterReg::showInstance("about_land");
 }
 
