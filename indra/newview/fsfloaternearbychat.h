@@ -97,6 +97,7 @@ public:
     S32 getMessageArchiveLength() { return static_cast<S32>(mMessageArchive.size()); }
 
     bool handleKeyHere(KEY key, MASK mask) override;
+    bool handleUnicodeCharHere(llwchar uni_char) override;
     void draw() override;
 
     static void stopChat();

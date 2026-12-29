@@ -796,6 +796,12 @@ bool FSFloaterNearbyChat::getVisible()
 }
 
 // virtual
+bool FSFloaterNearbyChat::handleUnicodeCharHere(llwchar uni_char)
+{
+    return FSFloaterIMContainer::typeIntoChatField(mInputEditor, uni_char);
+}
+
+// virtual
 bool FSFloaterNearbyChat::handleKeyHere( KEY key, MASK mask )
 {
     bool handled = false;

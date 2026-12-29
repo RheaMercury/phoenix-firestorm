@@ -87,6 +87,9 @@ public:
     void tabOpen(LLFloater* opened_floater, bool from_click) override;
 
     bool handleKeyHere(KEY key, MASK mask) override; // <FS:Trish/> Alt+Down: next unread conversation
+    // Typing with the focus elsewhere in a conversation, such as on its tab, goes to the chat field
+    bool handleUnicodeCharHere(llwchar uni_char) override;
+    static bool typeIntoChatField(class LLChatEntry* chat_field, llwchar uni_char);
 
     void startFlashingTab(LLFloater* floater, const std::string& message);
 

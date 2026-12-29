@@ -2178,6 +2178,12 @@ bool FSFloaterIM::tick()
 }
 
 // virtual
+bool FSFloaterIM::handleUnicodeCharHere(llwchar uni_char)
+{
+    return FSFloaterIMContainer::typeIntoChatField(mInputEditor, uni_char);
+}
+
+// virtual
 bool FSFloaterIM::handleKeyHere( KEY key, MASK mask )
 {
     bool handled = false;

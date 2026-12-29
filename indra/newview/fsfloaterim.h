@@ -131,6 +131,7 @@ public:
                            std::string& tooltip_msg) override;
 
     bool handleKeyHere( KEY key, MASK mask ) override;
+    bool handleUnicodeCharHere(llwchar uni_char) override;
 
     /**
      * Returns true if chat is displayed in multi tabbed floater

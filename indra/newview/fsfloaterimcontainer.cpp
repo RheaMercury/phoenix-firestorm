@@ -36,6 +36,7 @@
 #include "fsfloaternearbychat.h"
 #include "llfloaterreg.h"
 #include "llagent.h"
+#include "llchatentry.h"
 #include "llchiclet.h"
 #include "llchicletbar.h"
 #include "llemojihelper.h"
@@ -743,6 +744,30 @@ void FSFloaterIMContainer::tabOpen(LLFloater* opened_floater, bool from_click)
     LLEmojiHelper::instance().hideHelper(nullptr, true);
 
     mFlashingTabStates.erase(opened_floater);
+}
+
+bool FSFloaterIMContainer::typeIntoChatField(LLChatEntry* chat_field, llwchar uni_char)
+{
+    if (uni_char < 0x20 || uni_char == 0x7F || (gKeyboard->currentMask(false) & MASK_CONTROL) || !chat_field || !chat_field->getEnabled() || !chat_field->isInVisibleChain())
+    {
+        return false;
+    }
+    chat_field->setFocus(true);
+    return chat_field->handleUnicodeCharHere(uni_char);
+}
+
+bool FSFloaterIMContainer::handleUnicodeCharHere(llwchar uni_char)
+{
+    LLFloater* active = mTabContainer ? dynamic_cast<LLFloater*>(mTabContainer->getCurrentPanel()) : nullptr;
+    if (FSFloaterIM* im = dynamic_cast<FSFloaterIM*>(active))
+    {
+        return im->handleUnicodeCharHere(uni_char);
+    }
+    if (FSFloaterNearbyChat* nearby_chat = dynamic_cast<FSFloaterNearbyChat*>(active))
+    {
+        return nearby_chat->handleUnicodeCharHere(uni_char);
+    }
+    return LLMultiFloater::handleUnicodeCharHere(uni_char);
 }
 
 // <FS:Trish> Alt+Down goes to the next conversation with unread messages, Alt+Up to the previous one
