@@ -2247,7 +2247,10 @@ void LLInventoryPanel::purgeSelectedItems()
         // Selection allows items outside trash folder, only count the ones inside.
         LLUUID item_id = static_cast<LLFolderViewModelItemInventory*>((*it)->getViewModelItem())->getUUID();
         LLInventoryObject* obj = gInventory.getObject(item_id);
-        if (obj->getParentUUID() == trash_id)
+        // <FS:Trish> The item may no longer exist
+        //if (obj->getParentUUID() == trash_id)
+        if (obj && obj->getParentUUID() == trash_id)
+        // </FS:Trish>
         {
             LLInventoryModel::cat_array_t cats;
             LLInventoryModel::item_array_t items;
