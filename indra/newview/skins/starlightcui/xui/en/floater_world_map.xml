@@ -591,7 +591,7 @@
      left_pad="7"
      name="location"
      select_on_focus="true"
-     tool_tip="Type the name of a region"
+     tool_tip="Type the name of a region, or paste a SLURL"
      width="134"/>
     <button
      follows="top|right"

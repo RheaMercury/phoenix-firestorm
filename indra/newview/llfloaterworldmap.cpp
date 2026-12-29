@@ -1634,6 +1634,23 @@ void LLFloaterWorldMap::onLocationCommit()
     {
         return;
     }
+
+    // <FS:Trish> A pasted SLURL or Region/x/y/z goes to that exact place
+    mCompletingRegionPos.clear();
+    if (str.find('/') != std::string::npos && LLGridManager::getInstance()->isInSecondLife())
+    {
+        const LLSLURL slurl(str);
+        if (slurl.getType() == LLSLURL::LOCATION && !slurl.getRegion().empty()
+            && LLGridManager::getInstance()->getGrid(slurl.getGrid()) == LLGridManager::getInstance()->getGrid())
+        {
+            const LLVector3 pos = slurl.getPosition();
+            mProcessingSearchUpdate = false;
+            mLocationEditor->setValue(slurl.getRegion());
+            trackURL(slurl.getRegion(), llclamp((S32)pos.mV[VX], 0, 255), llclamp((S32)pos.mV[VY], 0, 255), (S32)pos.mV[VZ]);
+            return;
+        }
+    }
+    // </FS:Trish>
     mProcessingSearchUpdate = true;
 
     LLStringUtil::toLower(str);
