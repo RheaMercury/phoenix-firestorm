@@ -556,6 +556,7 @@ bool LLSpinCtrl::handleMouseDown(S32 x, S32 y, MASK mask)
     }
     gFocusMgr.setMouseCapture(this);
     mDragX = x;
+    mDragStartValue = getValueF32();
     mLabelDragged = false;
     return true;
 }
@@ -579,6 +580,12 @@ bool LLSpinCtrl::handleHover(S32 x, S32 y, MASK mask)
         {
             return handled;
         }
+    }
+    else if (gKeyboard->getKeyDown(KEY_ESCAPE)) // puts the value back
+    {
+        setValue(mDragStartValue);
+        updateEditor();
+        gFocusMgr.setMouseCapture(nullptr); // commits
     }
     else if (const S32 PIXELS = 4, steps = (x - mDragX) / PIXELS; steps != 0)
     {

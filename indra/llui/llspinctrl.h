@@ -135,6 +135,7 @@ private:
 
     // <FS:Trish> Dragging the label
     S32             mDragX = 0;
+    F32             mDragStartValue = 0.f;
     bool            mLabelDragged = false;
     // </FS:Trish>
 };

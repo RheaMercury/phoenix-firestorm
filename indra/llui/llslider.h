@@ -92,6 +92,7 @@ private:
     S32             mLastDragPos = 0;
     F32             mFineOffset = 0.f;
     // </FS:Trish>
+    F32             mDragStartValue = 0.f; // <FS:Trish/> where Escape puts the value back
     bool            mShowPercentOnDrag = false; // <FS:Trish/>
 
     LLPointer<LLUIImage>    mThumbImage;

@@ -161,6 +161,13 @@ bool LLSlider::handleHover(S32 x, S32 y, MASK mask)
 {
     if( hasMouseCapture() )
     {
+        // <FS:Trish> Escape puts the value back
+        if (gKeyboard->getKeyDown(KEY_ESCAPE))
+        {
+            setValueAndCommit(mDragStartValue);
+            return handleMouseUp(x, y, mask);
+        }
+        // </FS:Trish>
         // <FS:Trish> Shift while dragging moves the thumb ten times slower
         const S32 drag_pos = (mOrientation == HORIZONTAL) ? x : y;
         if (mask & MASK_SHIFT)
@@ -268,6 +275,7 @@ bool LLSlider::handleMouseDown(S32 x, S32 y, MASK mask)
         // <FS:Trish>
         mLastDragPos = (mOrientation == HORIZONTAL) ? x : y;
         mFineOffset = 0.f;
+        mDragStartValue = getValueF32();
         // </FS:Trish>
 
         // Start dragging the thumb
