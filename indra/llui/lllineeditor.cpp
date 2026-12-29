@@ -713,7 +713,10 @@ bool LLLineEditor::handleDoubleClick(S32 x, S32 y, MASK mask)
         bool doSelectAll = true;
 
         // Select the word we're on
-        if( LLWStringUtil::isPartOfWord( wtext[mCursorPos] ) )
+        // <FS:Trish> A number is one word: not only the digits on one side of its decimal point, or without its minus
+        //if( LLWStringUtil::isPartOfWord( wtext[mCursorPos] ) )
+        if (!postvalidateFloat(mText.getString()) && LLWStringUtil::isPartOfWord(wtext[mCursorPos]))
+        // </FS:Trish>
         {
             S32 old_selection_start = mLastSelectionStart;
             S32 old_selection_end = mLastSelectionEnd;
