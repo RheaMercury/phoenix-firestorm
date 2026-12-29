@@ -110,6 +110,7 @@ private:
     void replaceLines(S32 start, S32 end, const LLWString& text);
     void toggleComment();
     void moveLines(bool up, bool copy);
+    void deleteLines();
     // </FS:Trish>
 
     LLKeywords  mKeywordsLua;

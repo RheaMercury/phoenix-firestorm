@@ -752,6 +752,13 @@ bool LLScriptEditor::handleKeyHere(KEY key, MASK mask)
         }
         return true;
     }
+
+    // Ctrl+Shift+K deletes lines
+    if (key == 'K' && mask == (MASK_CONTROL | MASK_SHIFT) && !getReadOnly())
+    {
+        deleteLines();
+        return true;
+    }
     // </FS:Trish>
 
     return LLTextEditor::handleKeyHere(key, mask);
@@ -836,6 +843,23 @@ void LLScriptEditor::moveLines(bool up, bool copy)
         mSelectionEnd = llmin(selection_end + delta, (S32)getLength());
     }
     setCursorPos(llmin(cursor + delta, (S32)getLength()));
+    needsScroll();
+}
+
+void LLScriptEditor::deleteLines()
+{
+    S32 start, end;
+    getSelectedLines(start, end);
+    if (end < (S32)getLength())
+    {
+        ++end; // with the line break after them
+    }
+    else if (start > 0)
+    {
+        --start; // the last line goes with the line break before it
+    }
+    replaceLines(start, end, LLWString());
+    setCursorPos(start);
     needsScroll();
 }
 
