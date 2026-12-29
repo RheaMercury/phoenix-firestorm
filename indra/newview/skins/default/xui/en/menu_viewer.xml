@@ -1379,6 +1379,14 @@
          <menu_item_call.on_enable
             function="World.EnableTeleportHome" />
         </menu_item_call>
+        <menu_item_call
+         label="Teleport Back"
+         name="Teleport Back">
+         <menu_item_call.on_click
+            function="World.TeleportBack" />
+         <menu_item_call.on_enable
+            function="World.EnableTeleportBack" />
+        </menu_item_call>
         <menu_item_separator/>
     <!--    <menu_item_check
          label="Show Navigation Bar"

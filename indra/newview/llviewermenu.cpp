@@ -122,6 +122,7 @@
 #include "llsidepanelappearance.h"
 #include "llspellcheckmenuhandler.h"
 #include "llstatusbar.h"
+#include "llteleporthistory.h" // <FS:Trish/>
 #include "llterrainpaintmap.h"
 // <FS:Trish>
 #include "llviewerregion.h"
@@ -13472,6 +13473,13 @@ void initialize_menus()
 // [/RLVa:KB]
     view_listener_t::addMenu(new LLWorldEnableSetHomeLocation(), "World.EnableSetHomeLocation");
     view_listener_t::addMenu(new LLWorldEnableTeleportHome(), "World.EnableTeleportHome");
+    // <FS:Trish> Back to the place before the last teleport, like the button of the navigation bar
+    commit.add("World.TeleportBack", [](LLUICtrl*, const LLSD&) { LLTeleportHistory::getInstance()->goBack(); });
+    enable.add("World.EnableTeleportBack", [](LLUICtrl*, const LLSD&)
+    {
+        return LLTeleportHistory::getInstance()->getCurrentItemIndex() > 0 && gAgent.getTeleportState() == LLAgent::TELEPORT_NONE;
+    });
+    // </FS:Trish>
     view_listener_t::addMenu(new LLWorldEnableBuyLand(), "World.EnableBuyLand");
 
     view_listener_t::addMenu(new LLWorldCheckAlwaysRun(), "World.CheckAlwaysRun");
