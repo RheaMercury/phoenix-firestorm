@@ -185,6 +185,7 @@ set(llcommon_HEADER_FILES
     lllivefile.h
     llmainthreadtask.h
     llmd5.h
+    llmediaurl.h # <FS:Trish/>
     llmemory.h
     fsblockpool.h
     llmemorystream.h

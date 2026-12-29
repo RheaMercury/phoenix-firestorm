@@ -47,6 +47,111 @@ typedef SSIZE_T ssize_t;
 #include <mmsystem.h>
 #endif
 
+// <FS:Trish> No files for the player
+#if LL_WINDOWS
+// The player only ever plays from the network, but FFmpeg inside LibVLC opens the files a stream list
+// names by itself, whatever LibVLC modules are there. These stand in for the functions it opens files with.
+namespace
+{
+    void set_access_denied()
+    {
+        // LibVLC's modules use msvcrt, not the runtime of this plugin
+        typedef int (__cdecl *set_errno_t)(int);
+        static const set_errno_t set_errno = (set_errno_t)GetProcAddress(GetModuleHandleW(L"msvcrt.dll"), "_set_errno");
+        if (set_errno)
+        {
+            set_errno(EACCES);
+        }
+    }
+
+    int __cdecl refuse_open()
+    {
+        set_access_denied();
+        return -1;
+    }
+
+    void* __cdecl refuse_fopen()
+    {
+        set_access_denied();
+        return nullptr;
+    }
+
+    // Returns false when the module is there but could not be changed
+    bool refuse_ffmpeg_files()
+    {
+        wchar_t path[MAX_PATH];
+        const DWORD length = GetModuleFileNameW(GetModuleHandleW(L"libvlc.dll"), path, MAX_PATH);
+        if (length == 0 || length >= MAX_PATH)
+        {
+            return false;
+        }
+        std::wstring name(path, length);
+        name = name.substr(0, name.find_last_of(L"\\/") + 1) + L"plugins\\codec\\libavcodec_plugin.dll";
+        if (GetFileAttributesW(name.c_str()) == INVALID_FILE_ATTRIBUTES)
+        {
+            return true; // no FFmpeg
+        }
+
+        // Never freed, so LibVLC gets this same, changed copy
+        BYTE* base = (BYTE*)LoadLibraryExW(name.c_str(), nullptr, LOAD_WITH_ALTERED_SEARCH_PATH);
+        if (!base)
+        {
+            return false;
+        }
+
+        const IMAGE_NT_HEADERS* headers = (const IMAGE_NT_HEADERS*)(base + ((const IMAGE_DOS_HEADER*)base)->e_lfanew);
+        const IMAGE_DATA_DIRECTORY& directory = headers->OptionalHeader.DataDirectory[IMAGE_DIRECTORY_ENTRY_IMPORT];
+        if (!directory.VirtualAddress)
+        {
+            return false;
+        }
+
+        bool found = false;
+        for (const IMAGE_IMPORT_DESCRIPTOR* dll = (const IMAGE_IMPORT_DESCRIPTOR*)(base + directory.VirtualAddress); dll->Name; ++dll)
+        {
+            if (!dll->OriginalFirstThunk)
+            {
+                continue;
+            }
+            const IMAGE_THUNK_DATA* names = (const IMAGE_THUNK_DATA*)(base + dll->OriginalFirstThunk);
+            IMAGE_THUNK_DATA* functions = (IMAGE_THUNK_DATA*)(base + dll->FirstThunk);
+            for (; names->u1.AddressOfData; ++names, ++functions)
+            {
+                if (IMAGE_SNAP_BY_ORDINAL(names->u1.Ordinal))
+                {
+                    continue;
+                }
+                const std::string function((const char*)((const IMAGE_IMPORT_BY_NAME*)(base + names->u1.AddressOfData))->Name);
+                ULONG_PTR instead = 0;
+                if (function == "_open" || function == "_wopen" || function == "_sopen" || function == "_wsopen" ||
+                    function == "_access" || function == "_waccess")
+                {
+                    instead = (ULONG_PTR)&refuse_open;
+                }
+                else if (function == "fopen" || function == "_wfopen")
+                {
+                    instead = (ULONG_PTR)&refuse_fopen;
+                }
+                if (!instead)
+                {
+                    continue;
+                }
+                DWORD protection = 0;
+                if (!VirtualProtect(&functions->u1.Function, sizeof(functions->u1.Function), PAGE_READWRITE, &protection))
+                {
+                    return false;
+                }
+                functions->u1.Function = instead;
+                VirtualProtect(&functions->u1.Function, sizeof(functions->u1.Function), protection, &protection);
+                found |= function == "_wsopen" || function == "_wopen"; // what FFmpeg's file reader uses
+            }
+        }
+        return found;
+    }
+}
+#endif
+// </FS:Trish>
+
 ////////////////////////////////////////////////////////////////////////////////
 //
 class MediaPluginLibVLC :
@@ -176,6 +281,16 @@ void MediaPluginLibVLC::initVLC()
 #if LL_DARWIN
     setenv("VLC_PLUGIN_PATH", "./plugins", 1);
 #endif
+
+    // <FS:Trish> No files for the player
+#if LL_WINDOWS
+    static const bool files_refused = refuse_ffmpeg_files();
+    if (!files_refused)
+    {
+        return; // no player then, see playMedia
+    }
+#endif
+    // </FS:Trish>
 
     int vlc_argc = sizeof(vlc_argv) / sizeof(*vlc_argv);
     mLibVLC = libvlc_new(vlc_argc, vlc_argv);
@@ -315,6 +430,15 @@ void MediaPluginLibVLC::playMedia()
     {
         return;
     }
+
+    // <FS:Trish> No player
+    if (!mLibVLC)
+    {
+        mVlcStatus = STATUS_ERROR; // idle sends this one again
+        setStatus(STATUS_ERROR);
+        return;
+    }
+    // </FS:Trish>
 
     // A new call to play the media is received after the initial one. Typically
     // this is due to a size change request either as the media naturally resizes

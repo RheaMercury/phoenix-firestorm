@@ -33,6 +33,7 @@
 
 #include "llerror.h"
 #include "llmath.h"
+#include "llmediaurl.h" // <FS:Trish/>
 
 #include "sound_ids.h"  // temporary hack for min/max distances
 
@@ -180,6 +181,15 @@ void LLAudioEngine::shutdown()
 // virtual
 void LLAudioEngine::startInternetStream(const std::string& url)
 {
+    // <FS:Trish> Music address check
+    // An empty address stops the stream
+    if (!url.empty() && !LLMediaURL::isAllowedStream(url))
+    {
+        LL_WARNS("AudioEngine") << "Not playing stream, address type not allowed: \"" << LLMediaURL::scheme(url) << "\"" << LL_ENDL;
+        stopInternetStream();
+        return;
+    }
+    // </FS:Trish>
     if (mStreamingAudioImpl)
         mStreamingAudioImpl->start(url);
 }

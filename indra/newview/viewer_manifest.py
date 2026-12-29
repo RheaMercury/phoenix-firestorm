@@ -886,6 +886,16 @@ class Windows_x86_64_Manifest(ViewerManifest):
             with self.prefix(src=os.path.join(pkgdir, 'bin', 'release')):
                 self.path("libvlc.dll")
                 self.path("libvlccore.dll")
+                # <FS:Trish> No files for the player
+                # LibVLC only plays from the network: leave out its modules for files, shares, discs and
+                # devices, and remove those an earlier build copied
+                vlc_access = os.path.join("plugins", "access")
+                for module in os.listdir(os.path.join(pkgdir, 'bin', 'release', vlc_access)):
+                    if module not in ("libhttp_plugin.dll", "libhttps_plugin.dll", "liblive555_plugin.dll",
+                                      "libaccess_realrtsp_plugin.dll", "libaccess_mms_plugin.dll"):
+                        self.exclude(os.path.join("*", vlc_access, module))
+                        self.remove(os.path.join(self.get_dst_prefix(), vlc_access, module))
+                # </FS:Trish>
                 self.path("plugins/")
 
         if not self.is_packaging_viewer():

@@ -44,6 +44,7 @@
 #include "lllogininstance.h"
 #include "llmarketplacefunctions.h"
 #include "llmediaentry.h"
+#include "llmediaurl.h" // <FS:Trish/>
 #include "llmimetypes.h"
 #include "llmutelist.h"
 #include "llnotifications.h"
@@ -2114,6 +2115,20 @@ bool LLViewerMediaImpl::initializePlugin(const std::string& media_type)
     return false;
 }
 
+// <FS:Trish> Media address check
+// Whether media may open this address. Pages of the viewer's own windows can also be files that come
+// with the viewer, but never files on another computer.
+static bool is_media_url_allowed(const std::string& url, bool used_in_ui)
+{
+    if (used_in_ui ? !LLMediaURL::isRemoteFile(url) : LLMediaURL::isAllowedInWorld(url))
+    {
+        return true;
+    }
+    LL_WARNS("Media") << "Not opening media, address type not allowed: \"" << LLMediaURL::scheme(url) << "\"" << LL_ENDL;
+    return false;
+}
+// </FS:Trish>
+
 //////////////////////////////////////////////////////////////////////////////////////////
 void LLViewerMediaImpl::loadURI()
 {
@@ -2121,6 +2136,13 @@ void LLViewerMediaImpl::loadURI()
     {
         // trim whitespace from front and back of URL - fixes EXT-5363
         LLStringUtil::trim( mMediaURL );
+
+        // <FS:Trish> Media address check
+        if (!is_media_url_allowed(mMediaURL, mUsedInUI))
+        {
+            return;
+        }
+        // </FS:Trish>
 
         // URI often comes unescaped
         std::string uri = LLURI::escapePathAndData(mMediaURL);
@@ -2840,6 +2862,16 @@ void LLViewerMediaImpl::navigateInternal(bool should_log)
             LL_DEBUGS("Media") << "media id= " << mTextureId << " url=" << sanitized_url << ", mime_type=" << mMimeType << LL_ENDL;
         }
     }
+
+    // <FS:Trish> Media address check
+    if (!is_media_url_allowed(mMediaURL, mUsedInUI))
+    {
+        // As in initializeMedia: don't try again until something else changes
+        mMediaSourceFailed = true;
+        setNavState(MEDIANAVSTATE_NONE);
+        return;
+    }
+    // </FS:Trish>
 
     if(mNavigateSuspended)
     {

@@ -950,6 +950,9 @@ void MediaPluginCEF::receiveMessage(const char* message_string)
                 // <FS:Trish> Extra Chromium switches the viewer asks for (FSMediaBrowserExtraSwitches)
 #if DULLAHAN_VERSION_MINOR >= 52
                 settings.extra_command_line_switches = browser_switches(mExtraSwitches);
+                // Chromium signs in to servers with the user's system account by itself when it takes them for
+                // part of the local network. Only for the servers named here then, and none is.
+                settings.extra_command_line_switches.push_back("auth-server-allowlist=none.invalid");
 #endif
                 // </FS:Trish>
                 settings.force_wave_audio = true;
