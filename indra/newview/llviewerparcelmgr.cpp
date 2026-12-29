@@ -1841,8 +1841,21 @@ void LLViewerParcelMgr::processParcelProperties(LLMessageSystem *msg, void **use
             S32 bitmap_size =   parcel_mgr.mParcelsPerEdge
                                 * parcel_mgr.mParcelsPerEdge
                                 / 8;
-            U8* bitmap = new U8[ bitmap_size ];
-            msg->getBinaryDataFast(_PREHASH_ParcelData, _PREHASH_Bitmap, bitmap, bitmap_size);
+            // <FS:Trish> The size sent may not be the one expected, which is a fatal error in getBinaryDataFast()
+            //U8* bitmap = new U8[ bitmap_size ];
+            //msg->getBinaryDataFast(_PREHASH_ParcelData, _PREHASH_Bitmap, bitmap, bitmap_size);
+            const S32 received_size = msg->getSizeFast(_PREHASH_ParcelData, _PREHASH_Bitmap);
+            if (received_size != bitmap_size)
+            {
+                LL_WARNS("ParcelMgr") << "Agent parcel bitmap size expected: " << bitmap_size
+                    << " actual " << received_size << LL_ENDL;
+            }
+            U8* bitmap = new U8[llmax(bitmap_size, received_size)](); // Zeroed, all of bitmap_size is read below
+            if (received_size > 0)
+            {
+                msg->getBinaryDataFast(_PREHASH_ParcelData, _PREHASH_Bitmap, bitmap, received_size);
+            }
+            // </FS:Trish>
 
             parcel_mgr.writeAgentParcelFromBitmap(bitmap);
             delete[] bitmap;
@@ -1944,11 +1957,19 @@ void LLViewerParcelMgr::processParcelProperties(LLMessageSystem *msg, void **use
                     LL_WARNS("ParcelMgr") << "Parcel Bitmap size expected: " << bitmap_size
                         << " actual " << size
                         << ". Bitmap might be corrupted!" << LL_ENDL;
-                    bitmap_size = size;
+                    // <FS:Trish> Handled below
+                    //bitmap_size = size;
                 }
 
-                U8* bitmap = new U8[ bitmap_size ];
-                msg->getBinaryDataFast(_PREHASH_ParcelData, _PREHASH_Bitmap, bitmap, bitmap_size);
+                // <FS:Trish> writeSegmentsFromBitmap() always reads the expected size
+                //U8* bitmap = new U8[ bitmap_size ];
+                //msg->getBinaryDataFast(_PREHASH_ParcelData, _PREHASH_Bitmap, bitmap, bitmap_size);
+                U8* bitmap = new U8[llmax(bitmap_size, size)]();
+                if (size > 0)
+                {
+                    msg->getBinaryDataFast(_PREHASH_ParcelData, _PREHASH_Bitmap, bitmap, size);
+                }
+                // </FS:Trish>
 
                 parcel_mgr.resetSegments(parcel_mgr.mHighlightSegments);
                 parcel_mgr.writeSegmentsFromBitmap( bitmap, parcel_mgr.mHighlightSegments );
