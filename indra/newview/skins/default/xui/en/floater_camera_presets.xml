@@ -4,6 +4,7 @@
  can_resize="true"
  height="200"
  min_height="150"
+ save_rect="true"
  title="Camera Presets"
  layout="topleft"
  name="floater_camera_presets"

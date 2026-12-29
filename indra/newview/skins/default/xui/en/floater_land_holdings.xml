@@ -6,6 +6,7 @@
  layout="topleft"
  name="land holdings floater"
  help_topic="land_holdings_floater"
+ save_rect="true"
  title="Owned Land"
  width="600">
     <floater.string

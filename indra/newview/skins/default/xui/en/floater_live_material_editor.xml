@@ -11,6 +11,7 @@
  name="material editor"
  help_topic="material_editor"
  single_instance="true"
+ save_rect="true"
  title="Editing Material">
   <scroll_container
    name="materials_scroll"

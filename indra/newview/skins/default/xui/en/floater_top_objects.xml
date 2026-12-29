@@ -8,6 +8,7 @@
  min_width="545"
  name="top_objects"
  help_topic="top_objects"
+ save_rect="true"
  title="Top Objects"
  width="800">
     <floater.string

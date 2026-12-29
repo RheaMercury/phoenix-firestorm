@@ -6514,6 +6514,17 @@
       <key>Value</key>
       <integer>0</integer>
     </map>
+    <key>FSIMParticipantListWidth</key>
+    <map>
+      <key>Comment</key>
+      <string>Width of the participant list in group and conference chats, kept from the last time its divider was moved. 0 = the width the skin gives it.</string>
+      <key>Persist</key>
+      <integer>1</integer>
+      <key>Type</key>
+      <string>S32</string>
+      <key>Value</key>
+      <integer>0</integer>
+    </map>
     <key>IMShowControlPanel</key>
     <map>
       <key>Comment</key>
@@ -25821,6 +25832,17 @@ Change of this parameter will affect the layout of buttons in notification toast
       <integer>1</integer>
       <key>Type</key>
       <string>Boolean</string>
+      <key>Value</key>
+      <integer>0</integer>
+    </map>
+    <key>FSRadarMinimapHeight</key>
+    <map>
+      <key>Comment</key>
+      <string>Height of the minimap in the radar window, kept from the last time its divider was moved. 0 = the height the skin gives it.</string>
+      <key>Persist</key>
+      <integer>1</integer>
+      <key>Type</key>
+      <string>S32</string>
       <key>Value</key>
       <integer>0</integer>
     </map>

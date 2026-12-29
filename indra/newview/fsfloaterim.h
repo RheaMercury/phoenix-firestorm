@@ -271,6 +271,7 @@ private:
     LLLayoutPanel* mChatLayoutPanel;
     LLLayoutStack* mInputPanels;
     LLLayoutPanel* mUnreadMessagesNotificationPanel;
+    S32 mParticipantListWidth{ 0 }; // what it started with, 0 in a chat with one person
     LLTextBox* mUnreadMessagesNotificationTextBox;
     LLButton* mEmojiRecentPanelToggleBtn;
     LLButton* mEmojiPickerToggleBtn;

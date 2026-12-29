@@ -1,6 +1,7 @@
 <?xml version="1.0" encoding="utf-8" standalone="yes"?>
 <floater
   name="region_debug_console"
+  save_rect="true"
   title="Region Debug"
   can_resize="true"
   layout="topleft"

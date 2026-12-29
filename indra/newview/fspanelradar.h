@@ -99,6 +99,7 @@ private:
 
     std::map<std::string, U32> mColumnBits;
     S32                     mLastResizeDelta;
+    S32                     mMinimapHeight{ 0 }; // what it started with
 
     // Slot connection for FSRadar updates
     boost::signals2::connection mUpdateSignalConnection;

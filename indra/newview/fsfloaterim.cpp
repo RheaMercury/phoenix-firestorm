@@ -701,6 +701,14 @@ void FSFloaterIM::sendMsg(const std::string& msg)
 
 FSFloaterIM::~FSFloaterIM()
 {
+    if (mParticipantListWidth > 0)
+    {
+        if (const S32 width = getChild<LLLayoutPanel>("im_control_panel_holder")->getTargetDim(); width != mParticipantListWidth)
+        {
+            gSavedSettings.setS32("FSIMParticipantListWidth", width);
+        }
+    }
+
     delete mIMFloaterTimer;
 
     mEventTimer.stop();
@@ -991,6 +999,16 @@ bool FSFloaterIM::postBuild()
 
     // type-specfic controls
     LLIMModel::LLIMSession* pIMSession = LLIMModel::instance().findIMSession(mSessionID);
+    if (pIMSession && !pIMSession->isP2PSessionType())
+    {
+        // The participant list is as wide as it was last made
+        LLLayoutPanel* list_holder = getChild<LLLayoutPanel>("im_control_panel_holder");
+        if (const S32 width = gSavedSettings.getS32("FSIMParticipantListWidth"); width > 0)
+        {
+            list_holder->setTargetDim(width);
+        }
+        mParticipantListWidth = list_holder->getTargetDim();
+    }
     if (pIMSession)
     {
         switch (pIMSession->mSessionType)

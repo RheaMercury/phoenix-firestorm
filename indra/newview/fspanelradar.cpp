@@ -39,6 +39,7 @@
 #include "fsradarmenu.h"
 #include "llavataractions.h"
 #include "llcallingcard.h"
+#include "lllayoutstack.h"
 #include "llnetmap.h"
 #include "llpanelblockedlist.h"
 #include "llviewercontrol.h"        // for gSavedSettings
@@ -106,6 +107,14 @@ FSPanelRadar::FSPanelRadar()
 
 FSPanelRadar::~FSPanelRadar()
 {
+    if (mMinimapHeight > 0)
+    {
+        if (const S32 height = getChild<LLLayoutPanel>("minimaplayout")->getTargetDim(); height != mMinimapHeight)
+        {
+            gSavedSettings.setS32("FSRadarMinimapHeight", height);
+        }
+    }
+
     if (mUpdateSignalConnection.connected())
     {
         mUpdateSignalConnection.disconnect();
@@ -135,6 +144,15 @@ bool FSPanelRadar::postBuild()
     mRadarList->setCommitCallback(boost::bind(&FSPanelRadar::onRadarListCommitted, this));
 
     mMiniMap = getChild<LLNetMap>("Net Map");
+
+    // The minimap is as high as it was last made
+    LLLayoutPanel* minimap_holder = getChild<LLLayoutPanel>("minimaplayout");
+    if (const S32 height = gSavedSettings.getS32("FSRadarMinimapHeight"); height > 0)
+    {
+        minimap_holder->setTargetDim(height);
+    }
+    mMinimapHeight = minimap_holder->getTargetDim();
+
     mAddFriendButton = getChild<LLButton>("add_friend_btn");
 
     mFilterEditor = getChild<LLFilterEditor>("nearby_filter_input");
