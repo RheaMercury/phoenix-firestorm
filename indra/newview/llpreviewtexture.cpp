@@ -284,6 +284,21 @@ void LLPreviewTexture::onSaveAsBtn(LLUICtrl* ctrl, void* data)
     }
 }
 
+// <FS:Trish> Ctrl+S saves the texture to disk
+bool LLPreviewTexture::handleKeyHere(KEY key, MASK mask)
+{
+    if (key == 'S' && mask == MASK_CONTROL)
+    {
+        if (canSaveAs())
+        {
+            saveAs();
+        }
+        return true;
+    }
+    return LLPreview::handleKeyHere(key, mask);
+}
+// </FS:Trish>
+
 // <FS:Trish> The wheel zooms the texture around the pointer
 bool LLPreviewTexture::handleScrollWheel(S32 x, S32 y, S32 clicks)
 {

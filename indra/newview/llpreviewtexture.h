@@ -55,6 +55,10 @@ public:
 
     virtual void        draw();
     bool                handleScrollWheel(S32 x, S32 y, S32 clicks) override; // <FS:Trish/> zoom
+    // <FS:Trish> Ctrl+S saves the texture to disk
+    bool                handleKeyHere(KEY key, MASK mask) override;
+    bool                hasAccelerators() const override { return true; }
+    // </FS:Trish>
 
     virtual bool        canSaveAs() const;
     virtual void        saveAs();
