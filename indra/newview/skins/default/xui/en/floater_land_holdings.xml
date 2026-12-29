@@ -1,5 +1,8 @@
 <?xml version="1.0" encoding="utf-8" standalone="yes"?>
 <floater
+ can_resize="true"
+ min_height="430"
+ min_width="600"
  positioning="centered"
  legacy_header_height="18"
  height="430"
@@ -19,6 +22,7 @@
      layout="topleft"
      left="10"
      name="parcel list"
+     follows="all"
      top="28"
      width="580">
         <scroll_list.columns
@@ -50,6 +54,7 @@
      top="208"
      left="10"
      name="Teleport"
+     follows="left|bottom"
      tool_tip="Teleport to the center of this land."
      width="90" />
     <button
@@ -60,12 +65,13 @@
      top="208"
      left="105"
      name="Show on Map"
+     follows="left|bottom"
      tool_tip="Show this land on the world map"
      width="90" />
     <text
      type="string"
      length="1"
-     follows="left|top"
+     follows="left|bottom"
      layout="topleft"
      top="251"
      left="10"
@@ -79,6 +85,7 @@
      height="75"
      layout="topleft"
      name="grant list"
+     follows="left|bottom|right"
      top="271"
      left="10"
      width="580">
@@ -95,7 +102,7 @@
     <text
      type="string"
      length="1"
-     follows="left|top"
+     follows="left|bottom"
      height="16"
      layout="topleft"
      name="allowed_label"
@@ -107,7 +114,7 @@
     <text
      type="string"
      length="1"
-     follows="left|top"
+     follows="left|bottom"
      height="16"
      layout="topleft"
      name="allowed_text"
@@ -119,7 +126,7 @@
     <text
      type="string"
      length="1"
-     follows="left|top"
+     follows="left|bottom"
      height="16"
      layout="topleft"
      top="386"
@@ -131,7 +138,7 @@
     <text
      type="string"
      length="1"
-     follows="left|top"
+     follows="left|bottom"
      height="16"
      layout="topleft"
      top="386"
@@ -143,7 +150,7 @@
     <text
      type="string"
      length="1"
-     follows="left|top"
+     follows="left|bottom"
      font="SansSerifBold"
      height="16"
      layout="topleft"
@@ -156,7 +163,7 @@
     <text
      type="string"
      length="1"
-     follows="left|top"
+     follows="left|bottom"
      font="SansSerifBold"
      height="16"
      layout="topleft"

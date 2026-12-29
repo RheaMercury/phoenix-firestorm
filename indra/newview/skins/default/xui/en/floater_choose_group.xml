@@ -1,7 +1,11 @@
 <?xml version="1.0" encoding="utf-8" standalone="yes"?>
 <floater
  legacy_header_height="18"
- height="258"
+ can_resize="true"
+ min_height="258"
+ min_width="280"
+ save_rect="true"
+ height="341"
  layout="topleft"
  name="groups"
  help_topic="groups"
@@ -19,18 +23,31 @@
      width="248">
         Choose a group:
     </text>
+    <!-- <FS:Trish/> a filter, and a window that can be made larger -->
+    <filter_editor
+     follows="left|top|right"
+     height="23"
+     label="Filter Groups"
+     layout="topleft"
+     left_delta="0"
+     max_length_chars="300"
+     name="group_filter"
+     top_pad="0"
+     width="256" />
     <scroll_list
-     height="165"
+     follows="all"
+     height="233"
      layout="topleft"
      left_delta="0"
      name="group list"
-     top_pad="8"
-     width="248">
+     top_pad="4"
+     width="256">
         <scroll_list.columns
          name="name"
-         width="248" />
+         dynamic_width="true" />
     </scroll_list>
     <button
+     follows="left|bottom"
      height="20"
      label="OK"
      label_selected="OK"
@@ -40,6 +57,7 @@
      top_pad="8"
      width="80" />
     <button
+     follows="left|bottom"
      height="20"
      label="Cancel"
      label_selected="Cancel"

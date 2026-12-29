@@ -1,5 +1,9 @@
 <?xml version="1.0" encoding="utf-8" standalone="yes"?>
 <floater
+ save_rect="true"
+ can_resize="true"
+ min_height="310"
+ min_width="350"
  legacy_header_height="18"
  can_tear_off="false"
  height="310"
@@ -319,7 +323,7 @@
      top_pad="5"
      width="250" />
     <button
-     follows="left|top"
+     follows="left|bottom"
      height="23"
      label="OK"
      layout="topleft"
@@ -331,7 +335,7 @@
        function="BulkPermission.Ok"/>
     </button>
     <button
-     follows="left|top"
+     follows="left|bottom"
      height="23"
      label="Apply"
      layout="topleft"
@@ -342,7 +346,7 @@
        function="BulkPermission.Apply"/>
     </button>
     <button
-     follows="left|top"
+     follows="left|bottom"
      height="23"
      label="Cancel"
      layout="topleft"

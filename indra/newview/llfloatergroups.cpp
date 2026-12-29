@@ -40,6 +40,7 @@
 #include "llagent.h"
 #include "llagentbenefits.h"
 #include "llbutton.h"
+#include "llfiltereditor.h" // <FS:Trish/>
 #include "llgroupactions.h"
 #include "llscrolllistctrl.h"
 #include "llstartup.h"
@@ -85,6 +86,22 @@ bool LLFloaterGroupPicker::postBuild()
         init_group_list(list_ctrl, gAgent.getGroupID(), mPowersMask);
         list_ctrl->setDoubleClickCallback(onBtnOK, this);
         list_ctrl->setContextMenu(LLScrollListCtrl::MENU_GROUP);
+
+        // <FS:Trish> Type a part of the name, Enter takes the first group that is left
+        list_ctrl->setFilterColumn(0);
+        LLFilterEditor* filter = getChild<LLFilterEditor>("group_filter");
+        filter->setCommitCallback([list_ctrl](LLUICtrl*, const LLSD& text)
+            {
+                list_ctrl->setFilterString(text.asString());
+                if (!list_ctrl->getFirstSelected())
+                {
+                    list_ctrl->selectFirstItem();
+                }
+                list_ctrl->scrollToShowSelected();
+            });
+        filter->setDownKeyList(list_ctrl);
+        filter->setFocus(true);
+        // </FS:Trish>
     }
 
     childSetAction("OK", onBtnOK, this);
@@ -131,6 +148,12 @@ void LLFloaterGroupPicker::ok()
     LLUUID group_id;
     if (group_list)
     {
+        // <FS:Trish> The filter can leave no group at all, which is not the same as choosing "none"
+        if (group_list->getFirstSelectedIndex() < 0)
+        {
+            return;
+        }
+        // </FS:Trish>
         group_id = group_list->getCurrentID();
     }
     mGroupSelectSignal(group_id);
