@@ -1141,6 +1141,23 @@ bool LLFloaterColorPicker::handleMouseUp ( S32 x, S32 y, MASK mask )
     return LLFloater::handleMouseUp ( x, y, mask );
 }
 
+// <FS:Trish> Double click on a palette color picks it and closes the picker
+bool LLFloaterColorPicker::handleDoubleClick(S32 x, S32 y, MASK mask)
+{
+    LLRect palette_rect(mPaletteRegionLeft,
+                        mPaletteRegionTop,
+                        mPaletteRegionLeft + mPaletteRegionWidth,
+                        mPaletteRegionTop - mPaletteRegionHeight);
+    if (palette_rect.pointInRect(x, y) && mSelectBtn->getEnabled())
+    {
+        handleMouseDown(x, y, mask); // the color under the mouse
+        onClickSelect(this);
+        return true;
+    }
+    return LLFloater::handleDoubleClick(x, y, mask);
+}
+// </FS:Trish>
+
 //////////////////////////////////////////////////////////////////////////////
 // cancel current color selection, revert to original and close picker
 void LLFloaterColorPicker::cancelSelection ()

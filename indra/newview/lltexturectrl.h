@@ -363,6 +363,7 @@ public:
         std::string& tooltip_msg);
     /*virtual*/ void    draw();
     /*virtual*/ bool    handleKeyHere(KEY key, MASK mask);
+    /*virtual*/ bool    handleDoubleClick(S32 x, S32 y, MASK mask); // <FS:Trish/> Double click picks the texture
     // <FS:Ansariel> CTRL-F focusses local search editor
     /*virtual*/ bool    hasAccelerators() const { return true; }
 

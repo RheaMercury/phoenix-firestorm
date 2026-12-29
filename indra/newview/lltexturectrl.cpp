@@ -574,10 +574,47 @@ bool LLFloaterTexturePicker::handleKeyHere(KEY key, MASK mask)
         {
             mFilterEdit->focusFirstItem(true);
         }
+
+        // <FS:Trish> Enter picks the selected texture, like in the settings picker
+        if (key == KEY_RETURN && mask == MASK_NONE && gFocusMgr.childHasKeyboardFocus(mInventoryPanel))
+        {
+            LLFolderViewItem* item = root_folder->getCurSelectedItem();
+            if (item && !dynamic_cast<LLFolderViewFolder*>(item))
+            {
+                if (mSelectBtn->getEnabled())
+                {
+                    onBtnSelect(this);
+                }
+                return true;
+            }
+        }
+        // </FS:Trish>
     }
 
     return LLFloater::handleKeyHere(key, mask);
 }
+
+// <FS:Trish> Double click picks the texture, like in the settings picker
+bool LLFloaterTexturePicker::handleDoubleClick(S32 x, S32 y, MASK mask)
+{
+    S32 panel_x, panel_y;
+    localPointToOtherView(x, y, &panel_x, &panel_y, mInventoryPanel);
+    if (mInventoryPanel->getVisible() && mInventoryPanel->pointInView(panel_x, panel_y))
+    {
+        LLFolderViewItem* item = dynamic_cast<LLFolderViewItem*>(mInventoryPanel->childFromPoint(panel_x, panel_y, true));
+        if (item && !dynamic_cast<LLFolderViewFolder*>(item) && item->getIsCurSelection())
+        {
+            if (mSelectBtn->getEnabled())
+            {
+                onBtnSelect(this);
+            }
+            return true;
+        }
+    }
+
+    return LLFloater::handleDoubleClick(x, y, mask);
+}
+// </FS:Trish>
 
 void LLFloaterTexturePicker::onOpen(const LLSD& key)
 {
@@ -671,6 +708,7 @@ bool LLFloaterTexturePicker::postBuild()
 
         mInventoryPanel->setFilterPermMask(mImmediateFilterPermMask);
         mInventoryPanel->setShowFolderState(LLInventoryFilter::SHOW_NON_EMPTY_FOLDERS);
+        mInventoryPanel->setSuppressOpenItemAction(true); // <FS:Trish/> Enter picks the texture instead
 
         // Disable auto selecting first filtered item because it takes away
         // selection from the item set by LLTextureCtrl owning this floater.
@@ -715,6 +753,15 @@ bool LLFloaterTexturePicker::postBuild()
 
     mLocalScrollCtrl = getChild<LLScrollListCtrl>("l_name_list");
     mLocalScrollCtrl->setCommitCallback(onLocalScrollCommit, this);
+    // <FS:Trish> Double click picks the texture
+    mLocalScrollCtrl->setDoubleClickCallback([this]()
+    {
+        if (mSelectBtn->getEnabled())
+        {
+            onBtnSelect(this);
+        }
+    });
+    // </FS:Trish>
     refreshLocalList();
 
     mNoCopyTextureSelected = false;
