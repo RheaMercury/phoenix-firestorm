@@ -610,12 +610,19 @@ bool LLFloaterWorldMap::handleHover(S32 x, S32 y, MASK mask)
     return handled;
 }
 
-// <FS:Trish> Ctrl+F goes to the search field
+// <FS:Trish> Ctrl+F goes to the search field, Ctrl+C copies the link to the selected spot
 bool LLFloaterWorldMap::handleKeyHere(KEY key, MASK mask)
 {
     if (FSCommon::isFilterEditorKeyCombo(key, mask) && mLocationEditor->isInVisibleChain())
     {
         mLocationEditor->setFocus(true);
+        return true;
+    }
+    // Selected text, or a selected search result, is copied by the Edit menu instead
+    if (key == 'C' && mask == MASK_CONTROL && mSLURL.isValid()
+        && !(LLEditMenuHandler::gEditMenuHandler && LLEditMenuHandler::gEditMenuHandler->canCopy()))
+    {
+        onCopySLURL();
         return true;
     }
     return LLFloater::handleKeyHere(key, mask);

@@ -714,7 +714,7 @@
      layout="topleft"
      left_pad="3"
      name="copy_slurl"
-     tool_tip="Copies current location as SLurl to be used on the web."
+     tool_tip="Copies current location as SLurl to be used on the web. (Ctrl+C)"
      top_delta="0"
      width="82">
         <button.commit_callback
