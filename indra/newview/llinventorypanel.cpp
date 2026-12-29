@@ -2186,20 +2186,48 @@ bool LLInventoryPanel::beginIMSession()
 void LLInventoryPanel::fileUploadLocation(const LLSD& userdata)
 {
     const std::string param = userdata.asString();
-    const LLUUID dest = LLFolderBridge::sSelf.get()->getUUID();
+    // <FS:Trish> The folder the menu was opened on may be gone
+    //const LLUUID dest = LLFolderBridge::sSelf.get()->getUUID();
+    LLFolderBridge* bridge = LLFolderBridge::sSelf.get();
+    if (!bridge)
+    {
+        return;
+    }
+    const LLUUID dest = bridge->getUUID();
+    // </FS:Trish>
     LLInventoryAction::fileUploadLocation(dest, param);
 }
 
 bool LLInventoryPanel::isUploadLocationSelected(const LLSD& userdata)
 {
     const std::string param = userdata.asString();
-    const LLUUID dest = LLFolderBridge::sSelf.get()->getUUID();
+    // <FS:Trish> The folder the menu was opened on may be gone
+    //const LLUUID dest = LLFolderBridge::sSelf.get()->getUUID();
+    LLFolderBridge* bridge = LLFolderBridge::sSelf.get();
+    if (!bridge)
+    {
+        return false;
+    }
+    const LLUUID dest = bridge->getUUID();
+    // </FS:Trish>
     return LLInventoryAction::isFileUploadLocation(dest, param);
 }
 
 void LLInventoryPanel::openSingleViewInventory(LLUUID folder_id)
 {
-    LLPanelMainInventory::newFolderWindow(folder_id.isNull() ? LLFolderBridge::sSelf.get()->getUUID() : folder_id);
+    // <FS:Trish> The folder the menu was opened on may be gone
+    //LLPanelMainInventory::newFolderWindow(folder_id.isNull() ? LLFolderBridge::sSelf.get()->getUUID() : folder_id);
+    if (folder_id.isNull())
+    {
+        LLFolderBridge* bridge = LLFolderBridge::sSelf.get();
+        if (!bridge)
+        {
+            return;
+        }
+        folder_id = bridge->getUUID();
+    }
+    LLPanelMainInventory::newFolderWindow(folder_id);
+    // </FS:Trish>
 }
 
 void LLInventoryPanel::purgeSelectedItems()
@@ -3528,7 +3556,15 @@ bool LLInventorySingleFolderPanel::hasVisibleItems() const
 void LLInventorySingleFolderPanel::doCreate(const LLSD& userdata)
 {
     std::string type_name = userdata.asString();
-    LLUUID dest_id = LLFolderBridge::sSelf.get()->getUUID();
+    // <FS:Trish> The folder the menu was opened on may be gone
+    //LLUUID dest_id = LLFolderBridge::sSelf.get()->getUUID();
+    LLFolderBridge* bridge = LLFolderBridge::sSelf.get();
+    if (!bridge)
+    {
+        return;
+    }
+    LLUUID dest_id = bridge->getUUID();
+    // </FS:Trish>
     if (("category" == type_name) || ("outfit" == type_name))
     {
         changeFolderRoot(dest_id);
@@ -3541,7 +3577,13 @@ void LLInventorySingleFolderPanel::doToSelected(const LLSD& userdata)
 {
     if (("open_in_current_window" == userdata.asString()))
     {
-        changeFolderRoot(LLFolderBridge::sSelf.get()->getUUID());
+        // <FS:Trish> The folder the menu was opened on may be gone
+        //changeFolderRoot(LLFolderBridge::sSelf.get()->getUUID());
+        if (LLFolderBridge* bridge = LLFolderBridge::sSelf.get())
+        {
+            changeFolderRoot(bridge->getUUID());
+        }
+        // </FS:Trish>
         return;
     }
     LLInventoryPanel::doToSelected(userdata);
