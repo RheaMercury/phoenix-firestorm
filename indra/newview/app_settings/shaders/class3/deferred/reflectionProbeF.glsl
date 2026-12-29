@@ -112,6 +112,7 @@ bool isAbove(vec3 pos, vec4 plane)
 }
 
 bool sample_automatic = true;
+float fs_water_max_lod = 1000.0; // <FS:Trish/> water: the most blurred SSR level it may read (waterF.glsl)
 bool fs_water_read = false; // <FS:Trish/> water: its trace has its own roughness limit, so its read keeps the wide one
 
 // return true if probe at index i influences position pos
@@ -1542,7 +1543,8 @@ void fsDoProbeSample(inout vec3 ambenv, inout vec3 glossenv,
             }
             else
             {
-                ssr = textureLod(sceneMap, tc, roughness * ssrMipScale);
+                //ssr = textureLod(sceneMap, tc, roughness * ssrMipScale);
+                ssr = textureLod(sceneMap, tc, min(roughness * ssrMipScale, fs_water_max_lod)); // water near an edge
             }
 
             if (ssr.a > 0.001)
@@ -1589,8 +1591,24 @@ void sampleReflectionProbes(inout vec3 ambenv, inout vec3 glossenv,
     doProbeSample(ambenv, glossenv, tc, pos, norm, glossiness, transparent, amblit);
 }
 
+// <FS:Trish> The blurred level of the SSR buffer that water of this glossiness reads (z, 0 for none) and the size of
+// the buffer's pixels on the screen (xy), for waterF.glsl to see how far from an edge the blur reaches
+vec3 fsWaterSSRBlur(float glossiness)
+{
+#if defined(SSR)
+    if (cube_snapshot != 1 && fs_ssr_none == 0)
+    {
+        return vec3(1.0 / vec2(textureSize(sceneMap, 0)), clamp(1.0 - glossiness, 0.0, 1.0) * ssrMipScale);
+    }
+#endif
+    return vec3(0.0);
+}
+
+//void sampleReflectionProbesWater(inout vec3 ambenv, inout vec3 glossenv,
+//        vec2 tc, vec3 pos, vec3 norm, float glossiness, vec3 amblit)
 void sampleReflectionProbesWater(inout vec3 ambenv, inout vec3 glossenv,
-        vec2 tc, vec3 pos, vec3 norm, float glossiness, vec3 amblit)
+        vec2 tc, vec3 pos, vec3 norm, float glossiness, vec3 amblit, float ssr_max_lod)
+// </FS:Trish>
 {
     // don't sample automatic probes for water
     sample_automatic = false;
@@ -1606,6 +1624,7 @@ void sampleReflectionProbesWater(inout vec3 ambenv, inout vec3 glossenv,
     }
 
     fs_water_read = true; // <FS:Trish/>
+    fs_water_max_lod = ssr_max_lod; // <FS:Trish/>
     doProbeSample(ambenv, glossenv, tc, pos, norm, glossiness, false, amblit);
 }
 

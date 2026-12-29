@@ -113,8 +113,13 @@ vec3 transform_normal(vec3 vN, vec3 vT, vec3 vB, vec3 vNt)
     return normalize(vNt.x * vT + vNt.y * vB + vNt.z * vN);
 }
 
+// <FS:Trish> ssr_max_lod: the most blurred level of the screen-space reflections to read (fsWaterSSRMaxLod)
+//void sampleReflectionProbesWater(inout vec3 ambenv, inout vec3 glossenv,
+//        vec2 tc, vec3 pos, vec3 norm, float glossiness, vec3 amblit_linear);
 void sampleReflectionProbesWater(inout vec3 ambenv, inout vec3 glossenv,
-        vec2 tc, vec3 pos, vec3 norm, float glossiness, vec3 amblit_linear);
+        vec2 tc, vec3 pos, vec3 norm, float glossiness, vec3 amblit_linear, float ssr_max_lod);
+vec3 fsWaterSSRBlur(float glossiness);
+// </FS:Trish>
 
 void sampleReflectionProbes(inout vec3 ambenv, inout vec3 glossenv,
         vec2 tc, vec3 pos, vec3 norm, float glossiness, bool transparent, vec3 amblit_linear);
@@ -208,6 +213,53 @@ void calculateFresnelFactors(out vec3 df3, out vec2 df2, vec3 viewVec, vec3 wave
         dot(viewVec, wavef) * fresnelScale + fresnelOffset
     ));
 }
+
+// <FS:Trish> The most blurred level of the SSR buffer this pixel may read. The buffer holds no water reflection where land
+// or an object covers the water, so near their edges the blurred levels are mixed with empty pixels: the reflection
+// thinned out there and the probe, often a bright sky, showed through as a glowing outline. Where the blur would reach
+// such a pixel, a sharper level is read, down to the unblurred one right at the edge. A buffer smaller than the screen
+// mixes in the empty pixel beside the edge even there, so tc moves up to one of its pixels away from the edge.
+#ifdef TRANSPARENT_WATER
+uniform mat4 inv_proj;
+
+float fsWaterSSRMaxLod(inout vec2 tc, vec3 pos, vec3 up, float glossiness)
+{
+    vec3 blur = fsWaterSSRBlur(glossiness);
+    const vec2 dirs[8] = vec2[8](vec2(1.0, 0.0), vec2(-1.0, 0.0), vec2(0.0, 1.0), vec2(0.0, -1.0),
+                                 vec2(0.7, 0.7), vec2(-0.7, 0.7), vec2(0.7, -0.7), vec2(-0.7, -0.7));
+    float eye_side = dot(pos, up); // negative with the camera above the water
+    int levels = int(ceil(min(blur.z, 3.0)));
+    // How far level 1 reaches, in the buffer's pixels: its vertical pass steps twice as far (filterSSRBuffer). Each
+    // level after it reaches twice as far again.
+    vec2 reach = blur.xy * vec2(4.5, 9.0);
+    for (int i = 0; i < levels; ++i)
+    {
+        float covered = 0.0;
+        vec2 toward = vec2(0.0); // the edge's direction
+        for (int k = 0; k < 8; ++k)
+        {
+            vec2 tap = clamp(tc + dirs[k] * reach, vec2(0.0), vec2(1.0));
+            vec4 scene = inv_proj * vec4(tap * 2.0 - 1.0, ndcZFromScreenDepth(textureLod(depthMap, tap, 0.0).r), 1.0);
+            // Water shows there if what is behind it lies across the water plane from the camera (scene.w is above 0,
+            // so the division it is spared doesn't change the sign)
+            float hidden = dot(scene.xyz - pos * scene.w, up) * eye_side > 0.0 ? 0.0 : 1.0;
+            covered += hidden;
+            toward += dirs[k] * hidden;
+        }
+        if (covered > 0.0)
+        {
+            if (i == 0 && blur.x * screen_res.x > 1.001)
+            {
+                tc -= clamp(toward, vec2(-1.0), vec2(1.0)) * blur.xy;
+            }
+            return float(i) + max(1.0 - covered * 0.5, 0.0);
+        }
+        reach *= 2.0;
+    }
+    return 1000.0;
+}
+#endif
+// </FS:Trish>
 
 void main()
 {
@@ -429,7 +481,11 @@ void main()
     // The SSR pass rasterized this exact pixel, even with camera jitter.
     vec2 fs_reflection_tc = gl_FragCoord.xy / screen_res;
 #ifdef WATER_MINIMAL
-    sampleReflectionProbesWater(irradiance, radiance, fs_reflection_tc, pos.xyz, wave_ibl.xyz, gloss, amblit);
+    float fs_ssr_max_lod = 1000.0;
+#ifdef TRANSPARENT_WATER
+    fs_ssr_max_lod = fsWaterSSRMaxLod(fs_reflection_tc, pos.xyz, up, gloss);
+#endif
+    sampleReflectionProbesWater(irradiance, radiance, fs_reflection_tc, pos.xyz, wave_ibl.xyz, gloss, amblit, fs_ssr_max_lod);
 #elif WATER_MINIMAL_PLUS
     sampleReflectionProbes(irradiance, radiance, fs_reflection_tc, pos.xyz, wave_ibl.xyz, gloss, false, amblit);
 #endif

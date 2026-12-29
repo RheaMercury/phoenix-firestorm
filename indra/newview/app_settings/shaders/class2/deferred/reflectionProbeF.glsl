@@ -44,8 +44,17 @@ void sampleReflectionProbes(inout vec3 ambenv, inout vec3 glossenv,
     glossenv = srgb_to_linear(texture(environmentMap, env_vec).rgb);
 }
 
+// <FS:Trish> As class3's, without screen-space reflections
+vec3 fsWaterSSRBlur(float glossiness)
+{
+    return vec3(0.0);
+}
+
+//void sampleReflectionProbesWater(inout vec3 ambenv, inout vec3 glossenv,
+//        vec2 tc, vec3 pos, vec3 norm, float glossiness, vec3 amblit_linear)
 void sampleReflectionProbesWater(inout vec3 ambenv, inout vec3 glossenv,
-        vec2 tc, vec3 pos, vec3 norm, float glossiness, vec3 amblit_linear)
+        vec2 tc, vec3 pos, vec3 norm, float glossiness, vec3 amblit_linear, float ssr_max_lod)
+// </FS:Trish>
 {
     sampleReflectionProbes(ambenv, glossenv, tc, pos, norm, glossiness, false, amblit_linear);
 }

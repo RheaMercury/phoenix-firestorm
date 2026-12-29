@@ -57,6 +57,7 @@ uniform sampler2D sceneDepth;
 uniform mat4 inv_modelview_delta;
 uniform float maxZDepth;
 float calculateEdgeFade(vec2 screenPos);
+void fsSSRWaterEdges(); // screenSpaceReflUtil.glsl: a short fade at the screen's sides
 // screenSpaceReflUtil.glsl: last frame's projection, which the staged scene and the table were made with
 vec4 fsSSRProject(vec3 pos);
 vec4 fsSSRScenePosition(vec2 tc, float depth);
@@ -377,6 +378,7 @@ void main()
     vec4 projPos = projection_matrix * vec4(vary_position, 1.0);
     vec2 tc = (projPos.xy / projPos.w) * 0.5 + 0.5;
 
+    fsSSRWaterEdges(); // <FS:Trish/>
     vec4 ssrColor = vec4(0.0);
     // <FS:Trish> Water PPR: the projected reflection, the march where it has none
     //tapScreenSpaceReflection(1, tc, vary_position, wave_ibl, ssrColor, sceneMap, glossiness);

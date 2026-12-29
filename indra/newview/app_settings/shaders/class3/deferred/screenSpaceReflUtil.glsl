@@ -478,10 +478,23 @@ vec4 hiZTrace(vec3 origin, vec3 dir, vec3 viewRay, int maxIterations, out float 
     // </FS:Trish>
 }
 
+// <FS:Trish> Water mirrors what stands right above it on the screen, so its reflections hold up to the screen's sides;
+// they faded out over the last 7.5 % of the width there, and the probes showed instead. The short fade left covers what
+// the waves bend sideways off the screen. At the top the reflected things do leave the screen, and the wide fade stays.
+// screenSpaceReflWaterF.glsl turns it on.
+bool fs_water_edges = false;
+
+void fsSSRWaterEdges()
+{
+    fs_water_edges = true;
+}
+// </FS:Trish>
+
 float calculateEdgeFade(vec2 screenPos)
 {
     vec2 distFromCenter = abs(screenPos * 2.0 - 1.0);
-    vec2 fade = smoothstep(0.85, 1.0, distFromCenter);
+    //vec2 fade = smoothstep(0.85, 1.0, distFromCenter);
+    vec2 fade = smoothstep(vec2(fs_water_edges ? 0.97 : 0.85, 0.85), vec2(1.0), distFromCenter); // <FS:Trish/>
     return 1.0 - max(fade.x, fade.y);
 }
 
@@ -510,7 +523,10 @@ float tapScreenSpaceReflection(
     }
 
     vec2 distFromCenter = abs(tc * 2.0 - 1.0);
-    float baseEdgeFade = 1.0 - smoothstep(0.85, 1.0, max(distFromCenter.x, distFromCenter.y));
+    //float baseEdgeFade = 1.0 - smoothstep(0.85, 1.0, max(distFromCenter.x, distFromCenter.y));
+    // <FS:Trish> the water pixel's own place doesn't matter, only where its reflection is found
+    float baseEdgeFade = fs_water_edges ? 1.0 : 1.0 - smoothstep(0.85, 1.0, max(distFromCenter.x, distFromCenter.y));
+    // </FS:Trish>
     // <FS:Trish> Alchemy's fade by how directly the camera looks at the reflecting surface. Seen head
     // on, a surface reflects what stands between it and the camera, and the screen only holds that
     // from the camera's side: glass showed the back of an avatar standing before it, dark where its
@@ -741,7 +757,9 @@ float tapScreenSpaceReflection(
         vec2 travel = hitTC - ssOrigin.xy;
         vec2 room = mix(ssOrigin.xy, 1.0 - ssOrigin.xy, greaterThan(travel, vec2(0.0)));
         vec2 used = abs(travel) / max(room, vec2(1e-7));
-        edgeFade *= 1.0 - smoothstep(0.5, 1.0, max(used.x, used.y));
+        // Not sideways on water: right beside the screen's edge a wave's slight bend uses up all the room there is
+        //edgeFade *= 1.0 - smoothstep(0.5, 1.0, max(used.x, used.y));
+        edgeFade *= 1.0 - smoothstep(0.5, 1.0, fs_water_edges ? used.y : max(used.x, used.y));
         // </FS:Trish>
 
         float zFadeStart = maxZDepth * 0.8;
