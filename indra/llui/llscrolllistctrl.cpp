@@ -2639,6 +2639,18 @@ bool LLScrollListCtrl::handleKeyHere(KEY key,MASK mask )
         }
         return true;
     }
+    // Alt+Up and Alt+Down move the selected row with the buttons of the list
+    if ((key == KEY_UP || key == KEY_DOWN) && mask == MASK_ALT)
+    {
+        if (LLUICtrl* button = (key == KEY_UP ? mMoveUpButton : mMoveDownButton).get())
+        {
+            if (getFirstSelected() && button->getEnabled() && button->isInVisibleChain())
+            {
+                button->onCommit();
+            }
+            return true;
+        }
+    }
     // </FS:Trish>
 
     // not called from parent means we have keyboard focus or a child does

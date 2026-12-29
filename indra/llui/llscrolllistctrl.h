@@ -247,6 +247,7 @@ public:
 
     void            setDoubleClickCallback( callback_t cb ) { mOnDoubleClickCallback = cb; }
     void            setDeleteKeyButton(LLUICtrl* button) { mDeleteKeyButton = button->getDerivedHandle<LLUICtrl>(); } // <FS:Trish/> the Delete key presses this button
+    void            setMoveKeyButtons(LLUICtrl* up, LLUICtrl* down) { mMoveUpButton = up->getDerivedHandle<LLUICtrl>(); mMoveDownButton = down->getDerivedHandle<LLUICtrl>(); } // <FS:Trish/> Alt+Up and Alt+Down press these buttons
     void            setMaximumSelectCallback( callback_t cb) { mOnMaximumSelectCallback = cb; }
     void            setSortChangedCallback( callback_t cb)  { mOnSortChangedCallback = cb; }
     // Convenience function; *TODO: replace with setter above + boost::bind() in calling code
@@ -573,6 +574,10 @@ private:
     S32             mBorderThickness;
     callback_t      mOnDoubleClickCallback;
     LLHandle<LLUICtrl> mDeleteKeyButton; // <FS:Trish/>
+    // <FS:Trish>
+    LLHandle<LLUICtrl> mMoveUpButton;
+    LLHandle<LLUICtrl> mMoveDownButton;
+    // </FS:Trish>
     callback_t      mOnMaximumSelectCallback;
     callback_t      mOnSortChangedCallback;
 

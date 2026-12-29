@@ -109,6 +109,7 @@ bool LLFloaterAutoReplaceSettings::postBuild(void)
     // list ordering
     getChild<LLUICtrl>("autoreplace_list_up")->setCommitCallback(  boost::bind(&LLFloaterAutoReplaceSettings::onListUp,this));
     getChild<LLUICtrl>("autoreplace_list_down")->setCommitCallback(boost::bind(&LLFloaterAutoReplaceSettings::onListDown,this));
+    mListNames->setMoveKeyButtons(getChild<LLUICtrl>("autoreplace_list_up"), getChild<LLUICtrl>("autoreplace_list_down")); // <FS:Trish/> Alt+Up and Alt+Down work too
 
     // keyword->replacement entry add / delete
     getChild<LLUICtrl>("autoreplace_add_entry")->setCommitCallback(   boost::bind(&LLFloaterAutoReplaceSettings::onAddEntry,this));

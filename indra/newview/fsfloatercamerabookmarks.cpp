@@ -730,6 +730,7 @@ bool FSFloaterCameraBookmarks::postBuild()
     mList->setDeleteKeyButton(getChild<LLUICtrl>("delete"));
     getChild<LLUICtrl>("move_up")->setCommitCallback([this](LLUICtrl*, const LLSD&) { onClickMove(-1); });
     getChild<LLUICtrl>("move_down")->setCommitCallback([this](LLUICtrl*, const LLSD&) { onClickMove(1); });
+    mList->setMoveKeyButtons(getChild<LLUICtrl>("move_up"), getChild<LLUICtrl>("move_down"));
     getChild<LLUICtrl>("save_recent")->setCommitCallback([this](LLUICtrl*, const LLSD&) { onClickSaveRecent(); });
     getChild<LLUICtrl>("recent_toggle")->setCommitCallback([this](LLUICtrl*, const LLSD&) { setRecentShown(!mRecentShown); });
     getChild<LLUICtrl>("compact_toggle")->setCommitCallback([this](LLUICtrl*, const LLSD&) { setCompact(!mCompact); });
@@ -780,6 +781,7 @@ bool FSFloaterCameraBookmarks::postBuild()
     mStopList->setDeleteKeyButton(getChild<LLUICtrl>("remove_stops"));
     getChild<LLUICtrl>("stop_up")->setCommitCallback([this](LLUICtrl*, const LLSD&) { onClickMoveStop(-1); });
     getChild<LLUICtrl>("stop_down")->setCommitCallback([this](LLUICtrl*, const LLSD&) { onClickMoveStop(1); });
+    mStopList->setMoveKeyButtons(getChild<LLUICtrl>("stop_up"), getChild<LLUICtrl>("stop_down"));
     getChild<LLUICtrl>("go_stop")->setCommitCallback([this](LLUICtrl*, const LLSD&) { onClickGoStop(); });
     getChild<LLUICtrl>("play_tour")->setCommitCallback([this](LLUICtrl*, const LLSD&) { onClickPlayTour(); });
     getChild<LLUICtrl>("copy_tour")->setCommitCallback([this](LLUICtrl*, const LLSD&) { onClickCopyTour(); });
