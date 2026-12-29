@@ -53,6 +53,7 @@ public:
     // LLView
     /*virtual*/ void draw();
     /*virtual*/ bool handleKeyHere(KEY key, MASK mask);
+    bool hasAccelerators() const override { return true; } // <FS:Trish/> Ctrl+S before the menu that also uses it
     /*virtual*/ bool handleDragAndDrop(S32 x, S32 y, MASK mask, bool drop,
                                      EDragAndDropType cargo_type,
                                      void* cargo_data,
