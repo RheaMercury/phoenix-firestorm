@@ -531,7 +531,14 @@ bool LLAccordionCtrlTab::handleMouseDown(S32 x, S32 y, MASK mask)
         if (y >= (getRect().getHeight() - HEADER_HEIGHT))
         {
             mHeader->setFocus(true);
-            changeOpenClose(getDisplayChildren());
+            // <FS:Trish> Ctrl+click opens or closes all sections, like Ctrl+click on a folder arrow
+            //changeOpenClose(getDisplayChildren());
+            LLAccordionCtrl* accordion = (mask == MASK_CONTROL) ? dynamic_cast<LLAccordionCtrl*>(getParent()) : nullptr;
+            if (!accordion || !accordion->openCloseAllTabs(this))
+            {
+                changeOpenClose(getDisplayChildren());
+            }
+            // </FS:Trish>
 
             // Reset stored state
             mWasStateStored = false;

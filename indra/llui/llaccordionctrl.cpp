@@ -211,6 +211,13 @@ void LLAccordionCtrl::shiftAccordionTabs(S16 panel_num, S32 delta)
 //---------------------------------------------------------------------------------
 void LLAccordionCtrl::onCollapseCtrlCloseOpen(S16 panel_num)
 {
+    // <FS:Trish> openCloseAllTabs() arranges once at the end
+    if (mChangingAllTabs)
+    {
+        return;
+    }
+    // </FS:Trish>
+
     if (mSingleExpansion)
     {
         for (size_t i = 0; i < mAccordionTabs.size(); ++i)
@@ -932,6 +939,40 @@ void LLAccordionCtrl::collapseAllTabs()
         arrange();
     }
 }
+
+// <FS:Trish> Ctrl+click on a header opens or closes all sections. Returns false where only one can be open.
+bool LLAccordionCtrl::openCloseAllTabs(LLAccordionCtrlTab* clicked_tab)
+{
+    if (mSingleExpansion)
+    {
+        return false;
+    }
+
+    const bool is_open = clicked_tab->getDisplayChildren();
+    const S32 old_top = clicked_tab->getRect().mTop;
+
+    mChangingAllTabs = true;
+    for (LLAccordionCtrlTab* tab : mAccordionTabs)
+    {
+        if (tab != clicked_tab && tab->getVisible() && tab->getCollapsible() && tab->canOpenClose()
+            && tab->getDisplayChildren() == is_open)
+        {
+            tab->changeOpenClose(is_open);
+        }
+    }
+    // Last, so that it stays the selected one
+    clicked_tab->changeOpenClose(is_open);
+    mChangingAllTabs = false;
+    arrange();
+
+    // Keep the clicked header under the mouse
+    if (mScrollbar->getVisible())
+    {
+        mScrollbar->setDocPos(mScrollbar->getDocPos() + old_top - clicked_tab->getRect().mTop);
+    }
+    return true;
+}
+// </FS:Trish>
 
 void LLAccordionCtrl::scheduleArrange()
 {

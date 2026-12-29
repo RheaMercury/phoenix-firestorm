@@ -123,6 +123,7 @@ public:
     void    sort();
 
     void collapseAllTabs();
+    bool openCloseAllTabs(LLAccordionCtrlTab* clicked_tab); // <FS:Trish/> Ctrl+click on a header
 
     /**
      * Sets filter substring as a search_term for help text when there are no any visible tabs.
@@ -192,6 +193,7 @@ private:
 
     bool            mSkipScrollToChild = false;
     bool            mArrangePending = false;
+    bool            mChangingAllTabs = false; // <FS:Trish/> Ctrl+click on a header
 
     std::string     mNoMatchedTabsOrigString;
     std::string     mNoVisibleTabsOrigString;
