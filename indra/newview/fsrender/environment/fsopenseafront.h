@@ -30,6 +30,7 @@
 
 #include "fsweathermath.h"
 
+#include "llrendertarget.h"
 #include "llsingleton.h"
 
 class LLGLSLShader;
@@ -49,7 +50,7 @@ public:
     // (LLPipeline::renderGeomPostDeferred), so rain falls in front of it. Main view only. Leaves the colour mask at
     // (true, alpha_writes_after) and the blend type at alpha, as the sky haze leaves them.
     void render(bool alpha_writes_after);
-    // The textures (context loss, LLPipeline::releaseGLBuffers); made again when next drawn
+    // The textures and the render target (context loss, LLPipeline::releaseGLBuffers); made again when next drawn
     static void release();
 
 private:
@@ -64,6 +65,8 @@ private:
     bool mDirty = false;          // mShown changed since it was last uploaded
     U32 mTexture = 0;             // mShown on the GPU
     U32 mNoiseTexture = 0;        // fsweather::seaFrontNoise
+    U32 mVolumeTexture = 0;       // fsweather::seaFrontVolume
+    LLRenderTarget mHalf;         // RGBA16F, half size: the march through the fog; none while the bank is off
     bool mAnswered = false;       // the world map knows the agent's sim: the sign that the grid answers, though its neighbours may come later
     F32 mSinceLookUp = 0.f;
     F32 mSinceRequest = 0.f;

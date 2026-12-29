@@ -508,6 +508,7 @@ void LLViewerShaderMgr::finalizeShaderList()
     mShaderList.push_back(&gFSPrecipitationDisplayProgram); // <FS:Trish/> Weather under FSR: the same, after it
     mShaderList.push_back(&gFSWhiteoutProgram); // <FS:Trish/> Weather: the whiteout, lit the same way
     mShaderList.push_back(&gFSOpenSeaFrontProgram); // <FS:Trish/> Weather: the fog bank over open sea, lit the same way
+    mShaderList.push_back(&gFSOpenSeaFrontMarchProgram); // <FS:Trish/> Weather: the fog bank's half-resolution march
 
     // make sure there are no redundancies
     llassert(no_redundant_shaders(mShaderList));

@@ -78,6 +78,7 @@ void FSOpenSeaFront::clear()
     mAnswered = false;
     mArrival.reset();
     mStorm = 0.f;
+    mHalf.release();
 }
 
 void FSOpenSeaFront::lookUpSims(const LLVector3d& camera, bool arrived)
@@ -197,10 +198,10 @@ void FSOpenSeaFront::update(F32 dt)
     mDrift.mV[VY] = std::fmod(mDrift.mV[VY], DRIFT_WRAP_M);
 }
 
-// Makes the two textures and uploads the sea map when it changed, on texture unit 0
+// Makes the textures and uploads the sea map when it changed, on texture unit 0
 void FSOpenSeaFront::ensureTextures()
 {
-    if (mTexture && mNoiseTexture && !mDirty)
+    if (mTexture && mNoiseTexture && mVolumeTexture && !mDirty)
     {
         return;
     }
@@ -229,6 +230,22 @@ void FSOpenSeaFront::ensureTextures()
         const std::vector<U16> noise = fsweather::seaFrontNoise();
         create(mNoiseTexture, GL_RGBA16, fsweather::SEA_NOISE_TEXELS, GL_RGBA, GL_UNSIGNED_SHORT, noise.data(), GL_REPEAT);
     }
+    if (!mVolumeTexture)
+    {
+        const std::vector<U8> volume = fsweather::seaFrontVolume();
+        constexpr S32 side = fsweather::SEA_VOLUME_TEXELS;
+        glGenTextures(1, &mVolumeTexture);
+        unit->bindManual(LLTexUnit::TT_TEXTURE_3D, mVolumeTexture);
+        glTexImage3D(GL_TEXTURE_3D, 0, GL_RG8, side, side, side, 0, GL_RG, GL_UNSIGNED_BYTE, volume.data());
+        glTexParameteri(GL_TEXTURE_3D, GL_TEXTURE_MIN_FILTER, GL_LINEAR_MIPMAP_LINEAR);
+        glTexParameteri(GL_TEXTURE_3D, GL_TEXTURE_MAG_FILTER, GL_LINEAR);
+        for (const GLenum axis : { GL_TEXTURE_WRAP_S, GL_TEXTURE_WRAP_T, GL_TEXTURE_WRAP_R })
+        {
+            glTexParameteri(GL_TEXTURE_3D, axis, GL_REPEAT);
+        }
+        glGenerateMipmap(GL_TEXTURE_3D);
+        unit->unbind(LLTexUnit::TT_TEXTURE_3D);
+    }
     if (!mTexture)
     {
         create(mTexture, GL_R16F, fsweather::SEA_MAP_CELLS, GL_RED, GL_FLOAT, mShown.data(), GL_CLAMP_TO_EDGE);
@@ -249,9 +266,10 @@ void FSOpenSeaFront::ensureTextures()
 void FSOpenSeaFront::render(bool alpha_writes_after)
 {
     LLGLSLShader& shader = gFSOpenSeaFrontProgram;
+    LLGLSLShader& march = gFSOpenSeaFrontMarchProgram;
     LLViewerRegion* region = gAgent.getRegion();
     if (mShown.empty() || mArrival.fade <= 0.f || !region || !FSPrecipitation::hazeView() ||
-        gPipeline.mRT != &gPipeline.mMainRT || !shader.isComplete() || gPipeline.mScreenTriangleVB.isNull())
+        gPipeline.mRT != &gPipeline.mMainRT || !shader.isComplete() || !march.isComplete() || gPipeline.mScreenTriangleVB.isNull())
     {
         return;
     }
@@ -320,18 +338,32 @@ void FSOpenSeaFront::render(bool alpha_writes_after)
     LL_PROFILE_ZONE_SCOPED_CATEGORY_PIPELINE;
     LL_PROFILE_GPU_ZONE("open sea front");
 
-    // units of their own, past the program's
-    const S32 map_unit = shader.mActiveTextureChannels;
-    const S32 noise_unit = map_unit + 1;
-    if (noise_unit >= llmin(gGLManager.mNumTextureImageUnits, (S32)LL_NUM_TEXTURE_LAYERS))
+    const S32 width = (S32)gPipeline.mRT->screen.getWidth();
+    const S32 rows = (S32)gPipeline.mRT->screen.getHeight();
+    const S32 bottom = llmax((S32)std::floor(y0 * (F32)rows), 0);
+    const S32 above = llmin((S32)std::ceil(y1 * (F32)rows), rows); // the first row over the strip
+    if (above <= bottom)
+    {
+        return;
+    }
+    // units of their own, past the programs'
+    if (llmax(shader.mActiveTextureChannels, march.mActiveTextureChannels) + 3 >=
+        llmin(gGLManager.mNumTextureImageUnits, (S32)LL_NUM_TEXTURE_LAYERS))
     {
         LL_WARNS_ONCE("FSOpenSeaFront") << "No texture units left in " << shader.mName << LL_ENDL;
+        return;
+    }
+    if (!mHalf.allocate((U32)(width + 1) / 2, (U32)(rows + 1) / 2, GL_RGBA16F))
+    {
+        LL_WARNS_ONCE("FSOpenSeaFront") << "No memory for the fog bank" << LL_ENDL;
         return;
     }
     ensureTextures();
 
     static LLStaticHashedString s_map("fs_sea_map");
     static LLStaticHashedString s_noise_map("fs_front_noise_map");
+    static LLStaticHashedString s_volume("fs_front_volume");
+    static LLStaticHashedString s_half("fs_front_half");
     static LLStaticHashedString s_inv_proj("fs_inv_proj");
     static LLStaticHashedString s_view_to_agent("fs_view_to_agent");
     static LLStaticHashedString s_cam("fs_front_cam");
@@ -339,42 +371,71 @@ void FSOpenSeaFront::render(bool alpha_writes_after)
     static LLStaticHashedString s_mist("fs_front_mist");
     static LLStaticHashedString s_noise("fs_front_noise");
 
+    // One of the two passes, over count rows from first up. half: what the first pass left, for the second
+    const auto draw = [&](LLGLSLShader& pass, LLRenderTarget* half, S32 first, S32 count)
+    {
+        const S32 map_unit = pass.mActiveTextureChannels;
+        const S32 noise_unit = map_unit + 1;
+        const S32 volume_unit = map_unit + 2;
+        const S32 half_unit = map_unit + 3;
+        gPipeline.bindDeferredShader(pass); // scene depth, screen size, sun and moon directions
+        pass.uniform1i(s_map, map_unit);
+        pass.uniform1i(s_noise_map, noise_unit);
+        pass.uniform1i(s_volume, volume_unit);
+        gGL.getTexUnit(map_unit)->bindManual(LLTexUnit::TT_TEXTURE, mTexture);
+        gGL.getTexUnit(noise_unit)->bindManual(LLTexUnit::TT_TEXTURE, mNoiseTexture);
+        gGL.getTexUnit(volume_unit)->bindManual(LLTexUnit::TT_TEXTURE_3D, mVolumeTexture);
+        if (half)
+        {
+            pass.uniform1i(s_half, half_unit);
+            half->bindTexture(0, half_unit, LLTexUnit::TFO_POINT);
+        }
+        gGL.getTexUnit(0)->activate();
+        pass.uniform1i(LLShaderMgr::SUN_UP_FACTOR, LLEnvironment::instance().getIsSunUp() ? 1 : 0);
+        pass.uniformMatrix4fv(s_inv_proj, 1, GL_FALSE, glm::value_ptr(inv_proj));
+        const glm::mat4 to_agent(view_to_agent);
+        pass.uniformMatrix4fv(s_view_to_agent, 1, GL_FALSE, glm::value_ptr(to_agent));
+        pass.uniform3f(s_cam, cam_map.mV[VX], cam_map.mV[VY], height);
+        pass.uniform4f(s_front, top, mStorm, fade, draw_distance);
+        pass.uniform1f(s_mist, fsweather::mistStrength(height, RAGGED * top));
+        pass.uniform2f(s_noise, (F32)std::fmod(cam_global.mdV[VX] - mDrift.mV[VX], (F64)DRIFT_WRAP_M),
+                       (F32)std::fmod(cam_global.mdV[VY] - mDrift.mV[VY], (F64)DRIFT_WRAP_M));
+        if (half)
+        {
+            fs_bind_flash(pass, true);
+        }
+
+        LLGLEnable scissor(GL_SCISSOR_TEST);
+        glScissor(0, first, width, count);
+        gPipeline.mScreenTriangleVB->setBuffer();
+        gPipeline.mScreenTriangleVB->drawArrays(LLRender::TRIANGLES, 0, 3);
+        gGL.getTexUnit(map_unit)->unbind(LLTexUnit::TT_TEXTURE);
+        gGL.getTexUnit(noise_unit)->unbind(LLTexUnit::TT_TEXTURE);
+        gGL.getTexUnit(volume_unit)->unbind(LLTexUnit::TT_TEXTURE_3D);
+        if (half)
+        {
+            gGL.getTexUnit(half_unit)->unbind(LLTexUnit::TT_TEXTURE);
+        }
+        gGL.getTexUnit(0)->activate();
+        gPipeline.unbindDeferredShader(pass);
+    };
+
     LLGLDepthTest depth(GL_FALSE, GL_FALSE);
     LLGLDisable cull(GL_CULL_FACE);
     // the screen's alpha is glow: the bank dims it as it dims the colour, as the rain's haze does
     gGL.setColorMask(true, true);
     {
+        // the march, with the row over the strip's last, which the second pass also reads
+        LLGLDisable blend(GL_BLEND);
+        mHalf.bindTarget();
+        draw(march, nullptr, bottom / 2, (above - 1) / 2 + 2 - bottom / 2);
+        mHalf.flush();
+    }
+    {
         LLGLEnable blend(GL_BLEND);
         gGL.blendFunc(LLRender::BF_SOURCE_ALPHA, LLRender::BF_ONE_MINUS_SOURCE_ALPHA,
                       LLRender::BF_ZERO, LLRender::BF_ONE_MINUS_SOURCE_ALPHA);
-        gPipeline.bindDeferredShader(shader); // scene depth, screen size, sun and moon directions
-        shader.uniform1i(s_map, map_unit);
-        shader.uniform1i(s_noise_map, noise_unit);
-        gGL.getTexUnit(map_unit)->bindManual(LLTexUnit::TT_TEXTURE, mTexture);
-        gGL.getTexUnit(noise_unit)->bindManual(LLTexUnit::TT_TEXTURE, mNoiseTexture);
-        gGL.getTexUnit(0)->activate();
-        shader.uniform1i(LLShaderMgr::SUN_UP_FACTOR, LLEnvironment::instance().getIsSunUp() ? 1 : 0);
-        shader.uniformMatrix4fv(s_inv_proj, 1, GL_FALSE, glm::value_ptr(inv_proj));
-        const glm::mat4 to_agent(view_to_agent);
-        shader.uniformMatrix4fv(s_view_to_agent, 1, GL_FALSE, glm::value_ptr(to_agent));
-        shader.uniform3f(s_cam, cam_map.mV[VX], cam_map.mV[VY], height);
-        shader.uniform4f(s_front, top, mStorm, fade, draw_distance);
-        shader.uniform1f(s_mist, fsweather::mistStrength(height, RAGGED * top));
-        shader.uniform2f(s_noise, (F32)std::fmod(cam_global.mdV[VX] - mDrift.mV[VX], (F64)DRIFT_WRAP_M),
-                         (F32)std::fmod(cam_global.mdV[VY] - mDrift.mV[VY], (F64)DRIFT_WRAP_M));
-        fs_bind_flash(shader, true);
-
-        const S32 width = (S32)gPipeline.mRT->screen.getWidth();
-        const F32 rows = (F32)gPipeline.mRT->screen.getHeight();
-        const S32 bottom = (S32)std::floor(y0 * rows);
-        LLGLEnable scissor(GL_SCISSOR_TEST);
-        glScissor(0, bottom, width, (S32)std::ceil(y1 * rows) - bottom);
-        gPipeline.mScreenTriangleVB->setBuffer();
-        gPipeline.mScreenTriangleVB->drawArrays(LLRender::TRIANGLES, 0, 3);
-        gGL.getTexUnit(map_unit)->unbind(LLTexUnit::TT_TEXTURE);
-        gGL.getTexUnit(noise_unit)->unbind(LLTexUnit::TT_TEXTURE);
-        gGL.getTexUnit(0)->activate();
-        gPipeline.unbindDeferredShader(shader);
+        draw(shader, &mHalf, bottom, above - bottom);
     }
     gGL.setSceneBlendType(LLRender::BT_ALPHA);
     gGL.setColorMask(true, alpha_writes_after);
@@ -387,7 +448,8 @@ void FSOpenSeaFront::release()
         return;
     }
     FSOpenSeaFront& front = instance();
-    for (U32* texture : { &front.mTexture, &front.mNoiseTexture })
+    front.mHalf.release();
+    for (U32* texture : { &front.mTexture, &front.mNoiseTexture, &front.mVolumeTexture })
     {
         if (*texture)
         {

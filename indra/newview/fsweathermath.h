@@ -845,6 +845,9 @@ namespace fsweather
     constexpr S32 SEA_NOISE_TEXELS = 256;
     constexpr F32 SEA_NOISE_M = 6144.f;
     std::vector<U16> seaFrontNoise();
+    // The fog's shapes in the round, a cube of RG texels that repeats on every side, 0..255. r: billows, g: finer lumps.
+    constexpr S32 SEA_VOLUME_TEXELS = 64;
+    std::vector<U8> seaFrontVolume();
     // The bank's strength seen from high above the water: whole to 300 m, none from 800 m
     F32 bankHeightFade(F32 metres_above_water);
     // The mist's strength from cam_height metres above the water: none from the bank's highest top up, where the bank's

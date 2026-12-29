@@ -3479,6 +3479,46 @@ namespace tut
         }
     }
 
+    template<> template<> void fsweathermath_object::test<172>()
+    {
+        set_test_name("the sea front's volume repeats without a seam on every side and uses its range");
+        using namespace fsweather;
+        const std::vector<U8> n = seaFrontVolume();
+        const S32 side = SEA_VOLUME_TEXELS;
+        ensure_equals("size", n.size(), (size_t)(side * side * side * 2));
+        for (S32 c = 0; c < 2; ++c)
+        {
+            const auto at = [&](S32 x, S32 y, S32 z) { return (S32)n[(size_t)(((z * side + y) * side + x) * 2 + c)]; };
+            S32 inside = 0, seam = 0, lo = 255, hi = 0;
+            F64 sum = 0.0;
+            for (S32 a = 0; a < side; ++a)
+            {
+                for (S32 b = 0; b < side; ++b)
+                {
+                    for (S32 x = 0; x < side; ++x)
+                    {
+                        const S32 v = at(x, a, b);
+                        lo = std::min(lo, v);
+                        hi = std::max(hi, v);
+                        sum += v;
+                        if (x > 0)
+                        {
+                            inside = std::max({ inside, std::abs(v - at(x - 1, a, b)), std::abs(at(a, x, b) - at(a, x - 1, b)),
+                                                std::abs(at(a, b, x) - at(a, b, x - 1)) });
+                        }
+                    }
+                    seam = std::max({ seam, std::abs(at(0, a, b) - at(side - 1, a, b)), std::abs(at(a, 0, b) - at(a, side - 1, b)),
+                                      std::abs(at(a, b, 0) - at(a, b, side - 1)) });
+                }
+            }
+            ensure("the seam steps no more than the inside", seam <= inside);
+            ensure("smooth", inside < 128);
+            ensure("uses its range", lo == 0 && hi == 255);
+            const F64 mean = sum / (side * side * side);
+            ensure("neither mostly empty nor mostly full", mean > 90.0 && mean < 165.0);
+        }
+    }
+
     template<> template<> void fsweathermath_object::test<171>()
     {
         set_test_name("sea map: only sims that join onto a loaded one count");

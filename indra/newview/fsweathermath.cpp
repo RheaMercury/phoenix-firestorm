@@ -2444,6 +2444,106 @@ namespace fsweather
         return out;
     }
 
+    std::vector<U8> seaFrontVolume()
+    {
+        constexpr S32 SIDE = SEA_VOLUME_TEXELS;
+        // One lattice of cells_a_side cells, which the cube wraps at: a value for each corner, a point in each cell
+        struct Lattice
+        {
+            S32 cells;
+            std::vector<F32> value;
+            std::vector<LLVector3> point;
+
+            explicit Lattice(S32 cells_a_side) : cells(cells_a_side)
+            {
+                const auto hash = [this](U32 x, U32 y, U32 z, U32 salt)
+                {
+                    U32 h = x * 747796405u + y * 2891336453u + z * 1181783497u + (U32)cells * 2654435769u + salt * 974711u;
+                    h = ((h >> ((h >> 28u) + 4u)) ^ h) * 277803737u;
+                    return (h >> 22u) ^ h;
+                };
+                for (S32 z = 0; z < cells; ++z)
+                {
+                    for (S32 y = 0; y < cells; ++y)
+                    {
+                        for (S32 x = 0; x < cells; ++x)
+                        {
+                            value.push_back((F32)(hash(x, y, z, 0) >> 8u) * (1.f / 16777216.f));
+                            const U32 h = hash(x, y, z, 1);
+                            point.emplace_back((F32)(h & 1023u) / 1023.f, (F32)((h >> 10u) & 1023u) / 1023.f, (F32)((h >> 20u) & 1023u) / 1023.f);
+                        }
+                    }
+                }
+            }
+            size_t at(S32 x, S32 y, S32 z) const
+            {
+                const auto wrap = [this](S32 a) { return a < 0 ? a + cells : a >= cells ? a - cells : a; };
+                return (size_t)((wrap(z) * cells + wrap(y)) * cells + wrap(x));
+            }
+            // smooth value noise 0..1
+            F32 smooth(const LLVector3& uvw) const
+            {
+                S32 c[3];
+                F32 f[3];
+                for (S32 i = 0; i < 3; ++i)
+                {
+                    const F32 p = uvw.mV[i] * cells;
+                    c[i] = (S32)p;
+                    f[i] = (p - c[i]) * (p - c[i]) * (3.f - 2.f * (p - c[i]));
+                }
+                const auto along = [&](S32 y, S32 z)
+                {
+                    const F32 a = value[at(c[0], c[1] + y, c[2] + z)];
+                    return a + (value[at(c[0] + 1, c[1] + y, c[2] + z)] - a) * f[0];
+                };
+                const F32 low = along(0, 0) + (along(1, 0) - along(0, 0)) * f[1];
+                const F32 high = along(0, 1) + (along(1, 1) - along(0, 1)) * f[1];
+                return low + (high - low) * f[2];
+            }
+            // 1 at a cell's point, 0 a cell away from every one: round heads
+            F32 lumps(const LLVector3& uvw) const
+            {
+                const LLVector3 p = uvw * (F32)cells;
+                const S32 cx = (S32)p.mV[VX], cy = (S32)p.mV[VY], cz = (S32)p.mV[VZ];
+                F32 nearest = 1.f;
+                for (S32 z = cz - 1; z <= cz + 1; ++z)
+                {
+                    for (S32 y = cy - 1; y <= cy + 1; ++y)
+                    {
+                        for (S32 x = cx - 1; x <= cx + 1; ++x)
+                        {
+                            const LLVector3& o = point[at(x, y, z)];
+                            const F32 dx = x + o.mV[VX] - p.mV[VX], dy = y + o.mV[VY] - p.mV[VY], dz = z + o.mV[VZ] - p.mV[VZ];
+                            nearest = std::min(nearest, dx * dx + dy * dy + dz * dz);
+                        }
+                    }
+                }
+                return 1.f - std::sqrt(nearest);
+            }
+        };
+        const Lattice broad(4), middle(8), small(16);
+        // from low to high over the whole range: the noise itself hardly leaves its middle
+        const auto store = [](F32 n, F32 low, F32 high) { return (U8)(255.f * std::clamp((n - low) / (high - low), 0.f, 1.f) + 0.5f); };
+        std::vector<U8> out;
+        out.reserve((size_t)(SIDE * SIDE * SIDE * 2));
+        for (S32 z = 0; z < SIDE; ++z)
+        {
+            for (S32 y = 0; y < SIDE; ++y)
+            {
+                for (S32 x = 0; x < SIDE; ++x)
+                {
+                    const LLVector3 p((x + 0.5f) / SIDE, (y + 0.5f) / SIDE, (z + 0.5f) / SIDE);
+                    const F32 lumps8 = middle.lumps(p);
+                    const F32 lumps16 = small.lumps(p);
+                    const F32 smooth = 0.55f * broad.smooth(p) + 0.3f * middle.smooth(p) + 0.15f * small.smooth(p);
+                    out.push_back(store(0.5f * smooth + 0.3f * broad.lumps(p) + 0.14f * lumps8 + 0.06f * lumps16, 0.334f, 0.672f));
+                    out.push_back(store(0.6f * lumps8 + 0.4f * lumps16, 0.226f, 0.736f));
+                }
+            }
+        }
+        return out;
+    }
+
     F32 bankHeightFade(F32 metres_above_water)
     {
         const F32 t = std::clamp((metres_above_water - 300.f) / 500.f, 0.f, 1.f);

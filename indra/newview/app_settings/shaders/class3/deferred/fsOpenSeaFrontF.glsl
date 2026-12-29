@@ -1,9 +1,11 @@
 // Weather: open sea front (fsopenseafront.cpp). A bank of fog over open sea where a sim has no neighbour, drawn over
 // the opaque scene right after the sky haze. The fog lies on the water 200 m and more from every sim (fs_sea_map),
-// thickening to 1000 m, and is marched along each ray in 14 steps. Seen from a beach all that is a few pixels high,
-// so a light mist on the water, from 30 m on, softens the line where the sea meets the bank. Where the draw distance ends
-// nearer, a closing part around the camera hides the line where the water stops. Its colour is the sky's at the horizon,
-// greyer, so it goes with noon, sunset and night; a storm darkens it.
+// thickening to 1000 m, and is marched along each ray through a volume of cloud shapes that stays put in the world, with
+// the light's way through it worked out at each step. Seen from a beach all that is a few pixels high, so a light mist on
+// the water, from 30 m on, softens the line where the sea meets the bank. Where the draw distance ends nearer, a closing
+// part around the camera hides the line where the water stops. Its colour is the sky's at the horizon, greyer, so it goes
+// with noon, sunset and night; a storm darkens it and makes it taller and fuller.
+// The march is done at half resolution, by this shader with FS_FRONT_MARCH defined; the rest at full resolution.
 
 /*[EXTRA_CODE_HERE]*/
 
@@ -12,6 +14,10 @@ out vec4 frag_color;
 uniform sampler2D depthMap;
 uniform sampler2D fs_sea_map;  // metres to the nearest sim, at most 1000; 4096 m a side
 uniform sampler2D fs_front_noise_map; // fsweather::seaFrontNoise, repeats every NOISE_M
+uniform sampler3D fs_front_volume;    // fsweather::seaFrontVolume, repeats
+#ifndef FS_FRONT_MARCH
+uniform sampler2D fs_front_half;       // what this shader's other half marched, at half resolution
+#endif
 uniform mat4 fs_inv_proj;      // inverse of the projection the depth was written with
 uniform mat4 fs_view_to_agent; // view space directions to agent space (a rotation)
 uniform vec2 screen_res;
@@ -35,9 +41,11 @@ const float MAP_M = 4096.0;
 const float SKY_M = 3000.0;    // where the sky counts as
 const float CLEAR_M = 200.0;   // fsweather::SEA_BANK_M
 const float FULL_M = 1000.0;   // fsweather::SEA_CAP_M
-const float DENSITY = 0.0075;  // per metre
+const float DENSITY = 0.011;   // per metre
 const float NOISE_M = 6144.0;  // fsweather::SEA_NOISE_M
-const int STEPS = 14;
+const int STEPS = 64;
+const float START_M = -180.0;  // the steps' first, from the middle of the camera's sim, no farther than its corner is
+const float NEAR_M = 1500.0;   // STEPS of the first step's length
 
 float sea(vec2 p)
 {
@@ -50,90 +58,158 @@ vec3 pattern(vec2 p)
     return textureLod(fs_front_noise_map, (fs_front_noise + (p - fs_front_cam.xy)) / NOISE_M, 0.0).rgb;
 }
 
-// How far the bank's top is up or down, a factor
-float ragged(vec3 noise)
+// The volume at p, repeating every NOISE_M / times.x metres along the water and every times.y metres up. turn is as complex
+// numbers multiply, in whole numbers, so that it still repeats with NOISE_M: each layer lies turned another way.
+vec2 cloud(vec3 p, vec2 turn, float up_m, float lod)
 {
-    return mix(0.4, 1.3, smoothstep(0.1, 0.9, noise.r));
+    vec2 q = (fs_front_noise + p.xy - fs_front_cam.xy) / NOISE_M;
+    return textureLod(fs_front_volume, vec3(turn.x * q.x - turn.y * q.y, turn.y * q.x + turn.x * q.y, p.z / up_m), lod).rg;
 }
 
-// The fog at z metres above the water under a top at top_m: whole at the water, none above the top
-float under(float z, float top_m)
+// How much fog stands at p, about 0..1. ground: pattern(p.xy). fine: whether to work out the small shapes too
+float fog(vec3 p, vec3 ground, float lod, bool fine)
 {
-    return 1.0 - smoothstep(0.3, 1.0, z / top_m);
+    float storm = fs_front.y;
+    float top = fs_front.x * mix(0.45, 1.3, smoothstep(0.15, 0.85, ground.r)); // fsopenseafront.cpp's RAGGED
+    float h = p.z / top;
+    if (h >= 1.0)
+    {
+        return 0.0;
+    }
+    p.xy += 0.6 * p.z; // leaning
+    // calm: thinner and more torn the higher up. storm: full almost to its top
+    float h2 = h * h;
+    float calm_from = mix(-0.15, 0.34, sqrt(max(h, 0.0)));
+    float storm_from = mix(-0.2, 0.25, h2);
+    float shape = cloud(p, vec2(6.0, 2.0), 420.0, lod).r;
+    if (fine)
+    {
+        shape = 0.6 * shape + 0.4;
+        if (shape <= min(calm_from, storm_from))
+        {
+            return 0.0; // nothing here however the small shapes turn out
+        }
+        shape += 0.4 * cloud(p, vec2(11.0, -7.0), 260.0, lod + 0.7).r - 0.4;
+        shape -= 0.6 * (1.0 - shape) * cloud(p, vec2(23.0, 14.0), 130.0, lod + 1.2).g;
+    }
+    float calm_fog = smoothstep(calm_from, mix(0.6, 0.8, h), shape) * exp(-1.1 * h) * (1.0 - h2);
+    float storm_fog = smoothstep(storm_from, mix(0.85, 0.75, h2), shape) * (1.0 - h2 * h2);
+    return mix(calm_fog, 2.6 * storm_fog, storm);
 }
 
-// The bank's fine shapes this way, 0..1, as if painted on a wall WALL_M out: the march's steps are far too long for them.
-// They do not come from jittering the steps, which would need temporal anti-aliasing to hide the grain.
-const float WALL_M = 1200.0;
-
-// Where that wall is this way, in the pattern. Going toward it or away must not change the pattern, or its fine shapes churn
-// while the camera moves: only the way sideways counts, and how far out is taken from the middle of the sim the camera
-// is in. Near a sim's border that middle slides over to the next one's.
-vec2 wall_at(vec2 out_dir)
+// Where the steps are measured from: the middle of the sim the camera is in, so that going toward the bank or away steps
+// through the same places and its shapes do not churn. Near a sim's border that middle slides over to the next one's.
+vec2 anchor()
 {
     vec2 sim = fs_front_cam.xy / 256.0; // the map's corner is a sim's corner
     vec2 f = fract(sim);
-    vec2 middle = (floor(sim) + 0.5 + 0.5 * (smoothstep(0.85, 1.0, f) + smoothstep(0.0, 0.15, f) - 1.0)) * 256.0;
-    return fs_front_cam.xy + out_dir * (WALL_M - dot(fs_front_cam.xy - middle, out_dir));
+    return (floor(sim) + 0.5 + 0.5 * (smoothstep(0.85, 1.0, f) + smoothstep(0.0, 0.15, f) - 1.0)) * 256.0;
 }
 
-// The pattern turned and made finer by turn, as complex numbers multiply. Whole numbers, so that it still repeats with
-// NOISE_M, and each layer on a lattice turned another way, or their squares line up and show.
-float layer(vec2 p, vec2 turn)
+// The bank along dir (agent space) as far as dist: x what still shows through, y how light the fog seen is, z how high up
+// it is, in bank tops; y and z times how much there is of it
+vec3 march(vec3 dir, float dist, float pixel)
 {
-    vec2 q = (fs_front_noise + p - fs_front_cam.xy) / NOISE_M;
-    return textureLod(fs_front_noise_map, vec2(turn.x * q.x - turn.y * q.y, turn.y * q.x + turn.x * q.y), 0.0).g;
+    float flat_len = max(length(dir.xy), 0.05);
+    vec2 out_dir = dir.xy / flat_len;
+    float back = dot(fs_front_cam.xy - anchor(), out_dir);
+    vec3 to_light = mat3(fs_view_to_agent) * (sun_up_factor == 1 ? sun_dir : moon_dir);
+    vec3 up_light = normalize(vec3(to_light.xy, max(to_light.z, 0.12))); // a sun on the horizon still lights the tops
+
+    float highest = 1.3 * fs_front.x;
+    float clear = 1.0; // what still shows through
+    float shade = 0.0; // how light the fog seen is, 0..1
+    float seen_z = 0.0;
+    float lit = 0.5;
+    float begin = 0.0;
+    for (int i = 0; i < STEPS && begin < dist; ++i)
+    {
+        // longer the farther off, each as strong as the part of it before dist
+        float s = float(i + 1) / float(STEPS);
+        float end = (START_M + s * (NEAR_M + s * (SKY_M - START_M - NEAR_M)) - back) / flat_len;
+        if (end <= 0.0)
+        {
+            continue;
+        }
+        float step_m = end - begin;
+        vec3 p = fs_front_cam + dir * min(0.5 * (begin + end), dist);
+        float part = min(end, dist) - begin;
+        begin = end;
+        if (p.z > highest)
+        {
+            if (dir.z >= 0.0)
+            {
+                break;
+            }
+            continue;
+        }
+        float sea_p = sea(p.xy);
+        if (sea_p > CLEAR_M)
+        {
+            vec3 ground = pattern(p.xy);
+            // some places up to 300 m farther out than others, or the edge is a neat ring
+            float open_sea = smoothstep(CLEAR_M, FULL_M, sea_p - 300.0 * (1.0 - smoothstep(0.2, 0.8, ground.r)));
+            // a texel is 15 m in the broadest layer
+            float lod = max(log2(max(0.22 * step_m, pixel * begin) / 15.0), 0.0);
+            float f = fog(p, ground, lod, true) * open_sea;
+            if (f > 0.002)
+            {
+                float a = 1.0 - exp(-DENSITY * part * f);
+                if (clear * a > 0.004) // or the last step's light does
+                {
+                    // the fog between here and the light
+                    float over = fog(p + up_light * 30.0, ground, lod + 0.5, false) + 1.6 * fog(p + up_light * 80.0, ground, lod + 1.0, false);
+                    lit = exp(-mix(1.4, 0.38, fs_front.y) * over);
+                }
+                shade += clear * a * lit;
+                seen_z += clear * a * p.z;
+                clear *= 1.0 - a;
+                if (clear < 0.03)
+                {
+                    break;
+                }
+            }
+        }
+    }
+    return vec3(max((clear - 0.03) / 0.97, 0.0), shade, seen_z / fs_front.x);
 }
 
-// at: where the wall is this way, higher up farther out in the pattern. fine: 0 where the finest layer is under a pixel
-float billows(vec2 at, float fine)
+#ifndef FS_FRONT_MARCH
+// The march at half resolution, from its pixels round this one that see as far; where none does, along the edges of
+// things, it is marched again here. Of every 2 x 2 pixels the lower left one is marched, so those come out exact.
+vec3 from_half(vec3 dir, float dist, bool sky, float pixel)
 {
-    float broad = layer(at, vec2(2.0, 1.0));
-    at += (broad - 0.5) * vec2(90.0, -70.0); // drawn out into wisps
-    return 0.4 * broad + 0.3 * layer(at, vec2(5.0, -2.0)) + 0.18 * layer(at, vec2(10.0, 7.0)) +
-           0.12 * mix(0.5, layer(at, vec2(23.0, -14.0)), fine);
+    ivec2 px = ivec2(gl_FragCoord.xy);
+    vec2 odd = 0.5 * vec2(px & 1);
+    ivec2 last = textureSize(fs_front_half, 0) - 1;
+    float near = 1.0 / max(dist, 0.1);
+    // 1 / distance goes evenly over the pixels of a flat surface, such as the water: what two pixels of that come to
+    float same = max(4.0 * pixel / max(fs_front_cam.z, 1.0), 0.1 * near);
+    vec4 sum = vec4(0.0);
+    for (int i = 0; i < 4; ++i)
+    {
+        ivec2 to = ivec2(i & 1, i >> 1);
+        vec2 w = mix(1.0 - odd, odd, vec2(to));
+        if (w.x * w.y > 0.0)
+        {
+            vec4 there = texelFetch(fs_front_half, min(px / 2 + to, last), 0);
+            if ((there.a < 0.0) == sky && abs(1.0 / max(abs(there.a), 0.1) - near) < same)
+            {
+                sum += vec4(there.rgb, 1.0) * (w.x * w.y);
+            }
+        }
+    }
+    return sum.a > 0.2 ? sum.rgb / sum.a : march(dir, dist, pixel);
 }
-
-// Billows at p, 0..1: broad masses whose pattern slides as it rises, so it varies with height too, and upright shafts
-float billow(vec3 p, float top_m, vec3 noise)
-{
-    float masses = pattern(p.xy + vec2(1.7, 1.1) * p.z * (240.0 / top_m)).g;
-    return smoothstep(0.25, 0.75, 0.75 * masses + 0.25 * noise.b);
-}
-
-// A storm's clouds this way, as if painted on a wall WALL_M out: x how much of the bank stands at this height, y how light
-// the cloud is. The march's own steps even out to a smooth grey, so the storm's shape and detail come from here.
-vec3 storm_pattern(vec2 p, float times) // whole numbers of times finer, so that it still repeats with NOISE_M
-{
-    return textureLod(fs_front_noise_map, (fs_front_noise + p - fs_front_cam.xy) * (times / NOISE_M), 0.0).rgb;
-}
-vec2 storm_cloud(vec3 dir, float top, float finest, out float up)
-{
-    float level = max(length(dir.xy), 0.05);
-    vec2 out_dir = dir.xy / level;
-    vec2 at = wall_at(out_dir);
-    float z = fs_front_cam.z + dir.z / level * WALL_M;
-    up = clamp(z / top, 0.0, 1.0);
-    // Higher up is farther out in the pattern: any other way the clouds came out as slanted streaks
-    float broad = storm_pattern(at + out_dir * (0.6 * z), 1.0).g;
-    float lumps = storm_pattern(at + out_dir * (1.1 * z), 3.0).g;
-    float fine = storm_pattern(at + out_dir * (1.3 * z), 7.0).g;
-    fine = mix(fine, smoothstep(0.22, 0.78, billows(at + out_dir * (1.2 * z), finest)), 0.65);
-    float cloud = 0.42 * broad + 0.36 * lumps + 0.22 * fine;
-    // The clouds' edge. Its height goes by the direction alone, so there are no holes in them, but for the finer lumps
-    vec3 skyline = storm_pattern(at, 1.0);
-    float edge = top * (0.5 + 0.35 * smoothstep(0.2, 0.8, skyline.g) + 0.45 * smoothstep(0.2, 0.8, storm_pattern(at, 2.0).r));
-    float stands = 1.0 - smoothstep(0.78, 1.0, z / edge + 0.45 * (0.5 - (0.6 * lumps + 0.4 * fine)));
-    // rain under them, in shafts
-    float shafts = storm_pattern(at + out_dir * (0.12 * z), 2.0).b;
-    float dark = mix(0.03, 0.22, smoothstep(0.26, 0.8, cloud)) + 0.12 * (fine - 0.5) * lumps + 0.1 * smoothstep(0.7, 1.0, z / edge) * lumps; // lit edges
-    float veil = 0.34 * mix(1.0, mix(0.6, 1.1, shafts), smoothstep(0.0, 0.2, up));
-    return vec2(stands, mix(veil, dark, smoothstep(0.03, 0.42, up + 0.35 * (broad - 0.5) * smoothstep(0.0, 0.15, up))));
-}
+#endif
 
 void main()
 {
+#ifdef FS_FRONT_MARCH
+    vec2 uv = (floor(gl_FragCoord.xy) * 2.0 + 0.5) / screen_res; // the lower left one of its 2 x 2 pixels
+#else
     vec2 uv = gl_FragCoord.xy / screen_res;
+#endif
     float d = textureLod(depthMap, uv, 0.0).r;
 #ifdef REVERSE_Z
     bool sky = d <= 0.0;
@@ -166,67 +242,18 @@ void main()
     float sea_end = sea(fs_front_cam.xy + dir.xy * dist);
     float open_end = smoothstep(0.0, 600.0, mix(sea_end, FULL_M, past)); // 0 in front of a sim, however far off
 
-    // The fine shapes. They tear at the bank's top and give it relief: lighter where it thins toward the light.
-    float pixel_m = 2.0 * abs(fs_inv_proj[1][1]) / screen_res.y * WALL_M;
-    float finest = 1.0 - smoothstep(1.5, 4.0, pixel_m);
-    float flat_len = max(length(dir.xy), 0.05);
-    vec2 out_dir = dir.xy / flat_len;
-    vec2 wall = wall_at(out_dir) + out_dir * (1.8 * (fs_front_cam.z + dir.z / flat_len * WALL_M)); // flattened
-    float detail = 0.5;
-    float relief = 0.0;
-    if (fs_front.y < 1.0) // a full storm paints its own clouds below
-    {
-        detail = smoothstep(0.22, 0.78, billows(wall, finest));
-        vec3 to_light = mat3(fs_view_to_agent) * (sun_up_factor == 1 ? sun_dir : moon_dir);
-        vec2 side = vec2(-out_dir.y, out_dir.x);
-        vec2 lit = side * dot(to_light.xy, side) + out_dir * (0.4 + max(to_light.z, 0.0)); // along the wall and up it
-        relief = detail - smoothstep(0.22, 0.78, billows(wall + 28.0 * normalize(lit), finest));
-    }
-    float tear = mix(0.6 + 0.72 * detail, 1.0, fs_front.y); // of the top's height; a storm's clouds have edges of their own
-
-    // In steps at set distances from the camera, longer the farther off, each as strong as the part of it before dist:
-    // steps shared out along each ray showed as stripes across the water
-    float highest = 1.3 * top;
-    float clear = 1.0; // what still shows through
-    float shade = 0.0; // of the fog seen: darker at its foot and between the billows
-    float begin = 0.0;
-    for (int i = 0; i < STEPS && begin < dist; ++i)
-    {
-        float s = float(i + 1) / float(STEPS);
-        float end = SKY_M * s * sqrt(s); // amd-ok s is over 0
-        vec3 p = fs_front_cam + dir * min(0.5 * (begin + end), dist);
-        float step_m = min(end, dist) - begin;
-        begin = end;
-        if (p.z > highest)
-        {
-            if (dir.z >= 0.0)
-            {
-                break;
-            }
-            continue;
-        }
-        float sea_p = sea(p.xy);
-        if (sea_p > CLEAR_M)
-        {
-            vec3 noise = pattern(p.xy);
-            // some places up to 300 m farther out than others, or the edge is a neat ring
-            float open_sea = smoothstep(CLEAR_M, FULL_M, sea_p - 300.0 * (1.0 - smoothstep(0.2, 0.8, noise.r)));
-            float top_p = top * min(ragged(noise) * tear, 1.3); // fsopenseafront.cpp's RAGGED: rows above it are not drawn
-            float b = mix(billow(p, top, noise), detail, 0.55);
-            float a = 1.0 - exp(-DENSITY * step_m * open_sea * under(p.z, top_p) * mix(0.4, 1.6, b));
-            shade += clear * a * (0.35 * clamp(p.z / top_p, 0.0, 1.0) + 0.65 * b);
-            clear *= 1.0 - a;
-            if (clear < 0.01)
-            {
-                break;
-            }
-        }
-    }
+    float pixel = 2.0 * abs(fs_inv_proj[1][1]) / screen_res.y;
+#ifdef FS_FRONT_MARCH
+    frag_color = vec4(march(dir, dist, pixel), sky ? -dist : dist);
+}
+#else
+    vec3 marched = from_half(dir, dist, sky, pixel);
+    float clear = marched.x;
+    float shade = marched.y;
     float a_march = 1.0 - clear;
 
-    // the closing at the draw distance, as tall to the eye as the bank is from 1 km
+    // the closing at the draw distance, as tall to the eye as the bank's foot is from 1 km
     float a_close;
-    float close_shade = 0.325;
     if (sky)
     {
         vec3 p = fs_front_cam + dir * dd;
@@ -234,9 +261,8 @@ void main()
         {
             p.z = fs_front_cam.z + dir.z * dd / -ray.z; // the water stops at a plane: at its height there, so the halves meet
         }
-        float top_p = top * min(dd / 1000.0, 1.0) * min(ragged(pattern(p.xy)) * tear, 1.3);
-        a_close = smoothstep(16.0, 128.0, sea(p.xy)) * under(p.z, top_p);
-        close_shade += 0.35 * clamp(p.z / top_p, 0.0, 1.0);
+        float h = max(p.z, 0.0) / (0.2 * top * min(dd / 1000.0, 1.0) * mix(0.6, 1.3, pattern(p.xy).r));
+        a_close = smoothstep(16.0, 128.0, sea(p.xy)) * exp(-h * h);
     }
     else
     {
@@ -244,15 +270,6 @@ void main()
     }
 
     float a_bank = (1.0 - (1.0 - a_march) * (1.0 - a_close)) * open_end;
-    float up = 0.0;
-    vec2 cloud = vec2(1.0, 0.0);
-    if (fs_front.y > 0.0)
-    {
-        cloud = storm_cloud(dir, top, finest, up);
-        // fuller than the calm bank up to the clouds' edge, and nothing over it
-        float body = 1.0 - (1.0 - a_bank) * (1.0 - a_bank) * (1.0 - a_bank);
-        a_bank = mix(a_bank, body * cloud.x, fs_front.y);
-    }
     // the mist: where the view skims the water, away from the camera and every sim (30: fsweather::SEA_CLEAR_M), and
     // out within a few pixels over the horizon, which would show as a line otherwise. By 1 / distance: even over the
     // rows of pixels.
@@ -301,17 +318,17 @@ void main()
     {
         discard;
     }
-    shade = (shade + close_shade * clear * a_close) / max(a_march + clear * a_close, 1.0e-4);
-
-    shade += 1.1 * relief;
+    float bank = max(a_march + clear * a_close, 1.0e-4);
+    shade = (shade + 0.35 * clear * a_close) / bank;
+    float up = marched.z / bank;
 
     vec3 ambient = srgb_to_linear(amblit) * 0.25; // so a night's bank is not blacker than its sky
     vec3 pale = mix(horizon, vec3(grey), 0.35);
     // the clouds, the rain under them and the mist share one grey, or a band shows along the horizon
     vec3 storm_grey = mix(horizon, vec3(grey), 0.8) * vec3(0.95, 0.98, 1.05);
-    vec3 storm = storm_grey * max(cloud.y, 0.02);
+    vec3 storm = storm_grey * mix(0.34, mix(0.01, 0.42, shade), smoothstep(0.03, 0.35, up)); // rain under the clouds
     // At the horizon the calm bank has the mist's colour, or a line shows between them; not from above, where no mist is.
-    vec3 calm = mix(pale * 0.95, pale * mix(0.66, 1.04, shade), mix(1.0, smoothstep(0.0, 0.08, abs(dir.z)), fs_front_mist));
+    vec3 calm = mix(pale * 0.95, pale * mix(0.62, 1.4, shade), mix(1.0, smoothstep(0.0, 0.05, abs(dir.z)), fs_front_mist));
     vec3 color = mix(calm, storm, fs_front.y) + ambient;
     vec3 mist_color = mix(pale * 0.95 + ambient, storm_grey * 0.34, fs_front.y);
     if (fs_flash.w > 0.0)
@@ -324,3 +341,4 @@ void main()
     mist_color = mix(mist_color, color, smoothstep(0.0, 0.5, a_bank)); // no line where the bank begins
     frag_color = vec4(mix(color, mist_color, mist * (1.0 - a_bank) / a), a * fs_front.z);
 }
+#endif
