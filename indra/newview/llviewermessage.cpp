@@ -8655,8 +8655,30 @@ void process_user_info_reply(LLMessageSystem* msg, void**)
 const S32 SCRIPT_DIALOG_MAX_BUTTONS = 12;
 const char* SCRIPT_DIALOG_HEADER = "Script Dialog:\n";
 
+// <FS:Trish> "Reopen Closed Window" brings back the last script dialog that was closed or ignored.
+// Only the last one, and it is of no use for long: scripts usually stop listening after a minute or so.
+void fs_remember_script_dialog(const LLSD& notification)
+{
+    auto& closed = LLFloater::sFSClosedWindows;
+    std::erase_if(closed, [](const LLFloater::closed_window_t& window) { return window.first == "fs_script_dialog"; });
+    closed.emplace_back("fs_script_dialog", LLSD().with("name", notification["name"])
+        .with("substitutions", notification["substitutions"]).with("payload", notification["payload"])
+        .with("closed_at", LLFrameTimer::getTotalSeconds()));
+    if (closed.size() > 20)
+    {
+        closed.erase(closed.begin());
+    }
+}
+// </FS:Trish>
+
 bool callback_script_dialog(const LLSD& notification, const LLSD& response)
 {
+    // <FS:Trish> For "Reopen Closed Window"
+    if (response["Client_Side_Ignore"].asBoolean())
+    {
+        fs_remember_script_dialog(notification);
+    }
+    // </FS:Trish>
     LLNotificationForm form(notification["form"]);
 
     std::string rtn_text;
@@ -8816,6 +8838,14 @@ void process_script_dialog(LLMessageSystem* msg, void**)
         msg->getString("Buttons", "ButtonLabel", tdesc, i);
         form.addElement("button", std::string(tdesc));
     }
+
+    // <FS:Trish> For "Reopen Closed Window": the buttons, and no older dialog once the object sent a new one
+    payload["dialog_form"] = form.asLLSD();
+    std::erase_if(LLFloater::sFSClosedWindows, [&object_id](const LLFloater::closed_window_t& window)
+    {
+        return window.first == "fs_script_dialog" && window.second["payload"]["object_id"].asUUID() == object_id;
+    });
+    // </FS:Trish>
 
     LLSD args;
     args["TITLE"] = object_name;

@@ -35,6 +35,7 @@
 #include "llchicletbar.h"
 #include "llfloaterreg.h"
 #include "lllslconstants.h"
+#include "llviewermessage.h" // <FS:Trish/> fs_remember_script_dialog()
 #include "llnotifications.h"
 #include "llnotificationsutil.h"
 #include "llscreenchannel.h"
@@ -251,6 +252,13 @@ void LLScriptFloater::onClose(bool app_quitting)
         }
         else
         {
+            // <FS:Trish> For "Reopen Closed Window"
+            LLNotificationPtr notification = LLNotifications::instance().find(getNotificationId());
+            if (notification && !notification->isRespondedTo() && notification->getPayload().has("dialog_form"))
+            {
+                fs_remember_script_dialog(notification->asLLSD());
+            }
+            // </FS:Trish>
             LLScriptFloaterManager::getInstance()->removeNotification(getNotificationId());
         }
     }

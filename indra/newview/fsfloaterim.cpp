@@ -244,6 +244,19 @@ void FSFloaterIM::onClose(bool app_quitting)
     {
         sUnsentText[mSessionID] = mInputEditor->getText();
     }
+
+    // "Reopen Closed Window" brings the conversation back
+    if (LLIMModel::LLIMSession* session = LLIMModel::instance().findIMSession(mSessionID);
+        session && !app_quitting && (session->isP2PSessionType() || session->isGroupSessionType()))
+    {
+        const bool is_group = session->isGroupSessionType();
+        const LLUUID id = is_group ? mSessionID : session->mOtherParticipantID;
+        LLFloater::sFSClosedWindows.emplace_back("fs_conversation", LLSD().with("id", id).with("group", is_group));
+        if (LLFloater::sFSClosedWindows.size() > 20)
+        {
+            LLFloater::sFSClosedWindows.erase(LLFloater::sFSClosedWindows.begin());
+        }
+    }
     // </FS:Trish>
 
     mEventTimer.stop();

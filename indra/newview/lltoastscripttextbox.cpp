@@ -31,6 +31,7 @@
 #include "lldbstrings.h"
 #include "lllslconstants.h"
 #include "llnotifications.h"
+#include "llviewermessage.h" // <FS:Trish/>
 #include "llstyle.h"
 #include "lluiconstants.h"
 #include "llviewertexteditor.h"
@@ -118,6 +119,7 @@ void LLToastScriptTextbox::onClickSubmit()
 
 void LLToastScriptTextbox::onClickIgnore()
 {
+    fs_remember_script_dialog(mNotification->asLLSD()); // <FS:Trish/> For "Reopen Closed Window"
     LLSD response = mNotification->getResponseTemplate();
     mNotification->respond(response);
     close();

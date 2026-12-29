@@ -203,6 +203,7 @@ void send_places_query(const LLUUID& query_id,
                        S32 category,
                        const std::string& sim_name);
 void process_script_dialog(LLMessageSystem* msg, void**);
+void fs_remember_script_dialog(const LLSD& notification); // <FS:Trish/> For "Reopen Closed Window"
 void process_load_url(LLMessageSystem* msg, void**);
 void process_script_teleport_request(LLMessageSystem* msg, void**);
 void process_covenant_reply(LLMessageSystem* msg, void**);

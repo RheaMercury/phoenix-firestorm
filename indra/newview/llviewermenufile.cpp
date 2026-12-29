@@ -32,6 +32,11 @@
 #include "llagent.h"
 #include "llagentbenefits.h"
 #include "llagentcamera.h"
+// <FS:Trish> Reopen closed window
+#include "llavataractions.h"
+#include "llgroupactions.h"
+#include "llimview.h"
+// </FS:Trish>
 #include "llfilepicker.h"
 #include "llfloaterreg.h"
 #include "llbuycurrencyhtml.h"
@@ -1387,6 +1392,34 @@ class FSFileReopenWindow : public view_listener_t
         {
             const LLFloater::closed_window_t window = closed.back();
             closed.pop_back();
+
+            // Conversations are not windows of their own (FSFloaterIM::onClose)
+            if (window.first == "fs_conversation")
+            {
+                const LLUUID id = window.second["id"];
+                const bool is_group = window.second["group"];
+                if (gIMMgr->hasSession(LLIMMgr::computeSessionID(is_group ? IM_SESSION_GROUP_START : IM_NOTHING_SPECIAL, id))
+                    || (is_group && !gAgent.isInGroup(id)))
+                {
+                    continue;
+                }
+                is_group ? (void)LLGroupActions::startIM(id) : LLAvatarActions::startIM(id);
+                break;
+            }
+
+            // Neither are script dialogs (fs_remember_script_dialog()), and nobody listens to an old one anymore
+            if (window.first == "fs_script_dialog")
+            {
+                const LLSD& dialog = window.second;
+                if (LLFrameTimer::getTotalSeconds() - dialog["closed_at"].asReal() > 60.0)
+                {
+                    continue;
+                }
+                LLNotifications::instance().add(LLNotification::Params(dialog["name"].asString())
+                    .substitutions(dialog["substitutions"]).payload(dialog["payload"])
+                    .form_elements(dialog["payload"]["dialog_form"]));
+                break;
+            }
 
             // Previews of items inside objects have a map as key, and get the object from the build tools
             const bool in_object = window.second.isMap() && window.first.compare(0, 8, "preview_") == 0;
