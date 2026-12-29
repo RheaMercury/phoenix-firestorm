@@ -2813,7 +2813,11 @@ EAcceptance LLToolDragAndDrop::dad3dApplyToObject(
             {
                 ESource source = mSource;
                 LLUUID source_id = mSourceID;
-                LLNotificationsUtil::add("ApplyInventoryToObject", LLSD(), LLSD(), [obj, face, item, source, source_id, all_faces, remove_pbr](const LLSD& notification, const LLSD& response)
+                // <FS:Trish> The object and the item may be gone by the time the dialog is answered
+                //LLNotificationsUtil::add("ApplyInventoryToObject", LLSD(), LLSD(), [obj, face, item, source, source_id, all_faces, remove_pbr](const LLSD& notification, const LLSD& response)
+                LLPointer<LLViewerInventoryItem> item_ptr = item;
+                LLNotificationsUtil::add("ApplyInventoryToObject", LLSD(), LLSD(), [obj_id = obj->getID(), face, item_ptr, source, source_id, all_faces, remove_pbr](const LLSD& notification, const LLSD& response)
+                // </FS:Trish>
                                          {
                                              S32 option = LLNotificationsUtil::getSelectedOption(notification, response);
                                              // if Cancel pressed
@@ -2821,7 +2825,14 @@ EAcceptance LLToolDragAndDrop::dad3dApplyToObject(
                                              {
                                                  return;
                                              }
-                                             dropTexture(obj, face, item, source, source_id, all_faces, remove_pbr);
+                                             // <FS:Trish>
+                                             //dropTexture(obj, face, item, source, source_id, all_faces, remove_pbr);
+                                             LLViewerObject* obj = gObjectList.findObject(obj_id);
+                                             if (obj && !obj->isDead() && face < obj->getNumTEs())
+                                             {
+                                                 dropTexture(obj, face, item_ptr.get(), source, source_id, all_faces, remove_pbr);
+                                             }
+                                             // </FS:Trish>
                                          });
             }
         }
@@ -2846,7 +2857,11 @@ EAcceptance LLToolDragAndDrop::dad3dApplyToObject(
             {
                 ESource source = mSource;
                 LLUUID source_id = mSourceID;
-                LLNotificationsUtil::add("ApplyInventoryToObject", LLSD(), LLSD(), [obj, face, item, source, source_id, all_faces](const LLSD& notification, const LLSD& response)
+                // <FS:Trish> The object and the item may be gone by the time the dialog is answered
+                //LLNotificationsUtil::add("ApplyInventoryToObject", LLSD(), LLSD(), [obj, face, item, source, source_id, all_faces](const LLSD& notification, const LLSD& response)
+                LLPointer<LLViewerInventoryItem> item_ptr = item;
+                LLNotificationsUtil::add("ApplyInventoryToObject", LLSD(), LLSD(), [obj_id = obj->getID(), face, item_ptr, source, source_id, all_faces](const LLSD& notification, const LLSD& response)
+                // </FS:Trish>
                                          {
                                              S32 option = LLNotificationsUtil::getSelectedOption(notification, response);
                                              // if Cancel pressed
@@ -2854,7 +2869,14 @@ EAcceptance LLToolDragAndDrop::dad3dApplyToObject(
                                              {
                                                  return;
                                              }
-                                             dropMaterial(obj, face, item, source, source_id, all_faces);
+                                             // <FS:Trish>
+                                             //dropMaterial(obj, face, item, source, source_id, all_faces);
+                                             LLViewerObject* obj = gObjectList.findObject(obj_id);
+                                             if (obj && !obj->isDead() && face < obj->getNumTEs())
+                                             {
+                                                 dropMaterial(obj, face, item_ptr.get(), source, source_id, all_faces);
+                                             }
+                                             // </FS:Trish>
                                          });
             }
         }
