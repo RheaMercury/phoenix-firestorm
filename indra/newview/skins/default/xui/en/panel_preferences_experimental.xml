@@ -6977,7 +6977,7 @@
                      bottom="-1">
                         <panel
                          follows="left|top"
-                         height="2357"
+                         height="2385"
                          layout="topleft"
                          left="0"
                          name="experimental_effects_sky_settings"
@@ -7137,7 +7137,7 @@
                              left="35"
                              name="cloud_detail_label"
                              tool_tip="EXPERIMENTAL. Clouds get wispy edges, a lit and a shaded side, and darker thick parts. 0 is off, 1 is full."
-                             top="195"
+                             top="202"
                              width="285">
                                 Cloud detail
                             </text>
@@ -7153,7 +7153,7 @@
                              min_val="0"
                              name="cloud_detail"
                              tool_tip="EXPERIMENTAL. Clouds get wispy edges, a lit and a shaded side, and darker thick parts. 0 is off, 1 is full."
-                             top="193"
+                             top="200"
                              width="100" />
                             <text
                              follows="left|top"
@@ -7162,7 +7162,7 @@
                              layout="topleft"
                              left="15"
                              name="fs_heading_height_fog"
-                             top="214"
+                             top="242"
                              width="340">
                                 Height fog
                             </text>
@@ -7174,7 +7174,7 @@
                              left="370"
                              name="reset_fs_heading_height_fog"
                              tool_tip="Set every option in &quot;Height fog&quot; back to its default value."
-                             top="213"
+                             top="241"
                              width="120">
                                 <button.commit_callback
                                  function="FSExperimental.ResetSection"
@@ -7189,7 +7189,7 @@
                              left="15"
                              name="fs_fsrenderheightfog"
                              tool_tip="EXPERIMENTAL. Fog that is thickest low down and thins with altitude, so valleys, the sea and the distance get haze. Coloured by the current sky, brighter toward the sun. Covers solid objects, the sky and transparent objects above the water. Changing it rebuilds the shaders; the values below change live at no extra cost."
-                             top="240"
+                             top="268"
                              width="475" />
                             <check_box
                              control_name="FSRenderHeightFogSkyColor"
@@ -7201,7 +7201,7 @@
                              left="35"
                              name="fs_fsrenderheightfogskycolor"
                              tool_tip="EXPERIMENTAL. Take the fog's colour from the current sky (times the tint). Off uses the tint colour at the sky's brightness."
-                             top="266"
+                             top="294"
                              width="455" />
                             <check_box
                              control_name="FSRenderHeightFogBaseAbsolute"
@@ -7213,7 +7213,7 @@
                              left="35"
                              name="fs_fsrenderheightfogbaseabsolute"
                              tool_tip="EXPERIMENTAL. The base height is a region height in meters instead of a height above the water."
-                             top="292"
+                             top="320"
                              width="455" />
                             <check_box
                              control_name="FSRenderHeightFogSkyHaze"
@@ -7225,7 +7225,7 @@
                              left="35"
                              name="fs_fsrenderheightfogskyhaze"
                              tool_tip="EXPERIMENTAL. Hazier skies make the fog a little thicker, clearer skies a little thinner (half to twice the set density)."
-                             top="318"
+                             top="346"
                              width="455" />
                             <text
                              follows="left|top"
@@ -7234,7 +7234,7 @@
                              left="35"
                              name="fs_fsrenderheightfogdensity_label"
                              tool_tip="EXPERIMENTAL. Fog per meter at and below the base height. 0.003 hides most of what is 1 km away at that height."
-                             top="346"
+                             top="374"
                              width="285">
                                 Density
                             </text>
@@ -7251,7 +7251,7 @@
                              min_val="0.0"
                              name="fs_fsrenderheightfogdensity"
                              tool_tip="EXPERIMENTAL. Fog per meter at and below the base height. 0.003 hides most of what is 1 km away at that height."
-                             top="344"
+                             top="372"
                              width="100" />
                             <text
                              follows="left|top"
@@ -7260,7 +7260,7 @@
                              left="35"
                              name="fs_fsrenderheightfogfalloff_label"
                              tool_tip="EXPERIMENTAL. How fast the fog thins with height, per meter. 0.02 is a third as dense 50 m up; 0 is even fog at every height."
-                             top="374"
+                             top="402"
                              width="285">
                                 Height falloff
                             </text>
@@ -7277,7 +7277,7 @@
                              min_val="0.0"
                              name="fs_fsrenderheightfogfalloff"
                              tool_tip="EXPERIMENTAL. How fast the fog thins with height, per meter. 0.02 is a third as dense 50 m up; 0 is even fog at every height."
-                             top="372"
+                             top="400"
                              width="100" />
                             <text
                              follows="left|top"
@@ -7286,7 +7286,7 @@
                              left="35"
                              name="fs_fsrenderheightfogbaseheight_label"
                              tool_tip="EXPERIMENTAL. Meters above the water (or the region height, with Absolute base height) where the fog reaches full density."
-                             top="402"
+                             top="430"
                              width="285">
                                 Base height
                             </text>
@@ -7303,7 +7303,7 @@
                              min_val="-4096.0"
                              name="fs_fsrenderheightfogbaseheight"
                              tool_tip="EXPERIMENTAL. Meters above the water (or the region height, with Absolute base height) where the fog reaches full density."
-                             top="400"
+                             top="428"
                              width="100" />
                             <text
                              follows="left|top"
@@ -7312,7 +7312,7 @@
                              left="35"
                              name="fs_fsrenderheightfogmaxopacity_label"
                              tool_tip="EXPERIMENTAL. The most the fog may hide, so the horizon never disappears completely."
-                             top="430"
+                             top="458"
                              width="285">
                                 Maximum opacity
                             </text>
@@ -7329,7 +7329,7 @@
                              min_val="0.0"
                              name="fs_fsrenderheightfogmaxopacity"
                              tool_tip="EXPERIMENTAL. The most the fog may hide, so the horizon never disappears completely."
-                             top="428"
+                             top="456"
                              width="100" />
                             <text
                              follows="left|top"
@@ -7338,7 +7338,7 @@
                              left="35"
                              name="fs_fsrenderheightfoganisotropy_label"
                              tool_tip="EXPERIMENTAL. 0 lights the fog evenly; higher values make it glow toward the sun or moon. Same scale as the sun rays' scattering."
-                             top="458"
+                             top="486"
                              width="285">
                                 Sun scattering
                             </text>
@@ -7355,7 +7355,7 @@
                              min_val="0.0"
                              name="fs_fsrenderheightfoganisotropy"
                              tool_tip="EXPERIMENTAL. 0 lights the fog evenly; higher values make it glow toward the sun or moon. Same scale as the sun rays' scattering."
-                             top="456"
+                             top="484"
                              width="100" />
                             <text
                              follows="left|top"
@@ -7364,7 +7364,7 @@
                              left="35"
                              name="fs_fsrenderheightfogtint_label"
                              tool_tip="EXPERIMENTAL. Colour multiplied into the fog. White leaves it the sky's colour; with sky colour off, this is the fog's colour."
-                             top="486"
+                             top="514"
                              width="285">
                                 Tint
                             </text>
@@ -7380,7 +7380,7 @@
                              left="330"
                              name="fs_fsrenderheightfogtint"
                              tool_tip="EXPERIMENTAL. Colour multiplied into the fog. White leaves it the sky's colour; with sky colour off, this is the fog's colour."
-                             top="484"
+                             top="512"
                              width="44" />
                             <check_box
                              control_name="FSRenderHeightFogInteriors"
@@ -7392,7 +7392,7 @@
                              left="35"
                              name="fs_fsrenderheightfoginteriors"
                              tool_tip="EXPERIMENTAL. Detects rooms and roofs around the camera with a few short rays per second, and keeps the height fog out of the room and out of the sun and sky light under a roof. Windows still show the fog outside."
-                             top="512"
+                             top="540"
                              width="455" />
                             <text
                              follows="left|top"
@@ -7401,7 +7401,7 @@
                              left="55"
                              name="fs_fsrenderheightfoginteriorrange_label"
                              tool_tip="EXPERIMENTAL. Length of the rays cast around the camera to find walls and ceilings. Rooms wider than this count as open air. Longer rays cost more CPU."
-                             top="540"
+                             top="568"
                              width="265">
                                 Interior detection range (m)
                             </text>
@@ -7418,7 +7418,7 @@
                              min_val="5"
                              name="fs_fsrenderheightfoginteriorrange"
                              tool_tip="EXPERIMENTAL. Length of the rays cast around the camera to find walls and ceilings. Rooms wider than this count as open air. Longer rays cost more CPU."
-                             top="538"
+                             top="566"
                              width="100" />
                             <text
                              follows="left|top"
@@ -7427,7 +7427,7 @@
                              left="55"
                              name="fs_fsrenderheightfoginteriorstrength_label"
                              tool_tip="EXPERIMENTAL. How strongly rooms and roofs hold back the fog and its sky and sun light. 0 is the plain fog."
-                             top="568"
+                             top="596"
                              width="265">
                                 Interior strength
                             </text>
@@ -7444,7 +7444,7 @@
                              min_val="0"
                              name="fs_fsrenderheightfoginteriorstrength"
                              tool_tip="EXPERIMENTAL. How strongly rooms and roofs hold back the fog and its sky and sun light. 0 is the plain fog."
-                             top="566"
+                             top="594"
                              width="100" />
                             <text
                              follows="left|top"
@@ -7453,7 +7453,7 @@
                              layout="topleft"
                              left="15"
                              name="fs_heading_volumetric_fog"
-                             top="608"
+                             top="636"
                              width="340">
                                 Volumetric height fog
                             </text>
@@ -7465,7 +7465,7 @@
                              left="370"
                              name="reset_fs_heading_volumetric_fog"
                              tool_tip="Set every option in &quot;Volumetric height fog&quot; back to its default value."
-                             top="607"
+                             top="635"
                              width="120">
                                 <button.commit_callback
                                  function="FSExperimental.ResetSection"
@@ -7481,7 +7481,7 @@
                              left="15"
                              name="fs_fsrendervolumetricfog"
                              tool_tip="EXPERIMENTAL. Lights the height fog near the camera in a 3D grid, so it shows shafts where the sun or moon is shadowed, takes the sky light from the sky probe and glows around nearby lights. The fog's thickness and edges stay as sharp as the plain height fog's; only its lighting comes from the grid. No temporal accumulation, so it is stable on every frame. Needs the height fog and OpenGL 4.3. The sun rays, point light glow and projector cones are separate effects that add on top; with this on you may want them lower or off. Changing it rebuilds the shaders; the values below change live."
-                             top="634"
+                             top="662"
                              width="475" />
                             <check_box
                              control_name="FSRenderVolumetricFogShadows"
@@ -7493,7 +7493,7 @@
                              left="35"
                              name="fs_fsrendervolumetricfogshadows"
                              tool_tip="EXPERIMENTAL. The sun or moon light in the fog is blocked by the sun shadows, giving light shafts. Needs shadows on."
-                             top="660"
+                             top="688"
                              width="455" />
                             <text
                              follows="left|top"
@@ -7502,7 +7502,7 @@
                              left="35"
                              name="fs_fsrendervolumetricfogresolution_label"
                              tool_tip="EXPERIMENTAL. Screen pixels per grid column, across and down. 8 gives 240 x 135 columns at 1920 x 1080. Smaller is sharper and costs more."
-                             top="688"
+                             top="716"
                              width="285">
                                 Pixels per column
                             </text>
@@ -7519,7 +7519,7 @@
                              min_val="4"
                              name="fs_fsrendervolumetricfogresolution"
                              tool_tip="EXPERIMENTAL. Screen pixels per grid column, across and down. 8 gives 240 x 135 columns at 1920 x 1080. Smaller is sharper and costs more."
-                             top="686"
+                             top="714"
                              width="100" />
                             <text
                              follows="left|top"
@@ -7528,7 +7528,7 @@
                              left="35"
                              name="fs_fsrendervolumetricfogslices_label"
                              tool_tip="EXPERIMENTAL. Depth slices of the grid, most of them close to the camera. More is smoother in depth and costs more."
-                             top="716"
+                             top="744"
                              width="285">
                                 Depth slices
                             </text>
@@ -7545,7 +7545,7 @@
                              min_val="32"
                              name="fs_fsrendervolumetricfogslices"
                              tool_tip="EXPERIMENTAL. Depth slices of the grid, most of them close to the camera. More is smoother in depth and costs more."
-                             top="714"
+                             top="742"
                              width="100" />
                             <text
                              follows="left|top"
@@ -7554,7 +7554,7 @@
                              left="35"
                              name="fs_fsrendervolumetricfogrange_label"
                              tool_tip="EXPERIMENTAL. How far the grid reaches, in meters. Beyond it the fog is lit as the plain height fog, blended smoothly. Longer spreads the slices thinner."
-                             top="744"
+                             top="772"
                              width="285">
                                 Range (m)
                             </text>
@@ -7571,7 +7571,7 @@
                              min_val="32"
                              name="fs_fsrendervolumetricfogrange"
                              tool_tip="EXPERIMENTAL. How far the grid reaches, in meters. Beyond it the fog is lit as the plain height fog, blended smoothly. Longer spreads the slices thinner."
-                             top="742"
+                             top="770"
                              width="100" />
                             <text
                              follows="left|top"
@@ -7580,7 +7580,7 @@
                              left="35"
                              name="fs_fsrendervolumetricfogskyambient_label"
                              tool_tip="EXPERIMENTAL. How much the sky probe shapes the fog's sky light: brighter looking toward the bright parts of the sky. On average it stays the plain fog's. 0 is the plain fog's even sky light. Needs reflection probes."
-                             top="772"
+                             top="800"
                              width="285">
                                 Sky light from the sky probe
                             </text>
@@ -7597,7 +7597,7 @@
                              min_val="0"
                              name="fs_fsrendervolumetricfogskyambient"
                              tool_tip="EXPERIMENTAL. How much the sky probe shapes the fog's sky light: brighter looking toward the bright parts of the sky. On average it stays the plain fog's. 0 is the plain fog's even sky light. Needs reflection probes."
-                             top="770"
+                             top="798"
                              width="100" />
                             <check_box
                              control_name="FSRenderVolumetricFogLocalLights"
@@ -7609,7 +7609,7 @@
                              left="35"
                              name="fs_fsrendervolumetricfoglocallights"
                              tool_tip="EXPERIMENTAL. Nearby point lights and projectors light the fog in the grid (up to 32, nearest first, without shadows)."
-                             top="798"
+                             top="826"
                              width="455" />
                             <text
                              follows="left|top"
@@ -7618,7 +7618,7 @@
                              left="55"
                              name="fs_fsrendervolumetricfoglocallightstrength_label"
                              tool_tip="EXPERIMENTAL. Brightness of the local lights in the fog. 1 lights the fog as the lights fall off on surfaces."
-                             top="826"
+                             top="854"
                              width="265">
                                 Local light strength
                             </text>
@@ -7635,7 +7635,7 @@
                              min_val="0"
                              name="fs_fsrendervolumetricfoglocallightstrength"
                              tool_tip="EXPERIMENTAL. Brightness of the local lights in the fog. 1 lights the fog as the lights fall off on surfaces."
-                             top="824"
+                             top="852"
                              width="100" />
                             <text
                              follows="left|top"
@@ -7644,7 +7644,7 @@
                              layout="topleft"
                              left="15"
                              name="fs_heading_aerial_perspective"
-                             top="866"
+                             top="894"
                              width="340">
                                 Aerial perspective
                             </text>
@@ -7656,7 +7656,7 @@
                              left="370"
                              name="reset_fs_heading_aerial_perspective"
                              tool_tip="Set every option in &quot;Aerial perspective&quot; back to its default value."
-                             top="865"
+                             top="893"
                              width="120">
                                 <button.commit_callback
                                  function="FSExperimental.ResetSection"
@@ -7671,7 +7671,7 @@
                              left="15"
                              name="fs_fsrenderaerialperspectivelut"
                              tool_tip="EXPERIMENTAL. Needs OpenGL 4.3. Once per frame the sky's haze between the camera and every point (Second Life's own sky model) is baked into a small table aligned to the view, after Hillaire's aerial perspective volume, and the haze pass and transparent objects read it with one lookup instead of working the model out for every pixel. Close to the sun, where its glow in the haze is too sharp for the table, it is still worked out per pixel. The picture stays the same to well under a percent; saves a little graphics card time in the haze pass. Main view only."
-                             top="892"
+                             top="920"
                              width="475" />
                             <text
                              enabled_control="FSRenderAerialPerspectiveLUT"
@@ -7681,7 +7681,7 @@
                              left="35"
                              name="fs_fsrenderaerialperspectivelutresolution_label"
                              tool_tip="EXPERIMENTAL. Aerial perspective table: its columns across the view, 32 to 256; its rows follow the view's shape. More columns let the table reach closer to the sun before its glow is worked out per pixel, and cost a little more to bake."
-                             top="920"
+                             top="948"
                              width="285">
                                 Table columns
                             </text>
@@ -7698,7 +7698,7 @@
                              min_val="32"
                              name="fs_fsrenderaerialperspectivelutresolution"
                              tool_tip="EXPERIMENTAL. Aerial perspective table: its columns across the view, 32 to 256; its rows follow the view's shape. More columns let the table reach closer to the sun before its glow is worked out per pixel, and cost a little more to bake."
-                             top="918"
+                             top="946"
                              width="100" />
                             <text
                              enabled_control="FSRenderAerialPerspectiveLUT"
@@ -7708,7 +7708,7 @@
                              left="35"
                              name="fs_fsrenderaerialperspectivelutslices_label"
                              tool_tip="EXPERIMENTAL. Aerial perspective table: its distance slices, 16 to 128, spread evenly in the haze's opacity out to the far clip."
-                             top="948"
+                             top="976"
                              width="285">
                                 Table distance slices
                             </text>
@@ -7725,7 +7725,7 @@
                              min_val="16"
                              name="fs_fsrenderaerialperspectivelutslices"
                              tool_tip="EXPERIMENTAL. Aerial perspective table: its distance slices, 16 to 128, spread evenly in the haze's opacity out to the far clip."
-                             top="946"
+                             top="974"
                              width="100" />
                             <text
                              follows="left|top"
@@ -7734,7 +7734,7 @@
                              layout="topleft"
                              left="15"
                              name="fs_heading_wind"
-                             top="988"
+                             top="1016"
                              width="340">
                                 Wind
                             </text>
@@ -7746,7 +7746,7 @@
                              left="370"
                              name="reset_fs_heading_wind"
                              tool_tip="Set every option in &quot;Wind&quot; back to its default value."
-                             top="987"
+                             top="1015"
                              width="120">
                                 <button.commit_callback
                                  function="FSExperimental.ResetSection"
@@ -7761,7 +7761,7 @@
                              left="15"
                              name="fs_fsrenderwindeffects"
                              tool_tip="EXPERIMENTAL. The region's wind (Develop &gt; Render Metadata &gt; Wind Vectors shows it) moves the air effects: the height fog gets faint patches that drift downwind and slow gusts of density, and the dust motes are carried along. The coarse region wind is averaged around the camera and eased over a few seconds, so it never jerks. Needs the height fog or the dust motes on. Costs almost nothing; off, nothing changes."
-                             top="1014"
+                             top="1042"
                              width="475" />
                             <text
                              follows="left|top"
@@ -7770,7 +7770,7 @@
                              left="35"
                              name="fs_fsrenderwindeffectsstrength_label"
                              tool_tip="EXPERIMENTAL. How strongly the fog and dust follow the wind: how fast they drift, and the depth of the fog's gusts and patches. 1 is the default, 0 none, 2 double."
-                             top="1042"
+                             top="1070"
                              width="285">
                                 Strength
                             </text>
@@ -7789,7 +7789,7 @@
                              name="fs_fsrenderwindeffectsstrength"
                              show_text="true"
                              tool_tip="EXPERIMENTAL. How strongly the fog and dust follow the wind: how fast they drift, and the depth of the fog's gusts and patches. 1 is the default, 0 none, 2 double."
-                             top="1042"
+                             top="1070"
                              width="160" />
                             <text
                              follows="left|top"
@@ -7798,7 +7798,7 @@
                              layout="topleft"
                              left="15"
                              name="fs_heading_weather"
-                             top="1084"
+                             top="1112"
                              width="340">
                                 Weather
                             </text>
@@ -7810,7 +7810,7 @@
                              left="370"
                              name="reset_fs_heading_weather"
                              tool_tip="Set every option in &quot;Weather&quot; back to its default value."
-                             top="1083"
+                             top="1111"
                              width="120">
                                 <button.commit_callback
                                  function="FSExperimental.ResetSection"
@@ -7825,7 +7825,7 @@
                              left="15"
                              name="fs_fsweatherenabled"
                              tool_tip="EXPERIMENTAL. Your local weather: rain, snow, dust, sleet, hail, drizzle or fog, only you see it. The Weather window (World &gt; Environment &gt; Weather) has the same settings. Needs Advanced Lighting. Costs a few tenths of a millisecond on the graphics card while it shows."
-                             top="1110"
+                             top="1138"
                              width="475" />
                             <text
                              follows="left|top"
@@ -7834,7 +7834,7 @@
                              left="35"
                              name="fs_fsweatherprecipitation_label"
                              tool_tip="EXPERIMENTAL. What falls: rain, snow, dust (a sandstorm), sleet, hail or drizzle. Each costs about as much as rain."
-                             top="1140"
+                             top="1168"
                              width="285">
                                 What falls
                             </text>
@@ -7846,7 +7846,7 @@
                              left="330"
                              name="fs_fsweatherprecipitation"
                              tool_tip="EXPERIMENTAL. What falls: rain, snow, dust (a sandstorm), sleet, hail or drizzle. Each costs about as much as rain."
-                             top="1138"
+                             top="1166"
                              width="160">
                                 <combo_box.item
                                  label="Rain"
@@ -7880,7 +7880,7 @@
                              left="35"
                              name="fs_fsweatheramount_label"
                              tool_tip="EXPERIMENTAL. How heavy the weather is, from nothing falling (0) to a downpour, blizzard or sandstorm (1). Heavier draws more drops or flakes. 0 with some fog shows the fog alone."
-                             top="1168"
+                             top="1196"
                              width="285">
                                 Amount
                             </text>
@@ -7896,7 +7896,7 @@
                              min_val="0"
                              name="fs_fsweatheramount"
                              tool_tip="EXPERIMENTAL. How heavy the weather is, from nothing falling (0) to a downpour, blizzard or sandstorm (1). Heavier draws more drops or flakes. 0 with some fog shows the fog alone."
-                             top="1166"
+                             top="1194"
                              width="100" />
                             <text
                              follows="left|top"
@@ -7905,7 +7905,7 @@
                              left="35"
                              name="fs_fsweatherfog_label"
                              tool_tip="EXPERIMENTAL. Fog from none (0) to thick (1), with any weather or alone. It lies thick near the ground, thins higher up and drifts with the wind. Costs almost nothing."
-                             top="1196"
+                             top="1224"
                              width="285">
                                 Fog
                             </text>
@@ -7921,7 +7921,7 @@
                              min_val="0"
                              name="fs_fsweatherfog"
                              tool_tip="EXPERIMENTAL. Fog from none (0) to thick (1), with any weather or alone. It lies thick near the ground, thins higher up and drifts with the wind. Costs almost nothing."
-                             top="1194"
+                             top="1222"
                              width="100" />
                             <check_box
                              control_name="FSWeatherThunder"
@@ -7932,7 +7932,7 @@
                              left="15"
                              name="fs_fsweatherthunder"
                              tool_tip="Lightning flashes and thunder in heavy rain, heavy hail or a heavy sandstorm. Not in snow, sleet or drizzle."
-                             top="1222"
+                             top="1250"
                              width="475" />
                             <text
                              follows="left|top"
@@ -7941,7 +7941,7 @@
                              left="35"
                              name="fs_fsweatherthunderstrikes_label"
                              tool_tip="How often lightning strikes, from seldom (0) to often (1). Needs Thunder and lightning."
-                             top="1252"
+                             top="1280"
                              width="285">
                                 Lightning strikes
                             </text>
@@ -7958,7 +7958,7 @@
                              min_val="0"
                              name="fs_fsweatherthunderstrikes"
                              tool_tip="How often lightning strikes, from seldom (0) to often (1). Needs Thunder and lightning."
-                             top="1250"
+                             top="1278"
                              width="100" />
                             <check_box
                              control_name="FSWeatherThunderShake"
@@ -7970,7 +7970,7 @@
                              left="35"
                              name="fs_fsweatherthundershake"
                              tool_tip="A lightning strike close by gives the view a short, gentle shake when its thunder arrives: the closer, the stronger. Far thunder does not. Milder in mouselook; never in snapshots or while RLV limits the camera. Needs Thunder and lightning."
-                             top="1278"
+                             top="1306"
                              width="455" />
                             <text
                              follows="left|top"
@@ -7979,7 +7979,7 @@
                              left="35"
                              name="fs_fsweatherwindmin_label"
                              tool_tip="EXPERIMENTAL. The weakest the wind gets between gusts, 0 to 1. It blows the rain, snow, dust and fog sideways. Keep it at or below the gust."
-                             top="1308"
+                             top="1336"
                              width="285">
                                 Wind lull
                             </text>
@@ -7995,7 +7995,7 @@
                              min_val="0"
                              name="fs_fsweatherwindmin"
                              tool_tip="EXPERIMENTAL. The weakest the wind gets between gusts, 0 to 1. It blows the rain, snow, dust and fog sideways. Keep it at or below the gust."
-                             top="1306"
+                             top="1334"
                              width="100" />
                             <text
                              follows="left|top"
@@ -8004,7 +8004,7 @@
                              left="35"
                              name="fs_fsweatherwindmax_label"
                              tool_tip="EXPERIMENTAL. The strongest the wind gets in a gust, 0 to 1."
-                             top="1336"
+                             top="1364"
                              width="285">
                                 Wind gust
                             </text>
@@ -8020,7 +8020,7 @@
                              min_val="0"
                              name="fs_fsweatherwindmax"
                              tool_tip="EXPERIMENTAL. The strongest the wind gets in a gust, 0 to 1."
-                             top="1334"
+                             top="1362"
                              width="100" />
                             <check_box
                              control_name="FSWeatherWindFollowRegion"
@@ -8031,7 +8031,7 @@
                              left="15"
                              name="fs_fsweatherwindfollowregion"
                              tool_tip="EXPERIMENTAL. The weather blows the way the wind of the region you are in blows. Off: it blows from the direction set below."
-                             top="1362"
+                             top="1390"
                              width="475" />
                             <text
                              follows="left|top"
@@ -8040,7 +8040,7 @@
                              left="35"
                              name="fs_fsweatherwindfrom_label"
                              tool_tip="EXPERIMENTAL. Compass direction the wind blows from: 0 is north, 90 east, 180 south, 270 west. Only while the weather does not follow the region's wind."
-                             top="1392"
+                             top="1420"
                              width="285">
                                 Wind blows from (degrees)
                             </text>
@@ -8056,7 +8056,7 @@
                              min_val="0"
                              name="fs_fsweatherwindfrom"
                              tool_tip="EXPERIMENTAL. Compass direction the wind blows from: 0 is north, 90 east, 180 south, 270 west. Only while the weather does not follow the region's wind."
-                             top="1390"
+                             top="1418"
                              width="100" />
                             <check_box
                              control_name="FSWeatherSound"
@@ -8067,7 +8067,7 @@
                              left="15"
                              name="fs_fsweathersound"
                              tool_tip="Hear the weather: rain, a soft hush while snow falls, footsteps in snow and puddles, and thunder in a storm. Plays on the Ambient volume."
-                             top="1418"
+                             top="1446"
                              width="475" />
                             <text
                              follows="left|top"
@@ -8076,7 +8076,7 @@
                              left="35"
                              name="fs_fsweatherquality_label"
                              tool_tip="EXPERIMENTAL. How many drops, flakes or dust motes are drawn. Lower is faster on the graphics card."
-                             top="1448"
+                             top="1476"
                              width="285">
                                 Weather quality
                             </text>
@@ -8088,7 +8088,7 @@
                              left="330"
                              name="fs_fsweatherquality"
                              tool_tip="EXPERIMENTAL. How many drops, flakes or dust motes are drawn. Lower is faster on the graphics card."
-                             top="1446"
+                             top="1474"
                              width="160">
                                 <combo_box.item
                                  label="Low"
@@ -8110,7 +8110,7 @@
                              left="35"
                              name="fs_fsweatherflakesize_label"
                              tool_tip="EXPERIMENTAL. How big the snowflakes are, times the default. Snow only."
-                             top="1476"
+                             top="1504"
                              width="285">
                                 Snowflake size
                             </text>
@@ -8126,7 +8126,7 @@
                              min_val="0.5"
                              name="fs_fsweatherflakesize"
                              tool_tip="EXPERIMENTAL. How big the snowflakes are, times the default. Snow only."
-                             top="1474"
+                             top="1502"
                              width="100" />
                             <check_box
                              control_name="FSWeatherKeepReady"
@@ -8137,7 +8137,7 @@
                              left="15"
                              name="fs_fsweatherkeepready"
                              tool_tip="Keeps the weather shaders loaded while the weather is off, so turning it on, or an RLV script setting it, is instant instead of a short pause while the shaders reload. Costs a little GPU time while the weather is off."
-                             top="1502"
+                             top="1530"
                              width="475" />
                             <text
                              follows="left|top"
@@ -8146,7 +8146,7 @@
                              layout="topleft"
                              left="15"
                              name="fs_heading_weather_ground"
-                             top="1544"
+                             top="1572"
                              width="340">
                                 Weather on the ground
                             </text>
@@ -8158,7 +8158,7 @@
                              left="370"
                              name="reset_fs_heading_weather_ground"
                              tool_tip="Set every option in &quot;Weather on the ground&quot; back to its default value."
-                             top="1543"
+                             top="1571"
                              width="120">
                                 <button.commit_callback
                                  function="FSExperimental.ResetSection"
@@ -8173,7 +8173,7 @@
                              left="15"
                              name="fs_fsweatherwetground"
                              tool_tip="EXPERIMENTAL. In rain, drizzle and sleet, surfaces out in the open darken and shine, and dry again after."
-                             top="1570"
+                             top="1598"
                              width="475" />
                             <check_box
                              control_name="FSWeatherPuddles"
@@ -8185,7 +8185,7 @@
                              left="35"
                              name="fs_fsweatherpuddles"
                              tool_tip="EXPERIMENTAL. Long rain leaves puddles on the ground that dry slowly after. Needs Wet ground."
-                             top="1598"
+                             top="1626"
                              width="455" />
                             <check_box
                              control_name="FSWeatherPuddleIce"
@@ -8197,7 +8197,7 @@
                              left="35"
                              name="fs_fsweatherpuddleice"
                              tool_tip="EXPERIMENTAL. While snow, sleet or hail falls or snow lies, puddles slowly freeze over into smooth, shiny ice with faint cracks, from the edges in. Rain thaws them quickly; once the snow has gone they thaw slowly. Needs Puddles."
-                             top="1626"
+                             top="1654"
                              width="455" />
                             <check_box
                              control_name="FSWeatherSplashes"
@@ -8208,7 +8208,7 @@
                              left="15"
                              name="fs_fsweathersplashes"
                              tool_tip="EXPERIMENTAL. Raindrops splash where they hit the ground, and hailstones bounce."
-                             top="1654"
+                             top="1682"
                              width="475" />
                             <check_box
                              control_name="FSWeatherLyingSnow"
@@ -8219,7 +8219,7 @@
                              left="15"
                              name="fs_fsweatherlyingsnow"
                              tool_tip="EXPERIMENTAL. Snow builds up on ground out in the open while it snows and melts after, leaving the ground wet. Sleet and hail leave a thin cover that melts quickly; a sandstorm leaves sand that blows away after."
-                             top="1682"
+                             top="1710"
                              width="475" />
                             <check_box
                              control_name="FSWeatherSnowLightMelt"
@@ -8230,7 +8230,7 @@
                              left="55"
                              name="fs_fsweathersnowlightmelt"
                              tool_tip="EXPERIMENTAL. A bright light close above the snow melts a shallow hollow in it, deepest under the light and fading out around it. Dimmer or higher lights melt less; lights worn by avatars and moving lights don't melt it. New snow slowly fills the hollow while the light keeps it open. Costs almost nothing. Needs Footprints."
-                             top="1710"
+                             top="1738"
                              width="435" />
                             <text
                              follows="left|top"
@@ -8239,7 +8239,7 @@
                              left="35"
                              name="fs_fsperfdeepsnownoderate_label"
                              tool_tip="How many times a second the deep snow's shape is worked out again while you stand still (0: every frame). Moving, footprints and roofs still update it at once; only snow building up or melting can show a tenth of a second late at 10. Lower costs less on the graphics card. Needs Deep snow."
-                             top="1740"
+                             top="1768"
                              width="285">
                                 Deep snow updates per second
                             </text>
@@ -8255,7 +8255,7 @@
                              min_val="0"
                              name="fs_fsperfdeepsnownoderate"
                              tool_tip="How many times a second the deep snow's shape is worked out again while you stand still (0: every frame). Moving, footprints and roofs still update it at once; only snow building up or melting can show a tenth of a second late at 10. Lower costs less on the graphics card. Needs Deep snow."
-                             top="1738"
+                             top="1766"
                              width="100" />
                             <text
                              follows="left|top"
@@ -8264,7 +8264,7 @@
                              layout="topleft"
                              left="15"
                              name="fs_heading_weather_effects"
-                             top="1769"
+                             top="1797"
                              width="340">
                                 Weather effects
                             </text>
@@ -8276,7 +8276,7 @@
                              left="370"
                              name="reset_fs_heading_weather_effects"
                              tool_tip="Set every option in &quot;Weather effects&quot; back to its default value."
-                             top="1768"
+                             top="1796"
                              width="120">
                                 <button.commit_callback
                                  function="FSExperimental.ResetSection"
@@ -8291,7 +8291,7 @@
                              left="15"
                              name="fs_fsweatheronavatars"
                              tool_tip="Avatars out in the weather gather snow, or dust in a sandstorm, and get wet in rain, drizzle, sleet and hail. It melts, blows off and dries under cover."
-                             top="1795"
+                             top="1823"
                              width="475" />
                             <check_box
                              control_name="FSWeatherBreath"
@@ -8302,7 +8302,7 @@
                              left="15"
                              name="fs_fsweatherbreath"
                              tool_tip="EXPERIMENTAL. In snow, sleet and hail, avatars near you breathe out small puffs of vapour that drift with the wind and fade."
-                             top="1823"
+                             top="1851"
                              width="475" />
                             <check_box
                              control_name="FSWeatherRainbow"
@@ -8313,7 +8313,7 @@
                              left="15"
                              name="fs_fsweatherrainbow"
                              tool_tip="EXPERIMENTAL. A faint rainbow opposite the sun while it is low, in light rain or drizzle or for a minute after rain stops, when you are not under a roof."
-                             top="1851"
+                             top="1879"
                              width="475" />
                             <check_box
                              control_name="FSWeatherMistAfterRain"
@@ -8324,7 +8324,7 @@
                              left="15"
                              name="fs_fsweathermistafterrain"
                              tool_tip="EXPERIMENTAL. After rain stops, a light mist rises from the wet ground and fades as it dries."
-                             top="1879"
+                             top="1907"
                              width="475" />
                             <check_box
                              control_name="FSWeatherStormWind"
@@ -8335,7 +8335,7 @@
                              left="15"
                              name="fs_fsweatherstormwind"
                              tool_tip="EXPERIMENTAL. Flexible prims such as hair, flags, cloth and many plants are blown by the weather's wind too, so they whip about in a storm and sway in a breeze."
-                             top="1907"
+                             top="1935"
                              width="475" />
                             <check_box
                              control_name="FSWeatherLensDrops"
@@ -8346,7 +8346,7 @@
                              left="15"
                              name="fs_fsweatherlensdrops"
                              tool_tip="EXPERIMENTAL. The camera lens reacts to the weather when the camera is out in it. Rain leaves uneven drops that slide down with short wet trails, a wet sheen and a few streaks; snow frosts the edges of the screen; a sandstorm leaves a dusty film and specks. It all clears under cover or after the weather stops. One full screen pass while anything is on the lens. Not in snapshots."
-                             top="1935"
+                             top="1963"
                              width="475" />
                             <check_box
                              control_name="FSWeatherOpenSeaFront"
@@ -8357,7 +8357,7 @@
                              left="15"
                              name="fs_fsweatheropenseafront"
                              tool_tip="EXPERIMENTAL. A bank of fog over the open sea where a region has no neighbour, instead of an empty horizon. In heavy rain it grows into a dark storm front. Works with the weather off too. Asks the grid which regions are around you when you arrive, when you move on and every 5 minutes."
-                             top="1963"
+                             top="1991"
                              width="475" />
                             <text
                              follows="left|top"
@@ -8366,7 +8366,7 @@
                              left="35"
                              name="fs_fsweathertint_label"
                              tool_tip="EXPERIMENTAL. A colour laid over whatever falls, like an environment's tint: drops, flakes and splashes take it, the lying snow or sand a gentler version and puddles a faint film. White, or a strength of 0, changes nothing. Costs nothing."
-                             top="1993"
+                             top="2021"
                              width="285">
                                 Tint of what falls
                             </text>
@@ -8381,7 +8381,7 @@
                              left="330"
                              name="fs_fsweathertint"
                              tool_tip="EXPERIMENTAL. A colour laid over whatever falls, like an environment's tint: drops, flakes and splashes take it, the lying snow or sand a gentler version and puddles a faint film. White, or a strength of 0, changes nothing. Costs nothing."
-                             top="1991"
+                             top="2019"
                              width="44" />
                             <text
                              follows="left|top"
@@ -8390,7 +8390,7 @@
                              left="35"
                              name="fs_fsweathertintstrength_label"
                              tool_tip="EXPERIMENTAL. How strongly the tint colours what falls, the lying cover and the puddles. 0 changes nothing."
-                             top="2021"
+                             top="2049"
                              width="285">
                                 Tint strength
                             </text>
@@ -8406,7 +8406,7 @@
                              min_val="0"
                              name="fs_fsweathertintstrength"
                              tool_tip="EXPERIMENTAL. How strongly the tint colours what falls, the lying cover and the puddles. 0 changes nothing."
-                             top="2019"
+                             top="2047"
                              width="100" />
                             <text
                              follows="left|top"
@@ -8415,7 +8415,7 @@
                              left="35"
                              name="fs_fsweatherfallspeed_label"
                              tool_tip="EXPERIMENTAL. How fast rain, snow and the other kinds fall, times their natural speed: slow drifting flakes below 1, a driving downpour above. 1 is as before."
-                             top="2049"
+                             top="2077"
                              width="285">
                                 Fall speed
                             </text>
@@ -8431,7 +8431,7 @@
                              min_val="0.25"
                              name="fs_fsweatherfallspeed"
                              tool_tip="EXPERIMENTAL. How fast rain, snow and the other kinds fall, times their natural speed: slow drifting flakes below 1, a driving downpour above. 1 is as before."
-                             top="2047"
+                             top="2075"
                              width="100" />
                             <text
                              follows="left|top"
@@ -8440,7 +8440,7 @@
                              left="35"
                              name="fs_fsweatherflutter_label"
                              tool_tip="EXPERIMENTAL. A side to side flutter added to every drop or flake as it falls, like ash or falling leaves. 0 is as before."
-                             top="2077"
+                             top="2105"
                              width="285">
                                 Flutter
                             </text>
@@ -8456,7 +8456,7 @@
                              min_val="0"
                              name="fs_fsweatherflutter"
                              tool_tip="EXPERIMENTAL. A side to side flutter added to every drop or flake as it falls, like ash or falling leaves. 0 is as before."
-                             top="2075"
+                             top="2103"
                              width="100" />
                             <text
                              follows="left|top"
@@ -8465,7 +8465,7 @@
                              left="35"
                              name="fs_fsweathernorthernlights_label"
                              tool_tip="EXPERIMENTAL. Soft curtains of green and violet light drifting slowly over the northern sky at night, behind the clouds. When the sky is clear: they fade out under cloud, with anything falling and in fog. Every night: whatever the weather. A little extra work for the sky at night only."
-                             top="2105"
+                             top="2133"
                              width="285">
                                 Northern lights
                             </text>
@@ -8477,7 +8477,7 @@
                              left="330"
                              name="fs_fsweathernorthernlights"
                              tool_tip="EXPERIMENTAL. Soft curtains of green and violet light drifting slowly over the northern sky at night, behind the clouds. When the sky is clear: they fade out under cloud, with anything falling and in fog. Every night: whatever the weather. A little extra work for the sky at night only."
-                             top="2103"
+                             top="2131"
                              width="160">
                                 <combo_box.item
                                  label="Off"
@@ -8499,7 +8499,7 @@
                              left="35"
                              name="fs_fsweathernorthernlightsstrength_label"
                              tool_tip="EXPERIMENTAL. How bright the northern lights are, 1 is the default. Needs Northern lights."
-                             top="2133"
+                             top="2161"
                              width="285">
                                 Northern lights brightness
                             </text>
@@ -8515,7 +8515,7 @@
                              min_val="0"
                              name="fs_fsweathernorthernlightsstrength"
                              tool_tip="EXPERIMENTAL. How bright the northern lights are, 1 is the default. Needs Northern lights."
-                             top="2131"
+                             top="2159"
                              width="100" />
                             <text
                              follows="left|top"
@@ -8524,7 +8524,7 @@
                              left="35"
                              name="fs_fsweathermeteors_label"
                              tool_tip="EXPERIMENTAL. Thin bright streaks crossing the night sky in under a second, some tinted yellow or blue-green, and now and then a slower, brighter green fireball, behind the clouds. When the sky is clear: they fade out under cloud, with anything falling and in fog. Every night: whatever the weather. A little extra work for the sky at night only."
-                             top="2161"
+                             top="2189"
                              width="285">
                                 Shooting stars
                             </text>
@@ -8536,7 +8536,7 @@
                              left="330"
                              name="fs_fsweathermeteors"
                              tool_tip="EXPERIMENTAL. Thin bright streaks crossing the night sky in under a second, some tinted yellow or blue-green, and now and then a slower, brighter green fireball, behind the clouds. When the sky is clear: they fade out under cloud, with anything falling and in fog. Every night: whatever the weather. A little extra work for the sky at night only."
-                             top="2159"
+                             top="2187"
                              width="160">
                                 <combo_box.item
                                  label="Off"
@@ -8558,7 +8558,7 @@
                              left="35"
                              name="fs_fsweathermeteorrate_label"
                              tool_tip="EXPERIMENTAL. How many shooting stars cross the sky an hour: 10 is a quiet night, 100 a strong shower. About one in sixty is a fireball. Needs Shooting stars."
-                             top="2189"
+                             top="2217"
                              width="285">
                                 Shooting stars an hour
                             </text>
@@ -8574,7 +8574,7 @@
                              min_val="0"
                              name="fs_fsweathermeteorrate"
                              tool_tip="EXPERIMENTAL. How many shooting stars cross the sky an hour: 10 is a quiet night, 100 a strong shower. About one in sixty is a fireball. Needs Shooting stars."
-                             top="2187"
+                             top="2215"
                              width="100" />
                             <text
                              follows="left|top"
@@ -8583,7 +8583,7 @@
                              left="35"
                              name="fs_fsweathermeteorstrength_label"
                              tool_tip="EXPERIMENTAL. How bright the shooting stars are, 1 is the default. Needs Shooting stars."
-                             top="2217"
+                             top="2245"
                              width="285">
                                 Shooting stars brightness
                             </text>
@@ -8599,7 +8599,7 @@
                              min_val="0"
                              name="fs_fsweathermeteorstrength"
                              tool_tip="EXPERIMENTAL. How bright the shooting stars are, 1 is the default. Needs Shooting stars."
-                             top="2215"
+                             top="2243"
                              width="100" />
                             <check_box
                              control_name="FSWeatherDebris"
@@ -8610,7 +8610,7 @@
                              left="15"
                              name="fs_fsweatherdebris"
                              tool_tip="EXPERIMENTAL. Autumn leaves fall and blow around you, tumbling as they go, land on the ground or on roofs (never under them), lie a few seconds and fade. In a strong wind, a dust storm especially, a few tumbleweeds roll and bounce along the ground. Costs little."
-                             top="2243"
+                             top="2271"
                              width="475" />
                             <text
                              follows="left|top"
@@ -8619,7 +8619,7 @@
                              left="35"
                              name="fs_fsweatherdebrisamount_label"
                              tool_tip="EXPERIMENTAL. How many leaves fall, from none (0) to 512 (1); fewer in a calm. 0 also hides the tumbleweeds. Needs Leaves and tumbleweeds."
-                             top="2273"
+                             top="2301"
                              width="285">
                                 Leaves amount
                             </text>
@@ -8636,7 +8636,7 @@
                              min_val="0"
                              name="fs_fsweatherdebrisamount"
                              tool_tip="EXPERIMENTAL. How many leaves fall, from none (0) to 512 (1); fewer in a calm. 0 also hides the tumbleweeds. Needs Leaves and tumbleweeds."
-                             top="2271"
+                             top="2299"
                              width="100" />
                             <check_box
                              control_name="FSWeatherBlackHole"
@@ -8647,7 +8647,7 @@
                              left="15"
                              name="fs_fsweatherblackhole"
                              tool_tip="EXPERIMENTAL. When the region announces a restart, a black hole opens in the sky with a glowing, swirling disk that bends the world around it. It grows over the countdown, swallows the world in the last 10 seconds, and at 0 the screen is black. A cancelled restart closes it again. Works with the weather off. Costs nothing until a restart is announced."
-                             top="2301"
+                             top="2329"
                              width="475" />
                             <check_box
                              control_name="FSWeatherBlackHoleSound"
@@ -8659,7 +8659,7 @@
                              left="35"
                              name="fs_fsweatherblackholesound"
                              tool_tip="EXPERIMENTAL. As the black hole grows, every sound slows down and turns muffled, a little at first and strongly in the last 10 seconds, and fades to silence at 0. Parcel music and media are not changed. Needs Black hole on region restart."
-                             top="2329"
+                             top="2357"
                              width="455" />
                         </panel>
                     </scroll_container>

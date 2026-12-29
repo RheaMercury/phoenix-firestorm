@@ -281,7 +281,8 @@ void main()
         float shading = fs_cloud_detail * mix(0.3, 1.0, smoothstep(0.0, 0.4, rel_pos_norm.y));
         depth *= cloud_pos_density1.z;
         sun_share = mix(sun_share, exp(-depth * (1.0 + 0.3 * depth)), shading); // the square keeps overcast dark
-        cloudColorAmbient *= 1.0 - 0.3 * shading * smoothstep(0.0, 0.5, thickness * cloud_pos_density1.z);
+        // The haze in front of the cloud is part of cloudColorAmbient by now: only the cloud's own light gets darker
+        cloudColorAmbient = mix(cloudColorAmbient, oHazeColorBelowCloud, 0.3 * shading * smoothstep(0.0, 0.5, thickness * cloud_pos_density1.z));
     }
     vec3 color;
     color = (cloudColorSun*sun_share + cloudColorAmbient);

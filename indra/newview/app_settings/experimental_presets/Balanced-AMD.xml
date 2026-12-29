@@ -342,6 +342,8 @@
       <real>0.30000001192092896</real>
       <key>FSRenderCloudShadowStrength</key>
       <real>0.6</real>
+      <key>FSRenderCloudDetail</key>
+      <real>0.0</real>
       <key>FSRenderCloudShadows</key>
       <boolean>0</boolean>
       <key>FSRenderCloudSilverLining</key>
