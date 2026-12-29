@@ -70,6 +70,14 @@
                     function="Land.EnableDerender" />
             </pie_slice>
         </pie_menu>
+        <pie_slice
+            label="Copy Link"
+            name="Copy Link to This Spot">
+            <pie_slice.on_click
+                function="Pick.CopyLink" />
+            <pie_slice.on_enable
+                function="Pick.EnableCopyLink" />
+        </pie_slice>
     </pie_menu>
     <pie_slice
         enabled="false"

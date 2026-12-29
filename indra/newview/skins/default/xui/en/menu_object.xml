@@ -223,6 +223,14 @@
     <menu_item_call.on_click
         function="Object.ZoomIn" />
   </menu_item_call>
+    <menu_item_call
+     label="Copy Link to This Spot"
+     name="Copy Link to This Spot">
+        <menu_item_call.on_enable
+         function="Pick.EnableCopyLink" />
+        <menu_item_call.on_click
+         function="Pick.CopyLink" />
+    </menu_item_call>
   <menu_item_call
       label="Show in Region Objects"
       name="show_in_linksets">

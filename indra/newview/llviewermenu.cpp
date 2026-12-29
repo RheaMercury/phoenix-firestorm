@@ -3536,6 +3536,44 @@ class FSLandEnableDerender : public view_listener_t
 };
 // </FS:Trish>
 
+// <FS:Trish> A link to the clicked place, on land or on an object
+class FSCopyLinkToPick : public view_listener_t
+{
+    bool handleEvent(const LLSD& userdata)
+    {
+        const LLVector3d& pos_global = LLToolPie::getInstance()->getPick().mPosGlobal;
+        LLViewerRegion* region = LLWorld::getInstance()->getRegionFromPosGlobal(pos_global);
+        if (!region || !RlvActions::canShowLocation())
+        {
+            return true;
+        }
+
+        LLVector3 pos = region->getPosRegionFromGlobal(pos_global);
+        // Rounding up could leave the region. An avatar's position is about a meter above what it stands on.
+        pos.set(floorf(pos.mV[VX]), floorf(pos.mV[VY]), pos.mV[VZ] + 1.f);
+        LLSLURL slurl(region->getName(), pos);
+#ifdef OPENSIM
+        if (LLGridManager::getInstance()->isInOpenSim())
+        {
+            slurl = LLSLURL(LFSimFeatureHandler::getInstance()->hyperGridURL(), region->getName(), pos);
+        }
+#endif
+        const std::string link = slurl.getSLURLString();
+        gViewerWindow->getWindow()->copyTextToClipboard(utf8str_to_wstring(link));
+        LLNotificationsUtil::add("CopySLURL", LLSD().with("SLURL", link));
+        return true;
+    }
+};
+
+class FSEnableCopyLinkToPick : public view_listener_t
+{
+    bool handleEvent(const LLSD& userdata)
+    {
+        return RlvActions::canShowLocation();
+    }
+};
+// </FS:Trish>
+
 // <FS:CR> FIRE-10082 - Don't enable derendering own attachments when RLVa is enabled
 bool enable_derender_object()
 {
@@ -13918,6 +13956,8 @@ void initialize_menus()
     view_listener_t::addMenu(new LLLandEdit(), "Land.Edit");
     // <FS:Trish> Parcel derender
     view_listener_t::addMenu(new FSLandDerender(), "Land.Derender");
+    view_listener_t::addMenu(new FSCopyLinkToPick(), "Pick.CopyLink");
+    view_listener_t::addMenu(new FSEnableCopyLinkToPick(), "Pick.EnableCopyLink");
     view_listener_t::addMenu(new FSLandEnableDerender(), "Land.EnableDerender");
     // </FS:Trish>
 
