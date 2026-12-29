@@ -3073,6 +3073,50 @@ void LLScrollListCtrl::setLastSelectedItem(const LLUUID& id)
 }
 // </FS:Ansariel>
 
+// <FS:Trish> As a click on the check box of a selected row. Only for rows with a single check box.
+bool LLScrollListCtrl::toggleSelectedCheckBoxes()
+{
+    LLScrollListItem* first = getFirstSelected();
+    S32 column = -1;
+    for (S32 i = 0; first && i < first->getNumColumns(); ++i)
+    {
+        if (dynamic_cast<LLScrollListCheck*>(first->getColumn(i)))
+        {
+            if (column != -1)
+            {
+                return false;
+            }
+            column = i;
+        }
+    }
+    if (column == -1)
+    {
+        return false;
+    }
+    if (gKeyboard->getKeyRepeated(' '))
+    {
+        return true;
+    }
+
+    const bool checked = !first->getColumn(column)->getValue().asBoolean();
+    for (LLScrollListItem* item : getAllSelected())
+    {
+        auto check = dynamic_cast<LLScrollListCheck*>(item->getColumn(column));
+        if (check && check->getCheckBox()->getEnabled())
+        {
+            check->setValue(checked);
+            check->onCommit();
+            if (!mLastSelected)
+            {
+                break; // the list was filled again
+            }
+        }
+    }
+    onCommit();
+    return true;
+}
+// </FS:Trish>
+
 bool LLScrollListCtrl::handleUnicodeCharHere(llwchar uni_char)
 {
     if ((uni_char < 0x20) || (uni_char == 0x7F)) // Control character or DEL
@@ -3086,6 +3130,13 @@ bool LLScrollListCtrl::handleUnicodeCharHere(llwchar uni_char)
     {
         mSearchString.clear();
     }
+
+    // <FS:Trish> Space turns the check box of the selected rows on or off, unless it is part of a name being typed
+    if (uni_char == ' ' && mSearchString.empty() && toggleSelectedCheckBoxes())
+    {
+        return true;
+    }
+    // </FS:Trish>
 
     // type ahead search is case insensitive
     uni_char = LLStringOps::toLower((llwchar)uni_char);

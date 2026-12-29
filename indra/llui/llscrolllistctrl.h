@@ -377,6 +377,7 @@ public:
     /*virtual*/ bool    handleHover(S32 x, S32 y, MASK mask);
     /*virtual*/ bool    handleKeyHere(KEY key, MASK mask);
     /*virtual*/ bool    handleUnicodeCharHere(llwchar uni_char);
+    bool            toggleSelectedCheckBoxes(); // <FS:Trish/> With the space key
     /*virtual*/ bool    handleScrollWheel(S32 x, S32 y, S32 clicks);
     /*virtual*/ bool    handleScrollHWheel(S32 x, S32 y, S32 clicks);
     /*virtual*/ bool    handleToolTip(S32 x, S32 y, MASK mask);
