@@ -148,6 +148,11 @@ private:
 
     LLRect              mOrigRect;
     S32                 mLastDelta;
+    // <FS:Trish> Holding the button beside the handle goes on page by page
+    S32                 pageDirectionTo(S32 x, S32 y) const; // -1 up or left, 1 down or right, 0 on the handle
+    S32                 mPageDirection { 0 };
+    LLFrameTimer        mPageTimer;
+    // </FS:Trish>
 
     LLUIColor           mTrackColor;
     LLUIColor           mThumbColor;

@@ -275,9 +275,19 @@ bool LLScrollbar::handleMouseDown(S32 x, S32 y, MASK mask)
             mOrigRect.mLeft = mThumbRect.mLeft;
             mOrigRect.mRight = mThumbRect.mRight;
             mLastDelta = 0;
+            mPageDirection = 0; // <FS:Trish/>
         }
         else
         {
+            // <FS:Trish> Holding the button goes on page by page, see draw()
+            mPageDirection = pageDirectionTo(x, y);
+            if (mPageDirection != 0)
+            {
+                gFocusMgr.setMouseCapture(this);
+                mPageTimer.reset();
+                mPageTimer.setTimerExpirySec(0.4f);
+            }
+            // </FS:Trish>
             if(
                 ( (LLScrollbar::VERTICAL == mOrientation) && (mThumbRect.mTop < y) ) ||
                 ( (LLScrollbar::HORIZONTAL == mOrientation) && (x < mThumbRect.mLeft) )
@@ -302,8 +312,27 @@ bool LLScrollbar::handleMouseDown(S32 x, S32 y, MASK mask)
 }
 
 
+// <FS:Trish> Holding the button beside the handle goes on page by page
+S32 LLScrollbar::pageDirectionTo(S32 x, S32 y) const
+{
+    if (VERTICAL == mOrientation)
+    {
+        return (y < mThumbRect.mBottom) - (mThumbRect.mTop < y);
+    }
+    return (mThumbRect.mRight < x) - (x < mThumbRect.mLeft);
+}
+// </FS:Trish>
+
 bool LLScrollbar::handleHover(S32 x, S32 y, MASK mask)
 {
+    // <FS:Trish> Not dragging the handle
+    if (mPageDirection != 0 && hasMouseCapture())
+    {
+        getWindow()->setCursor(UI_CURSOR_ARROW);
+        return true;
+    }
+    // </FS:Trish>
+
     // Note: we don't bother sending the event to the children (the arrow buttons)
     // because they'll capture the mouse whenever they need hover events.
 
@@ -518,6 +547,21 @@ void LLScrollbar::draw()
     S32 local_mouse_x;
     S32 local_mouse_y;
     LLUI::getInstance()->getMousePositionLocal(this, &local_mouse_x, &local_mouse_y);
+    // <FS:Trish> Go on page by page until the handle is under the mouse
+    if (mPageDirection != 0)
+    {
+        if (!hasMouseCapture())
+        {
+            mPageDirection = 0;
+        }
+        else if (mPageTimer.hasExpired() && pageDirectionTo(local_mouse_x, local_mouse_y) == mPageDirection)
+        {
+            mPageTimer.reset();
+            mPageTimer.setTimerExpirySec(0.08f);
+            mPageDirection < 0 ? pageUp(0) : pageDown(0);
+        }
+    }
+    // </FS:Trish>
     bool other_captor = gFocusMgr.getMouseCapture() && gFocusMgr.getMouseCapture() != this;
     bool hovered = getEnabled() && !other_captor && (hasMouseCapture() || mThumbRect.pointInRect(local_mouse_x, local_mouse_y));
     if (hovered)
