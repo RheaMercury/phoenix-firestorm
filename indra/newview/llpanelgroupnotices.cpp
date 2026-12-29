@@ -443,11 +443,25 @@ void LLPanelGroupNotices::onClickSendMessage(void* data)
     self->arrangeNoticeView(VIEW_PAST_NOTICE);
 }
 
+// <FS:Trish>
+void LLPanelGroupNotices::clearDraft()
+{
+    mCreateSubject->clear();
+    mCreateMessage->clear();
+    if (mInventoryItem)
+    {
+        onClickRemoveAttachment(this);
+    }
+}
+// </FS:Trish>
+
 //static
 void LLPanelGroupNotices::onClickNewMessage(void* data)
 {
     LLPanelGroupNotices* self = (LLPanelGroupNotices*)data;
 
+    // <FS:Trish> A notice that was not sent is still there after a look at another one; a second click starts over
+    const bool keep_draft = !self->mPanelCreateNotice->getVisible();
     self->arrangeNoticeView(CREATE_NEW_NOTICE);
 
     if (self->mInventoryOffer)
@@ -456,9 +470,14 @@ void LLPanelGroupNotices::onClickNewMessage(void* data)
         self->mInventoryOffer = NULL;
     }
 
-    self->mCreateSubject->clear();
-    self->mCreateMessage->clear();
-    if (self->mInventoryItem) onClickRemoveAttachment(self);
+    //self->mCreateSubject->clear();
+    //self->mCreateMessage->clear();
+    //if (self->mInventoryItem) onClickRemoveAttachment(self);
+    if (!keep_draft)
+    {
+        self->clearDraft();
+    }
+    // </FS:Trish>
     self->mNoticesList->deselectAllItems(true); // true == don't commit on chnage
 }
 
@@ -705,6 +724,12 @@ void LLPanelGroupNotices::arrangeNoticeView(ENoticeView view_type)
 }
 void LLPanelGroupNotices::setGroupID(const LLUUID& id)
 {
+    // <FS:Trish> An unsent notice belongs to the group it was written for
+    if (id != mGroupID && mCreateSubject && mCreateMessage)
+    {
+        clearDraft();
+    }
+    // </FS:Trish>
     sInstances.erase(mGroupID);
     LLPanelGroupTab::setGroupID(id);
     sInstances[mGroupID] = this;

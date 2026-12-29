@@ -75,6 +75,7 @@ private:
     static void onClickOpenAttachment(void* data);
     static void onClickSendMessage(void* data);
     static void onClickNewMessage(void* data);
+    void clearDraft(); // <FS:Trish/>
     static void onClickRefreshNotices(void* data);
 
     void processNotices(LLMessageSystem* msg);
