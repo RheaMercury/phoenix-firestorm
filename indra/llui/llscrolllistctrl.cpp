@@ -926,6 +926,13 @@ bool LLScrollListCtrl::selectFirstItem()
     for (iter = mItemList.begin(); iter != mItemList.end(); iter++)
     {
         LLScrollListItem *itemp = *iter;
+        // <FS:Trish> The first row on screen, not one the filter hides
+        if (isFiltered(itemp))
+        {
+            deselectItem(itemp);
+            continue;
+        }
+        // </FS:Trish>
         if( first_item && itemp->getEnabled() )
         {
             if (!itemp->getSelected())
@@ -978,6 +985,12 @@ bool LLScrollListCtrl::selectItemRange(S32 first_index, S32 last_index)
     updateSort();
 
     S32 bottom = (S32)mItemList.size() - 1;
+    // <FS:Trish> Rows the filter hides are not counted below, so the last index is that of the last row on screen
+    if (mIsFiltered)
+    {
+        bottom = llmax(0, (S32)std::count_if(mItemList.begin(), mItemList.end(), [this](const LLScrollListItem* item) { return item && !isFiltered(item); }) - 1);
+    }
+    // </FS:Trish>
     first_index = llclamp(first_index, 0, bottom);
     last_index = last_index < 0 ? bottom : llclamp(last_index, first_index, bottom);
 
@@ -995,6 +1008,7 @@ bool LLScrollListCtrl::selectItemRange(S32 first_index, S32 last_index)
         // <FS:Ansariel> Fix for FS-specific people list (radar)
         if (isFiltered(itemp))
         {
+            deselectItem(itemp); // nothing hidden stays selected
             iter++ ;
             continue;
         }
@@ -1243,7 +1257,8 @@ void LLScrollListCtrl::selectPrevItem( bool extend_selection)
             }
 
             // don't allow navigation to disabled elements
-            prev_item = cur_item->getEnabled() ? cur_item : prev_item;
+            //prev_item = cur_item->getEnabled() ? cur_item : prev_item;
+            prev_item = cur_item->getEnabled() && !isFiltered(cur_item) ? cur_item : prev_item; // <FS:Trish/> nor to rows the filter hides
         }
     }
 
@@ -1285,7 +1300,8 @@ void LLScrollListCtrl::selectNextItem( bool extend_selection)
             }
 
             // don't allow navigation to disabled items
-            next_item = cur_item->getEnabled() ? cur_item : next_item;
+            //next_item = cur_item->getEnabled() ? cur_item : next_item;
+            next_item = cur_item->getEnabled() && !isFiltered(cur_item) ? cur_item : next_item; // <FS:Trish/> nor to rows the filter hides
         }
     }
 
@@ -1469,6 +1485,12 @@ bool LLScrollListCtrl::selectItemByStringMatch(const LLWString& target, bool pre
             {
                 continue;
             }
+            // <FS:Trish> Not the rows the filter hides
+            if (isFiltered(item))
+            {
+                continue;
+            }
+            // </FS:Trish>
             LLWString item_label = utf8str_to_wstring(cellp->getValue().asString());
             if (!case_sensitive)
             {
@@ -3037,10 +3059,12 @@ bool LLScrollListCtrl::handleUnicodeCharHere(llwchar uni_char)
         S32 first_selected = getFirstSelectedIndex();
 
         // if we have a selection (> -1) then point iterator at the selected item
-        if (first_selected > 0)
+        //if (first_selected > 0)
+        if (first_selected > -1) // <FS:Trish/> hidden rows can come before the first one on screen
         {
             // point iterator to first selected item
-            start_iter += first_selected;
+            //start_iter += first_selected;
+            start_iter = std::find(mItemList.begin(), mItemList.end(), getFirstSelected()); // <FS:Trish/> the index leaves out the rows the filter hides
         }
 
         // start search at first item after current selection
@@ -3061,7 +3085,8 @@ bool LLScrollListCtrl::handleUnicodeCharHere(llwchar uni_char)
             {
                 // Only select enabled items with matching first characters
                 LLWString item_label = utf8str_to_wstring(cellp->getValue().asString());
-                if (item->getEnabled() && LLStringOps::toLower(item_label[0]) == uni_char)
+                //if (item->getEnabled() && LLStringOps::toLower(item_label[0]) == uni_char)
+                if (item->getEnabled() && !isFiltered(item) && LLStringOps::toLower(item_label[0]) == uni_char) // <FS:Trish/> isFiltered
                 {
                     selectItem(item, -1);
                     mNeedsScroll = true;
@@ -3414,7 +3439,8 @@ void LLScrollListCtrl::selectAll()
     // Deselects all other items
     for (LLScrollListItem* itemp : mItemList)
     {
-        if (itemp->getEnabled())
+        //if (itemp->getEnabled())
+        if (itemp->getEnabled() && !isFiltered(itemp)) // <FS:Trish/> only the rows on screen
         {
             selectItem(itemp, -1, false);
         }
@@ -4006,6 +4032,23 @@ void LLScrollListCtrl::setFilterString(const std::string& str)
             }
         }
     }
+
+    // <FS:Trish> Nothing hidden stays selected, or the buttons of the list would act on rows nobody can see
+    if (mIsFiltered && getFirstSelected())
+    {
+        for (LLScrollListItem* item : mItemList)
+        {
+            if (item->getSelected() && isFiltered(item))
+            {
+                deselectItem(item);
+            }
+        }
+        if (mCommitOnSelectionChange)
+        {
+            commitIfChanged();
+        }
+    }
+    // </FS:Trish>
 }
 
 bool LLScrollListCtrl::isFiltered(const LLScrollListItem* item) const
