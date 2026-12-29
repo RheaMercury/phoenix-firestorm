@@ -1438,7 +1438,8 @@ bool LLScrollListCtrl::selectItemByPrefix(const std::string& target, bool case_s
 bool LLScrollListCtrl::selectItemByPrefix(const LLWString& target, bool case_sensitive, S32 column)
 // <FS:Ansariel> Allow selection by substring match
 {
-    return selectItemByStringMatch(target, true, case_sensitive);
+    //return selectItemByStringMatch(target, true, case_sensitive);
+    return selectItemByStringMatch(target, true, case_sensitive, column); // <FS:Trish/> column was left out
 }
 
 bool LLScrollListCtrl::selectItemByStringMatch(const LLWString& target, bool prefix_match, bool case_sensitive, S32 column)
