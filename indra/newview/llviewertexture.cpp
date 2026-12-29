@@ -4323,7 +4323,10 @@ void LLViewerMediaTexture::removeFace(U32 channel, LLFace* facep)
 
     if(te && te->getID().notNull()) //should have a texture but none found
     {
-        LL_ERRS() << "mTextureList texture reference number is corrupted. Texture id: " << te->getID() << " List size: " << (U32)mTextureList.size() << LL_ENDL;
+        // <FS:Trish> There is just nothing to remove, no reason to crash
+        //LL_ERRS() << "mTextureList texture reference number is corrupted. Texture id: " << te->getID() << " List size: " << (U32)mTextureList.size() << LL_ENDL;
+        LL_WARNS() << "mTextureList texture reference number is corrupted. Texture id: " << te->getID() << " List size: " << (U32)mTextureList.size() << LL_ENDL;
+        // </FS:Trish>
     }
 }
 
