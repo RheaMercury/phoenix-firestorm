@@ -108,7 +108,11 @@ void FloaterMediaLists::onWhitelistRemove()
                 break;
             }
         }
+        // <FS:Trish> Go on with the next one
+        const S32 first_selected = mWhitelistSLC->getFirstSelectedIndex();
         mWhitelistSLC->deleteSelectedItems();
+        mWhitelistSLC->selectNextAfterDelete(first_selected);
+        // </FS:Trish>
     }
 }
 
@@ -145,7 +149,11 @@ void FloaterMediaLists::onBlacklistRemove()
             }
         }
 
+        // <FS:Trish> Go on with the next one
+        const S32 first_selected = mBlacklistSLC->getFirstSelectedIndex();
         mBlacklistSLC->deleteSelectedItems();
+        mBlacklistSLC->selectNextAfterDelete(first_selected);
+        // </FS:Trish>
     }
 }
 

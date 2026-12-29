@@ -222,6 +222,7 @@ void FSFloaterAssetBlacklist::removeElements()
 {
     std::map<LLUUID, S32> flags_to_remove_by_id;
     uuid_vec_t ids_to_remove;
+    const S32 first_selected = mResultList->getFirstSelectedIndex();
 
     for (auto listitem : mResultList->getAllSelected())
     {
@@ -242,6 +243,7 @@ void FSFloaterAssetBlacklist::removeElements()
 
     FSAssetBlacklist::instance().removeItemsFromBlacklist(ids_to_remove);
     FSAssetBlacklist::instance().removeFlagsFromItems(flags_to_remove_by_id);
+    mResultList->selectNextAfterDelete(first_selected);
 }
 
 void FSFloaterAssetBlacklist::onBlacklistChanged(const FSAssetBlacklist::changed_signal_data_t& data, FSAssetBlacklist::eBlacklistOperation op)

@@ -217,11 +217,13 @@ void ALFloaterRegionTracker::requestRegionData()
 
 void ALFloaterRegionTracker::removeRegions()
 {
+    const S32 first_selected = mRegionScrollList->getFirstSelectedIndex(); // <FS:Trish/>
     for (auto item : mRegionScrollList->getAllSelected())
     {
         mRegionMap.erase(item->getValue().asString());
     }
     mRegionScrollList->deleteSelectedItems();
+    mRegionScrollList->selectNextAfterDelete(first_selected); // <FS:Trish/>
     saveToJSON();
     updateHeader();
 }

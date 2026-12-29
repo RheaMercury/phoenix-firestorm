@@ -1139,6 +1139,37 @@ void LLScrollListCtrl::deleteSelectedItems()
     dirtyColumns();
 }
 
+// <FS:Trish> Select the row that took the place of a deleted one, or the last one, so that the next can be deleted at once
+void LLScrollListCtrl::selectNextAfterDelete(S32 index)
+{
+    if (index < 0)
+    {
+        return;
+    }
+
+    updateSort();
+    LLScrollListItem* next = nullptr;
+    for (LLScrollListItem* item : mItemList)
+    {
+        if (!isFiltered(item))
+        {
+            next = item;
+            if (index-- == 0)
+            {
+                break;
+            }
+        }
+    }
+
+    if (next)
+    {
+        selectItem(next, -1);
+        scrollToShowSelected();
+    }
+    onCommit();
+}
+// </FS:Trish>
+
 void LLScrollListCtrl::clearHighlightedItems()
 {
     for (item_list::iterator iter = mItemList.begin(); iter != mItemList.end(); ++iter)

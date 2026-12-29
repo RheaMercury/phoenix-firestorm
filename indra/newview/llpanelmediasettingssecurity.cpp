@@ -342,7 +342,9 @@ void LLPanelMediaSettingsSecurity::onBtnDel( void* userdata )
 {
     LLPanelMediaSettingsSecurity *self =(LLPanelMediaSettingsSecurity *)userdata;
 
+    const S32 first_selected = self->mWhiteListList->getFirstSelectedIndex(); // <FS:Trish/>
     self->mWhiteListList->deleteSelectedItems();
+    self->mWhiteListList->selectNextAfterDelete(first_selected); // <FS:Trish/>
 
     // contents of whitelist changed so recheck it against home url
     self->updateWhitelistEnableStatus();

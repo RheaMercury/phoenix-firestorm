@@ -356,8 +356,10 @@ void LLPanelGroupInvite::impl::handleRemove()
     }
 
     // Remove all selected invitees.
+    const S32 first_selected = mInvitees->getFirstSelectedIndex(); // <FS:Trish/>
     mInvitees->deleteSelectedItems();
     mRemoveButton->setEnabled(false);
+    mInvitees->selectNextAfterDelete(first_selected); // <FS:Trish/>
 }
 
 // static

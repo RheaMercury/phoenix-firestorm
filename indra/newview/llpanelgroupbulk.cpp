@@ -175,8 +175,10 @@ void LLPanelGroupBulkImpl::handleRemove()
         mInviteeIDs.erase(item->getUUID());
     }
 
+    const S32 first_selected = mBulkAgentList->getFirstSelectedIndex(); // <FS:Trish/>
     mBulkAgentList->deleteSelectedItems();
     mRemoveButton->setEnabled(false);
+    mBulkAgentList->selectNextAfterDelete(first_selected); // <FS:Trish/>
 
     if (mOKButton && mOKButton->getEnabled() && mBulkAgentList->isEmpty())
     {

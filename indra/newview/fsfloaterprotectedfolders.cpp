@@ -157,6 +157,7 @@ void FSFloaterProtectedFolders::updateList()
 void FSFloaterProtectedFolders::handleRemove()
 {
     uuid_set_t selected_ids;
+    const S32 first_selected = mFolderList->getFirstSelectedIndex();
     std::vector<LLScrollListItem*> selected_items = mFolderList->getAllSelected();
 
     for (std::vector<LLScrollListItem*>::iterator it = selected_items.begin(); it != selected_items.end(); ++it)
@@ -173,7 +174,8 @@ void FSFloaterProtectedFolders::handleRemove()
             new_protected_folders.append(*it);
         }
     }
-    gSavedPerAccountSettings.setLLSD("FSProtectedFolders", new_protected_folders);
+    gSavedPerAccountSettings.setLLSD("FSProtectedFolders", new_protected_folders); // fills the list again
+    mFolderList->selectNextAfterDelete(first_selected);
 }
 
 void FSFloaterProtectedFolders::onFilterEdit(const std::string& search_string)
