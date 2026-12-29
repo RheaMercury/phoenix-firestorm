@@ -660,9 +660,76 @@ bool LLScriptEditor::handleMouseDown(S32 x, S32 y, MASK mask)
     return handled;
 }
 
+// The bracket that belongs to the one at pos, or -1. Brackets in strings and comments do not count.
+static S32 find_matching_bracket(const LLWString& text, S32 pos, bool luau)
+{
+    const S32 length = (S32)text.size();
+    std::vector<S32> open;
+    for (S32 i = 0; i < length; ++i)
+    {
+        const llwchar c = text[i];
+        const llwchar next = (i + 1 < length) ? text[i + 1] : 0;
+        if (c == '"' || (luau && c == '\''))
+        {
+            for (++i; i < length && text[i] != c; ++i)
+            {
+                if (text[i] == '\\')
+                {
+                    ++i;
+                }
+            }
+        }
+        else if (luau ? (c == '-' && next == '-') : (c == '/' && next == '/'))
+        {
+            while (i < length && text[i] != '\n')
+            {
+                ++i;
+            }
+        }
+        else if (!luau && c == '/' && next == '*')
+        {
+            for (i += 3; i < length && !(text[i - 1] == '*' && text[i] == '/'); ++i) {}
+        }
+        else if (c == '(' || c == '[' || c == '{')
+        {
+            open.push_back(i);
+        }
+        else if (c == ')' || c == ']' || c == '}')
+        {
+            const llwchar opening = (c == ')') ? '(' : (c == ']') ? '[' : '{';
+            if (open.empty() || text[open.back()] != opening)
+            {
+                return -1; // they do not add up before this point
+            }
+            if (open.back() == pos || i == pos)
+            {
+                return (i == pos) ? open.back() : i;
+            }
+            open.pop_back();
+        }
+        if (i >= pos && open.empty())
+        {
+            break; // in a string or comment
+        }
+    }
+    return -1;
+}
+
 bool LLScriptEditor::handleDoubleClick(S32 x, S32 y, MASK mask)
 {
     const bool handled = LLTextEditor::handleDoubleClick(x, y, mask);
+    // On a bracket, select up to the one it belongs to. The cursor stays at the clicked end, so the view does not move.
+    if (const S32 clicked = llmin(mSelectionStart, mSelectionEnd); llabs(mSelectionEnd - mSelectionStart) == 1)
+    {
+        const S32 other = find_matching_bracket(getWText(), clicked, mLuauLanguage);
+        if (other >= 0)
+        {
+            mSelectionStart = (other < clicked) ? other : other + 1;
+            mSelectionEnd = (other < clicked) ? clicked + 1 : clicked;
+            setCursorPos(mSelectionEnd);
+            return handled;
+        }
+    }
     if (hasSelection() && !isBeingSearched())
     {
         const std::string word = getSelectionString();
