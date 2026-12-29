@@ -36,6 +36,7 @@
 #include <utility>
 #include "llpreviewscript.h"
 #include "llfloatersearchreplace.h" // <FS:Trish/>
+#include "llscrollcontainer.h" // <FS:Trish/>
 #include "llviewermenu.h" // <FS:Trish/> gMenuBarView
 
 static LLWorkerThread& getSyntaxWorkerThread()
@@ -791,6 +792,13 @@ bool LLScriptEditor::handleKeyHere(KEY key, MASK mask)
         {
             gMenuBarView->resetMenuTrigger(); // this was not a tap on Alt to get to the menu
         }
+        return true;
+    }
+
+    // Ctrl+Up and Ctrl+Down scroll by a line and leave the cursor where it is
+    if ((key == KEY_UP || key == KEY_DOWN) && mask == MASK_CONTROL && getScrollContainer())
+    {
+        getScrollContainer()->handleScrollWheel(0, 0, key == KEY_UP ? -1 : 1);
         return true;
     }
 
