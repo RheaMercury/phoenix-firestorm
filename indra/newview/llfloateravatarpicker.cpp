@@ -758,6 +758,19 @@ void LLFloaterAvatarPicker::find()
 
     std::string text = getChild<LLUICtrl>("Edit")->getValue().asString();
 
+    // <FS:Trish> A pasted link to a profile: secondlife:///app/agent/<id>/about or https://my.secondlife.com/<user name>
+    LLStringUtil::trim(text);
+    for (const std::string& prefix : { std::string("/app/agent/"), std::string("//my.secondlife.com/") })
+    {
+        if (const size_t pos = text.find(prefix); pos != std::string::npos)
+        {
+            const size_t start = pos + prefix.size();
+            text = text.substr(start, text.find_first_of("/?#", start) - start);
+            break;
+        }
+    }
+    // </FS:Trish>
+
     LLUUID agent_id;
     size_t separator_index = text.find_first_of(" ._");
     if (separator_index != text.npos)
