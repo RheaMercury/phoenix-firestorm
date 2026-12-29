@@ -3799,6 +3799,13 @@ void LLVOVolume::updateSpotLightPriority()
     }
     LL_PROFILE_ZONE_SCOPED_CATEGORY_VOLUME;
 
+    // <FS:Trish> The light texture can still list an object without a drawable
+    if (mDrawable.isNull())
+    {
+        return;
+    }
+    // </FS:Trish>
+
     // <FS:Trish>
     // F32 r = getLightRadius();
     F32 r = getLightRadius()*0.5f;
