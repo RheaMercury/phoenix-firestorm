@@ -128,6 +128,7 @@ bool LLFloaterAutoReplaceSettings::postBuild(void)
     mReplacementsList = getChild<LLScrollListCtrl>("autoreplace_list_replacements");
     mReplacementsList->setCommitCallback(boost::bind(&LLFloaterAutoReplaceSettings::onSelectEntry, this));
     mReplacementsList->setCommitOnSelectionChange(true);
+    mReplacementsList->setDeleteKeyButton(getChild<LLUICtrl>("autoreplace_delete_entry")); // <FS:Trish/> the Delete key works too
 
     center();
 

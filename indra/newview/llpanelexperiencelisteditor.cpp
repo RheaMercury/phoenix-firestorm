@@ -66,6 +66,7 @@ bool LLPanelExperienceListEditor::postBuild()
     childSetAction("btn_profile", boost::bind(&LLPanelExperienceListEditor::onProfile, this));
 
     mItems->setCommitCallback(boost::bind(&LLPanelExperienceListEditor::checkButtonsEnabled, this));
+    mItems->setDeleteKeyButton(mRemove); // <FS:Trish/> the Delete key works too
 
     checkButtonsEnabled();
     return true;

@@ -143,6 +143,7 @@ bool FSFloaterContacts::postBuild()
     mFriendsAddBtn->setCommitCallback(boost::bind(&FSFloaterContacts::onAddFriendWizButtonClicked, this, _1));
     mFriendsRemoveBtn->setCommitCallback(boost::bind(&FSFloaterContacts::onDeleteFriendButtonClicked, this));
     mFriendsTab->setDefaultBtn(mFriendsImBtn);
+    mFriendsList->setDeleteKeyButton(mFriendsRemoveBtn);
 
     mFriendsCountTb = mFriendsTab->getChild<LLTextBox>("friend_count");
     updateFriendCount();

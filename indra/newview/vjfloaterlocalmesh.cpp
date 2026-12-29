@@ -141,6 +141,7 @@ bool LLFloaterLocalMesh::postBuild()
         mLogPanel = mTabContainer->getChild<LLViewerTextEditor>("local_mesh_log");
         mScrollCtrl = mTabContainer->getChild<FSScrollListCtrl>("l_name_list");
         mScrollCtrl->setCommitCallback(boost::bind(&LLFloaterLocalMesh::onFileListCommitCallback, this));
+        mScrollCtrl->setDeleteKeyButton(getChild<LLUICtrl>("btn_remove"));
     }
 
     getChild<LLComboBox>("lod_suffix_combo")->setCommitCallback(boost::bind(&LLFloaterLocalMesh::onSuffixStandardSelected, this, _1));

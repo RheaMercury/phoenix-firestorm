@@ -2664,6 +2664,7 @@ bool LLPanelLandAccess::postBuild()
     if (mListAccess)
     {
         mListAccess->sortByColumnIndex(0, true); // ascending
+        mListAccess->setDeleteKeyButton(mBtnRemoveAllowed); // <FS:Trish/> the Delete key works too
         // <FS:Ansariel> Special Firestorm menu also allowing multi-select action
         //mListAccess->setContextMenu(LLScrollListCtrl::MENU_AVATAR);
         mListAccess->setContextMenu(&gFSNameListAvatarMenu);
@@ -2674,6 +2675,7 @@ bool LLPanelLandAccess::postBuild()
     if (mListBanned)
     {
         mListBanned->sortByColumnIndex(0, true); // ascending
+        mListBanned->setDeleteKeyButton(mBtnRemoveBanned); // <FS:Trish/> the Delete key works too
         // <FS:Ansariel> Special Firestorm menu also allowing multi-select action
         //mListBanned->setContextMenu(LLScrollListCtrl::MENU_AVATAR);
         mListBanned->setContextMenu(&gFSNameListAvatarMenu);

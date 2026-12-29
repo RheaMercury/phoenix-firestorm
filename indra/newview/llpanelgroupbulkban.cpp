@@ -80,6 +80,7 @@ bool LLPanelGroupBulkBan::postBuild()
         getChild<LLButton>("remove_button", recurse);
     mImplementation->mRemoveButton->setClickedCallback(LLPanelGroupBulkImpl::callbackClickRemove, mImplementation);
     mImplementation->mRemoveButton->setEnabled(false);
+    mImplementation->mBulkAgentList->setDeleteKeyButton(mImplementation->mRemoveButton); // <FS:Trish/> the Delete key works too
 
     mImplementation->mOKButton =
         getChild<LLButton>("ban_button", recurse);

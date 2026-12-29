@@ -223,6 +223,7 @@ bool LLFloaterGesture::postBuild()
     mGestureList = getChild<LLScrollListCtrl>("gesture_list");
     mGestureList->setCommitCallback(boost::bind(&LLFloaterGesture::onCommitList, this));
     mGestureList->setDoubleClickCallback(boost::bind(&LLFloaterGesture::onClickPlay, this));
+    mGestureList->setDeleteKeyButton(getChild<LLUICtrl>("del_btn")); // <FS:Trish/> the Delete key works too
 
     // <FS:PP> Filter field
     mGestureList->setFilterColumn(1);

@@ -78,6 +78,7 @@ bool FSFloaterProtectedFolders::postBuild()
 
     mRemoveFolderBtn = getChild<LLButton>("remove_btn");
     mRemoveFolderBtn->setCommitCallback(boost::bind(&FSFloaterProtectedFolders::handleRemove, this));
+    mFolderList->setDeleteKeyButton(mRemoveFolderBtn);
 
     mFilterEditor = getChild<LLFilterEditor>("filter_input");
     mFilterEditor->setCommitCallback(boost::bind(&FSFloaterProtectedFolders::onFilterEdit, this, _2));

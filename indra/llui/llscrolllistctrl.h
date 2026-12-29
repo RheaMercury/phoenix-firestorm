@@ -246,6 +246,7 @@ public:
     S32             getHighlightedItemInx() const { return mHighlightedItem; }
 
     void            setDoubleClickCallback( callback_t cb ) { mOnDoubleClickCallback = cb; }
+    void            setDeleteKeyButton(LLUICtrl* button) { mDeleteKeyButton = button->getDerivedHandle<LLUICtrl>(); } // <FS:Trish/> the Delete key presses this button
     void            setMaximumSelectCallback( callback_t cb) { mOnMaximumSelectCallback = cb; }
     void            setSortChangedCallback( callback_t cb)  { mOnSortChangedCallback = cb; }
     // Convenience function; *TODO: replace with setter above + boost::bind() in calling code
@@ -571,6 +572,7 @@ private:
 
     S32             mBorderThickness;
     callback_t      mOnDoubleClickCallback;
+    LLHandle<LLUICtrl> mDeleteKeyButton; // <FS:Trish/>
     callback_t      mOnMaximumSelectCallback;
     callback_t      mOnSortChangedCallback;
 

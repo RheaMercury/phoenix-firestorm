@@ -753,6 +753,7 @@ bool LLFloaterTexturePicker::postBuild()
 
     mLocalScrollCtrl = getChild<LLScrollListCtrl>("l_name_list");
     mLocalScrollCtrl->setCommitCallback(onLocalScrollCommit, this);
+    mLocalScrollCtrl->setDeleteKeyButton(getChild<LLUICtrl>("l_rem_btn")); // <FS:Trish/> the Delete key works too
     // <FS:Trish> Double click picks the texture
     mLocalScrollCtrl->setDoubleClickCallback([this]()
     {

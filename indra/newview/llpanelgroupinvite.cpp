@@ -708,6 +708,7 @@ bool LLPanelGroupInvite::postBuild()
     {
         mImplementation->mRemoveButton->setClickedCallback(impl::callbackClickRemove, mImplementation);
         mImplementation->mRemoveButton->setEnabled(false);
+        mImplementation->mInvitees->setDeleteKeyButton(mImplementation->mRemoveButton); // <FS:Trish/> the Delete key works too
     }
 
     mImplementation->mOKButton =

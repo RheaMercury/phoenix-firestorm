@@ -2607,6 +2607,17 @@ bool LLScrollListCtrl::handleKeyHere(KEY key,MASK mask )
 {
     bool handled = false;
 
+    // <FS:Trish> Delete removes the selected rows with the button of the list, once per key press
+    if (LLUICtrl* button = mDeleteKeyButton.get(); button && key == KEY_DELETE && mask == MASK_NONE)
+    {
+        if (!gKeyboard->getKeyRepeated(key) && getFirstSelected() && button->getEnabled() && button->isInVisibleChain())
+        {
+            button->onCommit();
+        }
+        return true;
+    }
+    // </FS:Trish>
+
     // not called from parent means we have keyboard focus or a child does
     if (mCanSelect)
     {

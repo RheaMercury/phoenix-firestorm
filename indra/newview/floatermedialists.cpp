@@ -47,6 +47,10 @@ bool FloaterMediaLists::postBuild()
     childSetAction("remove_whitelist", boost::bind(&FloaterMediaLists::onWhitelistRemove, this));
     childSetAction("add_blacklist", boost::bind(&FloaterMediaLists::onBlacklistAdd, this));
     childSetAction("remove_blacklist", boost::bind(&FloaterMediaLists::onBlacklistRemove, this));
+    // <FS:Trish> The Delete key works too
+    mWhitelistSLC->setDeleteKeyButton(getChild<LLUICtrl>("remove_whitelist"));
+    mBlacklistSLC->setDeleteKeyButton(getChild<LLUICtrl>("remove_blacklist"));
+    // </FS:Trish>
 
     for (LLSD::array_iterator p_itr = LLViewerParcelMedia::getInstance()->mMediaFilterList.beginArray();
          p_itr != LLViewerParcelMedia::getInstance()->mMediaFilterList.endArray();

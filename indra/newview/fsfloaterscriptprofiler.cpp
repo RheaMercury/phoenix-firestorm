@@ -124,6 +124,7 @@ bool FSFloaterScriptProfiler::postBuild()
     getChild<LLUICtrl>("add_selection")->setCommitCallback([this](LLUICtrl*, const LLSD&) { onClickAddSelection(); });
     getChild<LLUICtrl>("add_avatars")->setCommitCallback([this](LLUICtrl*, const LLSD&) { onClickAddAvatars(); });
     getChild<LLUICtrl>("remove")->setCommitCallback([this](LLUICtrl*, const LLSD&) { onClickRemove(); });
+    mList->setDeleteKeyButton(getChild<LLUICtrl>("remove"));
     getChild<LLUICtrl>("clear")->setCommitCallback([this](LLUICtrl*, const LLSD&) { onClickClear(); });
     getChild<LLUICtrl>("refresh")->setCommitCallback([this](LLUICtrl*, const LLSD&) { onClickRefresh(); });
     return true;

@@ -254,6 +254,7 @@ bool FSFloaterBuildCheckpoints::postBuild()
     getChild<LLUICtrl>("select")->setCommitCallback([this](LLUICtrl*, const LLSD&) { onClickSelect(); });
     getChild<LLUICtrl>("rename")->setCommitCallback([this](LLUICtrl*, const LLSD&) { onClickRename(); });
     getChild<LLUICtrl>("delete")->setCommitCallback([this](LLUICtrl*, const LLSD&) { onClickDelete(); });
+    mList->setDeleteKeyButton(getChild<LLUICtrl>("delete"));
 
     load();
     refreshList();
