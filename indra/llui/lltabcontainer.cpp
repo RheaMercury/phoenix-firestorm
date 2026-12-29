@@ -1033,6 +1033,9 @@ bool LLTabContainer::handleDragAndDrop(S32 x, S32 y, MASK mask, bool drop,  EDra
                     }
                 }
 
+                // <FS:Trish> Selecting a tab can add or remove tabs, so do it after the loop
+                LLButton* hovered_button = nullptr;
+                // </FS:Trish>
                 for(tuple_list_t::iterator iter = mTabList.begin(); iter !=  mTabList.end(); ++iter)
                 {
                     LLTabTuple* tuple = *iter;
@@ -1041,9 +1044,18 @@ bool LLTabContainer::handleDragAndDrop(S32 x, S32 y, MASK mask, bool drop,  EDra
                     S32 local_y = y - tuple->mButton->getRect().mBottom;
                     if (tuple->mButton->pointInView(local_x, local_y) &&  tuple->mButton->getEnabled() && !tuple->mTabPanel->getVisible())
                     {
-                        tuple->mButton->onCommit();
+                        // <FS:Trish> Selecting a tab can add or remove tabs, so do it after the loop
+                        //tuple->mButton->onCommit();
+                        hovered_button = tuple->mButton;
+                        // </FS:Trish>
                     }
                 }
+                // <FS:Trish> Selecting a tab can add or remove tabs, so do it after the loop
+                if (hovered_button)
+                {
+                    hovered_button->onCommit();
+                }
+                // </FS:Trish>
                 // Stop the timer whether successful or not. Don't let it run forever.
                 mDragAndDropDelayTimer.stop();
             }
