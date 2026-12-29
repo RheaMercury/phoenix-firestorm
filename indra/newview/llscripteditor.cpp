@@ -1041,6 +1041,13 @@ bool LLScriptEditor::handleKeyHere(KEY key, MASK mask)
         deleteLines();
         return true;
     }
+
+    // Ctrl+Enter opens a line below this one, with Shift above it
+    if (key == KEY_RETURN && (mask & ~MASK_SHIFT) == MASK_CONTROL && !getReadOnly())
+    {
+        openLine(mask & MASK_SHIFT);
+        return true;
+    }
     // </FS:Trish>
 
     return LLTextEditor::handleKeyHere(key, mask);
@@ -1155,6 +1162,30 @@ void LLScriptEditor::moveLines(bool up, bool copy)
         mSelectionEnd = llmin(selection_end + delta, (S32)getLength());
     }
     setCursorPos(llmin(cursor + delta, (S32)getLength()));
+    needsScroll();
+}
+
+// A new line above or below, indented like this one, wherever the cursor is in it
+void LLScriptEditor::openLine(bool above)
+{
+    S32 start, end;
+    getSelectedLines(start, end);
+    const LLWString text = getWText();
+    S32 indent = 0;
+    while (start + indent < end && text[start + indent] == ' ')
+    {
+        ++indent;
+    }
+    if (!above && end > start && text[end - 1] == '{')
+    {
+        indent += 4; // as after Enter
+    }
+
+    deselect();
+    const LLWString spaces(indent, (llwchar)' ');
+    const LLWString line_break(1, (llwchar)'\n');
+    insert(above ? start : end, above ? spaces + line_break : line_break + spaces, false, LLTextSegmentPtr());
+    setCursorPos(above ? start + indent : end + 1 + indent);
     needsScroll();
 }
 

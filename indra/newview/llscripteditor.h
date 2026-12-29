@@ -124,6 +124,7 @@ private:
     void toggleComment();
     void moveLines(bool up, bool copy);
     void deleteLines();
+    void openLine(bool above);
     bool handleUnicodeCharHere(llwchar uni_char) override; // an opening bracket or a quote goes around the selection
     // </FS:Trish>
 
