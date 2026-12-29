@@ -217,6 +217,12 @@ public:
 //  void removeItemsFromAvatar(const uuid_vec_t& item_ids, nullary_func_t post_update_func = no_op);
 //  void removeItemFromAvatar(const LLUUID& item_id, nullary_func_t post_update_func = no_op);
 
+    // <FS:Trish> Wear again what was taken off or detached last, one step back per call
+    void wearLastRemoved();
+    bool canWearLastRemoved();
+    std::vector<uuid_vec_t> mLastRemoved;
+    // </FS:Trish>
+
 
     void onOutfitFolderCreated(const LLUUID& folder_id, bool show_panel);
     void onOutfitFolderCreatedAndClothingOrdered(const LLUUID& folder_id, bool show_panel);

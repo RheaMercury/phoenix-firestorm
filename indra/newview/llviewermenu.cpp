@@ -13473,6 +13473,10 @@ void initialize_menus()
 // [/RLVa:KB]
     view_listener_t::addMenu(new LLWorldEnableSetHomeLocation(), "World.EnableSetHomeLocation");
     view_listener_t::addMenu(new LLWorldEnableTeleportHome(), "World.EnableTeleportHome");
+    // <FS:Trish> For what was detached or taken off by accident
+    commit.add("Self.WearLastRemoved", [](LLUICtrl*, const LLSD&) { LLAppearanceMgr::instance().wearLastRemoved(); });
+    enable.add("Self.EnableWearLastRemoved", [](LLUICtrl*, const LLSD&) { return LLAppearanceMgr::instance().canWearLastRemoved(); });
+    // </FS:Trish>
     // <FS:Trish> Back to the place before the last teleport, like the button of the navigation bar
     commit.add("World.TeleportBack", [](LLUICtrl*, const LLSD&) { LLTeleportHistory::getInstance()->goBack(); });
     enable.add("World.EnableTeleportBack", [](LLUICtrl*, const LLSD&)

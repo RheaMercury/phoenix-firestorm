@@ -4711,6 +4711,10 @@ void LLAppearanceMgr::removeItemsFromAvatar(const uuid_vec_t& ids_to_remove, nul
         LL_WARNS() << "called with empty list, nothing to do" << LL_ENDL;
         return;
     }
+    // <FS:Trish> For wearLastRemoved(). RLVa passes a callback: what a script removed is not remembered
+    const bool remember = cb.isNull();
+    uuid_vec_t removed;
+    // </FS:Trish>
 // [RLVa:KB] - Checked: 2013-02-12 (RLVa-1.4.8)
 //  LLPointer<LLInventoryCallback> cb = new LLUpdateAppearanceOnDestroy(true, true, post_update_func);
     for (uuid_vec_t::const_iterator it = ids_to_remove.begin(); it != ids_to_remove.end(); ++it)
@@ -4750,8 +4754,57 @@ void LLAppearanceMgr::removeItemsFromAvatar(const uuid_vec_t& ids_to_remove, nul
 //      removeCOFItemLinks(linked_item_id, cb);
         LLAttachmentsMgr::instance().clearPendingAttachmentLink(linked_item_id);
         addDoomedTempAttachment(linked_item_id);
+        // <FS:Trish> For wearLastRemoved()
+        if (remember && item && get_is_item_worn(linked_item_id))
+        {
+            removed.push_back(linked_item_id);
+        }
+        // </FS:Trish>
+    }
+
+    // <FS:Trish> For wearLastRemoved()
+    if (!removed.empty())
+    {
+        constexpr size_t MAX_LAST_REMOVED = 10;
+        if (mLastRemoved.size() >= MAX_LAST_REMOVED)
+        {
+            mLastRemoved.erase(mLastRemoved.begin());
+        }
+        mLastRemoved.push_back(std::move(removed));
+    }
+    // </FS:Trish>
+}
+
+// <FS:Trish> Wear again what was taken off or detached last, one step back per call
+static bool can_wear_again(const LLUUID& id)
+{
+    return gInventory.getItem(id) && !get_is_item_worn(id)
+        && !gInventory.isObjectDescendentOf(id, gInventory.findCategoryUUIDForType(LLFolderType::FT_TRASH));
+}
+
+bool LLAppearanceMgr::canWearLastRemoved()
+{
+    return std::any_of(mLastRemoved.begin(), mLastRemoved.end(), [](const uuid_vec_t& ids)
+    {
+        return std::any_of(ids.begin(), ids.end(), can_wear_again);
+    });
+}
+
+void LLAppearanceMgr::wearLastRemoved()
+{
+    while (!mLastRemoved.empty())
+    {
+        uuid_vec_t ids = std::move(mLastRemoved.back());
+        mLastRemoved.pop_back();
+        std::erase_if(ids, [](const LLUUID& id) { return !can_wear_again(id); });
+        if (!ids.empty())
+        {
+            wearItemsOnAvatar(ids, true, false);
+            return;
+        }
     }
 }
+// </FS:Trish>
 
 //void LLAppearanceMgr::removeItemFromAvatar(const LLUUID& id_to_remove, nullary_func_t post_update_func)
 // [SL:KB] - Patch: Appearance-Misc | Checked: 2015-05-05 (Catznip-3.7)

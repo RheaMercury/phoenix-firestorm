@@ -335,6 +335,16 @@
         <menu_item_call.on_enable
          function="Attachment.EnableDetach" />
       </menu_item_call>
+      <!-- <FS:Trish/> For what was detached or taken off by accident -->
+      <menu_item_call
+       label="Wear Last Removed Again"
+       layout="topleft"
+       name="Wear Last Removed Again">
+        <menu_item_call.on_click
+         function="Self.WearLastRemoved" />
+        <menu_item_call.on_enable
+         function="Self.EnableWearLastRemoved" />
+      </menu_item_call>
       <menu_item_separator/>
       <menu_item_call
         label="Avatar Welcome Pack..."
