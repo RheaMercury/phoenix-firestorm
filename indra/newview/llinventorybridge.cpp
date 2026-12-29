@@ -8467,6 +8467,13 @@ void LLObjectBridge::performAction(LLInventoryModel* model, std::string action)
     else LLItemBridge::performAction(model, action);
 }
 
+// <FS:Trish> With Ctrl held, a double click adds where it replaces otherwise, and the other way round
+static bool add_on_open(bool add_setting)
+{
+    return add_setting != (gKeyboard->currentMask(true) == MASK_CONTROL);
+}
+// </FS:Trish>
+
 void LLObjectBridge::openItem()
 {
     static LLCachedControl<bool> replace_item(gSavedSettings, "FSDoubleClickAddInventoryObjects", false); // <FS> Double-click add/replace
@@ -8474,7 +8481,8 @@ void LLObjectBridge::openItem()
     performAction(getInventoryModel(),
               // <FS> Double-click add/replace
               //get_is_item_worn(mUUID) ? "detach" : "attach");
-              get_is_item_worn(mUUID) ? "detach" : replace_item ? "wear_add" : "attach");
+              //get_is_item_worn(mUUID) ? "detach" : replace_item ? "wear_add" : "attach");
+              get_is_item_worn(mUUID) ? "detach" : add_on_open(replace_item) ? "wear_add" : "wear"); // <FS:Trish/> "attach" follows the setting only
               // </FS>
 }
 
@@ -8898,7 +8906,7 @@ void LLWearableBridge::openItem()
     performAction(getInventoryModel(),
                   // <FS:Ansariel> FIRE-17166: Add Clothes on Double Click
                   //get_is_item_worn(mUUID) ? "take_off" : "wear");
-                  get_is_item_worn(mUUID) ? "take_off" : (mAssetType == LLAssetType::AT_BODYPART || (mAssetType == LLAssetType::AT_CLOTHING && mWearableType == LLWearableType::WT_PHYSICS) || !gSavedSettings.getBOOL("FSDoubleClickAddInventoryClothing") ? "wear" : "wear_add"));
+                  get_is_item_worn(mUUID) ? "take_off" : (mAssetType == LLAssetType::AT_BODYPART || (mAssetType == LLAssetType::AT_CLOTHING && mWearableType == LLWearableType::WT_PHYSICS) || !add_on_open(gSavedSettings.getBOOL("FSDoubleClickAddInventoryClothing")) ? "wear" : "wear_add")); // <FS:Trish/> Ctrl
                   // </FS:Ansariel>
 }
 
@@ -9753,7 +9761,7 @@ void LLObjectBridgeAction::attachOrDetach()
         //static LLCachedControl<U32> add_attachment_behavior(gSavedSettings, "InventoryAddAttachmentBehavior", 0);
         //LLAppearanceMgr::instance().wearItemOnAvatar(mUUID, true, add_attachment_behavior() == 1); // Don't replace if adding.
         static LLCachedControl<bool> replace_item(gSavedSettings, "FSDoubleClickAddInventoryObjects", false);
-        LLAppearanceMgr::instance().wearItemOnAvatar(mUUID, true, !replace_item); // Don't replace if adding.
+        LLAppearanceMgr::instance().wearItemOnAvatar(mUUID, true, !add_on_open(replace_item)); // Don't replace if adding. <FS:Trish/> Ctrl
         // </FS>
     }
 }
@@ -9827,7 +9835,7 @@ void LLWearableBridgeAction::wearOnAvatar()
         {
             // <FS> FIRE-303: Double-click remove wearable
             //LLAppearanceMgr::instance().wearItemOnAvatar(item->getUUID(), true, true);
-            LLAppearanceMgr::instance().wearItemOnAvatar(item->getUUID(), true, (item->getType() == LLAssetType::AT_BODYPART || !gSavedSettings.getBOOL("FSDoubleClickAddInventoryClothing")));
+            LLAppearanceMgr::instance().wearItemOnAvatar(item->getUUID(), true, (item->getType() == LLAssetType::AT_BODYPART || !add_on_open(gSavedSettings.getBOOL("FSDoubleClickAddInventoryClothing")))); // <FS:Trish/> Ctrl
         }
     }
 }

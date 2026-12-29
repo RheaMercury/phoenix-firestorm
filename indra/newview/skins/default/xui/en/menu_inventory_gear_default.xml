@@ -363,6 +363,7 @@
     <context_menu label="Double-click Options" name="double_click_menu" top="0">
         <menu_item_check
          label="Add objects on double click"
+         tool_tip="Hold Ctrl for the opposite. When this is off, a double click replaces what is worn there."
          layout="topleft"
          name="add_inv_toggle">
            <on_click
@@ -374,6 +375,7 @@
         </menu_item_check>
         <menu_item_check
          label="Add clothes on double click"
+         tool_tip="Hold Ctrl for the opposite. When this is off, a double click replaces what is worn there."
          layout="topleft"
          name="add_invclothing_toggle">
            <on_click
