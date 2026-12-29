@@ -114,6 +114,9 @@ private:
 
     // <FS:Trish> Editing whole lines
     void getSelectedLines(S32& start, S32& end) const;
+    void selectLinesTo(S32 pos);
+    bool handleHover(S32 x, S32 y, MASK mask) override;
+    S32  mLineDragStart = -1; // where a line number was clicked, while dragging on from it
     void replaceLines(S32 start, S32 end, const LLWString& text);
     void toggleComment();
     void moveLines(bool up, bool copy);

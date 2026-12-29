@@ -38,6 +38,7 @@
 #include "llfloatersearchreplace.h" // <FS:Trish/>
 #include "llscrollcontainer.h" // <FS:Trish/>
 #include "llviewermenu.h" // <FS:Trish/> gMenuBarView
+#include "llwindow.h" // <FS:Trish/>
 
 static LLWorkerThread& getSyntaxWorkerThread()
 {
@@ -657,7 +658,48 @@ bool LLScriptEditor::handleMouseDown(S32 x, S32 y, MASK mask)
             clearHighlights();
         }
     }
+    // A click on a line number selects the line, and dragging on selects more lines
+    mLineDragStart = -1;
+    if (mShowLineNumbers && x < UI_TEXTEDITOR_LINE_NUMBER_MARGIN && mask == MASK_NONE && mIsSelecting && hasMouseCapture())
+    {
+        mIsSelecting = false;
+        mLineDragStart = mCursorPos;
+        selectLinesTo(mCursorPos);
+    }
     return handled;
+}
+
+bool LLScriptEditor::handleHover(S32 x, S32 y, MASK mask)
+{
+    if (mLineDragStart < 0 || !hasMouseCapture())
+    {
+        return LLTextEditor::handleHover(x, y, mask);
+    }
+    if (getScrollContainer())
+    {
+        getScrollContainer()->autoScroll(x, y);
+    }
+    selectLinesTo(getDocIndexFromLocalCoord(mVisibleTextRect.mLeft, llclamp(y, mVisibleTextRect.mBottom, mVisibleTextRect.mTop), true));
+    getWindow()->setCursor(UI_CURSOR_IBEAM);
+    return true;
+}
+
+// Whole lines, from the one where the drag began to the one with pos
+void LLScriptEditor::selectLinesTo(S32 pos)
+{
+    const LLWString text = getWText();
+    const S32 length = (S32)text.size();
+    const S32 first = llclamp(llmin(mLineDragStart, pos), 0, length);
+    const S32 last = llclamp(llmax(mLineDragStart, pos), 0, length);
+    const size_t before = first > 0 ? text.rfind('\n', first - 1) : LLWString::npos;
+    const size_t after = text.find('\n', last);
+    const S32 start = before == LLWString::npos ? 0 : (S32)before + 1;
+    const S32 end = after == LLWString::npos ? length : (S32)after + 1;
+    const bool backwards = pos < mLineDragStart;
+    mSelectionStart = backwards ? end : start;
+    mSelectionEnd = backwards ? start : end;
+    setCursorPos(mSelectionEnd);
+    mScrollNeeded = false; // the cursor is on the line after, which would scroll on and on at the bottom of the view
 }
 
 // The bracket that belongs to the one at pos, or -1. Brackets in strings and comments do not count.
@@ -717,6 +759,10 @@ static S32 find_matching_bracket(const LLWString& text, S32 pos, bool luau)
 
 bool LLScriptEditor::handleDoubleClick(S32 x, S32 y, MASK mask)
 {
+    if (mShowLineNumbers && x < UI_TEXTEDITOR_LINE_NUMBER_MARGIN)
+    {
+        return handleMouseDown(x, y, mask); // selects the line, not the word in it
+    }
     const bool handled = LLTextEditor::handleDoubleClick(x, y, mask);
     // On a bracket, select up to the one it belongs to. The cursor stays at the clicked end, so the view does not move.
     if (const S32 clicked = llmin(mSelectionStart, mSelectionEnd); llabs(mSelectionEnd - mSelectionStart) == 1)
