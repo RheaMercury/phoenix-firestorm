@@ -922,6 +922,19 @@ public:
     // Get a reference to the octree, which may be null
     const LLVolumeOctree* getOctree() const;
 
+    // <FS:Trish> FSPickTreeKeepSeconds: a face's octree is made by the first ray that reaches the face and stayed until
+    // the volume went, about 200 bytes a triangle. Called every frame on the main thread, the only one that casts rays:
+    // looks at a few of the faces that have one and frees those no ray used for keep_seconds (0: keeps them all).
+    static void fsFreeUnusedOctrees(F32 now, F32 keep_seconds);
+    struct FSOctreeStats
+    {
+        size_t mTrees = 0;      // there now
+        U64 mTriangles = 0;     // in those
+        U64 mFreed = 0;         // for not being used, since the start
+    };
+    static FSOctreeStats fsOctreeStats();
+    // </FS:Trish>
+
     // Part of silhouette generation (used by selection outlines)
     // Populates the provided edge array with numbers corresponding to
     // *partial* logic of whether a particular index should be rendered
@@ -1003,6 +1016,14 @@ public:
 private:
     LLVolumeOctree* mOctree;
     LLVolumeTriangle* mOctreeTriangles;
+    // <FS:Trish> Where the face is in the list of faces with an octree, -1 when it is not, and when a ray last used it.
+    // Of this face alone: not copied with it, as the octree isn't.
+    friend class LLVolume;
+    std::atomic<S32> mFSOctreeSlot{ -1 };
+    U32 mFSOctreeTriangleCount = 0;
+    F32 mFSOctreeUsed = 0.f;
+    static F32 sFSOctreeClock;  // main thread: the time of this frame
+    // </FS:Trish>
 
     bool createUnCutCubeCap(LLVolume* volume, bool partial_build = false);
     bool createCap(LLVolume* volume, bool partial_build = false);

@@ -32,6 +32,7 @@
 #include <stdint.h>
 #endif
 #include <cmath>
+#include <mutex> // <FS:Trish/>
 #include <unordered_map>
 
 #include "llerror.h"
@@ -4646,6 +4647,7 @@ S32 LLVolume::lineSegmentIntersect(const LLVector4a& start, const LLVector4a& en
                     face.createOctree();
                 }
 
+                face.mFSOctreeUsed = LLVolumeFace::sFSOctreeClock; // <FS:Trish/> FSPickTreeKeepSeconds
                 LLOctreeTriangleRayIntersect intersect(start, dir, &face, &closest_t, intersection, tex_coord, normal, tangent_out);
                 intersect.traverse(face.getOctree());
                 if (intersect.mHitFace)
@@ -6197,6 +6199,113 @@ bool LLVolumeFace::cacheOptimize(bool gen_tangents)
     return true;
 }
 
+// <FS:Trish> FSPickTreeKeepSeconds: the faces that have an octree. Faces go with their volume on any thread
+// (LLVolume::fsRelease), so the list has a lock. A face is taken off it with its octree in hand, and its slot is
+// set to -1 last: a face that reads -1 is not touched by anyone else any more and may go.
+namespace
+{
+    struct FSOctreeList
+    {
+        std::mutex mMutex;
+        std::vector<LLVolumeFace*> mFaces;
+        size_t mNext = 0;       // where the next look starts
+        U64 mTriangles = 0;
+        U64 mFreed = 0;
+    };
+
+    FSOctreeList& fs_octree_list()
+    {
+        static FSOctreeList* list = new FSOctreeList; // never freed: volumes may still go while the viewer exits
+        return *list;
+    }
+
+    // Faces looked at each frame: ten thousand octrees are gone through in a second or two
+    constexpr size_t FS_OCTREE_LOOKS = 128;
+    // Triangles whose octrees are freed at once when that is done on the main thread
+    constexpr U32 FS_OCTREE_MAIN_THREAD_TRIANGLES = 5000;
+}
+
+F32 LLVolumeFace::sFSOctreeClock = 0.f;
+
+//static
+void LLVolumeFace::fsFreeUnusedOctrees(F32 now, F32 keep_seconds)
+{
+    sFSOctreeClock = now;
+    if (keep_seconds <= 0.f)
+    {
+        return;
+    }
+
+    LL_PROFILE_ZONE_SCOPED_CATEGORY_VOLUME;
+    std::vector<std::pair<LLVolumeOctree*, LLVolumeTriangle*>> unused;
+    U32 triangles = 0;
+    {
+        FSOctreeList& list = fs_octree_list();
+        std::lock_guard<std::mutex> lock(list.mMutex);
+        for (size_t looks = llmin(FS_OCTREE_LOOKS, list.mFaces.size()); looks > 0 && !list.mFaces.empty(); --looks)
+        {
+            if (list.mNext >= list.mFaces.size())
+            {
+                list.mNext = 0;
+            }
+            LLVolumeFace* face = list.mFaces[list.mNext];
+            if (now - face->mFSOctreeUsed < keep_seconds)
+            {
+                ++list.mNext;
+                continue;
+            }
+            unused.emplace_back(face->mOctree, face->mOctreeTriangles);
+            triangles += face->mFSOctreeTriangleCount;
+            list.mTriangles -= face->mFSOctreeTriangleCount;
+            ++list.mFreed;
+            // the last face takes its place and is looked at next
+            LLVolumeFace* last = list.mFaces.back();
+            list.mFaces[list.mNext] = last;
+            last->mFSOctreeSlot.store((S32)list.mNext, std::memory_order_relaxed);
+            list.mFaces.pop_back();
+            face->mOctree = nullptr;
+            face->mOctreeTriangles = nullptr;
+            face->mFSOctreeSlot.store(-1, std::memory_order_release); // the face may be gone after this
+            if (!LLVolume::sFSBackgroundFree && triangles >= FS_OCTREE_MAIN_THREAD_TRIANGLES)
+            {
+                break;
+            }
+        }
+    }
+    if (unused.empty())
+    {
+        return;
+    }
+
+    auto free_all = [unused = std::move(unused)]()
+    {
+        for (const auto& [octree, octree_triangles] : unused)
+        {
+            delete octree;
+            delete[] octree_triangles;
+        }
+    };
+    if (LLVolume::sFSBackgroundFree)
+    {
+        // nothing refers to them any more: many small blocks, freed on a worker as whole volumes are
+        auto queue = LL::WorkQueue::getInstance("General");
+        if (queue && queue->post(free_all))
+        {
+            return;
+        }
+    }
+    free_all();
+}
+
+//static
+LLVolumeFace::FSOctreeStats LLVolumeFace::fsOctreeStats()
+{
+    FSOctreeList& list = fs_octree_list();
+    std::lock_guard<std::mutex> lock(list.mMutex);
+    return { list.mFaces.size(), list.mTriangles, list.mFreed };
+}
+// </FS:Trish>
+
 void LLVolumeFace::createOctree(F32 scaler, const LLVector4a& center, const LLVector4a& size)
 {
     LL_PROFILE_ZONE_SCOPED_CATEGORY_VOLUME;
@@ -6271,10 +6380,37 @@ void LLVolumeFace::createOctree(F32 scaler, const LLVector4a& center, const LLVe
         LLVolumeOctreeValidate validate;
         validate.traverse(mOctree);
     }
+
+    // <FS:Trish> FSPickTreeKeepSeconds
+    mFSOctreeUsed = sFSOctreeClock;
+    mFSOctreeTriangleCount = num_triangles;
+    FSOctreeList& list = fs_octree_list();
+    std::lock_guard<std::mutex> lock(list.mMutex);
+    mFSOctreeSlot.store((S32)list.mFaces.size(), std::memory_order_release);
+    list.mFaces.push_back(this);
+    list.mTriangles += num_triangles;
+    // </FS:Trish>
 }
 
 void LLVolumeFace::destroyOctree()
 {
+    // <FS:Trish> FSPickTreeKeepSeconds: off the list first, unless the main thread is just doing that
+    if (mFSOctreeSlot.load(std::memory_order_acquire) >= 0)
+    {
+        FSOctreeList& list = fs_octree_list();
+        std::lock_guard<std::mutex> lock(list.mMutex);
+        const S32 slot = mFSOctreeSlot.load(std::memory_order_relaxed);
+        if (slot >= 0)
+        {
+            LLVolumeFace* last = list.mFaces.back();
+            list.mFaces[slot] = last;
+            last->mFSOctreeSlot.store(slot, std::memory_order_relaxed);
+            list.mFaces.pop_back();
+            list.mTriangles -= mFSOctreeTriangleCount;
+            mFSOctreeSlot.store(-1, std::memory_order_relaxed);
+        }
+    }
+    // </FS:Trish>
     delete mOctree;
     mOctree = nullptr;
     delete[] mOctreeTriangles;

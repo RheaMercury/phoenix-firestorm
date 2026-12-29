@@ -7058,6 +7058,23 @@ static LLTrace::BlockTimerStatHandle FTM_VLMANAGER("VL Manager");
 static LLTrace::BlockTimerStatHandle FTM_AGENT_POSITION("Agent Position");
 static LLTrace::BlockTimerStatHandle FTM_HUD_EFFECTS("HUD Effects");
 
+// <FS:Trish> FSPickTreeKeepSeconds: the triangle octrees no ray used for a while
+static void fs_free_unused_pick_trees()
+{
+    static LLCachedControl<F32> keep_seconds(gSavedSettings, "FSPickTreeKeepSeconds", 180.f);
+    LLVolumeFace::fsFreeUnusedOctrees(gFrameTimeSeconds, llmax((F32)keep_seconds, 0.f));
+
+    static LLFrameTimer log_timer;
+    if (log_timer.getElapsedTimeF32() > 60.f)
+    {
+        log_timer.reset();
+        const LLVolumeFace::FSOctreeStats stats = LLVolumeFace::fsOctreeStats();
+        FS_STATS("FSPickTrees") << stats.mTrees << " faces have a triangle octree for picking, " << stats.mTriangles
+                                << " triangles in them; " << stats.mFreed << " freed unused since the start" << LL_ENDL;
+    }
+}
+// </FS:Trish>
+
 ///////////////////////////////////////////////////////
 // idle()
 //
@@ -7087,6 +7104,7 @@ void LLAppViewer::idle()
     LLDirPickerThread::clearDead();
     LLImageBase::fsTrimBufferPool(); // <FS:Trish/> pixel buffers unused for a while go back to the OS
     FSVRAMPaging::applyPending(); // <FS:Trish/> FSVRAMPagingRecovery: targets paged out to system memory, recreated outside the frame
+    fs_free_unused_pick_trees(); // <FS:Trish/> FSPickTreeKeepSeconds
 
     if (LLWebsocketMgr::instanceExists())
     {
