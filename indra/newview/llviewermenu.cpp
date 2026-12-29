@@ -10348,6 +10348,20 @@ class LLToolsSelectedScriptAction : public view_listener_t
         //{
         //  LL_WARNS() << "Failed to generate LLFloaterScriptQueue with action: " << action << LL_ENDL;
         //}
+        // Remove is next to Reset and Stop, and the scripts are gone for good: ask first
+        if (userdata.asString() == "delete")
+        {
+            // The handle keeps the objects selected until there is an answer
+            LLObjectSelectionHandle selection = LLSelectMgr::getInstance()->getSelection();
+            LLNotificationsUtil::add("RemoveSelectedScripts", LLSD(), LLSD(), [selection](const LLSD& notification, const LLSD& response)
+                {
+                    if (LLNotificationsUtil::getSelectedOption(notification, response) == 0)
+                    {
+                        handle_selected_script_action("delete");
+                    }
+                });
+            return true;
+        }
         handle_selected_script_action(userdata.asString());
         // </FS>
         return true;
