@@ -41,6 +41,9 @@ class LLFetchedGLTFMaterial: public LLGLTFMaterial
     friend class LLTerrainMaterials;
 public:
     LLFetchedGLTFMaterial();
+    // <FS:Trish> A copy is a material of its own: it has none of rhs's faces and nobody waits for it to load
+    LLFetchedGLTFMaterial(const LLFetchedGLTFMaterial& rhs);
+    // </FS:Trish>
     virtual ~LLFetchedGLTFMaterial();
 
     LLFetchedGLTFMaterial& operator=(const LLFetchedGLTFMaterial& rhs);

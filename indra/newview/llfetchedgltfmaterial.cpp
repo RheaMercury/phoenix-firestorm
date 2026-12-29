@@ -44,6 +44,30 @@ LLFetchedGLTFMaterial::LLFetchedGLTFMaterial()
 
 }
 
+// <FS:Trish> Every face with an override has a copy of its base material (LLViewerObject::initRenderMaterial). The
+// compiler's copy took along the list of all faces using the base material and, for faces that came before it had
+// loaded, the callbacks of all of them: memory by the square of the faces sharing a material, gigabytes in a large
+// build. The copied list also kept faces since deleted, which LLLocalBitmap::updateGLTFMaterials would then use.
+// The GPU-driven pass's record (mFSGDD...) is the original's as well: all three are left as a new material has them.
+LLFetchedGLTFMaterial::LLFetchedGLTFMaterial(const LLFetchedGLTFMaterial& rhs)
+    : LLGLTFMaterial(rhs)
+    , mBaseColorTexture(rhs.mBaseColorTexture)
+    , mNormalTexture(rhs.mNormalTexture)
+    , mMetallicRoughnessTexture(rhs.mMetallicRoughnessTexture)
+    , mEmissiveTexture(rhs.mEmissiveTexture)
+    , mFSOwnDraws(rhs.mFSOwnDraws)
+    , mExpectedFlusTime(rhs.mExpectedFlusTime)
+    , mActive(rhs.mActive)
+    , mFetching(rhs.mFetching)
+    , mFetchSuccess(rhs.mFetchSuccess)
+{
+    for (S32 i = 0; i < GLTF_TEXTURE_INFO_COUNT; ++i)
+    {
+        mLocalBakeTextures[i] = rhs.mLocalBakeTextures[i];
+    }
+}
+// </FS:Trish>
+
 LLFetchedGLTFMaterial::~LLFetchedGLTFMaterial()
 {
 
