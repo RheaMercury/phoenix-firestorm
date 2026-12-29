@@ -142,6 +142,7 @@ public:
     virtual bool isClipboardTextAvailable() = 0;
     virtual bool pasteTextFromClipboard(LLWString &dst) = 0;
     virtual bool copyTextToClipboard(const LLWString &src) = 0;
+    static inline U32 sTextCopies = 0; // <FS:Trish/> Counts the texts put on the clipboard, to tell when something was copied
 
     virtual bool isPrimaryTextAvailable();
     virtual bool pasteTextFromPrimary(LLWString &dst);

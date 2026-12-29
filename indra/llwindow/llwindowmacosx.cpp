@@ -1455,6 +1455,7 @@ bool LLWindowMacOSX::copyTextToClipboard(const LLWString &s)
     llutf16string utf16str = wstring_to_utf16str(s);
 
     result = copyToPBoard(utf16str.data(), utf16str.length());
+    ++sTextCopies; // <FS:Trish/>
 
     return result;
 }

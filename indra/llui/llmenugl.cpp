@@ -53,6 +53,7 @@
 #include "llbutton.h"
 #include "llfontgl.h"
 #include "llresmgr.h"
+#include "lltooltip.h" // <FS:Trish/>
 #include "lltrans.h"
 #include "llui.h"
 
@@ -500,7 +501,15 @@ bool LLMenuItemGL::handleMouseUp( S32 x, S32 y, MASK mask)
     // switch to mouse navigation mode
     LLMenuGL::setKeyboardMode(false);
 
+    // <FS:Trish> Say so at the mouse when the item put text on the clipboard
+    //onCommit();
+    const U32 text_copies = LLWindow::sTextCopies;
     onCommit();
+    if (LLWindow::sTextCopies != text_copies)
+    {
+        LLToolTipMgr::instance().showCopiedHint();
+    }
+    // </FS:Trish>
     make_ui_sound("UISndClickRelease");
     return LLView::handleMouseUp(x, y, mask);
 }

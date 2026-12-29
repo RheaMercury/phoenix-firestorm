@@ -958,6 +958,7 @@ bool LLWindowSDL::pasteTextFromClipboard(LLWString &dst)
 bool LLWindowSDL::copyTextToClipboard(const LLWString& text)
 {
     const std::string utf8 = wstring_to_utf8str(text);
+    ++sTextCopies; // <FS:Trish/>
     return SDL_SetClipboardText(utf8.c_str());
 }
 

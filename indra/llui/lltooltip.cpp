@@ -517,6 +517,26 @@ bool LLToolTipMgr::showCutOffText(const LLView* view, const std::string& text)
     show(LLToolTip::Params().message(text).sticky_rect(view->calcScreenRect()));
     return true;
 }
+
+// Say at the mouse that text was put on the clipboard
+void LLToolTipMgr::showCopiedHint()
+{
+    static LLCachedControl<bool> ui_tooltips(*LLUI::getInstance()->mSettingGroups["config"], "BasicUITooltips", true);
+    if (!ui_tooltips)
+    {
+        return;
+    }
+
+    hideToolTips();
+    unblockToolTips();
+    show(LLToolTip::Params()
+         .message(LLTrans::getString("CopiedHint"))
+         .delay_time(-1.f)
+         .visible_time_over(1.5f)
+         .visible_time_near(1.5f)
+         .visible_time_far(1.5f));
+    updateToolTipVisibility(); // create it now, or the tooltip of the button under the mouse takes its place
+}
 // </FS:Trish>
 
 void LLToolTipMgr::show(const LLToolTip::Params& params)

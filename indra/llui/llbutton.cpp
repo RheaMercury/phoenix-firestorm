@@ -631,6 +631,8 @@ bool LLButton::handleMouseUp(S32 x, S32 y, MASK mask)
         LLUICtrl::handleMouseUp(x, y, mask);
         LLViewerEventRecorder::instance().updateMouseEventInfo(x,y,-55,-55,getPathname());
 
+        const U32 text_copies = LLWindow::sTextCopies; // <FS:Trish/>
+
         // Regardless of where mouseup occurs, handle callback
         if(mMouseUpSignal) (*mMouseUpSignal)(this, LLSD());
 
@@ -651,6 +653,13 @@ bool LLButton::handleMouseUp(S32 x, S32 y, MASK mask)
 
             LLUICtrl::onCommit();
         }
+
+        // <FS:Trish> Say so when the button put text on the clipboard. The button may be gone by now
+        if (LLWindow::sTextCopies != text_copies)
+        {
+            LLToolTipMgr::instance().showCopiedHint();
+        }
+        // </FS:Trish>
     }
     else
     {

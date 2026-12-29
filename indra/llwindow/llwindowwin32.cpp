@@ -4119,6 +4119,7 @@ bool LLWindowWin32::copyTextToClipboard(const LLWString& wstr)
                 if (SetClipboardData(CF_UNICODETEXT, hglobal_copy_utf16))
                 {
                     success = true;
+                    ++sTextCopies; // <FS:Trish/>
                 }
             }
         }
