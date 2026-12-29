@@ -687,6 +687,26 @@ void LLOutfitsList::onCollapseAllFolders()
     }
 }
 
+// <FS:Trish> F2 renames the selected outfit and Delete deletes it, both after a question, as in the gallery
+bool LLOutfitsList::handleKeyHere(KEY key, MASK mask)
+{
+    if (mask == MASK_NONE && !hasItemSelected())
+    {
+        if (key == KEY_F2 && isActionEnabled("rename"))
+        {
+            LLAppearanceMgr::instance().renameOutfit(mSelectedOutfitUUID);
+            return true;
+        }
+        if (key == KEY_DELETE && isActionEnabled("delete"))
+        {
+            removeSelected();
+            return true;
+        }
+    }
+    return LLOutfitListBase::handleKeyHere(key, mask);
+}
+// </FS:Trish>
+
 void LLOutfitsList::onExpandAllFolders()
 {
     for (outfits_map_t::iterator iter = mOutfitsMap.begin();

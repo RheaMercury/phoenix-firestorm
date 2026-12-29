@@ -360,6 +360,7 @@ public:
     virtual ~LLOutfitsList();
 
     /*virtual*/ bool postBuild();
+    /*virtual*/ bool handleKeyHere(KEY key, MASK mask); // <FS:Trish/> F2 and Delete
     void initComparator();
 
     /*virtual*/ void onOpen(const LLSD& info);
