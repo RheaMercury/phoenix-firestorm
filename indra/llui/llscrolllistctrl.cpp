@@ -3033,7 +3033,20 @@ bool LLScrollListCtrl::handleKeyHere(KEY key,MASK mask )
             default:
                 break;
             }
-            // <FS:Trish> Buttons that go by the selection follow it
+            // <FS:Trish> Keep the end of the selection that moved in view. scrollToShowSelected() goes by the first selected row.
+            if (const S32 index = (handled && mLastSelected) ? getItemIndex(mLastSelected) : -1; index >= 0)
+            {
+                const S32 page_lines = getLinesPerPage();
+                if (index < mScrollLines)
+                {
+                    setScrollPos(index);
+                }
+                else if (index >= mScrollLines + page_lines)
+                {
+                    setScrollPos(index - page_lines + 1);
+                }
+            }
+            // Buttons that go by the selection follow it
             if (handled && mCommitOnSelectionChange)
             {
                 commitIfChanged();
