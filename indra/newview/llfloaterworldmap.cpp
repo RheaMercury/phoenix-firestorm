@@ -625,6 +625,11 @@ bool LLFloaterWorldMap::handleKeyHere(KEY key, MASK mask)
         onCopySLURL();
         return true;
     }
+    // Enter still presses the button of the track controls after a click on the map
+    if (key == KEY_RETURN && mask == MASK_NONE && mMapView->hasFocus())
+    {
+        return mTrackCtrlsPanel->handleKeyHere(key, mask);
+    }
     return LLFloater::handleKeyHere(key, mask);
 }
 // </FS:Trish>

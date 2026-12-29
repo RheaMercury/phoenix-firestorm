@@ -1783,6 +1783,7 @@ void LLWorldMapView::handleClick(S32 x, S32 y, MASK mask,
 bool LLWorldMapView::handleMouseDown( S32 x, S32 y, MASK mask )
 {
     gFocusMgr.setMouseCapture( this );
+    setFocus(true); // <FS:Trish/> For the arrow keys
 
     mMouseDownPanX = ll_round(mPanX);
     mMouseDownPanY = ll_round(mPanY);
@@ -1909,7 +1910,24 @@ bool LLWorldMapView::handleHover( S32 x, S32 y, MASK mask )
 }
 
 
-// <FS:Trish> A middle click centers the map on your avatar, as on the minimap
+// <FS:Trish> The arrow keys move the map after a click on it
+bool LLWorldMapView::handleKeyHere(KEY key, MASK mask)
+{
+    static const S32 KEY_PAN_PIXELS = 80;
+    const S32 right = (key == KEY_RIGHT) - (key == KEY_LEFT);
+    const S32 up = (key == KEY_UP) - (key == KEY_DOWN);
+    if (mask != MASK_NONE || (right == 0 && up == 0))
+    {
+        return LLPanel::handleKeyHere(key, mask);
+    }
+    if (!mPanning)
+    {
+        setPanWithInterpTime(ll_round(mTargetPanX) - right * KEY_PAN_PIXELS, ll_round(mTargetPanY) - up * KEY_PAN_PIXELS, false, 0.1f);
+    }
+    return true;
+}
+
+// A middle click centers the map on your avatar, as on the minimap
 bool LLWorldMapView::handleMiddleMouseDown( S32 x, S32 y, MASK mask )
 {
     if (!hasMouseCapture())
