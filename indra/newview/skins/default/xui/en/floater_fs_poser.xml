@@ -2302,7 +2302,7 @@
 				 height="280"
 				 follows="left|top|right"
 				 layout="topleft"
-				 tool_tip="Load a pose for who you are animating."
+				 tool_tip="Load a pose for who you are animating. Double-click a pose to load everything in it."
 				 width="275"
 				 multi_select="false"
 				 draw_heading="true"

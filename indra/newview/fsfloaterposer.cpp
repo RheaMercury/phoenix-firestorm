@@ -168,6 +168,14 @@ bool FSFloaterPoser::postBuild()
     mPosesScrollList = getChild<LLScrollListCtrl>("poses_scroll");
     mPosesScrollList->setCommitOnSelectionChange(true);
     mPosesScrollList->setCommitCallback([this](LLUICtrl *, const LLSD &) { onPoseFileSelect(); });
+    // A double click loads the pose, with everything in it
+    mPosesScrollList->setDoubleClickCallback([this]()
+    {
+        if (mLoadPosesBtn->getEnabled())
+        {
+            onPoseMenuAction("all");
+        }
+    });
 
     mToggleVisualManipulators = getChild<LLButton>("toggleVisualManipulators");
     mToggleVisualManipulators->setToggleState(true);
@@ -179,6 +187,7 @@ bool FSFloaterPoser::postBuild()
 
     mHandPresetsScrollList = getChild<LLScrollListCtrl>("hand_presets_scroll");
     mFacePresetsScrollList = getChild<LLScrollListCtrl>("face_presets_scroll");
+    mFacePresetsScrollList->setDoubleClickCallback([this]() { onClickLoadFacePose(false); });
     mFacePresetStrengthSlider = getChild<LLSliderCtrl>("face_preset_strength_slider");
     mFacePresetStrengthSpnr   = getChild<LLUICtrl>("face_preset_strength_spinner");
     mFacePresetStrengthSlider->setCommitCallback(
