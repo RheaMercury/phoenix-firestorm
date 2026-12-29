@@ -1228,6 +1228,13 @@ void LLFloaterScriptQueue::objectScriptProcessingQueueCoro(std::string action, L
 
                 // note, we have a smart pointer to the obj above... but if we didn't we'd check that
                 // it still exists here.
+                // <FS:Trish> The pointer keeps it alive, but it may have been removed from its region
+                if (obj->isDead() || !obj->getRegion())
+                {
+                    LL_WARNS("SCRIPTQ") << "Object " << object_id << " is gone. Skipping to next." << LL_ENDL;
+                    break;
+                }
+                // </FS:Trish>
 
                 if (((*itInv)->getType() == LLAssetType::AT_LSL_TEXT))
                 {
