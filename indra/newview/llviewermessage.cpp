@@ -8116,6 +8116,27 @@ std::string formatted_time(const time_t& the_time)
 }
 
 
+// <FS:Trish> A failed teleport can be tried again. Not to a teleport offer, the server takes those only once.
+static bool can_retry_teleport()
+{
+    return gAgent.hasRestartableFailedTeleportRequest()
+        && (!RlvActions::isRlvEnabled() || (RlvActions::canTeleportToLocation() && !gRlvHandler.hasBehaviour(RLV_BHVR_TPLM)));
+}
+
+static bool retry_teleport_callback(const LLSD& notification, const LLSD& response)
+{
+    if (LLNotificationsUtil::getSelectedOption(notification, response) == 0 && can_retry_teleport())
+    {
+        gAgent.restartFailedTeleportRequest();
+    }
+    else if (gAgent.hasRestartableFailedTeleportRequest())
+    {
+        gAgent.clearTeleportRequest(); // or a teleport by a script that fails later would offer this one
+    }
+    return false;
+}
+// </FS:Trish>
+
 void process_teleport_failed(LLMessageSystem *msg, void**)
 {
     LL_WARNS("Teleport","Messaging") << "Received TeleportFailed message" << LL_ENDL;
@@ -8200,7 +8221,17 @@ void process_teleport_failed(LLMessageSystem *msg, void**)
     if (!FSLSLBridge::instance().canUseBridge() ||
         (message_id != "Could not teleport closer to destination"))
     {
-        LLNotificationsUtil::add("CouldNotTeleportReason", args);
+        // <FS:Trish> A failed teleport can be tried again
+        //LLNotificationsUtil::add("CouldNotTeleportReason", args);
+        if (can_retry_teleport())
+        {
+            LLNotificationsUtil::add("CouldNotTeleportTryAgain", args, LLSD(), retry_teleport_callback);
+        }
+        else
+        {
+            LLNotificationsUtil::add("CouldNotTeleportReason", args);
+        }
+        // </FS:Trish>
     }
 
     if( gAgent.getTeleportState() != LLAgent::TELEPORT_NONE )

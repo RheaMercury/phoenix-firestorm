@@ -2823,6 +2823,28 @@ Teleport failed.
   <tag>fail</tag>
   </notification>
 
+  <!-- <FS:Trish/> The same, for a teleport that can be tried again -->
+  <notification
+   icon="alertmodal.tga"
+   name="CouldNotTeleportTryAgain"
+   type="alertmodal">
+    <unique/>
+Teleport failed.
+[REASON]
+  <tag>fail</tag>
+    <form name="form">
+      <button
+       index="0"
+       name="TryAgain"
+       text="Try Again"/>
+      <button
+       default="true"
+       index="1"
+       name="Close"
+       text="Close"/>
+    </form>
+  </notification>
+
   <!-- Teleport failure modes not delivered via the generic mechanism
        above (for example, delivered as an AlertMessage on
        region-crossing :( ) - these paths should really be merged
