@@ -71,6 +71,8 @@ static const U32 AVATAR_PICKER_SEARCH_TIMEOUT = 180U;
 //put it back as a member once the legacy path is out?
 static std::map<LLUUID, LLAvatarName> sAvatarNameMap;
 
+static std::string sLastTab; // <FS:Trish/> The tab someone was last picked from
+
 // <FS:Ansariel> FIRE-15194: Avatar picker doesn't work anymore when using legacy simulator messages
 LLFloaterAvatarPicker::query_id_name_map_t LLFloaterAvatarPicker::sQueryNameMap;
 
@@ -81,6 +83,7 @@ LLFloaterAvatarPicker* LLFloaterAvatarPicker::show(select_callback_t callback,
                                                    const std::string& name,
                                                    LLView * frustumOrigin)
 {
+    const bool was_open = LLFloaterReg::instanceVisible("avatar_picker", LLSD(name)); // <FS:Trish/>
     // *TODO: Use a key to allow this not to be an effective singleton
     LLFloaterAvatarPicker* floater =
         LLFloaterReg::showTypedInstance<LLFloaterAvatarPicker>("avatar_picker", LLSD(name));
@@ -95,6 +98,17 @@ LLFloaterAvatarPicker* LLFloaterAvatarPicker::show(select_callback_t callback,
     floater->mNearMeListComplete = false;
     floater->mCloseOnSelect = closeOnSelect;
     floater->mExcludeAgentFromSearchResults = skip_agent;
+
+    // <FS:Trish> Open on the tab someone was last picked from. In a list, typing finds a name.
+    if (!was_open && !sLastTab.empty() && sLastTab != "SearchPanel" && (allow_multiple || sLastTab != "ContactSetsPanel"))
+    {
+        floater->getChild<LLTabContainer>("ResidentChooserTabs")->selectTabByName(sLastTab);
+        if (LLScrollListCtrl* list = floater->getActiveList())
+        {
+            list->setFocus(true);
+        }
+    }
+    // </FS:Trish>
 
     if (!closeOnSelect)
     {
@@ -348,6 +362,12 @@ void LLFloaterAvatarPicker::onBtnSelect()
         LLPanel* active_panel = getChild<LLTabContainer>("ResidentChooserTabs")->getCurrentPanel();
         if(active_panel)
         {
+            // <FS:Trish> A UUID is a one-off
+            if (active_panel->getName() != "SearchPanelUUID")
+            {
+                sLastTab = active_panel->getName();
+            }
+            // </FS:Trish>
             acvtive_panel_name = active_panel->getName();
         }
         // <FS:PP> FIRE-34809 Contact Sets support in avatar picker
