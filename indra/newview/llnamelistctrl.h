@@ -239,4 +239,33 @@ public:
 };
 
 
+// <FS:Trish> Fills a list again without losing its sorting and where it was scrolled to
+class FSKeepListPlace
+{
+public:
+    FSKeepListPlace(LLScrollListCtrl* list, bool keep_scroll_pos = true)
+    :   mList(list),
+        mScrollPos(keep_scroll_pos ? list->getScrollPos() : 0),
+        mSortColumn(list->getSortColumnName()),
+        mSortAscending(list->getSortAscending())
+    {
+    }
+
+    ~FSKeepListPlace()
+    {
+        if (!mSortColumn.empty())
+        {
+            mList->sortByColumn(mSortColumn, mSortAscending);
+        }
+        mList->setScrollPos(mScrollPos);
+    }
+
+private:
+    LLScrollListCtrl*   mList;
+    const S32           mScrollPos;
+    const std::string   mSortColumn;
+    const bool          mSortAscending;
+};
+// </FS:Trish>
+
 #endif

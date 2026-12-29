@@ -48,6 +48,7 @@
 	<name_list
 	 column_padding="0"
 	 draw_heading="true"
+	 persist_sort_order="true"
 	 follows="all"
 	 layout="topleft"
 	 left="4"

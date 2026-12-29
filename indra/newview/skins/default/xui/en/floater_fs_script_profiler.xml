@@ -27,6 +27,7 @@
      top="6"
      bottom="-74"
      draw_heading="true"
+     persist_sort_order="true"
      multi_select="true"
      can_sort="true"
      tool_tip="Double-click to look at it. An avatar's figures are the totals of its attachments.">

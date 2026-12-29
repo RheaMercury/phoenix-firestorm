@@ -2717,10 +2717,17 @@ void LLPanelLandAccess::refresh()
         gCacheName->getGroupName(parcel->getGroupID(), group_name);
         mGroupAccessCheck->setLabelArg("[GROUP]", group_name );
 
+        // <FS:Trish> Removing somebody from a long list doesn't go back to its top
+        static S32 last_parcel_id = -1;
+        const bool same_parcel = parcel->getLocalID() == last_parcel_id;
+        last_parcel_id = parcel->getLocalID();
+        // </FS:Trish>
+
         // Allow list
         if (mListAccess)
         {
             // Clear the sort order so we don't re-sort on every add.
+            FSKeepListPlace keep_place(mListAccess, same_parcel); // <FS:Trish/>
             mListAccess->clearSortOrder();
             mListAccess->deleteAllItems();
             auto count = parcel->mAccessList.size();
@@ -2769,6 +2776,7 @@ void LLPanelLandAccess::refresh()
         if(mListBanned)
         {
             // Clear the sort order so we don't re-sort on every add.
+            FSKeepListPlace keep_place(mListBanned, same_parcel); // <FS:Trish/>
             mListBanned->clearSortOrder();
             mListBanned->deleteAllItems();
             auto count = parcel->mBanList.size();

@@ -62,6 +62,7 @@ VRAM: [VRAM_USAGE] KB
      height="243"
      column_padding="0"
      draw_heading="true"
+     persist_sort_order="true"
      follows="top|right|left|bottom"
      layout="topleft"
      left_pad="5"

@@ -77,6 +77,7 @@
      top="34"
      bottom="-188"
      draw_heading="true"
+     persist_sort_order="true"
      multi_select="false"
      can_sort="true"
      tool_tip="What each linkset or avatar (with its attachments) costs this viewer to draw. Texture memory is the sum of the unique textures it uses. Objects not drawn yet have little or nothing loaded. Double-click to look at it.">

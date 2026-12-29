@@ -17,6 +17,7 @@
 	<scroll_list
 	 bottom="-4"
 	 draw_heading="true"
+	 persist_sort_order="true"
 	 follows="all"
 	 layout="topleft"
 	 left="4"

@@ -50,6 +50,7 @@
 			 follows="left|top|bottom|right"
 			 column_padding="0"
 			 draw_heading="true"
+			 persist_sort_order="true"
 			 multi_select="true"
 			 search_column="1">
 				<fs_scroll_list.columns

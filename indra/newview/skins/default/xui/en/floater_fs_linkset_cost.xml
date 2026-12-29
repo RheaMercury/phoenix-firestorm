@@ -28,6 +28,7 @@
      top="6"
      bottom="-98"
      draw_heading="true"
+     persist_sort_order="true"
      multi_select="false"
      can_sort="true"
      tool_tip="Land impact and physics are the server's figures for each prim. Download is worked out by the viewer. Triangles and vertices are those of the level of detail drawn now.">

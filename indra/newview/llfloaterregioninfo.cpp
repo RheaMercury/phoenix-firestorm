@@ -4382,6 +4382,7 @@ void LLPanelEstateAccess::requestEstateGetAccessCoro(std::string url)
         std::string msg = LLTrans::getString("RegionInfoAllowedResidents", args);
         panel->getChild<LLUICtrl>("allow_resident_label")->setValue(LLSD(msg));
 
+        FSKeepListPlace keep_place(allowed_agent_name_list); // <FS:Trish/>
         allowed_agent_name_list->clearSortOrder();
         allowed_agent_name_list->deleteAllItems();
         for (LLSD::array_const_iterator it = result["AllowedAgents"].beginArray(); it != result["AllowedAgents"].endArray(); ++it)
@@ -4401,6 +4402,7 @@ void LLPanelEstateAccess::requestEstateGetAccessCoro(std::string url)
         std::string msg = LLTrans::getString("RegionInfoBannedResidents", args);
         panel->getChild<LLUICtrl>("ban_resident_label")->setValue(LLSD(msg));
 
+        FSKeepListPlace keep_place(banned_agent_name_list); // <FS:Trish/>
         banned_agent_name_list->clearSortOrder();
         banned_agent_name_list->deleteAllItems();
         for (LLSD::array_const_iterator it = result["BannedAgents"].beginArray(); it != result["BannedAgents"].endArray(); ++it)
@@ -4444,6 +4446,7 @@ void LLPanelEstateAccess::requestEstateGetAccessCoro(std::string url)
         std::string msg = LLTrans::getString("RegionInfoAllowedGroups", args);
         panel->getChild<LLUICtrl>("allow_group_label")->setValue(LLSD(msg));
 
+        FSKeepListPlace keep_place(allowed_group_name_list); // <FS:Trish/>
         allowed_group_name_list->clearSortOrder();
         allowed_group_name_list->deleteAllItems();
         for (LLSD::array_const_iterator it = result["AllowedGroups"].beginArray(); it != result["AllowedGroups"].endArray(); ++it)
@@ -4463,6 +4466,7 @@ void LLPanelEstateAccess::requestEstateGetAccessCoro(std::string url)
         std::string msg = LLTrans::getString("RegionInfoEstateManagers", args);
         panel->getChild<LLUICtrl>("estate_manager_label")->setValue(LLSD(msg));
 
+        FSKeepListPlace keep_place(estate_manager_name_list); // <FS:Trish/>
         estate_manager_name_list->clearSortOrder();
         estate_manager_name_list->deleteAllItems();
         for (LLSD::array_const_iterator it = result["Managers"].beginArray(); it != result["Managers"].endArray(); ++it)
