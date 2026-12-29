@@ -625,6 +625,14 @@
              function="Floater.Show"
              parameter="360capture" />
         </menu_item_call>
+        <menu_item_call
+         label="Open Snapshot Folder"
+         name="Open Snapshot Folder">
+            <menu_item_call.on_click
+             function="File.OpenSnapshotFolder" />
+            <menu_item_call.on_enable
+             function="File.EnableOpenSnapshotFolder" />
+        </menu_item_call>
 
       <menu_item_call
         label="Money Tracker"

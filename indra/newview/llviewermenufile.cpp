@@ -69,6 +69,7 @@
 #include "llviewerregion.h"
 #include "llviewerstats.h"
 #include "llviewerwindow.h"
+#include "llwindow.h" // <FS:Trish/>
 #include "llappviewer.h"
 #include "lluploaddialog.h"
 #include "lltrans.h"
@@ -1545,6 +1546,25 @@ class LLFileCloseAllWindows : public view_listener_t
     }
 };
 
+// <FS:Trish> The folder the last snapshot was saved to
+class FSFileOpenSnapshotFolder : public view_listener_t
+{
+    bool handleEvent(const LLSD& userdata)
+    {
+        gViewerWindow->getWindow()->openFile(gViewerWindow->getLastSnapshotDir());
+        return true;
+    }
+};
+
+class FSFileEnableOpenSnapshotFolder : public view_listener_t
+{
+    bool handleEvent(const LLSD& userdata)
+    {
+        return !gViewerWindow->getLastSnapshotDir().empty();
+    }
+};
+// </FS:Trish>
+
 class LLFileTakeSnapshotToDisk : public view_listener_t
 {
     bool handleEvent(const LLSD& userdata)
@@ -2088,6 +2108,10 @@ void init_menu_file()
     view_listener_t::addEnable(new LLFileEnableCloseWindow(), "File.EnableCloseWindow");
     view_listener_t::addEnable(new LLFileEnableCloseAllWindows(), "File.EnableCloseAllWindows");
     view_listener_t::addCommit(new LLFileTakeSnapshotToDisk(), "File.TakeSnapshotToDisk");
+    // <FS:Trish>
+    view_listener_t::addCommit(new FSFileOpenSnapshotFolder(), "File.OpenSnapshotFolder");
+    view_listener_t::addEnable(new FSFileEnableOpenSnapshotFolder(), "File.EnableOpenSnapshotFolder");
+    // </FS:Trish>
     view_listener_t::addCommit(new LLFileQuit(), "File.Quit");
 
     view_listener_t::addEnable(new LLFileEnableUpload(), "File.EnableUpload");
