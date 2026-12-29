@@ -2525,6 +2525,24 @@ bool LLLineEditor::evaluateFloat()
 
     success = LLCalc::getInstance()->evalString(expr, result);
 
+    // <FS:Trish> 1,5 is 1.5: many keyboards have a comma on the number pad. Three digits after it may
+    // as well be thousands, so that one is still not accepted
+    if (!success)
+    {
+        LLStringUtil::trim(expr);
+        const size_t comma = expr.find(',');
+        if (comma != std::string::npos && expr.length() - comma - 1 != 3)
+        {
+            expr[comma] = '.';
+            const size_t digits = expr[0] == '-' ? 1 : 0;
+            if (expr.find_first_not_of("0123456789.", digits) == std::string::npos && expr.find('.') == expr.rfind('.'))
+            {
+                success = LLCalc::getInstance()->evalString(expr, result);
+            }
+        }
+    }
+    // </FS:Trish>
+
     if (!success)
     {
         // Move the cursor to near the error on failure
