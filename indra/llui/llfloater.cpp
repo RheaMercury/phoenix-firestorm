@@ -3620,11 +3620,24 @@ S32 LLFloaterView::getZOrder(LLFloater* child)
 
 void LLFloaterView::pushVisibleAll(bool visible, const skip_list_t& skip_list)
 {
-    for (child_list_const_iter_t child_iter = getChildList()->begin();
-         child_iter != getChildList()->end(); ++child_iter)
+    // <FS:Trish> Hiding a floater can reorder, add or delete others
+    //for (child_list_const_iter_t child_iter = getChildList()->begin();
+    //     child_iter != getChildList()->end(); ++child_iter)
+    //{
+    //    LLView *view = *child_iter;
+    //    if (skip_list.find(view) == skip_list.end())
+    std::vector<LLHandle<LLView>> child_handles;
+    child_handles.reserve(getChildList()->size());
+    for (LLView* child : *getChildList())
     {
-        LLView *view = *child_iter;
-        if (skip_list.find(view) == skip_list.end())
+        child_handles.push_back(child->getHandle());
+    }
+
+    for (const LLHandle<LLView>& child_handle : child_handles)
+    {
+        LLView* view = child_handle.get();
+        if (view && skip_list.find(view) == skip_list.end())
+    // </FS:Trish>
         {
             view->pushVisible(visible);
         }
