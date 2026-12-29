@@ -170,7 +170,7 @@
      left="4"
      layout="topleft"
      name="Show My Location"
-     tool_tip="Center map on my avatar&apos;s location"
+     tool_tip="Center map on my avatar&apos;s location (or middle click on the map)"
      top="6"
      width="24" >
 		<button.commit_callback

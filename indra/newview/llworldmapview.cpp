@@ -1909,6 +1909,17 @@ bool LLWorldMapView::handleHover( S32 x, S32 y, MASK mask )
 }
 
 
+// <FS:Trish> A middle click centers the map on your avatar, as on the minimap
+bool LLWorldMapView::handleMiddleMouseDown( S32 x, S32 y, MASK mask )
+{
+    if (!hasMouseCapture())
+    {
+        setPanWithInterpTime(0, 0, false, 0.1f);
+    }
+    return true;
+}
+// </FS:Trish>
+
 bool LLWorldMapView::handleDoubleClick( S32 x, S32 y, MASK mask )
 {
     if( sHandledLastClick )

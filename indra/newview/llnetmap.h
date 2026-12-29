@@ -83,6 +83,7 @@ public:
 
     /*virtual*/ bool    postBuild();
     /*virtual*/ bool    handleRightMouseDown( S32 x, S32 y, MASK mask );
+    /*virtual*/ bool    handleMiddleMouseDown( S32 x, S32 y, MASK mask ); // <FS:Trish/> Re-centers the map
     /*virtual*/ bool    handleClick(S32 x, S32 y, MASK mask);
     /*virtual*/ bool    handleDoubleClick( S32 x, S32 y, MASK mask );
 

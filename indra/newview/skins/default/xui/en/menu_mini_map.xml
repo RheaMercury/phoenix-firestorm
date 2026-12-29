@@ -423,8 +423,10 @@
              function="ToggleControl"
              parameter="MiniMapAutoCenter" />
     </menu_item_check>
+    <!-- <FS:Trish/> Added the tooltip -->
     <menu_item_call
        label="Re-center map"
+       tool_tip="A middle click on the map does the same"
        name="Re-center map">
           <menu_item_call.on_click
              function="Minimap.Center.Activate" />

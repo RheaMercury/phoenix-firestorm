@@ -1963,6 +1963,18 @@ void LLNetMap::handleShowProfile(const LLSD& sdParam) const
 }
 // [/SL:KB]
 
+// <FS:Trish> A middle click re-centers a map that was panned
+bool LLNetMap::handleMiddleMouseDown(S32 x, S32 y, MASK mask)
+{
+    if (mPanning || mCurPan.isExactlyZero())
+    {
+        return LLUICtrl::handleMiddleMouseDown(x, y, mask);
+    }
+    mCentering = true;
+    return true;
+}
+// </FS:Trish>
+
 bool LLNetMap::handleRightMouseDown(S32 x, S32 y, MASK mask)
 {
     auto menu = static_cast<LLMenuGL*>(mPopupMenuHandle.get());

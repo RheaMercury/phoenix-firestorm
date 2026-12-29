@@ -61,6 +61,7 @@ public:
     virtual bool    handleMouseDown(S32 x, S32 y, MASK mask);
     virtual bool    handleMouseUp(S32 x, S32 y, MASK mask);
     virtual bool    handleDoubleClick( S32 x, S32 y, MASK mask );
+    virtual bool    handleMiddleMouseDown( S32 x, S32 y, MASK mask ); // <FS:Trish/> Centers the map on your avatar
     virtual bool    handleHover( S32 x, S32 y, MASK mask );
     virtual bool    handleToolTip( S32 x, S32 y, MASK mask);
 
