@@ -2224,6 +2224,13 @@ bool LLScrollListCtrl::handleRightMouseDown(S32 x, S32 y, MASK mask)
         LLUUID uuid(id);
         if (! uuid.isNull() && mContextMenuType != MENU_NONE)
         {
+            // <FS:Trish> Select the clicked row, so it shows which one the menu is about
+            if (!item->getSelected() && selectItemAt(x, y, MASK_NONE))
+            {
+                commitIfChanged();
+            }
+            // </FS:Trish>
+
             // set up the callbacks for all of the avatar/group menu items
             // (N.B. callbacks don't take const refs as id is local scope)
             bool is_group = (mContextMenuType == MENU_GROUP);

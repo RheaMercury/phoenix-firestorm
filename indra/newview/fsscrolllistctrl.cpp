@@ -83,6 +83,13 @@ bool FSScrollListCtrl::handleRightMouseDown(S32 x, S32 y, MASK mask)
     {
         handled = LLUICtrl::handleRightMouseDown(x, y, mask);
 
+        // A right click outside of the selection is about the row under the mouse, not about the selected ones
+        LLScrollListItem* clicked_item = hitItem(x, y);
+        if (clicked_item && !clicked_item->getSelected())
+        {
+            deselectAllItems(true);
+        }
+
         std::vector<LLScrollListItem*> selected_items = getAllSelected();
         if (selected_items.size() > 1)
         {
