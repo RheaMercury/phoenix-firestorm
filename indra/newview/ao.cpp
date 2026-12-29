@@ -439,6 +439,7 @@ bool FloaterAO::postBuild()
     mRenameButton->setCommitCallback(boost::bind(&FloaterAO::onClickRename, this));
     mTrashButton->setCommitCallback(boost::bind(&FloaterAO::onClickTrash, this));
     mAnimationList->setDeleteKeyButton(mTrashButton);
+    mAnimationList->setRenameKeyButton(mRenameButton);
     mAnimationList->setMoveKeyButtons(mMoveUpButton, mMoveDownButton);
     mCycleCheckBox->setCommitCallback(boost::bind(&FloaterAO::onCheckCycle, this));
     mRandomizeCheckBox->setCommitCallback(boost::bind(&FloaterAO::onCheckRandomize, this));

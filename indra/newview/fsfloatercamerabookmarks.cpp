@@ -728,6 +728,7 @@ bool FSFloaterCameraBookmarks::postBuild()
     getChild<LLUICtrl>("update_view")->setCommitCallback([this](LLUICtrl*, const LLSD&) { onClickUpdateView(); });
     getChild<LLUICtrl>("delete")->setCommitCallback([this](LLUICtrl*, const LLSD&) { onClickDelete(); });
     mList->setDeleteKeyButton(getChild<LLUICtrl>("delete"));
+    mList->setRenameKeyButton(getChild<LLUICtrl>("rename"));
     getChild<LLUICtrl>("move_up")->setCommitCallback([this](LLUICtrl*, const LLSD&) { onClickMove(-1); });
     getChild<LLUICtrl>("move_down")->setCommitCallback([this](LLUICtrl*, const LLSD&) { onClickMove(1); });
     mList->setMoveKeyButtons(getChild<LLUICtrl>("move_up"), getChild<LLUICtrl>("move_down"));

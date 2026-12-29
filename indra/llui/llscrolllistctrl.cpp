@@ -2630,12 +2630,13 @@ bool LLScrollListCtrl::handleKeyHere(KEY key,MASK mask )
 {
     bool handled = false;
 
-    // <FS:Trish> Delete removes the selected rows with the button of the list, once per key press
-    if (LLUICtrl* button = mDeleteKeyButton.get(); button && key == KEY_DELETE && mask == MASK_NONE)
+    // <FS:Trish> Delete removes the selected rows and F2 renames the row, with the button of the list, once per key press
+    LLUICtrl* key_button = (key == KEY_DELETE) ? mDeleteKeyButton.get() : (key == KEY_F2) ? mRenameKeyButton.get() : nullptr;
+    if (key_button && mask == MASK_NONE)
     {
-        if (!gKeyboard->getKeyRepeated(key) && getFirstSelected() && button->getEnabled() && button->isInVisibleChain())
+        if (!gKeyboard->getKeyRepeated(key) && getFirstSelected() && key_button->getEnabled() && key_button->isInVisibleChain())
         {
-            button->onCommit();
+            key_button->onCommit();
         }
         return true;
     }
