@@ -713,10 +713,41 @@ bool LLFloaterColorPicker::isValidHexColor(std::string& hex_color, F32& hr, F32&
     // Strip any whitespace and a leading # character if present
     // (Often included in hex color strings from other places)
     LLStringUtil::trim(hex_color);
+
+    // <FS:Trish> Also take what Copy as LSL and Copy as RGB give: <0.5, 1, 0.25> and (128, 255, 64)
+    if (!hex_color.empty() && (hex_color.front() == '<' || hex_color.front() == '('))
+    {
+        const bool lsl = hex_color.front() == '<';
+        const F32 max_val = lsl ? 1.f : 255.f;
+        S32 end = 0;
+        sscanf(hex_color.c_str(), lsl ? "<%f ,%f ,%f >%n" : "(%f ,%f ,%f )%n", &hr, &hg, &hb, &end);
+        if (end != (S32)hex_color.length())
+        {
+            return false;
+        }
+        for (F32* val : { &hr, &hg, &hb })
+        {
+            if (!(*val >= 0.f && *val <= max_val))
+            {
+                return false;
+            }
+            *val /= max_val;
+        }
+        return true;
+    }
+    // </FS:Trish>
+
     if (!hex_color.empty() && hex_color.front() == '#')
     {
         hex_color = hex_color.substr(1);
     }
+
+    // <FS:Trish> The short form has one digit for each color: F80 is FF8800
+    if (hex_color.length() == 3)
+    {
+        hex_color = { hex_color[0], hex_color[0], hex_color[1], hex_color[1], hex_color[2], hex_color[2] };
+    }
+    // </FS:Trish>
 
     // Make sure it's a real string and valid hex - we can't use the
     // hex to dec code because that coerces invalid hex into decimal 0
