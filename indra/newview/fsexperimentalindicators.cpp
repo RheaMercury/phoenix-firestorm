@@ -93,6 +93,7 @@ namespace
         { "FSMiddleClickClosesTab", CL, VN },
         { "FSDoubleClickMinimizes", CL, VN },
         { "FSWheelNeedsFocus", CL, VN },
+        { "FSAltDragMovesWindows", CL, VN },
         { "FSMatrixWorld", CL, VL },
         { "FSMatrixWorldTheme", CL, VL },
         { "FSExperimentalPopoutChat", CL, VN },

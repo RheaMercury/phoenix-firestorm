@@ -1893,6 +1893,13 @@ bool LLFloater::handleMouseDown(S32 x, S32 y, MASK mask)
     else
     {
         bringToFront( x, y );
+        // <FS:Trish> FSAltDragMovesWindows: with Alt held, a window can be dragged from anywhere in it
+        static LLUICachedControl<bool> alt_drag_moves ("FSAltDragMovesWindows", false);
+        if (alt_drag_moves && mask == MASK_ALT && mDragHandle && mDragHandle->getVisible() && getCanDrag())
+        {
+            return mDragHandle->handleMouseDown(x - mDragHandle->getRect().mLeft, y - mDragHandle->getRect().mBottom, mask);
+        }
+        // </FS:Trish>
         bool handled = LLPanel::handleMouseDown( x, y, mask );
         if (handled) {
             LLViewerEventRecorder::instance().updateMouseEventInfo(x,y,-55,-55,getPathname());

@@ -155,7 +155,7 @@
              bottom="-1">
                 <panel
                  follows="left|top"
-                 height="2386"
+                 height="2412"
                  layout="topleft"
                  left="0"
                  name="experimental_general_settings"
@@ -1612,7 +1612,7 @@
                      width="120">
                         <button.commit_callback
                          function="FSExperimental.ResetSection"
-                         parameter="FSScriptDialogFollowObject,FSMiddleClickClosesTab,FSDoubleClickMinimizes,FSWheelNeedsFocus" />
+                         parameter="FSScriptDialogFollowObject,FSMiddleClickClosesTab,FSDoubleClickMinimizes,FSWheelNeedsFocus,FSAltDragMovesWindows" />
                     </button>
                     <check_box
                      control_name="FSScriptDialogFollowObject"
@@ -1657,6 +1657,17 @@
                      name="fs_fswheelneedsfocus"
                      tool_tip="Scrolling through a window can change a number field or drop-down list the mouse happens to be over. With this on, the wheel scrolls past them until you click into one."
                      top="2354"
+                     width="475" />
+                    <check_box
+                     control_name="FSAltDragMovesWindows"
+                     follows="left|top"
+                     height="20"
+                     label="Move windows by Alt+dragging anywhere in them"
+                     layout="topleft"
+                     left="15"
+                     name="fs_fsaltdragmoveswindows"
+                     tool_tip="Hold Alt and drag any part of a window to move it, not only its title bar. Handy for large windows, or when the title is out of reach."
+                     top="2380"
                      width="475" />
                 </panel>
             </scroll_container>
