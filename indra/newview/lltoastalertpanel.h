@@ -57,6 +57,7 @@ public:
     LLToastAlertPanel( LLNotificationPtr notep, bool is_modal );
 
     virtual bool    handleKeyHere(KEY key, MASK mask );
+    virtual bool    handleUnicodeCharHere(llwchar uni_char); // <FS:Trish/>
 
     virtual void    draw();
     virtual void    setVisible( bool visible );
@@ -100,6 +101,10 @@ private:
     bool            mUnique;
     LLUIString      mLabel;
     LLFrameTimer    mDefaultBtnTimer;
+    // <FS:Trish> Whoever was typing when this popped up may not have seen it yet
+    bool            isStillTyping();
+    LLFrameTimer    mTypingTimer;
+    // </FS:Trish>
     // For Dialogs that take a line as text as input:
     LLLineEditor* mLineEditor;
     LLHandle<LLView>    mPreviouslyFocusedView;

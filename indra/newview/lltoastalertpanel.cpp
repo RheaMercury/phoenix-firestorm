@@ -51,6 +51,7 @@
 
 const S32 MAX_ALLOWED_MSG_WIDTH = 400;
 const F32 DEFAULT_BUTTON_DELAY = 0.5f;
+const F32 TYPING_PAUSE = 1.f; // <FS:Trish/>
 
 /*static*/ LLControlGroup* LLToastAlertPanel::sSettings = NULL;
 
@@ -72,6 +73,10 @@ LLToastAlertPanel::LLToastAlertPanel( LLNotificationPtr notification, bool modal
     // save currently focused view, so that return focus to it
     // on destroying this toast.
     LLView* current_selection = dynamic_cast<LLView*>(gFocusMgr.getKeyboardFocus());
+    // <FS:Trish>
+    const LLUICtrl* typed_in = dynamic_cast<LLUICtrl*>(current_selection);
+    mTypingTimer.resetWithExpiry(typed_in && typed_in->acceptsTextInput() ? TYPING_PAUSE : 0.f);
+    // </FS:Trish>
     while(current_selection)
     {
         // <FS:Ansariel> FIRE-6651: Modal alert toasts don't restore focus properly
@@ -520,6 +525,25 @@ bool LLToastAlertPanel::handleKeyHere(KEY key, MASK mask )
     }
 }
 
+// <FS:Trish> The space or Enter of a sentence somebody is still typing doesn't answer the dialog.
+// The keys work again after a short pause
+bool LLToastAlertPanel::isStillTyping()
+{
+    if (mTypingTimer.hasExpired())
+    {
+        return false;
+    }
+    mTypingTimer.resetWithExpiry(TYPING_PAUSE);
+    return true;
+}
+
+bool LLToastAlertPanel::handleUnicodeCharHere(llwchar uni_char)
+{
+    isStillTyping(); // the other letters count as well
+    return LLToastPanel::handleUnicodeCharHere(uni_char);
+}
+// </FS:Trish>
+
 // virtual
 void LLToastAlertPanel::draw()
 {
@@ -553,6 +577,13 @@ void LLToastAlertPanel::setEditTextArgs(const LLSD& edit_args)
 
 void LLToastAlertPanel::onButtonPressed( const LLSD& data, S32 button )
 {
+    // <FS:Trish>
+    if ((gKeyboard->getKeyDown(' ') || gKeyboard->getKeyDown(KEY_RETURN)) && isStillTyping())
+    {
+        return;
+    }
+    // </FS:Trish>
+
     ButtonData* button_data = &mButtonData[button];
 
     LLSD response = mNotification->getResponseTemplate();

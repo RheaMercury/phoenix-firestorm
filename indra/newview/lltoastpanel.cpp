@@ -52,6 +52,29 @@ LLToastPanel::LLToastPanel(const LLNotificationPtr& notification)
     mNotification = notification;
 }
 
+// <FS:Trish> A click meant for what was there before doesn't press a button of a panel that just showed up
+static const F32 IGNORE_CLICKS_SECONDS = 0.3f; // faster than anyone can react to it
+
+bool LLToastPanel::handleMouseDown(S32 x, S32 y, MASK mask)
+{
+    return mShownTimer.getElapsedTimeF32() < IGNORE_CLICKS_SECONDS || LLPanel::handleMouseDown(x, y, mask);
+}
+
+bool LLToastPanel::handleDoubleClick(S32 x, S32 y, MASK mask)
+{
+    return mShownTimer.getElapsedTimeF32() < IGNORE_CLICKS_SECONDS || LLPanel::handleDoubleClick(x, y, mask);
+}
+
+void LLToastPanel::onVisibilityChange(bool new_visibility)
+{
+    if (new_visibility)
+    {
+        mShownTimer.reset();
+    }
+    LLPanel::onVisibilityChange(new_visibility);
+}
+// </FS:Trish>
+
 //static
 bool LLToastPanel::isNotificationContentTrusted(const LLNotificationPtr& notification)
 {

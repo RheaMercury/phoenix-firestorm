@@ -28,6 +28,7 @@
 #define LL_LLTOASTPANEL_H
 
 #include "llpanel.h"
+#include "llframetimer.h" // <FS:Trish/>
 #include "lltextbox.h"
 #include "llnotificationptr.h"
 
@@ -60,6 +61,14 @@ public:
             const LLNotificationPtr& notification);
 
     static bool isNotificationContentTrusted(const LLNotificationPtr& notification);
+
+    // <FS:Trish> A click meant for what was there before doesn't press a button of a panel that just showed up
+    bool handleMouseDown(S32 x, S32 y, MASK mask) override;
+    bool handleDoubleClick(S32 x, S32 y, MASK mask) override;
+    void onVisibilityChange(bool new_visibility) override;
+private:
+    LLFrameTimer mShownTimer;
+    // </FS:Trish>
 protected:
     LLNotificationPtr mNotification;
     void snapToMessageHeight(LLTextBase* message, S32 maxLineCount);
