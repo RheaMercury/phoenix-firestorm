@@ -543,6 +543,17 @@ bool LLFloaterTexturePicker::handleKeyHere(KEY key, MASK mask)
     }
     // </FS:Ansariel>
 
+    // <FS:Trish> Enter in the UUID field applies the UUID
+    if (key == KEY_RETURN && mask == MASK_NONE && mUUIDEditor->hasFocus())
+    {
+        if (mUUIDBtn->getVisible() && mUUIDBtn->getEnabled())
+        {
+            onBtnApplyTexture(this);
+        }
+        return true;
+    }
+    // </FS:Trish>
+
     LLFolderView* root_folder = mInventoryPanel->getRootFolder();
 
     if (root_folder && mFilterEdit)
