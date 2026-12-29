@@ -68,6 +68,7 @@
 // [/SL:KB]
 #include "llautoreplace.h"
 #include "llscrollcontainer.h"
+#include "fscommon.h" // <FS:Trish/>
 
 ///----------------------------------------------------------------------------
 /// Class LLPreviewNotecard
@@ -1134,6 +1135,21 @@ void LLPreviewNotecard::checkCloseAfterSave()
     }
 }
 // </FS:Ansariel>
+
+// <FS:Trish> Ctrl+wheel over the text changes the font size
+bool LLPreviewNotecard::handleScrollWheel(S32 x, S32 y, S32 clicks)
+{
+    S32 screen_x = 0;
+    S32 screen_y = 0;
+    localPointToScreen(x, y, &screen_x, &screen_y);
+    if (mEditor && mEditor->isInVisibleChain() && mEditor->calcScreenRect().pointInRect(screen_x, screen_y)
+        && FSCommon::handleFontSizeWheel("FSNotecardFontSize", clicks))
+    {
+        return true;
+    }
+    return LLPreview::handleScrollWheel(x, y, clicks);
+}
+// </FS:Trish>
 
 // <FS:Ansariel> FIRE-29425: User-selectable font and size for notecards
 void LLPreviewNotecard::onFontChanged()

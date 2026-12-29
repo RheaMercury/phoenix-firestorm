@@ -125,6 +125,7 @@ class FSChatHistory : public LLTextEditor   // <FS:Zi> FIRE-8600: TAB out of cha
         void appendMessage(const LLChat& chat, const LLSD &args = LLSD(), const LLStyle::Params& input_append_params = LLStyle::Params());
         void clear() override;
         void draw() override;
+        bool handleScrollWheel(S32 x, S32 y, S32 clicks) override; // Ctrl+wheel changes the size of the chat text
 
         typedef boost::signals2::signal<void(S32 unread_messages)> unread_messages_update_callback_t;
         boost::signals2::connection setUnreadMessagesUpdateCallback(const unread_messages_update_callback_t::slot_type& cb)

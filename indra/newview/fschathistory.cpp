@@ -2148,6 +2148,23 @@ bool FSChatHistory::handleUnicodeCharHere(llwchar uni_char)
     return LLTextEditor::handleUnicodeCharHere(uni_char);
 }
 
+bool FSChatHistory::handleScrollWheel(S32 x, S32 y, S32 clicks)
+{
+    if (gKeyboard->currentMask(true) != MASK_CONTROL)
+    {
+        return LLTextEditor::handleScrollWheel(x, y, clicks);
+    }
+
+    // One size per event, whatever the speed of the wheel. Setting it again would rebuild all chat windows for nothing.
+    const S32 size = gSavedSettings.getS32("ChatFontSize");
+    const S32 new_size = llclamp(size + (clicks < 0 ? 1 : -1), 0, 3);
+    if (clicks != 0 && new_size != size)
+    {
+        gSavedSettings.setS32("ChatFontSize", new_size);
+    }
+    return true;
+}
+
 void FSChatHistory::draw()
 {
     LLTextEditor::draw();

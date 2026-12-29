@@ -99,6 +99,9 @@ namespace FSCommon
     LLUUID getGroupForRezzing();
 
     void updateUsedEmojis(LLWStringView text);
+
+    // Ctrl+wheel in an editor: sets the next larger or smaller font size. False when Ctrl isn't held.
+    bool handleFontSizeWheel(const char* size_setting, S32 clicks);
 };
 
 #endif // FS_COMMON_H

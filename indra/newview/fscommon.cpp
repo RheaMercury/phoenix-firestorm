@@ -41,6 +41,7 @@
 #include "llgroupmgr.h"
 #include "llimview.h"
 #include "llinventorymodel.h"
+#include "llkeyboard.h"
 #include "lllogchat.h"
 #include "llmutelist.h"
 #include "llnotificationmanager.h"
@@ -650,4 +651,25 @@ void FSCommon::updateUsedEmojis(LLWStringView text)
         return;
 
     LLFloaterEmojiPicker::saveState();
+}
+
+bool FSCommon::handleFontSizeWheel(const char* size_setting, S32 clicks)
+{
+    if (gKeyboard->currentMask(true) != MASK_CONTROL)
+    {
+        return false;
+    }
+
+    // Names from fonts.xml. The defaults "Scripting" and "Cascadia" are nearly as large as "Small".
+    static const std::vector<std::string> sizes{ "Monospace", "Small", "Medium", "Large", "Huge" };
+    const std::string size = gSavedSettings.getString(size_setting);
+    const auto it = std::find(sizes.begin(), sizes.end(), size);
+    const S32 index = (it == sizes.end()) ? 1 : (S32)(it - sizes.begin());
+    // One size per event, whatever the speed of the wheel
+    const S32 new_index = llclamp(index + (clicks < 0 ? 1 : -1), 0, (S32)sizes.size() - 1);
+    if (clicks != 0 && new_index != index)
+    {
+        gSavedSettings.setString(size_setting, sizes[new_index]);
+    }
+    return true;
 }

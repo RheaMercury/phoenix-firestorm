@@ -61,6 +61,7 @@ public:
     virtual bool hasAccelerators() const override;
 // [/SL:KB]
     virtual bool handleKeyHere(KEY key, MASK mask) override;
+    bool handleScrollWheel(S32 x, S32 y, S32 clicks) override; // <FS:Trish/> Ctrl+wheel changes the font size
     virtual void setEnabled(bool enabled) override;
 
     // llfloater

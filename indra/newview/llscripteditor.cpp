@@ -37,6 +37,7 @@
 #include "llpreviewscript.h"
 #include "llfloatersearchreplace.h" // <FS:Trish/>
 #include "llscrollcontainer.h" // <FS:Trish/>
+#include "fscommon.h" // <FS:Trish/>
 #include "llviewermenu.h" // <FS:Trish/> gMenuBarView
 #include "llwindow.h" // <FS:Trish/>
 
@@ -926,6 +927,13 @@ bool LLScriptEditor::handleKeyHere(KEY key, MASK mask)
     return LLTextEditor::handleKeyHere(key, mask);
 }
 // </FS:Ansariel>
+
+// <FS:Trish> Ctrl+wheel changes the font size
+bool LLScriptEditor::handleScrollWheel(S32 x, S32 y, S32 clicks)
+{
+    return FSCommon::handleFontSizeWheel("FSScriptingFontSize", clicks) || LLTextEditor::handleScrollWheel(x, y, clicks);
+}
+// </FS:Trish>
 
 // <FS:Trish> An opening bracket or a quote goes around the selection, which stays selected
 bool LLScriptEditor::handleUnicodeCharHere(llwchar uni_char)

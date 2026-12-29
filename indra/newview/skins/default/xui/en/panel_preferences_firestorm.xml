@@ -1892,6 +1892,7 @@
              <combo_item name="Small" value="Small" label="Small"/>
              <combo_item name="Medium" value="Medium" label="Medium"/>
              <combo_item name="Large" value="Large" label="Large"/>
+             <combo_item name="Huge" value="Huge" label="Huge"/> <!-- <FS:Trish/> -->
         </combo_box>
 
         <check_box
