@@ -340,6 +340,7 @@ public:
     void initFromParams(const Params& p);
 
     virtual void onCommit( void );
+    bool handleMouseUp(S32 x, S32 y, MASK mask) override; // <FS:Trish/> Ctrl+click keeps the menu open
 
     virtual void setValue(const LLSD& value);
     virtual LLSD getValue() const;

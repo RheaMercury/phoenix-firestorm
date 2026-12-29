@@ -940,6 +940,27 @@ void LLMenuItemCheckGL::onCommit( void )
     LLMenuItemCallGL::onCommit();
 }
 
+// <FS:Trish> Ctrl+click on an item with a check mark keeps the menu open, to change several at once
+bool LLMenuItemCheckGL::handleMouseUp(S32 x, S32 y, MASK mask)
+{
+    if (mask != MASK_CONTROL)
+    {
+        return LLMenuItemCallGL::handleMouseUp(x, y, mask);
+    }
+
+    LLMenuGL::setKeyboardMode(false);
+    make_ui_sound("UISndClickRelease");
+
+    LLHandle<LLView> menu_handle = getMenu()->getHandle();
+    LLUICtrl::onCommit(); // not the one of the menu item, which hides the menu. This item may be gone after it
+    if (LLMenuGL* menu = dynamic_cast<LLMenuGL*>(menu_handle.get()))
+    {
+        menu->buildDrawLabels();
+    }
+    return true;
+}
+// </FS:Trish>
+
 //virtual
 void LLMenuItemCheckGL::setValue(const LLSD& value)
 {
