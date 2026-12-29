@@ -604,7 +604,6 @@ bool LLPanelMainInventory::handleKeyHere(KEY key, MASK mask)
     // </FS:Ansariel>
 
     // <FS:Trish> FIRE-32887 Alt+Left/Right go back/forward through positions in the tree view
-    // (single folder view keeps its own keys)
     if (mask == MASK_ALT && (key == KEY_LEFT || key == KEY_RIGHT)
         && !mSingleFolderMode
         && !(mFilterEditor && mFilterEditor->hasFocus())
@@ -617,6 +616,27 @@ bool LLPanelMainInventory::handleKeyHere(KEY key, MASK mask)
         else
         {
             onForwardFolderClicked();
+        }
+        return true;
+    }
+    // In single folder view they go through its folders
+    if (mask == MASK_ALT && (key == KEY_LEFT || key == KEY_RIGHT) && mSingleFolderMode)
+    {
+        const bool from_gallery = isGalleryViewMode() || (isCombinationViewMode() && gFocusMgr.childHasKeyboardFocus(mCombinationGalleryPanel));
+        if (key == KEY_LEFT)
+        {
+            onBackFolderClicked();
+        }
+        else
+        {
+            onForwardFolderClicked();
+        }
+        // The views were built again. Keep the focus here, for the next key.
+        LLPanel* view = from_gallery ? static_cast<LLPanel*>(mCombinationGalleryPanel) : mCombinationInventoryPanel;
+        view->setFocus(true);
+        if (gMenuBarView)
+        {
+            gMenuBarView->resetMenuTrigger(); // this was not a tap on Alt to get to the menu
         }
         return true;
     }

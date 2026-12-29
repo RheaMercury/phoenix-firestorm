@@ -1079,6 +1079,13 @@ bool LLInventoryGallery::handleRightMouseDown(S32 x, S32 y, MASK mask)
 
 bool LLInventoryGallery::handleKeyHere(KEY key, MASK mask)
 {
+    // <FS:Trish> Alt+Left/Right go back/forward through the folders, see LLPanelMainInventory
+    if (mask == MASK_ALT && (key == KEY_LEFT || key == KEY_RIGHT))
+    {
+        return false;
+    }
+    // </FS:Trish>
+
     bool handled = false;
     switch (key)
     {
@@ -3089,6 +3096,13 @@ bool LLInventoryGalleryItem::handleKeyHere(KEY key, MASK mask)
     {
         return false;
     }
+
+    // <FS:Trish> Alt+Left/Right go back/forward through the folders, see LLPanelMainInventory
+    if (mask == MASK_ALT && (key == KEY_LEFT || key == KEY_RIGHT))
+    {
+        return false;
+    }
+    // </FS:Trish>
 
     bool handled = false;
     switch (key)
