@@ -116,6 +116,7 @@ private:
     LLCheckBoxCtrl  *mCtrlReceiveGroupChat; // <exodus/>
 
     LLUUID mIteratorGroup; // <FS:ND/> FIRE-6074; UUID of the group mMemberProgress belongs to.
+    LLUUID mNextMemberID; // <FS:Trish/> Member to continue with, mMemberProgress is only valid within a frame
 
     // <FS:Ansariel> For storing group name for copy name button
     std::string     mGroupName;

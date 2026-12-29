@@ -690,6 +690,7 @@ void LLPanelGroupGeneral::update(LLGroupChange gc)
         if (gdatap->isMemberDataComplete())
         {
             mMemberProgress = gdatap->mMembers.begin();
+            mNextMemberID.setNull(); // <FS:Trish/> Start over
             mPendingMemberUpdate = true;
             mIteratorGroup = mGroupID; // <FS:ND/> FIRE-6074
 
@@ -998,6 +999,12 @@ void LLPanelGroupGeneral::updateMembers()
         mIteratorGroup = mGroupID;
     }
     // </FS:ND> FIRE-6074
+    // <FS:Trish> The members may have changed since the last frame
+    else
+    {
+        mMemberProgress = gdatap->mMembers.lower_bound(mNextMemberID);
+    }
+    // </FS:Trish>
 
     // <FS:Ansariel> Clear old callbacks so we don't end up adding people twice
     // <FS:Trish> Only on the first pass; later passes continue the same list and
@@ -1061,6 +1068,7 @@ void LLPanelGroupGeneral::updateMembers()
     }
     else
     {
+        mNextMemberID = mMemberProgress->first; // <FS:Trish/> Continue here in the next frame
         mPendingMemberUpdate = true;
         mListVisibleMembers->setEnabled(false);
     }
