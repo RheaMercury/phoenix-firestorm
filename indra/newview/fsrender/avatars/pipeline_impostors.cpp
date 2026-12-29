@@ -79,7 +79,14 @@ void LLPipeline::profileAvatar(LLVOAvatar* avatar, bool profile_attachments)
     if (!profile_attachments)
     {
         // profile entire avatar all at once and readback asynchronously
-        avatar->placeProfileQuery();
+        // <FS:Trish> The query can't be used again until its last result has been read
+        //avatar->placeProfileQuery();
+        const bool query_gpu = !avatar->isProfileQueryPending();
+        if (query_gpu)
+        {
+            avatar->placeProfileQuery();
+        }
+        // </FS:Trish>
 
         LLTimer cpu_timer;
 
@@ -87,7 +94,13 @@ void LLPipeline::profileAvatar(LLVOAvatar* avatar, bool profile_attachments)
 
         avatar->mCPURenderTime = (F32)cpu_timer.getElapsedTimeF32() * 1000.f;
 
-        avatar->readProfileQuery(5); // allow up to 5 frames of latency
+        // <FS:Trish> The query can't be used again until its last result has been read
+        //avatar->readProfileQuery(5); // allow up to 5 frames of latency
+        if (query_gpu)
+        {
+            avatar->readProfileQuery(5); // allow up to 5 frames of latency
+        }
+        // </FS:Trish>
     }
     else
     {

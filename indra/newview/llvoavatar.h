@@ -332,6 +332,7 @@ public:
     void markBodyPartsComplexityDirty();
 
     void placeProfileQuery();
+    bool isProfileQueryPending() const { return mGPUProfilePending; } // <FS:Trish/> The last query has not been read yet
     void readProfileQuery(S32 retries);
 
     // get the GPU time in ms of rendering this avatar including all attachments
