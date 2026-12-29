@@ -384,6 +384,7 @@ namespace
         { "FSRenderMoonGlade", CL, VM },
         { "FSRenderNightVision", CL, VM },
         { "FSRenderCloudSilverLining", CL, VM },
+        { "FSRenderCloudDetail", CL, VM },
         { "FSRenderSunDiscDetail", CL, VM },
         { "FSRenderStarExtinction", CL, VM },
         { "FSRenderTwilightBands", CL, VM },

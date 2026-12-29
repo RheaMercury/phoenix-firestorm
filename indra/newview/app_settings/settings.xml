@@ -33715,6 +33715,17 @@ Change of this parameter will affect the layout of buttons in notification toast
       <key>Value</key>
       <real>1.0</real>
     </map>
+    <key>FSRenderCloudDetail</key>
+    <map>
+      <key>Comment</key>
+      <string>EXPERIMENTAL. Sky: clouds get wispy edges, a lit and a shaded side, and darker thick parts. 0 is off, 1 is full.</string>
+      <key>Persist</key>
+      <integer>1</integer>
+      <key>Type</key>
+      <string>F32</string>
+      <key>Value</key>
+      <real>0.0</real>
+    </map>
     <key>FSRenderCloudSilverLining</key>
     <map>
       <key>Comment</key>

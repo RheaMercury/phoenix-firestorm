@@ -68,6 +68,7 @@ uniform float sun_moon_glow_factor;
 uniform vec3 cloud_color;
 
 uniform float fs_silver_lining; // strength, 0 is off
+uniform float fs_cloud_detail; // wispy edges and shading toward the light, 0 is off, 1 is full
 // <FS:Trish> Weather: thunder, the lightning flash's glow (pipeline.cpp fs_bind_flash): fs_flash xyz toward the strike
 // (sky space, y up), w its strength, 0 none; fs_flash_h the sine of its cloud base's height. Brightest on the cloud base
 // toward the strike, a faint wash over the rest; faded at the horizon.
@@ -227,8 +228,25 @@ void main()
 
     // Compute alpha1, the main cloud opacity
 
-    float alpha1 = (cloudNoise(uv1).x - 0.5) + (cloudNoise(uv3).x - 0.5) * cloud_pos_density2.z;
-    alpha1 = min(max(alpha1 + cloudDensity, 0.) * 10 * cloud_pos_density1.z, 1.);
+    // <FS:Trish> Cloud detail: the large noise is kept, for the shading below
+    //float alpha1 = (cloudNoise(uv1).x - 0.5) + (cloudNoise(uv3).x - 0.5) * cloud_pos_density2.z;
+    float large_noise = cloudNoise(uv1).x - 0.5;
+    float alpha1 = large_noise + (cloudNoise(uv3).x - 0.5) * cloud_pos_density2.z;
+    float thickness = 0.0;
+    if (fs_cloud_detail > 0.0)
+    {
+        // Finer noise frays the edges only: thick cloud stays whole.
+        // A whole multiple of uv3, so it moves with the small puffs.
+        float d = alpha1 + cloudDensity;
+        float edge = smoothstep(-0.08, 0.0, d) * (1.0 - smoothstep(0.06, 0.2, d));
+        alpha1 += (cloudNoise(uv3.yx * 3.0).x - 0.5) * edge * 0.1 * fs_cloud_detail;
+        thickness = max(alpha1 + cloudDensity, 0.0);
+    }
+    // </FS:Trish>
+    // <FS:Trish> Cloud detail: thinner, softer edges
+    //alpha1 = min(max(alpha1 + cloudDensity, 0.) * 10 * cloud_pos_density1.z, 1.);
+    alpha1 = min(max(alpha1 + cloudDensity, 0.) * mix(10.0, 8.0, fs_cloud_detail) * cloud_pos_density1.z, 1.);
+    // </FS:Trish>
 
     // And smooth
     alpha1 = 1. - alpha1 * alpha1;
@@ -247,8 +265,27 @@ void main()
     alpha2 = 1. - alpha2 * alpha2;
 
     // Combine
+    // <FS:Trish> Cloud detail: sunlight left after the cloud here and toward the light, so each puff has a lit side
+    // and a shaded one, and thick cloud a darker base
+    //vec3 color;
+    //color = (cloudColorSun*(1.-alpha2) + cloudColorAmbient);
+    float sun_share = 1.0 - alpha2;
+    if (fs_cloud_detail > 0.0)
+    {
+        // The dome's texture runs along +z and -x (llvowlsky.cpp, flipped in cloudsV.glsl)
+        vec2 toward = vec2(lightnorm.z, -lightnorm.x);
+        float near = large_noise + (cloudNoise(uv3 + toward * 0.05).x - 0.5) * cloud_pos_density2.z;
+        float far = cloudNoise(uv1 + toward * 0.0125).x - 0.5;
+        float depth = thickness * 1.5 + max(near + cloudDensity, 0.0) * 3.0 + max(far + cloudDensity, 0.0) * 1.5;
+        // Less of it low in the sky, where haze lies in front of the clouds
+        float shading = fs_cloud_detail * mix(0.3, 1.0, smoothstep(0.0, 0.4, rel_pos_norm.y));
+        depth *= cloud_pos_density1.z;
+        sun_share = mix(sun_share, exp(-depth * (1.0 + 0.3 * depth)), shading); // the square keeps overcast dark
+        cloudColorAmbient *= 1.0 - 0.3 * shading * smoothstep(0.0, 0.5, thickness * cloud_pos_density1.z);
+    }
     vec3 color;
-    color = (cloudColorSun*(1.-alpha2) + cloudColorAmbient);
+    color = (cloudColorSun*sun_share + cloudColorAmbient);
+    // </FS:Trish>
     color.rgb = clamp(color.rgb, vec3(0), vec3(1));
     color.rgb *= 2.0;
 
