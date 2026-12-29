@@ -881,6 +881,29 @@ bool LLScriptEditor::handleKeyHere(KEY key, MASK mask)
 }
 // </FS:Ansariel>
 
+// <FS:Trish> An opening bracket or a quote goes around the selection, which stays selected
+bool LLScriptEditor::handleUnicodeCharHere(llwchar uni_char)
+{
+    static const std::string openers("([{\"");
+    static const std::string closers(")]}\"");
+    const size_t type = uni_char < 0x80 ? openers.find((char)uni_char) : std::string::npos;
+    if (type == std::string::npos || getReadOnly() || !hasSelection())
+    {
+        return LLTextEditor::handleUnicodeCharHere(uni_char);
+    }
+
+    const S32 left = llmin(mSelectionStart, mSelectionEnd);
+    const S32 right = llmax(mSelectionStart, mSelectionEnd);
+    insert(right, LLWString(1, (llwchar)closers[type]), true, LLTextSegmentPtr());
+    insert(left, LLWString(1, uni_char), false, LLTextSegmentPtr());
+    mSelectionStart = left + 1;
+    mSelectionEnd = right + 1;
+    setCursorPos(right + 1);
+    needsScroll();
+    return true;
+}
+// </FS:Trish>
+
 // <FS:Trish> Editing whole lines
 // The lines the cursor or selection is in, without the line break after the last one
 void LLScriptEditor::getSelectedLines(S32& start, S32& end) const

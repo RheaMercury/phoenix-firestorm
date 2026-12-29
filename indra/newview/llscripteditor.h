@@ -118,6 +118,7 @@ private:
     void toggleComment();
     void moveLines(bool up, bool copy);
     void deleteLines();
+    bool handleUnicodeCharHere(llwchar uni_char) override; // an opening bracket or a quote goes around the selection
     // </FS:Trish>
 
     LLKeywords  mKeywordsLua;
