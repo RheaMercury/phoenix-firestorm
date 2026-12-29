@@ -58,6 +58,7 @@
 #include "llmenugl.h"
 #include "llurlaction.h"
 #include "lltooltip.h"
+#include "lltrans.h" // <FS:Trish/>
 
 #include <boost/bind.hpp>
 
@@ -1938,6 +1939,18 @@ void LLScrollListCtrl::draw()
     // </FS:Ansariel>
 
     drawItems();
+
+    // <FS:Trish> Say so when the filter hides every row, or the list looks empty
+    if (mIsFiltered && !mItemList.empty() && mCommentText->getVisible() && mCommentText->getText().empty())
+    {
+        LLStringUtil::format_map_t args;
+        args["[TEXT]"] = mFilterString;
+        LLRect text_rect = mItemListRect;
+        text_rect.stretch(-4);
+        LLFontGL::getFontSansSerif()->render(utf8str_to_wstring(LLTrans::getString("not_found", args)), 0, text_rect,
+            mFgUnselectedColor.get(), LLFontGL::LEFT, LLFontGL::TOP, LLFontGL::NORMAL, LLFontGL::NO_SHADOW, S32_MAX, nullptr, true);
+    }
+    // </FS:Trish>
 
     if (mBorder)
     {
