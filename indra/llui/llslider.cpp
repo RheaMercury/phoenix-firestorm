@@ -295,6 +295,25 @@ bool LLSlider::handleKeyHere(KEY key, MASK mask)
         setValueAndCommit(getValueF32() + getIncrement());
         handled = true;
         break;
+    // <FS:Trish> Page Up and Page Down move by a tenth of the range, Home and End go to its ends
+    case KEY_PAGE_UP:
+    case KEY_PAGE_DOWN:
+        if (mask == MASK_NONE)
+        {
+            const F32 step = llmax(getIncrement(), (getMaxValue() - getMinValue()) * 0.1f);
+            setValueAndCommit(getValueF32() + (key == KEY_PAGE_UP ? step : -step));
+            handled = true;
+        }
+        break;
+    case KEY_HOME:
+    case KEY_END:
+        if (mask == MASK_NONE)
+        {
+            setValueAndCommit(key == KEY_HOME ? getMinValue() : getMaxValue());
+            handled = true;
+        }
+        break;
+    // </FS:Trish>
     default:
         break;
     }
