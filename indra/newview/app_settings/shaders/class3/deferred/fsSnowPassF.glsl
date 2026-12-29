@@ -388,8 +388,11 @@ void fs_pass_rain(vec3 pos, vec3 geo_n, float lie_z, bool foliage, float known_p
         return;
     }
     float near_beyond = fs_rain_beyond(pos);
-    float far_value = near_beyond > 0.0 ? fs_far_on_top_open(pos, geo_n, 0.15, false, true) : 1.0; // FS_RAIN_BAND_ABOVE
-    float exposed = facing * fs_rain_on_top_or(pos, geo_n, 0.15, far_value);
+    // a leaf card's own plane says nothing about the canopy around it: level, with the band a steep slope gets
+    vec3 top_n = foliage ? vec3(0.0, 0.0, 1.0) : geo_n;
+    float band_above = foliage ? 0.3 : 0.15; // FS_RAIN_BAND_ABOVE
+    float far_value = near_beyond > 0.0 ? fs_far_on_top_open(pos, top_n, band_above, false, true) : 1.0;
+    float exposed = facing * fs_rain_on_top_or(pos, top_n, band_above, far_value);
     wet = max(fs_rain_wet * exposed, damp);
     if (exposed <= 0.0)
     {

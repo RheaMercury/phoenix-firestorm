@@ -43,6 +43,13 @@ float fsDiffuseLookupLod(vec2 texcoord)
     return FS_ALPHA_LOD(sampler2D(fs_gdd_diffuse), texcoord);
 }
 #endif
+// Whether that texture is whole around a pixel (FS_MASK_WHOLE), likewise
+#if defined(FS_FOLIAGE) || defined(FS_WEATHER)
+bool fsDiffuseLookupWhole(vec2 texcoord)
+{
+    return FS_MASK_WHOLE(sampler2D(fs_gdd_diffuse), texcoord);
+}
+#endif
 // </FS:Trish>
 #endif
 
@@ -107,7 +114,7 @@ void main()
     frag_data[1] = vec4(0,0,0,0);
     vec3 nvn = normalize(vary_normal);
     float fs_av_env = 0.0; // <FS:Trish/> Weather
-    float fs_av_flag = FS_MASK_FLAG(GBUFFER_FLAG_HAS_ATMOS, minimum_alpha > 0.0); // <FS:Trish/> Weather
+    float fs_av_flag = FS_MASK_FLAG(GBUFFER_FLAG_HAS_ATMOS, minimum_alpha > 0.0, fsDiffuseLookupWhole(vary_texcoord0.xy)); // <FS:Trish/> Weather
     // <FS:Trish> Weather: snow and wetness on avatars, onto the legacy G-buffer values
 #ifdef FS_AVATAR_WEATHER
     float fs_av_cover;

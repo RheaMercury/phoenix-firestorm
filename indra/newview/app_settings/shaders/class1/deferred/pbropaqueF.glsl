@@ -303,7 +303,7 @@ void main()
     }
 
     // <FS:Trish> Weather: snow and wetness on avatars
-    float fs_av_flag = FS_MASK_FLAG(GBUFFER_FLAG_HAS_PBR, minimum_alpha > 0.0);
+    float fs_av_flag = FS_MASK_FLAG(GBUFFER_FLAG_HAS_PBR, minimum_alpha > 0.0, FS_MASK_WHOLE(diffuseMap, base_color_texcoord.xy));
 #ifdef FS_AVATAR_WEATHER
     float fs_av_cover;
     fs_avatar_weather(col, spec.g, spec.b, emissive, tnorm, vary_position, fs_av_uv, fs_av_slot, fs_avatar_weather_skin(), fs_av_cover);

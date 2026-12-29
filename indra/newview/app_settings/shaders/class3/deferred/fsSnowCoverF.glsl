@@ -67,7 +67,9 @@ vec2 fs_shelter_uv(vec2 xy);
 float fs_rain_beyond(vec3 pos_agent);
 vec3 fs_shelter_texel_all(ivec2 t);
 float fs_shelter_texel_height(ivec2 t);
-float fs_rain_band_soft(float h, float z, float above);
+float fs_rain_band_soft(float h, float z, float above, float slack);
+vec2 fs_slope_grad(vec3 n);
+float fs_slope_slack(vec2 grad, float texel);
 vec2 fs_shelter_warp(vec2 xy, float texel);
 float fs_surface_height(vec2 xy); // fsShelterF.glsl: -1e9 for no surface (or no map)
 float fs_far_on_top_open(vec3 pos_agent, vec3 geo_normal, float band_above, bool edge_fill, bool thin); // fsDeepSnowUtilF.glsl
@@ -244,7 +246,12 @@ float fs_snow_on_top(vec3 pos_agent, vec3 geo_normal, float band_above, bool thi
     ivec2 b = ivec2(base);
     float slope = sqrt(max(1.0 - geo_normal.z * geo_normal.z, 0.0)) / geo_normal.z;
     float above = band_above + min(slope * texel * 1.5, 0.15); // as fs_rain_on_top
-    float z = pos_agent.z;
+    // the pixel's own plane over each texel's centre, so a steep slope is not its own roof (fsShelterF.glsl fs_slope_grad)
+    vec2 grad = fs_slope_grad(geo_normal);
+    float slack = fs_slope_slack(grad, texel);
+    vec2 centre0 = (base + 0.5 - fs_shelter_uv(pos_agent.xy) * size) * texel;
+    float z0 = pos_agent.z + dot(grad, centre0);
+    float z[4] = float[4](z0, z0 + grad.x * texel, z0 + grad.y * texel, z0 + (grad.x + grad.y) * texel);
     // each texel's surface and foliage heights and its foliage cover in one fetch: four reads, not twelve
     vec3 hh[4] = vec3[4](fs_shelter_texel_all(b), fs_shelter_texel_all(b + ivec2(1, 0)),
                          fs_shelter_texel_all(b + ivec2(0, 1)), fs_shelter_texel_all(b + ivec2(1, 1)));
@@ -255,13 +262,13 @@ float fs_snow_on_top(vec3 pos_agent, vec3 geo_normal, float band_above, bool thi
     for (int i = 0; i < 4; ++i)
     {
         h[i] = hh[i].x;
-        e[i] = fs_rain_band_soft(h[i], z, above); // the band, its lower edge fading from 0.3 to 0.5 m under the top
+        e[i] = fs_rain_band_soft(h[i], z[i], above, slack); // the band, its lower edge fading from 0.3 to 0.5 m under the top
         top_in = max(top_in, e[i]);
-        l[i] = fs_rain_band_soft(hh[i].y, z, above); // the foliage's top band
+        l[i] = fs_rain_band_soft(hh[i].y, z[i], above, slack); // the foliage's top band
     }
     for (int i = 0; i < 4; ++i)
     {
-        e[i] = z - h[i] > above ? max(e[i], top_in) : e[i]; // FS_SHELTER_NONE too: nothing there to shelter it
+        e[i] = z[i] - h[i] > above ? max(e[i], top_in) : e[i]; // FS_SHELTER_NONE too: nothing there to shelter it
     }
     float on_top = mix(mix(e[0], e[1], f.x), mix(e[2], e[3], f.x), f.y);
     // the foliage term as fs_rain_on_top's
@@ -318,7 +325,9 @@ float fs_snow_edge_drop(vec2 xy, float z, vec2 size)
     float d11 = h11 > -1.0e8 ? smoothstep(FS_SNOW_EDGE_DROP.x, FS_SNOW_EDGE_DROP.y, z - h11) : 0.0;
     return mix(mix(d00, d10, f.x), mix(d01, d11, f.x), f.y);
 }
-float fs_snow_edge_keep(vec3 pos, vec2 g, float footprint)
+// geo_n: a slope running on down is no drop: a direction's surface is measured from the pixel's own plane there, where that
+// lies lower than the pixel
+float fs_snow_edge_keep(vec3 pos, vec3 geo_n, vec2 g, float footprint)
 {
     if (fs_shelter_range.y <= 0.0 || footprint > 0.3 || fs_rain_beyond(pos) >= 1.0)
     {
@@ -335,10 +344,12 @@ float fs_snow_edge_keep(vec3 pos, vec2 g, float footprint)
     }
     float reach = FS_SNOW_EDGE_REACH * (1.0 + 0.35 * fs_weather_breakup(g, pos.z, 0.0));
     float drops = 0.0;
+    vec2 grad = fs_slope_grad(geo_n);
     for (int k = 0; k < 6; ++k)
     {
         float a = 1.0471976 * float(k) + 0.3; // turned off the axes, so a wall along x or y is not met edge on
-        drops += fs_snow_edge_drop(pos.xy + vec2(cos(a), sin(a)) * reach, pos.z, size);
+        vec2 to = vec2(cos(a), sin(a)) * reach;
+        drops += fs_snow_edge_drop(pos.xy + to, pos.z + min(dot(grad, to), 0.0), size);
     }
     // the share of directions that drop, ramped as the eight directions' 0.5 to 3.5 were
     return 1.0 - 0.9 * smoothstep(0.0625, 0.4375, drops / 6.0) * (1.0 - smoothstep(0.15, 0.3, footprint));
@@ -491,7 +502,7 @@ void fs_snow_layer(vec3 pos, vec3 geo_n, float lie_z, bool foliage, bool deep, o
     if (!deep && !foliage && depth > 0.0)
     {
         // thinner toward a cliff's or a wall's top edge (fs_snow_edge_keep)
-        depth *= fs_snow_edge_keep(pos, pos.xy + fs_rain_offset, max(length(fs_snow_dPx), length(fs_snow_dPy)));
+        depth *= fs_snow_edge_keep(pos, geo_n, pos.xy + fs_rain_offset, max(length(fs_snow_dPx), length(fs_snow_dPy)));
     }
     // How steep: there thin cover gathers in the detail's dips (ledges, rough spots) instead of lying as a sheet. 0 below
     // about 18 degrees, 1 past about 40. Solid surfaces are thinned by facing already (as the deep layer's facing is);

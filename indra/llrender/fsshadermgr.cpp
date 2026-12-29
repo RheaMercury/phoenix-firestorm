@@ -122,19 +122,27 @@ void fsAddFeatureShaderCode(GLchar** extra_code_text, GLuint& extra_code_count, 
     // flag by -0.05 through FS_MASK_FLAG so softenLightF.glsl can find them. Avatars keep the
     // skin marking above. Still within GET_GBUFFER_FLAG's 0.1 tolerance for every other reader.
     // Weather: also while the weather is loaded (FS_WEATHER): the lying snow finds foliage by it too
+    // An alpha mask does not make a leaf: a rock or a wall whose texture also holds a few tree cards is masked as a
+    // whole. Marked, such rock took snow as leaves do, up to vertical and level on each texel of the roof map: rows of
+    // white squares. So a pixel stays unmarked where its texture is whole (FS_MASK_WHOLE): mostly opaque (mean alpha
+    // from 0.7, as the shelter map's passes tell a roof from leaves) and opaque around the pixel (the mip with 64
+    // texels a side), which leaves the tree cards of the same texture marked.
     if (type == GL_FRAGMENT_SHADER)
     {
         if (LLGLSLShader::sGlobalDefines.count("FS_FOLIAGE") || LLGLSLShader::sGlobalDefines.count("FS_WEATHER"))
         {
             extra_code_text[extra_code_count++] = strdup("#if defined(HAS_SKIN) || defined(AVATAR_CLOTH)\n"
-                                                         "#define FS_MASK_FLAG(f, masked) (f)\n"
+                                                         "#define FS_MASK_FLAG(f, masked, whole) (f)\n"
                                                          "#else\n"
-                                                         "#define FS_MASK_FLAG(f, masked) ((masked) ? (f) - 0.05 : (f))\n"
-                                                         "#endif\n");
+                                                         "#define FS_MASK_FLAG(f, masked, whole) (((masked) && !(whole)) ? (f) - 0.05 : (f))\n"
+                                                         "#endif\n"
+                                                         "#define FS_MASK_LOCAL_LOD(tex) max(log2(float(max(textureSize(tex, 0).x, textureSize(tex, 0).y))) - 6.0, 0.0)\n"
+                                                         "#define FS_MASK_WHOLE(tex, uv) (textureLod(tex, uv, 20.0).a >= 0.7 && "
+                                                         "textureLod(tex, uv, FS_MASK_LOCAL_LOD(tex)).a > 0.95)\n");
         }
         else
         {
-            extra_code_text[extra_code_count++] = strdup("#define FS_MASK_FLAG(f, masked) (f)\n");
+            extra_code_text[extra_code_count++] = strdup("#define FS_MASK_FLAG(f, masked, whole) (f)\n");
         }
         // Weather: the legacy terrain marks its flag 0.33 (FS_TERRAIN_FLAG, terrainF.glsl), so the lying snow and the
         // rain take its G-buffer normal, the smooth vertex normal with no normal map in it, for their slope decisions
@@ -257,6 +265,26 @@ void fsAddDiffuseLookupLod(GLchar** extra_code_text, GLuint& extra_code_count, G
             extra_code_text[extra_code_count++] = strdup("\treturn 0.0;\n");
         }
         extra_code_text[extra_code_count++] = strdup("}\n");
+    }
+    // Whether the texture diffuseLookup samples is whole around a pixel, for FS_MASK_FLAG (fsAddFeatureShaderCode)
+    if (texture_index_channels > 0 && type == GL_FRAGMENT_SHADER &&
+        (LLGLSLShader::sGlobalDefines.count("FS_FOLIAGE") || LLGLSLShader::sGlobalDefines.count("FS_WEATHER")))
+    {
+        std::string code = "bool fsDiffuseLookupWhole(vec2 texcoord)\n{\n";
+        for (S32 i = 0; i < texture_index_channels; ++i)
+        {
+            if (texture_index_channels > 1)
+            {
+                code += llformat("\tif (vary_texture_index == %d)\n", i);
+            }
+            code += llformat("\t{ return FS_MASK_WHOLE(tex%d, texcoord); }\n", i);
+        }
+        if (texture_index_channels > 1)
+        {
+            code += "\treturn false;\n";
+        }
+        code += "}\n";
+        extra_code_text[extra_code_count++] = strdup(code.c_str());
     }
 }
 

@@ -107,7 +107,7 @@ void main()
     //frag_data[2] = encodeNormal(nvn, vertex_color.a, GBUFFER_FLAG_HAS_ATMOS);
     // Weather: snow and wetness on avatars, onto the legacy G-buffer values
     float fs_av_env = vertex_color.a;
-    float fs_av_flag = FS_MASK_FLAG(GBUFFER_FLAG_HAS_ATMOS, minimum_alpha > 0.0);
+    float fs_av_flag = FS_MASK_FLAG(GBUFFER_FLAG_HAS_ATMOS, minimum_alpha > 0.0, FS_MASK_WHOLE(diffuseMap, vary_texcoord0.xy));
 #ifdef FS_AVATAR_WEATHER
     float fs_av_cover;
     fs_avatar_weather_legacy(frag_data[0], frag_data[1], fs_av_env, nvn, vary_position, fs_av_uv, fs_av_slot, fs_avatar_weather_skin(), fs_av_cover);

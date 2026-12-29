@@ -254,11 +254,12 @@ const float FS_RAIN_EDGE_BLEND = 8.0; // metres at the map's edge over which bey
 const float FS_RAIN_BAND_BELOW_END = 0.5;
 
 // The soft band test on a height already read: 1 from FS_RAIN_BAND_BELOW under h up to above over it, fading to 0 at
-// FS_RAIN_BAND_BELOW_END under it, 0 above the band (FS_SHELTER_NONE: far above it)
-float fs_rain_band_soft(float h, float z, float above)
+// FS_RAIN_BAND_BELOW_END under it, 0 above the band (FS_SHELTER_NONE: far above it). slack: how much deeper both lie
+// (fs_slope_slack)
+float fs_rain_band_soft(float h, float z, float above, float slack)
 {
     float d = z - h;
-    return d <= above ? 1.0 - smoothstep(FS_RAIN_BAND_BELOW, FS_RAIN_BAND_BELOW_END, -d) : 0.0;
+    return d <= above ? 1.0 - smoothstep(FS_RAIN_BAND_BELOW, FS_RAIN_BAND_BELOW_END, -d - slack) : 0.0;
 }
 
 // A world-fixed wobble of where the ground's readers look up the roof map: up to 0.45 of a texel (about 7 cm) either
@@ -295,7 +296,37 @@ vec2 fs_shelter_warp(vec2 xy, float texel)
     return xy + n * (FS_SHELTER_WARP * texel);
 }
 
-// 1 where the point lies beyond the map (or there is no map), 0 inside it, blending over its last 8 m
+// A steep surface climbs far within one texel of a roof map: rock at 70 degrees by 0.4 m over the near map's 15.6 cm and
+// by more than a metre over the far map's 44 cm. Compared at the pixel's own height, such a slope lay under its own
+// texels as if under a roof, and the snow and the wetness on it broke up into squares. So the ground's readers compare
+// each texel with the height the pixel's own plane has over that texel's centre:
+//   fs_slope_grad   how much the plane climbs per metre along x and y (agent space), capped at 8 (about 83 degrees)
+//   fs_slope_slack  what the plane may still miss where a mesh's facets meet, added under the band: 0 on flat ground
+// Shared with the far map's readers (fsDeepSnowUtilF.glsl).
+const float FS_SLOPE_MAX = 8.0;
+vec2 fs_slope_grad(vec3 n)
+{
+    vec2 g = -n.xy / max(n.z, 0.05);
+    float len = length(g);
+    return len > FS_SLOPE_MAX ? g * (FS_SLOPE_MAX / len) : g;
+}
+float fs_slope_slack(vec2 grad, float texel)
+{
+    // gentle ground (under about 17 degrees) keeps the band as it is
+    return min(max(length(grad) - 0.3, 0.0) * texel * 0.75, 1.5);
+}
+
+// How far a height lies out of a roof map's depth range, 0 inside to 1 past its top or bottom, over the last 5 m: a
+// surface out there (a mountain higher than the map reaches over the camera) is in no texel, so the map can't say
+// whether anything covers it. range: fs_shelter_range or fs_shelter_far_range
+float fs_shelter_out_of_depth(float z, vec2 range)
+{
+    float bottom = range.x - range.y;
+    return max(smoothstep(range.x - 6.0, range.x - 1.0, z), 1.0 - smoothstep(bottom + 1.0, bottom + 6.0, z));
+}
+
+// 1 where the point lies beyond the map (or there is no map), 0 inside it, blending over its last 8 m, and over the last
+// metres of its depth
 float fs_rain_beyond(vec3 pos_agent)
 {
     if (fs_shelter_range.y <= 0.0)
@@ -305,7 +336,8 @@ float fs_rain_beyond(vec3 pos_agent)
     vec2 uv = fs_shelter_uv(pos_agent.xy);
     float side = 2.0 / abs(fs_shelter_mat[0][0]); // the map's side in metres (orthographic, axis aligned)
     vec2 edge = min(uv, 1.0 - uv) * side;          // metres to the nearer edge per axis, negative outside
-    return 1.0 - smoothstep(0.0, FS_RAIN_EDGE_BLEND, min(edge.x, edge.y));
+    float beyond = 1.0 - smoothstep(0.0, FS_RAIN_EDGE_BLEND, min(edge.x, edge.y));
+    return max(beyond, fs_shelter_out_of_depth(pos_agent.z, fs_shelter_range));
 }
 
 // Everything fs_rain_on_top reads of a texel in one fetch: x the topmost surface's height, y the foliage's top (each
@@ -348,7 +380,12 @@ float fs_rain_on_top_or(vec3 pos_agent, vec3 geo_normal, float band_above, float
     ivec2 b = ivec2(base);
     float slope = sqrt(max(1.0 - geo_normal.z * geo_normal.z, 0.0)) / geo_normal.z; // > 0.3 past facing
     float above = band_above + min(slope * texel * 1.5, 0.15); // capped: tilted avatar and vehicle surfaces stay above it
-    float z = pos_agent.z;
+    // the pixel's plane over each texel's centre (fs_slope_grad), and the slack under the band on a slope
+    vec2 grad = fs_slope_grad(geo_normal);
+    float slack = fs_slope_slack(grad, texel);
+    vec2 centre0 = (base + 0.5 - fs_shelter_uv(pos_agent.xy) * size) * texel; // metres from the pixel, map x east, y north
+    float z = pos_agent.z + dot(grad, centre0);
+    vec4 zz = vec4(z, z + grad.x * texel, z + grad.y * texel, z + (grad.x + grad.y) * texel);
     // the four texels read once each (four fetches, not twelve): both heights for the band tests and the cover for
     // the foliage's share, which fs_foliage_through would take bilinearly from the same four texels (inside the map,
     // where beyond < 1, its clamped coordinates are these)
@@ -360,15 +397,15 @@ float fs_rain_on_top_or(vec3 pos_agent, vec3 geo_normal, float band_above, float
     // lies below the band is the ground past the top's edge, which cannot shelter it: it counts as in the band, as far
     // as the top is in it (the lying snow's rule, fs_snow_on_top). Without that a raised prim's last texel (a road or
     // path lying 15 to 30 cm over the terrain) lost its wetness and puddles in a straight line along its outline.
-    vec4 e = vec4(fs_rain_band_soft(t00.x, z, above), fs_rain_band_soft(t10.x, z, above),
-                  fs_rain_band_soft(t01.x, z, above), fs_rain_band_soft(t11.x, z, above));
+    vec4 e = vec4(fs_rain_band_soft(t00.x, zz.x, above, slack), fs_rain_band_soft(t10.x, zz.y, above, slack),
+                  fs_rain_band_soft(t01.x, zz.z, above, slack), fs_rain_band_soft(t11.x, zz.w, above, slack));
     float top_in = max(max(e.x, e.y), max(e.z, e.w));
-    vec4 below = vec4(greaterThan(vec4(z) - vec4(t00.x, t10.x, t01.x, t11.x), vec4(above)));
+    vec4 below = vec4(greaterThan(zz - vec4(t00.x, t10.x, t01.x, t11.x), vec4(above)));
     e = max(e, below * top_in);
     float on_top = mix(mix(e.x, e.y, f.x), mix(e.z, e.w, f.x), f.y);
     // under foliage the solid surface is on top, thinned by what the foliage holds; the foliage's own top in full
-    float leaves = mix(mix(fs_rain_band_soft(t00.y, z, above), fs_rain_band_soft(t10.y, z, above), f.x),
-                       mix(fs_rain_band_soft(t01.y, z, above), fs_rain_band_soft(t11.y, z, above), f.x), f.y);
+    float leaves = mix(mix(fs_rain_band_soft(t00.y, zz.x, above, slack), fs_rain_band_soft(t10.y, zz.y, above, slack), f.x),
+                       mix(fs_rain_band_soft(t01.y, zz.z, above, slack), fs_rain_band_soft(t11.y, zz.w, above, slack), f.x), f.y);
     float cover = mix(mix(t00.z, t10.z, f.x), mix(t01.z, t11.z, f.x), f.y);
     float through = 1.0 - FS_FOLIAGE_HOLD * clamp(cover, 0.0, 1.0); // fs_foliage_through
     on_top = max(on_top * through, leaves);

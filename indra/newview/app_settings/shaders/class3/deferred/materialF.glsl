@@ -990,7 +990,7 @@ void main()
 
     float flag = GBUFFER_FLAG_HAS_ATMOS;
 #if (DIFFUSE_ALPHA_MODE == DIFFUSE_ALPHA_MODE_MASK)
-    flag = FS_MASK_FLAG(flag, minimum_alpha > 0.0); // backlit foliage, see softenLightF.glsl
+    flag = FS_MASK_FLAG(flag, minimum_alpha > 0.0, FS_MASK_WHOLE(diffuseMap, vary_texcoord0.xy)); // backlit foliage, see softenLightF.glsl
 #endif
 
     frag_data[0] = max(vec4(diffcol.rgb, emissive), vec4(0));        // gbuffer is sRGB for legacy materials

@@ -625,6 +625,10 @@ vec3 fs_far_texel_all(ivec2 t)
                 d.z);
 }
 
+vec2 fs_slope_grad(vec3 n);                             // fsShelterF.glsl
+float fs_slope_slack(vec2 grad, float texel);           // fsShelterF.glsl
+float fs_shelter_out_of_depth(float z, vec2 range);     // fsShelterF.glsl
+
 // How much of a surface is the topmost one the far map sees, 0..1, as fs_rain_on_top reads the near map: the band test
 // on the four nearest texels, weighted bilinearly, the foliage thinning it. geo_normal: agent space, unit, facing up.
 // edge_fill: the lying cover's rule (fsSnowCoverF.glsl fs_snow_on_top): on a mapped top, a texel below the band is the
@@ -639,7 +643,11 @@ float fs_far_on_top(vec3 pos_agent, vec3 geo_normal, float band_above, bool edge
     float texel = fs_far_texel();
     float slope = sqrt(max(1.0 - geo_normal.z * geo_normal.z, 0.0)) / max(geo_normal.z, 0.05);
     float above = band_above + min(slope * texel * 1.5, 0.3); // a coarse texel spans more of a slope
-    float z = pos_agent.z;
+    // the pixel's own plane over each texel's centre, so a steep slope is not its own roof (fsShelterF.glsl fs_slope_grad)
+    vec2 grad = fs_slope_grad(geo_normal);
+    float slack = fs_slope_slack(grad, texel);
+    float z0 = pos_agent.z + dot(grad, -f * texel);
+    float z[4] = float[4](z0, z0 + grad.x * texel, z0 + grad.y * texel, z0 + (grad.x + grad.y) * texel);
     vec3 hh[4] = vec3[4](fs_far_texel_all(b), fs_far_texel_all(b + ivec2(1, 0)),
                          fs_far_texel_all(b + ivec2(0, 1)), fs_far_texel_all(b + ivec2(1, 1)));
     float e[4];
@@ -648,17 +656,17 @@ float fs_far_on_top(vec3 pos_agent, vec3 geo_normal, float band_above, bool edge
     for (int i = 0; i < 4; ++i)
     {
         // the band's lower edge fades out from 0.3 to 0.5 m under the top, as the near map's (fs_rain_band_soft)
-        float d = z - hh[i].x;
-        e[i] = d <= above ? 1.0 - smoothstep(FS_FAR_BAND_BELOW, FS_FAR_BAND_BELOW_END, -d) : 0.0;
+        float d = z[i] - hh[i].x;
+        e[i] = d <= above ? 1.0 - smoothstep(FS_FAR_BAND_BELOW, FS_FAR_BAND_BELOW_END, -d - slack) : 0.0;
         top_in = max(top_in, e[i]);
-        float dl = z - hh[i].y;
-        l[i] = dl <= above ? 1.0 - smoothstep(FS_FAR_BAND_BELOW, FS_FAR_BAND_BELOW_END, -dl) : 0.0;
+        float dl = z[i] - hh[i].y;
+        l[i] = dl <= above ? 1.0 - smoothstep(FS_FAR_BAND_BELOW, FS_FAR_BAND_BELOW_END, -dl - slack) : 0.0;
     }
     if (edge_fill)
     {
         for (int i = 0; i < 4; ++i)
         {
-            e[i] = z - hh[i].x > above ? max(e[i], top_in) : e[i]; // as far as the top is in the band
+            e[i] = z[i] - hh[i].x > above ? max(e[i], top_in) : e[i]; // as far as the top is in the band
         }
     }
     float on_top = mix(mix(e[0], e[1], f.x), mix(e[2], e[3], f.x), f.y);
@@ -671,7 +679,8 @@ float fs_far_on_top(vec3 pos_agent, vec3 geo_normal, float band_above, bool edge
 // beyond the near map before. The texels are read only where the far map has a say.
 float fs_far_on_top_open(vec3 pos_agent, vec3 geo_normal, float band_above, bool edge_fill, bool thin)
 {
-    float beyond = fs_far_beyond(pos_agent.xy);
+    // open too where the surface is higher or lower than the map holds
+    float beyond = max(fs_far_beyond(pos_agent.xy), fs_shelter_out_of_depth(pos_agent.z, fs_shelter_far_range));
     if (beyond >= 1.0)
     {
         return 1.0;
@@ -679,8 +688,10 @@ float fs_far_on_top_open(vec3 pos_agent, vec3 geo_normal, float band_above, bool
     return mix(fs_far_on_top(pos_agent, geo_normal, band_above, edge_fill, thin), 1.0, beyond);
 }
 
-// The far map's surface at xy: the four nearest texels bilinearly, the nearest where they jump by more than 0.3 m (an
-// edge stays an edge); FS_FAR_NONE for none, no far map or outside it
+// The far map's surface at xy: the four nearest texels bilinearly, the nearest where they jump by more than 0.5 m (an
+// edge stays an edge); FS_FAR_NONE for none, no far map or outside it. A slope of 38 degrees climbs that much across the
+// four: at 0.3 m, gentler slopes the snow still lies on (over 26 degrees) were taken for edges and came out as stairs.
+const float FS_FAR_JUMP = 0.5;
 float fs_far_surface(vec2 xy)
 {
     if (fs_shelter_far_range.y <= 0.0)
@@ -703,7 +714,7 @@ float fs_far_surface(vec2 xy)
     float c11 = fs_far_texel_all(b + ivec2(1, 1)).x;
     float lo = min(min(c00, c10), min(c01, c11));
     float hi = max(max(c00, c10), max(c01, c11));
-    if (lo < FS_FAR_NONE * 0.5 || hi - lo > 0.3)
+    if (lo < FS_FAR_NONE * 0.5 || hi - lo > FS_FAR_JUMP)
     {
         return fs_far_texel_all(ivec2(floor(uv * size))).x; // the nearest
     }

@@ -80,7 +80,7 @@ void main()
     frag_data[1] = vec4(0,0,0,0); // spec
     vec3 nvn = normalize(vary_normal);
     float fs_av_env = 0.0; // <FS:Trish/> Weather
-    float fs_av_flag = FS_MASK_FLAG(GBUFFER_FLAG_HAS_ATMOS, minimum_alpha > 0.0); // <FS:Trish/> Weather
+    float fs_av_flag = FS_MASK_FLAG(GBUFFER_FLAG_HAS_ATMOS, minimum_alpha > 0.0, FS_MASK_WHOLE(diffuseMap, vary_texcoord0.xy)); // <FS:Trish/> Weather
     // <FS:Trish> Weather: snow and wetness on avatars, onto the legacy G-buffer values
 #ifdef FS_AVATAR_WEATHER
     float fs_av_cover;
