@@ -103,6 +103,7 @@ public:
     bool handleKeyHere(KEY key, MASK mask) override;
     bool hasAccelerators() const override { return true; }
     // </FS:Trish>
+    bool handleRightMouseDown(S32 x, S32 y, MASK mask) override; // <FS:Trish/> Ctrl+right-click shows the option in Debug Settings
     virtual void onOpen(const LLSD& key) override;
     virtual void onClose(bool app_quitting) override;
     virtual void changed() override;

@@ -56,6 +56,7 @@
 #include "llfloaterpreferencesgraphicsadvanced.h"
 #include "llfloaterperformance.h"
 #include "llfloatersidepanelcontainer.h"
+#include "llfloatersettingsdebug.h" // <FS:Trish/>
 // <FS:Ansariel> [FS communication UI]
 //#include "llfloaterimsession.h"
 // </FS:Ansariel> [FS communication UI]
@@ -696,6 +697,24 @@ bool LLFloaterPreference::handleKeyHere(KEY key, MASK mask)
     }
 
     return LLFloater::handleKeyHere(key, mask);
+}
+
+// Ctrl+right-click on an option shows its setting in Debug Settings
+bool LLFloaterPreference::handleRightMouseDown(S32 x, S32 y, MASK mask)
+{
+    if (mask == MASK_CONTROL && !isMinimized())
+    {
+        for (LLView* view = childFromPoint(x, y, true); view && view != this; view = view->getParent())
+        {
+            LLUICtrl* ctrl = dynamic_cast<LLUICtrl*>(view);
+            if (ctrl && ctrl->getControlVariable())
+            {
+                LLFloaterSettingsDebug::showControl(ctrl->getControlVariable()->getName());
+                return true;
+            }
+        }
+    }
+    return LLFloater::handleRightMouseDown(x, y, mask);
 }
 // </FS:Trish>
 

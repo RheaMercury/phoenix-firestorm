@@ -717,4 +717,12 @@ void LLFloaterSettingsDebug::showControl(const std::string& control)
     LLFloaterSettingsDebug* instance = LLFloaterReg::showTypedInstance<LLFloaterSettingsDebug>("settings_debug", "all", true);
     instance->mSearchSettingsInput->setText(control);
     instance->onUpdateFilter();
+    // <FS:Trish> The setting itself, not the first one with its name in the name or description
+    if (LLScrollListItem* item = instance->mSettingsScrollList->getItemByLabel(control, true, 1))
+    {
+        instance->mSettingsScrollList->selectNthItem(instance->mSettingsScrollList->getItemIndex(item));
+        instance->mSettingsScrollList->scrollToShowSelected();
+        instance->onSettingSelect();
+    }
+    // </FS:Trish>
 }
