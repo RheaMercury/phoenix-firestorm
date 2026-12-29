@@ -794,6 +794,42 @@ bool FSFloaterIMContainer::handleKeyHere(KEY key, MASK mask)
 }
 // </FS:Trish>
 
+// <FS:Trish>
+void FSFloaterIMContainer::markAllRead()
+{
+    for (S32 i = 0; i < mTabContainer->getTabCount(); ++i)
+    {
+        if (LLFloater* floater = dynamic_cast<LLFloater*>(mTabContainer->getPanelByIndex(i)))
+        {
+            LLMultiFloater::setFloaterFlashing(floater, false);
+        }
+    }
+    mFlashingTabStates.clear();
+
+    uuid_vec_t unread;
+    for (const auto& [session_id, session] : LLIMModel::getInstance()->mId2SessionMap)
+    {
+        if (session->mNumUnread > 0)
+        {
+            unread.push_back(session_id);
+        }
+    }
+    for (const LLUUID& session_id : unread)
+    {
+        LLIMModel::getInstance()->sendNoUnreadMessages(session_id);
+    }
+
+    mFlashingSessions.clear();
+    checkFlashing();
+
+    if (!mNewWhileMinimized.empty())
+    {
+        mNewWhileMinimized.clear();
+        setShortTitle(LLStringUtil::null);
+    }
+}
+// </FS:Trish>
+
 void FSFloaterIMContainer::startFlashingTab(LLFloater* floater, const std::string& message)
 {
     const bool contains_mention = LLUrlRegistry::getInstance()->containsAgentMention(message);

@@ -3,6 +3,17 @@
  layout="topleft"
  name="IM Well Button Context Menu">
     <menu_item_call
+     label="Mark All as Read"
+     layout="topleft"
+     name="Mark All as Read">
+        <menu_item_call.on_click
+         function="IMWellChicletMenu.Action"
+         parameter="mark all read" />
+        <menu_item_call.on_enable
+         function="IMWellChicletMenu.EnableItem"
+         parameter="can mark all read" />
+    </menu_item_call>
+    <menu_item_call
      label="Close All"
      layout="topleft"
      name="Close All">

@@ -99,6 +99,8 @@ public:
     static void restoreOpenIMSession(const LLUUID& other_participant_id, const LLAvatarName& av_name);
     // </FS:PP>
 
+    void markAllRead(); // <FS:Trish/>
+
 private:
     enum eVoiceState
     {

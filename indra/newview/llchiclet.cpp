@@ -48,6 +48,7 @@
 
 // Firestorm includes
 #include "fsfloaterim.h"
+#include "fsfloaterimcontainer.h" // <FS:Trish/>
 #include "llagent.h"
 #include "llavataractions.h"
 #include "llgroupactions.h"
@@ -237,6 +238,10 @@ void LLIMWellChiclet::onMenuItemClicked(const LLSD& user_data)
     {
         LLIMWellWindow::getInstance()->closeAll();
     }
+    else if ("mark all read" == action)
+    {
+        FSFloaterIMContainer::getInstance()->markAllRead();
+    }
 }
 
 bool LLIMWellChiclet::enableMenuItem(const LLSD& user_data)
@@ -245,6 +250,10 @@ bool LLIMWellChiclet::enableMenuItem(const LLSD& user_data)
     if (item == "can close all")
     {
         return !LLIMWellWindow::getInstance()->isWindowEmpty();
+    }
+    if (item == "can mark all read")
+    {
+        return LLIMMgr::getInstance()->getNumberOfUnreadIM() > 0;
     }
     return true;
 }
