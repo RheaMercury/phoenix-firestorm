@@ -54,6 +54,7 @@
 #include <algorithm>
 #include <cmath>
 #include <tuple>
+#include <utility>
 
 namespace
 {
@@ -95,29 +96,31 @@ void FSOpenSeaFront::lookUpSims(const LLVector3d& camera, bool arrived)
                                  (S32)std::floor((corner_x + MAP_M) / REGION_WIDTH_METERS), (S32)std::floor((corner_y + MAP_M) / REGION_WIDTH_METERS));
     }
 
-    std::vector<fsweather::SimRect> sims;
-    const auto add = [&](const LLVector3d& origin, F64 size_x, F64 size_y)
+    std::vector<fsweather::SimRect> loaded;
+    std::vector<fsweather::SimRect> on_map;
+    const auto add = [&](std::vector<fsweather::SimRect>& to, const LLVector3d& origin, F64 size_x, F64 size_y)
     {
         // a sim a little outside the map still clears the fog inside it
         const F64 reach = fsweather::SEA_CAP_M;
         if (origin.mdV[VX] < corner_x + MAP_M + reach && origin.mdV[VX] + size_x > corner_x - reach &&
             origin.mdV[VY] < corner_y + MAP_M + reach && origin.mdV[VY] + size_y > corner_y - reach)
         {
-            sims.push_back({ origin.mdV[VX], origin.mdV[VY], size_x, size_y });
+            to.push_back({ origin.mdV[VX], origin.mdV[VY], size_x, size_y });
         }
     };
     for (const LLViewerRegion* region : LLWorld::getInstance()->getRegionList())
     {
-        add(region->getOriginGlobal(), region->getWidth(), region->getWidth());
+        add(loaded, region->getOriginGlobal(), region->getWidth(), region->getWidth());
     }
     for (const auto& [handle, info] : world_map->getRegionMap())
     {
         if (!info->isDown())
         {
-            add(info->getGlobalOrigin(), info->getSizeX() ? info->getSizeX() : REGION_WIDTH_METERS,
+            add(on_map, info->getGlobalOrigin(), info->getSizeX() ? info->getSizeX() : REGION_WIDTH_METERS,
                 info->getSizeY() ? info->getSizeY() : REGION_WIDTH_METERS);
         }
     }
+    std::vector<fsweather::SimRect> sims = fsweather::joinedSims(loaded, std::move(on_map));
     std::sort(sims.begin(), sims.end(), [](const fsweather::SimRect& a, const fsweather::SimRect& b)
               { return std::tie(a.x, a.y, a.size_x, a.size_y) < std::tie(b.x, b.y, b.size_x, b.size_y); });
     sims.erase(std::unique(sims.begin(), sims.end()), sims.end());

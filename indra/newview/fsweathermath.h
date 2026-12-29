@@ -817,6 +817,9 @@ namespace fsweather
     };
     // The map's corner on one axis: whole sims (256 m), the camera within half a sim of the map's middle
     F64 seaMapCorner(F64 camera_global);
+    // The sims that can show from here: the loaded ones, and those on the world map that join onto them, side or corner,
+    // one after another. An island by itself across open sea never loads, so the fog must not leave a hole for it.
+    std::vector<SimRect> joinedSims(const std::vector<SimRect>& loaded, std::vector<SimRect> on_map);
     // Metres from each cell's centre to the nearest sim, 0 inside one
     void seaDistanceMap(const std::vector<SimRect>& sims, F64 corner_x, F64 corner_y, std::vector<F32>& out);
     // The map moved by whole cells (new corner less old): values keep their place in the world, new cells take target's

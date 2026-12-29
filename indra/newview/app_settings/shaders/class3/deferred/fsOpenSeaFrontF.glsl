@@ -266,7 +266,16 @@ void main()
     t *= smoothstep(130.0, 260.0, widest);
     // In drifts, reaching nearer here and less near there, or it ends in a ruled line.
     float drift = smoothstep(0.25, 0.75, pattern(fs_front_cam.xy + dir.xy * min(dist, 700.0)).g);
-    float mist = fs_front_mist * t * 0.97 * exp(dir.z / (dir.z < 0.0 ? mix(0.05, 0.13, drift) : -0.006));
+    float slant = dir.z / (dir.z < 0.0 ? mix(0.05, 0.13, drift) : -0.006);
+    if (!sky)
+    {
+        // What stands in the sea, a sim surround's mountains or a ship, wears the mist at its foot only. Going out over
+        // the horizon, which is right for the sky, drew a line across it at the camera's height.
+        float above_water = fs_front_cam.z + dir.z * dist;
+        t *= 1.0 - smoothstep(1.0, mix(8.0, 20.0, drift), above_water);
+        slant = min(dir.z, 0.0) / mix(0.05, 0.13, drift);
+    }
+    float mist = fs_front_mist * t * 0.97 * exp(slant);
     if (a_bank + mist <= 0.002)
     {
         discard; // the sky over the bank

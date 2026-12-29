@@ -2292,6 +2292,24 @@ namespace fsweather
         return std::round(camera_global / 256.0) * 256.0 - 0.5 * SEA_MAP_CELLS * SEA_CELL_M;
     }
 
+    std::vector<SimRect> joinedSims(const std::vector<SimRect>& loaded, std::vector<SimRect> on_map)
+    {
+        std::vector<SimRect> joined = loaded;
+        for (size_t i = 0; i < joined.size() && !on_map.empty(); ++i) // joined grows as it goes
+        {
+            const SimRect sim = joined[i];
+            const auto apart = [&sim](const SimRect& other)
+            {
+                return other.x > sim.x + sim.size_x || sim.x > other.x + other.size_x ||
+                       other.y > sim.y + sim.size_y || sim.y > other.y + other.size_y;
+            };
+            const auto touching = std::partition(on_map.begin(), on_map.end(), apart);
+            joined.insert(joined.end(), touching, on_map.end());
+            on_map.erase(touching, on_map.end());
+        }
+        return joined;
+    }
+
     void seaDistanceMap(const std::vector<SimRect>& sims, F64 corner_x, F64 corner_y, std::vector<F32>& out)
     {
         out.assign((size_t)(SEA_MAP_CELLS * SEA_MAP_CELLS), SEA_CAP_M * SEA_CAP_M); // squared until the end

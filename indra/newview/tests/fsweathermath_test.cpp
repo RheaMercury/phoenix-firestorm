@@ -3479,4 +3479,24 @@ namespace tut
         }
     }
 
+    template<> template<> void fsweathermath_object::test<171>()
+    {
+        set_test_name("sea map: only sims that join onto a loaded one count");
+        using namespace fsweather;
+        const auto sim = [](S32 x, S32 y) { return SimRect{ 256000.0 + 256.0 * x, 256000.0 + 256.0 * y, 256.0, 256.0 }; };
+        const auto has = [](const std::vector<SimRect>& sims, const SimRect& s) { return std::count(sims.begin(), sims.end(), s) > 0; };
+        const std::vector<SimRect> home = { sim(0, 0) };
+        ensure("an island three sims over", !has(joinedSims(home, { sim(0, 0), sim(3, 0) }), sim(3, 0)));
+        ensure("one sim of sea between is enough", !has(joinedSims(home, { sim(2, 0) }), sim(2, 0)));
+
+        const std::vector<SimRect> chain = joinedSims(home, { sim(3, 1), sim(2, 1), sim(1, 0), sim(-1, -1) });
+        ensure("a neighbour", has(chain, sim(1, 0)));
+        ensure("at a corner", has(chain, sim(-1, -1)));
+        ensure("one after another, in any order", has(chain, sim(2, 1)) && has(chain, sim(3, 1)));
+
+        const std::vector<SimRect> across = joinedSims({ sim(0, 0), sim(3, 0) }, { sim(4, 0) });
+        ensure("a loaded sim counts wherever it is, and so does what joins onto it", has(across, sim(3, 0)) && has(across, sim(4, 0)));
+        ensure("a large region's whole side", has(joinedSims({ { 256000.0, 256000.0, 1024.0, 1024.0 } }, { sim(4, 3) }), sim(4, 3)));
+        ensure("nothing loaded", joinedSims({}, { sim(1, 0) }).empty());
+    }
 }
