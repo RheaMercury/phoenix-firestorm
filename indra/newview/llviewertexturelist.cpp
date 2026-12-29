@@ -1672,6 +1672,21 @@ void LLViewerTextureList::decodeAllImages(F32 max_time)
         {
             break;
         }
+
+        // <FS:Trish> Each update() above posts a job to its thread. Without a pause they pile up faster than they
+        // run, until the queue is full and refuses the fetches' own retries. Count again after the pause, before
+        // posting more: the count above includes the job just posted, so it alone would rarely reach zero.
+        ms_sleep(1);
+        fetch_pending = LLAppViewer::instance()->getTextureFetch()->getPending();
+        if (main_queue)
+        {
+            fetch_pending += main_queue->size();
+        }
+        if (fetch_pending == 0)
+        {
+            break;
+        }
+        // </FS:Trish>
     }
     // Update fetch again
     for (image_list_t::iterator iter = mImageList.begin();
