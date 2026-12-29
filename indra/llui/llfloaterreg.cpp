@@ -364,6 +364,35 @@ bool LLFloaterReg::hideInstance(std::string_view name, const LLSD& key)
     return (instance != NULL);
 }
 
+// <FS:Trish> Whether another window hides at least a quarter of this one
+static bool is_covered(const LLFloater* floater)
+{
+    // The focused window can only be behind one that always stays on top
+    if (!gFloaterView || floater->getParent() != gFloaterView || floater->hasFocus())
+    {
+        return false;
+    }
+    const LLRect rect = floater->getRect();
+    for (const LLView* view : *gFloaterView->getChildList()) // from front to back
+    {
+        if (view == floater)
+        {
+            break;
+        }
+        if (view->getVisible() && view->getRect().overlaps(rect))
+        {
+            LLRect hidden = rect;
+            hidden.intersectWith(view->getRect());
+            if (hidden.getWidth() * hidden.getHeight() * 4 >= rect.getWidth() * rect.getHeight())
+            {
+                return true;
+            }
+        }
+    }
+    return false;
+}
+// </FS:Trish>
+
 //static
 // returns true if the instance is visible when completed
 bool LLFloaterReg::toggleInstance(std::string_view name, const LLSD& key)
@@ -371,6 +400,14 @@ bool LLFloaterReg::toggleInstance(std::string_view name, const LLSD& key)
     LLFloater* instance = findInstance(name, key);
     if (instance && instance->isShown())
     {
+        // <FS:Trish> FSToggleRaisesCoveredWindows: bring a window that is behind another one to the front first
+        static LLUICachedControl<bool> raise_covered("FSToggleRaisesCoveredWindows", false);
+        if (raise_covered && is_covered(instance->getHost() ? instance->getHost() : instance))
+        {
+            instance->setVisibleAndFrontmost(true, key);
+            return true;
+        }
+        // </FS:Trish>
         instance->closeHostedFloater();
         return false;
     }

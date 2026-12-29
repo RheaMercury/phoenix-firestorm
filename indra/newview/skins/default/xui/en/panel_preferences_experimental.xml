@@ -155,7 +155,7 @@
              bottom="-1">
                 <panel
                  follows="left|top"
-                 height="2412"
+                 height="2438"
                  layout="topleft"
                  left="0"
                  name="experimental_general_settings"
@@ -1612,7 +1612,7 @@
                      width="120">
                         <button.commit_callback
                          function="FSExperimental.ResetSection"
-                         parameter="FSScriptDialogFollowObject,FSMiddleClickClosesTab,FSDoubleClickMinimizes,FSWheelNeedsFocus,FSAltDragMovesWindows" />
+                         parameter="FSScriptDialogFollowObject,FSMiddleClickClosesTab,FSDoubleClickMinimizes,FSWheelNeedsFocus,FSAltDragMovesWindows,FSToggleRaisesCoveredWindows" />
                     </button>
                     <check_box
                      control_name="FSScriptDialogFollowObject"
@@ -1668,6 +1668,17 @@
                      name="fs_fsaltdragmoveswindows"
                      tool_tip="Hold Alt and drag any part of a window to move it, not only its title bar. Handy for large windows, or when the title is out of reach."
                      top="2380"
+                     width="475" />
+                    <check_box
+                     control_name="FSToggleRaisesCoveredWindows"
+                     follows="left|top"
+                     height="20"
+                     label="Toolbar buttons bring covered windows to the front"
+                     layout="topleft"
+                     left="15"
+                     name="fs_fstoggleraisescoveredwindows"
+                     tool_tip="When a window is open behind another one, its toolbar button or shortcut brings it to the front instead of closing it. Using it again closes the window."
+                     top="2406"
                      width="475" />
                 </panel>
             </scroll_container>

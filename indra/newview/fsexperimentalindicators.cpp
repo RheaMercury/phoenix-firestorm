@@ -94,6 +94,7 @@ namespace
         { "FSDoubleClickMinimizes", CL, VN },
         { "FSWheelNeedsFocus", CL, VN },
         { "FSAltDragMovesWindows", CL, VN },
+        { "FSToggleRaisesCoveredWindows", CL, VN },
         { "FSMatrixWorld", CL, VL },
         { "FSMatrixWorldTheme", CL, VL },
         { "FSExperimentalPopoutChat", CL, VN },
