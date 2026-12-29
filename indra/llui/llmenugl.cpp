@@ -813,6 +813,22 @@ LLMenuItemCallGL::LLMenuItemCallGL(const LLMenuItemCallGL::Params& p)
 {
 }
 
+// <FS:Trish> Shortcuts by what the menu items do, for the tooltips of the toolbar buttons
+static std::map<std::string, std::string> sShortcuts;
+
+static std::string shortcut_id(const std::string& function, const std::string& parameter)
+{
+    // Whether it shows or toggles the window makes no difference here
+    return (LLStringUtil::startsWith(function, "Floater.") ? "Floater." : function) + "|" + parameter;
+}
+
+std::string LLMenuItemCallGL::getShortcutFor(const std::string& function, const std::string& parameter)
+{
+    auto it = sShortcuts.find(shortcut_id(function, parameter));
+    return it != sShortcuts.end() ? it->second : std::string();
+}
+// </FS:Trish>
+
 void LLMenuItemCallGL::initFromParams(const Params& p)
 {
     if (p.on_visible.isProvided())
@@ -841,6 +857,14 @@ void LLMenuItemCallGL::initFromParams(const Params& p)
     if (p.on_click.isProvided())
     {
         setCommitCallback(initCommitCallback(p.on_click));
+        // <FS:Trish>
+        std::string shortcut;
+        appendAcceleratorString(shortcut);
+        if (!shortcut.empty())
+        {
+            sShortcuts.emplace(shortcut_id(p.on_click.function_name(), p.on_click.parameter().asString()), shortcut);
+        }
+        // </FS:Trish>
     }
 
     LLUICtrl::initFromParams(p);

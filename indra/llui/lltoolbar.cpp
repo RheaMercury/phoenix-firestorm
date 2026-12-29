@@ -1491,6 +1491,17 @@ const std::string LLToolBarButton::getToolTip() const
         tooltip = LLView::getToolTip();
     }
 
+    // <FS:Trish> Show the shortcut of the menu item that does the same
+    if (LLCommand* commandp = LLCommandManager::instance().getCommand(mId))
+    {
+        const std::string shortcut = LLMenuItemCallGL::getShortcutFor(commandp->executeFunctionName(), commandp->executeParameters().asString());
+        if (!shortcut.empty())
+        {
+            tooltip += " (" + shortcut + ")";
+        }
+    }
+    // </FS:Trish>
+
     LLToolBar* parent_toolbar = getParentByType<LLToolBar>();
     if (parent_toolbar && parent_toolbar->mButtonTooltipSuffix.length() > 0)
     {

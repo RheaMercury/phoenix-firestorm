@@ -2626,6 +2626,32 @@ void LLScrollListCtrl::onMouseLeave(S32 x, S32 y, MASK mask)
     mouseOverHighlightNthItem(-1);
 }
 
+// <FS:Trish> Keys that press the buttons of the list; the tooltips of the buttons show them
+static LLHandle<LLUICtrl> use_key_for_button(LLUICtrl* button, KEY key, MASK mask)
+{
+    const std::string tool_tip = button->getToolTip();
+    const std::string key_name = LLKeyboard::stringFromAccelerator(mask, key);
+    button->setToolTip(tool_tip.empty() ? key_name : tool_tip + " (" + key_name + ")");
+    return button->getDerivedHandle<LLUICtrl>();
+}
+
+void LLScrollListCtrl::setDeleteKeyButton(LLUICtrl* button)
+{
+    mDeleteKeyButton = use_key_for_button(button, KEY_DELETE, MASK_NONE);
+}
+
+void LLScrollListCtrl::setRenameKeyButton(LLUICtrl* button)
+{
+    mRenameKeyButton = use_key_for_button(button, KEY_F2, MASK_NONE);
+}
+
+void LLScrollListCtrl::setMoveKeyButtons(LLUICtrl* up, LLUICtrl* down)
+{
+    mMoveUpButton = use_key_for_button(up, KEY_UP, MASK_ALT);
+    mMoveDownButton = use_key_for_button(down, KEY_DOWN, MASK_ALT);
+}
+// </FS:Trish>
+
 bool LLScrollListCtrl::handleKeyHere(KEY key,MASK mask )
 {
     bool handled = false;

@@ -246,9 +246,11 @@ public:
     S32             getHighlightedItemInx() const { return mHighlightedItem; }
 
     void            setDoubleClickCallback( callback_t cb ) { mOnDoubleClickCallback = cb; }
-    void            setDeleteKeyButton(LLUICtrl* button) { mDeleteKeyButton = button->getDerivedHandle<LLUICtrl>(); } // <FS:Trish/> the Delete key presses this button
-    void            setRenameKeyButton(LLUICtrl* button) { mRenameKeyButton = button->getDerivedHandle<LLUICtrl>(); } // <FS:Trish/> F2 presses this button
-    void            setMoveKeyButtons(LLUICtrl* up, LLUICtrl* down) { mMoveUpButton = up->getDerivedHandle<LLUICtrl>(); mMoveDownButton = down->getDerivedHandle<LLUICtrl>(); } // <FS:Trish/> Alt+Up and Alt+Down press these buttons
+    // <FS:Trish> Keys that press the buttons of the list; the tooltips of the buttons show them
+    void            setDeleteKeyButton(LLUICtrl* button);
+    void            setRenameKeyButton(LLUICtrl* button); // F2
+    void            setMoveKeyButtons(LLUICtrl* up, LLUICtrl* down); // Alt+Up and Alt+Down
+    // </FS:Trish>
     void            setMaximumSelectCallback( callback_t cb) { mOnMaximumSelectCallback = cb; }
     void            setSortChangedCallback( callback_t cb)  { mOnSortChangedCallback = cb; }
     // Convenience function; *TODO: replace with setter above + boost::bind() in calling code

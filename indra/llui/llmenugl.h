@@ -285,6 +285,9 @@ protected:
 public:
     void initFromParams(const Params& p);
 
+    // <FS:Trish> The shortcut of the menu item that does the same as a toolbar button, empty if there is none
+    static std::string getShortcutFor(const std::string& function, const std::string& parameter);
+
     // called to rebuild the draw label
     virtual void buildDrawLabel( void );
 
