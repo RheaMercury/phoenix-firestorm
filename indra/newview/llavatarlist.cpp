@@ -364,6 +364,13 @@ void LLAvatarList::onPinnedChanged()
 // getIDs(), refresh()'s own added/removed diff drops it every pass anyway,
 // so it's simplest to always drop it here first and re-add it only if it's
 // still needed, rather than tracking whether it's already in the right spot.
+// <FS:Trish/>
+std::string LLAvatarList::getItemName(LLPanel* item) const
+{
+    LLAvatarListItem* avatar_item = dynamic_cast<LLAvatarListItem*>(item);
+    return avatar_item ? avatar_item->getAvatarName() : std::string();
+}
+
 void LLAvatarList::updatePinnedSeparator()
 {
     static const LLUUID PINNED_SEPARATOR_UUID("00000000-0000-0000-0000-0000000000a1");

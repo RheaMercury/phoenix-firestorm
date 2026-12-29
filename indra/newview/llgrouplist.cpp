@@ -664,6 +664,13 @@ void LLGroupList::refreshFavorites()
     setDirty();
 }
 
+// <FS:Trish/>
+std::string LLGroupList::getItemName(LLPanel* item) const
+{
+    LLGroupListItem* group_item = dynamic_cast<LLGroupListItem*>(item);
+    return group_item ? group_item->getGroupName() : std::string();
+}
+
 void LLGroupList::addFavoritesSeparator()
 {
     // Find the position to insert the separator (after the last favorite)

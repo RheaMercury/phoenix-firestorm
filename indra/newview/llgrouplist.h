@@ -87,6 +87,8 @@ public:
 
     void refreshFavorites(); // <FS:PP> Group favorites / pinning
 
+    std::string getItemName(LLPanel* item) const override; // <FS:Trish/> to find a name by typing it
+
 private:
     void setDirty(bool val = true)      { mDirty = val; }
     void refresh();

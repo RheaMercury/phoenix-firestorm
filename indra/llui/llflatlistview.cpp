@@ -1216,6 +1216,82 @@ bool LLFlatListView::handleKeyHere(KEY key, MASK mask)
             }
             break;
         }
+        // <FS:Trish> Home and End select the first and the last item
+        case KEY_HOME:
+        case KEY_END:
+        {
+            item_pair_t* target = nullptr;
+            for (item_pair_t* item_pair : mItemPairs)
+            {
+                if (item_pair->first->getVisible())
+                {
+                    target = item_pair;
+                    if (key == KEY_HOME)
+                    {
+                        break;
+                    }
+                }
+            }
+            if (target && mAllowSelection && mask == MASK_NONE)
+            {
+                resetSelection();
+                selectItemPair(target, true);
+                ensureSelectedVisible();
+                handled = true;
+            }
+            break;
+        }
+        // Page Up and Page Down move the selection by as much as the list shows
+        case KEY_PAGE_UP:
+        case KEY_PAGE_DOWN:
+        {
+            const S32 page = getVisibleContentRect().getHeight();
+            if (mask != MASK_NONE || !mAllowSelection || mSelectedItemPairs.empty() || page >= getItemsRect().getHeight())
+            {
+                break; // only scroll, as before
+            }
+
+            item_pair_t* current = mSelectedItemPairs.back();
+            const S32 from = current->first->getRect().mTop;
+            item_pair_t* target = nullptr;
+            for (item_pair_t* item_pair : mItemPairs)
+            {
+                if (item_pair == current || !item_pair->first->getVisible())
+                {
+                    continue;
+                }
+                // How far the item is from the current one, in the direction of the key
+                const S32 top = item_pair->first->getRect().mTop;
+                const S32 distance = (key == KEY_PAGE_UP) ? top - from : from - top;
+                if (distance <= 0)
+                {
+                    continue;
+                }
+                // Going up, the first item within a page is the furthest. Going down, it is the last.
+                // An item taller than the page still moves on to the next one.
+                if (key == KEY_PAGE_UP)
+                {
+                    target = item_pair;
+                    if (distance < page)
+                    {
+                        break;
+                    }
+                }
+                else if (!target || distance < page)
+                {
+                    target = item_pair;
+                }
+            }
+            if (target)
+            {
+                resetSelection();
+                selectItemPair(target, true);
+                ensureSelectedVisible();
+            }
+            handled = true;
+            break;
+        }
+        // </FS:Trish>
         case KEY_ESCAPE:
         {
             if (mask == MASK_NONE)
@@ -1360,6 +1436,67 @@ LLRect LLFlatListView::getLastSelectedItemRect()
 
     return mSelectedItemPairs.back()->first->getRect();
 }
+
+// <FS:Trish> Typing selects the next item whose name starts with the typed text
+bool LLFlatListView::handleUnicodeCharHere(llwchar uni_char)
+{
+    static LLUICachedControl<F32> type_ahead_timeout("TypeAheadTimeout", 0);
+    if (mSearchTimer.getElapsedTimeF32() > type_ahead_timeout)
+    {
+        mSearchString.clear();
+    }
+    if (uni_char < 0x20 || uni_char == 0x7F || (uni_char == ' ' && mSearchString.empty()) || !mAllowSelection)
+    {
+        return false;
+    }
+
+    pairs_list_t items;
+    for (item_pair_t* item_pair : mItemPairs)
+    {
+        if (item_pair->first->getVisible() && !getItemName(item_pair->first).empty())
+        {
+            items.push_back(item_pair);
+        }
+    }
+    if (items.empty())
+    {
+        return false;
+    }
+
+    // The search starts at the selected item, which goes last when a letter is typed again to get to the next match
+    mSearchString += LLStringOps::toLower(uni_char);
+    const bool next_match = mSearchString.find_first_not_of(mSearchString[0]) == LLWString::npos;
+    const LLWString text = next_match ? mSearchString.substr(0, 1) : mSearchString;
+    if (!mSelectedItemPairs.empty())
+    {
+        pairs_iterator_t start = std::find(items.begin(), items.end(), mSelectedItemPairs.back());
+        if (start != items.end())
+        {
+            if (next_match)
+            {
+                ++start;
+            }
+            items.splice(items.end(), items, items.begin(), start);
+        }
+    }
+
+    for (item_pair_t* item_pair : items)
+    {
+        LLWString name = utf8str_to_wstring(getItemName(item_pair->first));
+        LLWStringUtil::toLower(name);
+        if (name.compare(0, text.size(), text) == 0)
+        {
+            resetSelection(true);
+            selectItemPair(item_pair, true);
+            ensureSelectedVisible();
+            mSearchTimer.reset();
+            return true;
+        }
+    }
+    mSearchString.pop_back();
+    return true;
+}
+// </FS:Trish>
 
 void LLFlatListView::selectFirstItem    ()
 {

@@ -142,6 +142,8 @@ public:
 
     virtual S32 notifyParent(const LLSD& info);
 
+    std::string getItemName(LLPanel* item) const override; // <FS:Trish/> to find a name by typing it
+
     void handleDisplayNamesOptionChanged();
 
     void setShowCompleteName(bool show, bool force = false) { mShowCompleteName = show; mForceCompleteName = force; };

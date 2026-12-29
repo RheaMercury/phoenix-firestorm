@@ -405,6 +405,13 @@ protected:
 
     virtual bool handleKeyHere(KEY key, MASK mask) override;
 
+    // <FS:Trish> Typing selects the next item whose name starts with the typed text
+    virtual bool handleUnicodeCharHere(llwchar uni_char) override;
+    virtual std::string getItemName(LLPanel* item) const { return std::string(); } // as shown, empty if it has none
+    LLWString mSearchString;
+    LLFrameTimer mSearchTimer;
+    // </FS:Trish>
+
     virtual bool handleHover(S32 x, S32 y, MASK mask) override;
 
     virtual bool handleMouseDown(S32 x, S32 y, MASK mask) override;
