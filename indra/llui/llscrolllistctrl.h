@@ -246,6 +246,7 @@ public:
     S32             getHighlightedItemInx() const { return mHighlightedItem; }
 
     void            setDoubleClickCallback( callback_t cb ) { mOnDoubleClickCallback = cb; }
+    void            setEnterDoubleClicks() { mEnterDoubleClicks = true; } // <FS:Trish/> Enter does the same as a double click
     // <FS:Trish> Keys that press the buttons of the list; the tooltips of the buttons show them
     void            setDeleteKeyButton(LLUICtrl* button);
     void            setRenameKeyButton(LLUICtrl* button); // F2
@@ -577,6 +578,7 @@ private:
 
     S32             mBorderThickness;
     callback_t      mOnDoubleClickCallback;
+    bool            mEnterDoubleClicks = false; // <FS:Trish/>
     LLHandle<LLUICtrl> mDeleteKeyButton; // <FS:Trish/>
     // <FS:Trish>
     LLHandle<LLUICtrl> mRenameKeyButton;

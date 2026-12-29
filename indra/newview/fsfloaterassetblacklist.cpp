@@ -65,6 +65,7 @@ bool FSFloaterAssetBlacklist::postBuild()
     mResultList->setCommitCallback(boost::bind(&FSFloaterAssetBlacklist::onSelectionChanged, this));
     mResultList->setCommitOnSelectionChange(true);
     mResultList->setDoubleClickCallback(boost::bind(&FSFloaterAssetBlacklist::onPlayBtn, this)); // only plays sounds
+    mResultList->setEnterDoubleClicks();
 
     childSetAction("remove_btn", boost::bind(&FSFloaterAssetBlacklist::onRemoveBtn, this));
     childSetAction("remove_temp_btn", boost::bind(&FSFloaterAssetBlacklist::onRemoveAllTemporaryBtn, this));

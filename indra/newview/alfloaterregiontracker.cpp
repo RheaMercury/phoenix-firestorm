@@ -78,6 +78,7 @@ bool ALFloaterRegionTracker::postBuild()
     mRegionScrollList->setCommitOnSelectionChange(true);
     mRegionScrollList->setCommitCallback(boost::bind(&ALFloaterRegionTracker::updateHeader, this));
     mRegionScrollList->setDoubleClickCallback(boost::bind(&ALFloaterRegionTracker::openMap, this));
+    mRegionScrollList->setEnterDoubleClicks();
     mRegionScrollList->setDeleteKeyButton(mRemoveRegionBtn); // <FS:Trish/> the Delete key works too
 
     updateHeader();

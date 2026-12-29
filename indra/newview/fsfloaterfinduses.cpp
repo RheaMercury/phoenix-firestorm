@@ -59,6 +59,7 @@ bool FSFloaterFindUses::postBuild()
     mList = getChild<LLScrollListCtrl>("uses");
     mStatus = getChild<LLTextBox>("status");
     mList->setDoubleClickCallback([this]() { onDoubleClick(); });
+    mList->setEnterDoubleClicks();
     getChild<LLUICtrl>("refresh")->setCommitCallback([this](LLUICtrl*, const LLSD&) { onClickRefresh(); });
     return true;
 }

@@ -71,6 +71,12 @@ bool LLFloaterLandHoldings::postBuild()
     childSetAction("Teleport", onClickTeleport, this);
     childSetAction("Show on Map", onClickMap, this);
 
+    // <FS:Trish> A double click or Enter shows the parcel on the map
+    LLScrollListCtrl* parcel_list = getChild<LLScrollListCtrl>("parcel list");
+    parcel_list->setDoubleClickCallback(onClickMap, this);
+    parcel_list->setEnterDoubleClicks();
+    // </FS:Trish>
+
     // Grant list
     LLScrollListCtrl* grant_list = getChild<LLScrollListCtrl>("grant list");
     grant_list->sortByColumnIndex(0, true);

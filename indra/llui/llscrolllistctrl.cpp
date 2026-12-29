@@ -2810,6 +2810,16 @@ bool LLScrollListCtrl::handleKeyHere(KEY key,MASK mask )
                 }
                 break;
             case KEY_RETURN:
+                // <FS:Trish> Where asked for, Enter does the same as a double click
+                if (mEnterDoubleClicks && mOnDoubleClickCallback && getFirstSelected())
+                {
+                    if (!gKeyboard->getKeyRepeated(key))
+                    {
+                        mOnDoubleClickCallback();
+                    }
+                    return true; // the callback may have filled the list again
+                }
+                // </FS:Trish>
                 // JC - Special case: Only claim to have handled it
                 // if we're the special non-commit-on-move
                 // type. AND we are visible

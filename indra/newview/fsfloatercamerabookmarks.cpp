@@ -700,6 +700,7 @@ bool FSFloaterCameraBookmarks::postBuild()
     mList->setCommitOnSelectionChange(true);
     mList->setCommitCallback([this](LLUICtrl*, const LLSD&) { updateButtons(); });
     mList->setDoubleClickCallback([this]() { onClickGo(); });
+    mList->setEnterDoubleClicks();
     mBookmarkMenu = std::make_unique<FSCameraBookmarkMenu>(getDerivedHandle<FSFloaterCameraBookmarks>());
     mList->setRightMouseDownCallback([this](LLUICtrl*, S32 x, S32 y, MASK)
     {
@@ -754,6 +755,7 @@ bool FSFloaterCameraBookmarks::postBuild()
     mStopList->setCommitOnSelectionChange(true);
     mStopList->setCommitCallback([this](LLUICtrl*, const LLSD&) { refreshStopEditor(); updateButtons(); });
     mStopList->setDoubleClickCallback([this]() { onClickGoStop(); });
+    mStopList->setEnterDoubleClicks();
     mStopTravel = getChild<LLSpinCtrl>("stop_travel");
     mStopHold = getChild<LLSpinCtrl>("stop_hold");
     mStopEase = getChild<LLComboBox>("stop_ease");

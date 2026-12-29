@@ -131,6 +131,7 @@ bool FSPanelRadar::postBuild()
     mRadarList->setFilterColumn(0);
     mRadarList->setContextMenu(&FSFloaterRadarMenu::gFSRadarMenu);
     mRadarList->setDoubleClickCallback(boost::bind(&FSPanelRadar::onRadarListDoubleClicked, this));
+    mRadarList->setEnterDoubleClicks();
     mRadarList->setCommitCallback(boost::bind(&FSPanelRadar::onRadarListCommitted, this));
 
     mMiniMap = getChild<LLNetMap>("Net Map");

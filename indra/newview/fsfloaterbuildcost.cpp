@@ -283,6 +283,7 @@ bool FSFloaterLinksetCost::postBuild()
 
     mList->setSortCallback([](S32 column, const LLScrollListItem* a, const LLScrollListItem* b) { return compare_cells(column, a, b); });
     mList->setDoubleClickCallback([this]() { onClickSelectPrim(); });
+    mList->setEnterDoubleClicks();
     mList->sortByColumn("li", false);
 
     mSelectPrimBtn->setCommitCallback([this](LLUICtrl*, const LLSD&) { onClickSelectPrim(); });
@@ -580,6 +581,7 @@ bool FSFloaterHeavyNearby::postBuild()
     mList->sortByColumn("full_mb", false);
     mList->setCommitCallback([this](LLUICtrl*, const LLSD&) { refreshTextures(); });
     mList->setDoubleClickCallback([this]() { onDoubleClick(); });
+    mList->setEnterDoubleClicks();
     mMenu = std::make_unique<FSHeavyNearbyMenu>(getDerivedHandle<FSFloaterHeavyNearby>());
     // the list calls this only on a row: select it, then the menu acts on it
     mList->setRightMouseDownCallback([this](LLUICtrl*, S32 x, S32 y, MASK)

@@ -710,6 +710,10 @@ bool LLPanelGroupLandMoney::postBuild()
     {
         mImplementationp->mGroupParcelsp->setCommitCallback(boost::bind(&LLPanelGroupLandMoney::onLandSelectionChanged, this));
         mImplementationp->mGroupParcelsp->setCommitOnSelectionChange(true);
+        // <FS:Trish> A double click or Enter shows the parcel on the map
+        mImplementationp->mGroupParcelsp->setDoubleClickCallback(LLPanelGroupLandMoney::impl::mapCallback, mImplementationp);
+        mImplementationp->mGroupParcelsp->setEnterDoubleClicks();
+        // </FS:Trish>
     }
 
     mImplementationp->mCantViewParcelsText = getString("cant_view_group_land_text");
@@ -1561,6 +1565,10 @@ void LLPanelGroupLandMoney::setGroupID(const LLUUID& id)
     {
         mImplementationp->mGroupParcelsp->setCommitCallback(boost::bind(&LLPanelGroupLandMoney::onLandSelectionChanged, this));
         mImplementationp->mGroupParcelsp->setCommitOnSelectionChange(true);
+        // <FS:Trish> A double click or Enter shows the parcel on the map
+        mImplementationp->mGroupParcelsp->setDoubleClickCallback(LLPanelGroupLandMoney::impl::mapCallback, mImplementationp);
+        mImplementationp->mGroupParcelsp->setEnterDoubleClicks();
+        // </FS:Trish>
     }
 
     mImplementationp->mCantViewParcelsText = getString("cant_view_group_land_text");

@@ -82,6 +82,7 @@ bool NACLFloaterExploreSounds::postBuild()
     mHistoryScroller = getChild<LLScrollListCtrl>("sound_list");
     mHistoryScroller->setCommitCallback(boost::bind(&NACLFloaterExploreSounds::handleSelection, this));
     mHistoryScroller->setDoubleClickCallback(boost::bind(&NACLFloaterExploreSounds::handlePlayLocally, this));
+    mHistoryScroller->setEnterDoubleClicks();
     mHistoryScroller->sortByColumn("playing", true);
 
     mCollisionSounds = getChild<LLCheckBoxCtrl>("collision_chk");
