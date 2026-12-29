@@ -1937,7 +1937,11 @@ void LLPipeline::fsShadowProjectors(FSSunShadowFrame& f)
             view[i + 4] = glm::inverse(view[i + 4]);
 
             //get perspective matrix
-            F32 near_clip = dist + 0.01f;
+            // <FS:Trish> Past the lamp's own fitting, where nothing else is that near (FSRenderLightFittingDistance)
+            //F32 near_clip = dist + 0.01f;
+            const F32 fitting = llmin(FSLampFitting::clearDepth(drawable, np, at_axis, scale.mV[VX], scale.mV[VY], fov), volume->getLightRadius() * 0.25f);
+            F32 near_clip = dist + 0.01f + fitting;
+            // </FS:Trish>
             F32 width = scale.mV[VX];
             F32 height = scale.mV[VY];
             F32 far_clip = dist + volume->getLightRadius() * 1.5f;
@@ -1969,7 +1973,7 @@ void LLPipeline::fsShadowProjectors(FSSunShadowFrame& f)
             SpotShadowState& spot_state = mSpotShadowState[i];
             const U32 spot_interval = llclamp((U32)FSFrameBudget::applyInterval(FSBudgetKnob::ProjectorShadowInterval, (S32)spot_update_interval, 16), 1U, 16U); // <FS:Trish/> FSRenderFrameBudget
             const FSSpotShadowKey spot_key = { drawable, mSpotShadow[i].getDepth(), center, quat, scale, params,
-                                               volume->getLightRadius() };
+                                               volume->getLightRadius(), fitting };
             const bool spot_unchanged = fs_spot_unchanged(spot_state, spot_key);
             const U32 spot_age = mShadowFrame - spot_state.mFrame;
             bool spot_skip = spot_interval > 1 && spot_unchanged && spot_age < spot_interval;

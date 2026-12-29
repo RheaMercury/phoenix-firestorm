@@ -29736,6 +29736,17 @@ Change of this parameter will affect the layout of buttons in notification toast
       <key>Value</key>
       <integer>6</integer>
     </map>
+    <key>FSRenderLightFittingDistance</key>
+    <map>
+      <key>Comment</key>
+      <string>Lamp fittings don't block their own light: the base plate, frame and posts of a lantern within this many metres of its light (0-1.5) cast no shadow from it, for projectors and for local lights with FSRenderLocalLightShadows. So close to the light they put one hard shadow many times their size on the ground. Only the light's own prim, small parts of its linkset, or an object a lamp's size around the light count as fitting. Walls, ceilings, table tops, the ground and other objects still cast: where one is nearer than this, the distance is shortened for that light. 0: off, fittings cast as before.</string>
+      <key>Persist</key>
+      <integer>1</integer>
+      <key>Type</key>
+      <string>F32</string>
+      <key>Value</key>
+      <real>0.6</real>
+    </map>
     <key>FSRenderLocalLightShadowNearClip</key>
     <map>
       <key>Comment</key>

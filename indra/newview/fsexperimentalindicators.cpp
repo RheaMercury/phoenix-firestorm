@@ -623,6 +623,7 @@ namespace
         { "FSRenderShadowSmoothPCF", CL, VM },
         { "FSRenderLocalLightShadowAvatarDistance", CS, VN },
         { "FSRenderLocalLightShadowNearClip", CL, VN },
+        { "FSRenderLightFittingDistance", CL, VN },
         { "FSRenderLocalLightShadowRiggedLOD", CL, VN },
         { "FSRenderProjectorShadowAvatarDistance", CS, VN },
         { "FSPerfShadowSinglePassAlpha", CS, VN },

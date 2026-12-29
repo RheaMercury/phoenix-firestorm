@@ -1111,6 +1111,7 @@ set(viewer_FSRENDER_SOURCE_FILES
     fsrender/post/pipeline_exposure.cpp
     fsrender/post/pipeline_postchain.cpp
     fsrender/shadows/fsphotoshadows.cpp
+    fsrender/shadows/fslampfitting.cpp
     fsrender/shadows/fspointlightshadows.cpp
     fsrender/shadows/fsscreenspaceshadows.cpp
     fsrender/shadows/fsshadowbias.cpp
@@ -2179,6 +2180,7 @@ set(viewer_FSRENDER_HEADER_FILES
     fsrender/post/fsmatrixworld.h
     fsrender/post/fsuicap.h
     fsrender/shadows/fsphotoshadows.h
+    fsrender/shadows/fslampfitting.h
     fsrender/shadows/fspointlightshadows.h
     fsrender/shadows/fsscreenspaceshadows.h
     fsrender/shadows/fsshadowbias.h

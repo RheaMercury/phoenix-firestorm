@@ -31,6 +31,7 @@
 #define FS_PIPELINE_SHADOWS_INTERNAL_H
 
 #include "fsrender/geometry/pipeline_postsort.h"
+#include "fsrender/shadows/fslampfitting.h"
 #include "pipeline.h"
 
 // ---- FSPerfShadowSharedStateSort (pipeline_sharedshadowsort.cpp) ----
@@ -58,6 +59,7 @@ struct FSSpotShadowKey
     LLVector3 mScale;
     LLVector3 mParams;
     F32 mRadius;
+    F32 mFitting;   // FSLampFitting::clearDepth: how much later its map starts
 };
 
 inline bool fs_spot_unchanged(const LLPipeline::SpotShadowState& state, const FSSpotShadowKey& key)
@@ -69,7 +71,8 @@ inline bool fs_spot_unchanged(const LLPipeline::SpotShadowState& state, const FS
            state.mRotation == key.mRotation &&
            state.mScale == key.mScale &&
            state.mParams == key.mParams &&
-           state.mRadius == key.mRadius;
+           state.mRadius == key.mRadius &&
+           state.mFitting == key.mFitting;
 }
 
 inline void fs_spot_record(LLPipeline::SpotShadowState& state, const FSSpotShadowKey& key, U32 frame)
@@ -82,6 +85,7 @@ inline void fs_spot_record(LLPipeline::SpotShadowState& state, const FSSpotShado
     state.mScale = key.mScale;
     state.mParams = key.mParams;
     state.mRadius = key.mRadius;
+    state.mFitting = key.mFitting;
     state.mFrame = frame;
 }
 

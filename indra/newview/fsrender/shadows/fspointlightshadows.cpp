@@ -28,6 +28,7 @@
 #include "llviewerprecompiledheaders.h"
 
 #include "fsrender/shadows/fspointlightshadows.h"
+#include "fsrender/shadows/fslampfitting.h"
 #include "fsstatslog.h"
 #include "fsrender/budget/fsframebudget.h"
 #include "fsrender/core/fsdrawutil.h" // render-architecture: fsDrawScreenTriangle
@@ -652,7 +653,9 @@ void FSPointLightShadows::update(LLCamera& camera)
         const F32 size = volume->getLightRadius() * 1.5f; // the reach the light passes give it
         new_center[i] = s.mLight->getPositionAgent();
         new_far[i] = size * 1.02f + 0.05f;
-        new_near[i] = llclamp((F32)near_clip, 0.02f, new_far[i] * 0.25f);
+        // past the lamp's own fitting, where nothing else is that near (FSRenderLightFittingDistance)
+        const F32 fitting = FSLampFitting::clearCube(s.mLight, new_center[i]);
+        new_near[i] = llclamp(llmax((F32)near_clip, fitting), 0.02f, new_far[i] * 0.25f);
 
         const bool moved = dist_vec_squared(new_center[i], s.mCenter) > 1e-6f ||
                            fabsf(new_far[i] - s.mFar) > 1e-4f || fabsf(new_near[i] - s.mNear) > 1e-5f;

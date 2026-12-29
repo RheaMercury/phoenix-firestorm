@@ -475,6 +475,7 @@ public:
         LLVector3           mScale;
         LLVector3           mParams;
         F32                 mRadius = 0.f;
+        F32                 mFitting = 0.f;                 // near clip moved past the lamp's own fitting (FSLampFitting)
         U32                 mTex = 0;
         U32                 mFrame = 0;
         bool                mValid = false;

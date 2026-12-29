@@ -237,7 +237,8 @@ void LLPipeline::fsRenderExtraSpotShadows(LLCamera& camera, const glm::mat4& sav
         LLMatrix4 mat(quat, LLVector4(origin, 1.f));
         glm::mat4 view = glm::inverse(glm::make_mat4((F32*)mat.mMatrix));
 
-        F32 near_clip = dist + 0.01f;
+        const F32 fitting = llmin(FSLampFitting::clearDepth(drawable, np, at_axis, scale.mV[VX], scale.mV[VY], fov), volume->getLightRadius() * 0.25f); // FSRenderLightFittingDistance
+        F32 near_clip = dist + 0.01f + fitting;
         F32 width = scale.mV[VX];
         F32 height = scale.mV[VY];
         F32 far_clip = dist + volume->getLightRadius() * 1.5f;
@@ -263,7 +264,7 @@ void LLPipeline::fsRenderExtraSpotShadows(LLCamera& camera, const glm::mat4& sav
         SpotShadowState& spot_state = mSpotShadowState[i];
         const U32 spot_interval = llclamp((U32)FSFrameBudget::applyInterval(FSBudgetKnob::ProjectorShadowInterval, (S32)spot_update_interval, 16), 1U, 16U); // FSRenderFrameBudget
         const FSSpotShadowKey spot_key = { drawable, mSpotShadow[i].getDepth(), center, quat, scale, params,
-                                           volume->getLightRadius() };
+                                           volume->getLightRadius(), fitting };
         const bool spot_unchanged = fs_spot_unchanged(spot_state, spot_key);
         const U32 spot_age = mShadowFrame - spot_state.mFrame;
         const bool spot_skip = spot_interval > 1 && spot_unchanged && spot_age < spot_interval;
