@@ -8224,7 +8224,10 @@ const LLUUID &LLViewerObject::extractAttachmentItemID()
 {
     LLUUID item_id = LLUUID::null;
     LLNameValue* item_id_nv = getNVPair("AttachItemID");
-    if( item_id_nv )
+    // <FS:Trish> getString() is a fatal error for any other type
+    //if( item_id_nv )
+    if (item_id_nv && item_id_nv->getTypeEnum() == NVT_STRING)
+    // </FS:Trish>
     {
         const char* s = item_id_nv->getString();
         if( s )
