@@ -461,6 +461,27 @@ bool LLMenuItemGL::handleKeyHere( KEY key, MASK mask )
             getMenu()->highlightNextItem(this);
             return true;
         }
+        // <FS:Trish> Home and End go to the first and the last item
+        else if ((key == KEY_HOME || key == KEY_END) && mask == MASK_NONE)
+        {
+            LLMenuGL::setKeyboardMode(true);
+
+            LLMenuGL* menu = getMenu();
+            if (menu->isScrollable())
+            {
+                menu->scrollItems(key == KEY_HOME ? LLMenuGL::SD_BEGIN : LLMenuGL::SD_END);
+            }
+            if (key == KEY_HOME)
+            {
+                menu->highlightNextItem(nullptr);
+            }
+            else
+            {
+                menu->highlightPrevItem(nullptr);
+            }
+            return true;
+        }
+        // </FS:Trish>
         else if (key == KEY_RETURN && mask == MASK_NONE)
         {
             // switch to keyboard navigation mode
