@@ -84,6 +84,23 @@ public:
     // can follow; the pending work keeps its order.
     static void setMaxRunning(U32 max_running);
     size_t getWidth() const;
+
+    // FSPerfParallelTextureDecode: lets one decode use several cores while few textures wait. OpenJPEG starts
+    // threads of its own for it, as many as its share of the pool's threads that no other decode uses or waits
+    // for. It keeps them until it is done, so decodes that arrive meanwhile come on top, one thread each: for
+    // that long, up to almost twice the pool's width. One per decode, held while it runs.
+    class DecodeShare
+    {
+    public:
+        explicit DecodeShare(S64 pixels); // to decode, at the reduced size
+        ~DecodeShare();
+        DecodeShare(const DecodeShare&) = delete;
+        DecodeShare& operator=(const DecodeShare&) = delete;
+        S32 getThreads() const { return mThreads; } // 1: the calling thread only
+    private:
+        S32 mThreads{ 1 };
+    };
+    static std::atomic<bool> sParallelDecode;
     // </FS:Trish>
 
 private:
@@ -104,6 +121,9 @@ private:
     std::atomic<U32> mRunning{ 0 };     // decodes running now (setMaxRunning)
     std::atomic<U32> mParked{ 0 };      // runNext() posts held back by setMaxRunning, resumed as decodes finish
     static std::atomic<U32> sMaxRunning;
+    static std::atomic<S32> sPoolWidth;     // DecodeShare: threads of the pool
+    static std::atomic<S32> sWaiting;       // DecodeShare: decodes posted and not started
+    static std::atomic<S32> sSharedOut;     // DecodeShare: threads the running decodes hold, their own included
     // </FS:Trish>
 
     // As of SL-17483, LLImageDecodeThread is no longer itself an

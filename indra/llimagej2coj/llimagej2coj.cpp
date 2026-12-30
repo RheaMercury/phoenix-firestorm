@@ -27,6 +27,7 @@
 #include "linden_common.h"
 #include "llimagej2coj.h"
 #include "fsopjheap.h" // <FS:Trish/> FSPerfOpenJPEGBufferCacheMB
+#include "llimageworker.h" // <FS:Trish/> FSPerfParallelTextureDecode
 // <FS:Trish> SSE2 output conversion in decodeImpl
 #if defined(_M_X64) || defined(__x86_64__) || defined(__SSE2__)
 #include <emmintrin.h>
@@ -432,7 +433,7 @@ public:
         return true;
     }
 
-    bool decode(U8* data, U32 dataSize, U32* channels, U8 discard_level)
+    bool decode(U8* data, U32 dataSize, U32* channels, U8 discard_level, S32 threads) // <FS:Trish/> threads
     {
         parameters.flags &= ~OPJ_DPARAMETERS_DUMP_FLAG;
 
@@ -442,6 +443,13 @@ public:
         opj_set_info_handler(decoder, info_callback, this);
         opj_set_warning_handler(decoder, warning_callback, this);
         opj_set_error_handler(decoder, error_callback, this);
+
+        // <FS:Trish> FSPerfParallelTextureDecode
+        if (threads > 1 && opj_has_thread_support())
+        {
+            opj_codec_set_threads(decoder, threads);
+        }
+        // </FS:Trish>
 
         if (stream)
         {
@@ -951,7 +959,14 @@ bool LLImageJ2COJ::decodeImpl(LLImageJ2C &base, LLImageRaw &raw_image, F32 decod
     U32 image_channels = 0;
     S32 data_size = base.getDataSize();
     S32 max_bytes = (base.getMaxBytes() ? base.getMaxBytes() : data_size);
-    bool decoded = decoder.decode(base.getData(), max_bytes, &image_channels, base.mDiscardLevel);
+    // <FS:Trish> FSPerfParallelTextureDecode
+    //bool decoded = decoder.decode(base.getData(), max_bytes, &image_channels, base.mDiscardLevel);
+    bool decoded = false;
+    {
+        const LLImageDecodeThread::DecodeShare share(((S64)base.getWidth() * base.getHeight()) >> (2 * llclamp((S32)base.mDiscardLevel, 0, 15)));
+        decoded = decoder.decode(base.getData(), max_bytes, &image_channels, base.mDiscardLevel, share.getThreads());
+    }
+    // </FS:Trish>
 
     // set correct channel count early so failed decodes don't miss it...
     S32 channels = (S32)image_channels - first_channel;

@@ -3234,6 +3234,12 @@ bool LLAppViewer::initThreads()
         gSavedSettings.getControl("FSPerfParallelTextureEncode")->getSignal()->connect([set_encode_threads](LLControlVariable*, const LLSD&, const LLSD&) { set_encode_threads(); });
         LLViewerTextureList::fsInitUploadEncodeSettings(); // the encode runs on worker threads too
     }
+    // FSPerfParallelTextureDecode: several cores for one texture decode while few wait
+    LLImageDecodeThread::sParallelDecode = gSavedSettings.getBOOL("FSPerfParallelTextureDecode");
+    gSavedSettings.getControl("FSPerfParallelTextureDecode")->getSignal()->connect([](LLControlVariable*, const LLSD& value, const LLSD&)
+    {
+        LLImageDecodeThread::sParallelDecode = value.asBoolean();
+    });
     // </FS:Trish>
 
     LLLFSThread::initClass(enable_threads && true); // TODO: fix crashes associated with this shutdo

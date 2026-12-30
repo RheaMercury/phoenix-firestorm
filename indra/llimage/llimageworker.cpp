@@ -118,6 +118,34 @@ size_t LLImageDecodeThread::getWidth() const
 {
     return mThreadPool ? mThreadPool->getWidth() : 0;
 }
+
+std::atomic<bool> LLImageDecodeThread::sParallelDecode{ false };
+std::atomic<S32> LLImageDecodeThread::sPoolWidth{ 1 };
+std::atomic<S32> LLImageDecodeThread::sWaiting{ 0 };
+std::atomic<S32> LLImageDecodeThread::sSharedOut{ 0 };
+
+LLImageDecodeThread::DecodeShare::DecodeShare(S64 pixels)
+{
+    // Not with background decodes: OpenJPEG's own threads would run at normal priority
+    if (sParallelDecode && !sDecodeInBackground)
+    {
+        constexpr S32 MAX_THREADS = 8;
+        constexpr S64 PIXELS_PER_THREAD = 256 * 256; // with less, starting the thread costs more than it saves
+        S32 width = sPoolWidth;
+        if (const U32 max_running = sMaxRunning; max_running > 0)
+        {
+            width = llmin(width, (S32)max_running); // video memory is filling up
+        }
+        const S32 share = (width - sSharedOut + 1) / (llmax(0, sWaiting.load()) + 1); // + 1: its own, counted already
+        mThreads = llclamp(share, 1, (S32)llclamp(pixels / PIXELS_PER_THREAD, (S64)1, (S64)MAX_THREADS));
+    }
+    sSharedOut += mThreads - 1;
+}
+
+LLImageDecodeThread::DecodeShare::~DecodeShare()
+{
+    sSharedOut -= mThreads - 1;
+}
 // </FS:Trish>
 
 // MAIN THREAD
@@ -126,6 +154,7 @@ LLImageDecodeThread::LLImageDecodeThread(bool /*threaded*/)
 {
     mThreadPool = std::make_unique<LL::ThreadPool>("ImageDecode", 8);
     mThreadPool->start();
+    sPoolWidth = (S32)mThreadPool->getWidth(); // <FS:Trish/> DecodeShare
 }
 
 //virtual
@@ -161,6 +190,7 @@ LLImageDecodeThread::handle_t LLImageDecodeThread::decodeImage(
     if (decode_id == 0)
         decode_id = ++mDecodeCount;
 
+    ++sWaiting; // <FS:Trish/> DecodeShare
     // Instantiate the ImageRequest right in the lambda, why not?
     // <FS:Trish> Through the priority queue
     //bool posted = mThreadPool->getQueue().post(
@@ -169,11 +199,19 @@ LLImageDecodeThread::handle_t LLImageDecodeThread::decodeImage(
         [req = ImageRequest(image, discard, needs_aux, responder, decode_id)]
         () mutable
         {
+            // <FS:Trish> DecodeShare: from here on it holds its own thread, so decodes that start together see each other
+            struct Running
+            {
+                Running() { ++sSharedOut; --sWaiting; }
+                ~Running() { --sSharedOut; }
+            } running;
+            // </FS:Trish>
             auto done = req.processRequest();
             req.finishRequest(done);
         }, priority); // <FS:Trish/>
     if (! posted)
     {
+        --sWaiting; // <FS:Trish/> DecodeShare
         LL_DEBUGS() << "Tried to start decoding on shutdown" << LL_ENDL;
         return 0;
     }
