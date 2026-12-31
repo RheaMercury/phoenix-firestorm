@@ -269,7 +269,7 @@ void main()
 #endif
                 // </FS:Trish>
 
-                amb_da += (nl*0.5 + 0.5) * proj_ambiance;
+                //amb_da += (nl*0.5 + 0.5) * proj_ambiance; // <FS:Trish/> after the facing test, for both sides
 
                 dlit = getProjectedLightDiffuseColor( l_dist, proj_tc.xy );
 
@@ -290,12 +290,24 @@ void main()
 #endif
             // </FS:Trish>
 
+            // <FS:Trish> On both sides of the terminator, by the signed angle: added on the lit side only, the ambiance
+            // dropped by a quarter where the surface turns away, a hard line across anything round
+            amb_da += (dot(n.xyz, lv)*0.5 + 0.5) * proj_ambiance;
+            // </FS:Trish>
+
             // Ambiance is scaled by proj_ambiance throughout, and most projectors leave it at zero:
             // skip the mipmapped cookie fetch then. The condition is uniform.
             if (proj_ambiance != 0.0)
             {
                 // Shadowed too, or a shadowed projector still lights the far side of walls (i-doll fork, Amalthea Skydancer)
                 amb_rgb = getProjectedLightAmbiance( amb_da, dist_atten, lit, nl, 1.0, proj_tc.xy ) * PUNCTUAL_LIGHT_SCALE * shadow;
+                // <FS:Trish> Where a surface turns away, the lamp's own shadow map cut the ambiance off along its texels, a
+                // jagged line: fade it out there, for a shadowed lamp only (shadow_fade is 1 without a shadow). By the
+                // vertex normal, close to what the shadow follows; without HDR that is stored in steps of up to 9 degrees, so the shading
+                // normal smooths it, within 0.1 to keep most of a normal map's bumps out.
+                float fs_geo_nl = dot(gb.geoNormal, lv);
+                amb_rgb *= min(smoothstep(0.0, 0.25, clamp(nl, fs_geo_nl - 0.1, fs_geo_nl + 0.1)) + shadow_fade, 1.0);
+                // </FS:Trish>
 
                 final_color += diffuseColor.rgb * amb_rgb;
             }

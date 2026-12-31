@@ -27,7 +27,7 @@
 // gFSBatchedSpotLightProgram, with fsBatchedSpotLightV.glsl.
 //
 // A copy of spotLightF.glsl's lighting for a light with no shadow slot: proj_shadow_idx is -1,
-// so shadow is 1 and shadow_fade never read, and the extra-slot and coloured shadow terms
+// so shadow and shadow_fade are 1, and the extra-slot and coloured shadow terms
 // (FS_SPOT_SHADOW_EXTRA, FS_SPOT_COLORED_SHADOW) are 1 as well, so they are left out. Every
 // other line follows spotLightF; keep the two in step.
 //
@@ -426,8 +426,6 @@ void main()
                 }
 #endif
 
-                amb_da += (nl*0.5 + 0.5) * fs_proj_ambiance;
-
                 dlit = fsSpotProjectedLightDiffuseColor( l_dist, proj_tc.xy, fs_color, fs_proj_focus, fs_proj_range, fs_proj_lod );
 
                 vec3 intensity = dist_atten * dlit * PUNCTUAL_LIGHT_SCALE;
@@ -444,6 +442,10 @@ void main()
                                fsSpotProjectedLightDiffuseColor(l_dist, proj_tc.xy, fs_color, fs_proj_focus, fs_proj_range, fs_proj_lod) * dist_atten;
             }
 #endif
+
+            // On both sides of the terminator, by the signed angle: added on the lit side only, the ambiance
+            // dropped by a quarter where the surface turns away, a hard line across anything round
+            amb_da += (dot(n.xyz, lv)*0.5 + 0.5) * fs_proj_ambiance;
 
             // Ambiance is scaled by proj_ambiance throughout, and most projectors leave it at zero:
             // skip the mipmapped cookie fetch then. The condition is uniform per light.

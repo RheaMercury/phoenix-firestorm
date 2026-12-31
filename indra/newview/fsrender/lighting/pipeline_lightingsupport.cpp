@@ -276,7 +276,8 @@ void LLPipeline::setupSpotLight(LLGLSLShader& shader, LLDrawable* drawablep, boo
     // <FS:Trish> Up to six projector shadows. Slots past the first two bind their own map, or
     // light unshadowed when it can't be bound.
     //for (U32 i = 0; i < 2; i++)
-    const U32 fs_spot_count = fsSpotShadowCount();
+    // None with projector shadows off: the slots keep their lights when all shadows are switched off
+    const U32 fs_spot_count = RenderShadowDetail > 1 ? fsSpotShadowCount() : 0;
     for (U32 i = 0; i < fs_spot_count; i++)
     {
         //if (mShadowSpotLight[i] == drawablep)
