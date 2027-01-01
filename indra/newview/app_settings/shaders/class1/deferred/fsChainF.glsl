@@ -148,8 +148,7 @@ void main()
     // Shaded where the next link's wire lies in the bend: its middle is 0.4 widths along
     float contact = smoothstep(0.1, 0.32, distance(vec3(abs(vary_local.x), vary_local.yz), vec3(0.4, 0.0, 0.0)));
     float rough = mix(0.37, 0.13, fs_polished) + 0.08 * clamp(smudge + scratch * worn * left(35.0, pixel), -1.0, 1.0);
-    // Half metal: pure metal shows only what it reflects, and gold under a blue sky would be grey
-    vec3 orm = vec3(mix(0.47, 1.0, contact), rough, 0.5);
+    vec3 orm = vec3(mix(0.47, 1.0, contact), rough, 1.0);
 #endif
 
     orm.g = filterSpecularRoughness(orm.g, n);

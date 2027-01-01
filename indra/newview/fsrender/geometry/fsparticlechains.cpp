@@ -238,10 +238,12 @@ LLColor3 FSParticleChains::material(LLViewerPartSourceScript& source, FSParticle
         const F32 least = llmin(painted.mV[VRED], painted.mV[VGREEN], painted.mV[VBLUE]);
         // Painted gold is pale and brown beside the metal: the more colour, the more is added. Rope stays as it is
         const F32 rich = rope ? 0.f : (1.f - least / most) * (1.f - least / most);
-        const F32 bright = llmin(most * (rope ? 1.7f : 2.2f) * (1.f + rich), 0.65f);
+        const F32 bright = llmin(most * (rope ? 1.7f : 2.2f) * (1.f + 3.f * rich), 0.65f + 0.3f * llmin(3.f * rich, 1.f));
+        // No deeper than gold, whose lowest channel is an eighth of its highest: what is painted richer keeps its hue
+        const F32 deepen = llmin(1.f + 4.5f * rich, llmax(std::log(0.12f) / std::log(llclamp(least / most, 0.001f, 0.99f)), 1.f));
         for (U32 c = 0; c < 3; ++c)
         {
-            color.mV[c] = llmax(bright * std::pow(painted.mV[c] / most, 1.f + 3.f * rich), 0.04f); // black still shines
+            color.mV[c] = llmax(bright * std::pow(painted.mV[c] / most, deepen), 0.04f); // black still shines
         }
     }
     return color;
@@ -456,7 +458,14 @@ void FSParticleChains::update()
 
         const bool rope = chain.look == FSParticleLook::ROPE;
         const U32 look = lookIndex(chain.look);
-        const LLColor3 color = linearColor3(source->mPartSysData.mPartData.mStartColor) * material(*source.get(), chain.look);
+        LLColor3 color = linearColor3(source->mPartSysData.mPartData.mStartColor) * material(*source.get(), chain.look);
+        if (!rope)
+        {
+            for (F32& c : color.mV)
+            {
+                c = llmax(c, 0.04f); // a dark start colour too: metal has nothing but its reflections
+            }
+        }
         const std::vector<fschain::Point>& prev = chain.prev_points.empty() ? chain.points : chain.prev_points;
         const std::vector<LLQuaternion>& prev_rot = chain.prev_rot.empty() ? chain.rot : chain.prev_rot;
         const size_t count = rope ? chain.points.size() - 1 : chain.points.size();
